@@ -7,6 +7,7 @@ El supervisor usa la biblioteca estándar de Python y ejecuta procesos externos 
 | Módulo | Función |
 | --- | --- |
 | `custodia` | Orden de línea de comandos e instalación del servicio |
+| `core/update.py` | Consulta de la rama principal, actualización de la instalación y reinicio del servicio |
 | `core/httpd.py` | Panel en loopback. Rutas permitidas, token por proceso, validación de origen y host |
 | `core/office.py` | Proyectos, cola, carriles de trabajo, ciclo de tareas, recuperación y checkpoints |
 | `core/reasoning.py` | Selección de esfuerzo por intento, detección de generación prolongada y cobertura de las mediciones |
@@ -40,6 +41,18 @@ La instalación escribe `~/.config/systemd/user/custodia-local.service` con las 
 Para cambiar de puerto en primer plano, usa por ejemplo `./custodia serve --port 4400`. La instalación permanente guarda el puerto en la unidad. Para cambiarlo, pausa el trabajo y ejecuta `./custodia install --port 4400`. Usa el mismo puerto en las órdenes que contacten con el panel, como `./custodia status --port 4400`. Se admiten puertos del 1024 al 65535.
 
 En WSL2 sin una sesión de systemd de usuario disponible, utiliza el modo en primer plano. Si usas un servicio permanente y quieres mantener el gestor de usuario al cerrar sesión, puedes habilitarlo con `loginctl enable-linger "$USER"`. El servicio necesita que la distribución esté en funcionamiento.
+
+## Actualizar Custodia
+
+Ejecuta `custodia update --check` para ver si hay cambios en [main de GitHub](https://github.com/Zanwel/custodia/tree/main). La consulta descarga los objetos de Git y actualiza la referencia `origin/main`. Puedes hacerla durante una sesión porque conserva los archivos de trabajo y el panel en ejecución.
+
+Para instalar los cambios, ejecuta `custodia update`. Si cambiaste el puerto, indica el mismo que usa el panel, por ejemplo `custodia update --port 4400`. La orden actúa sobre el clon de Custodia al que apunta el ejecutable, incluso cuando la invocas desde otra carpeta.
+
+- **Instalación.** Necesitas un clon en la rama `main` con `origin` apuntando a `Zanwel/custodia` en GitHub por HTTPS o SSH. Custodia solo admite un avance directo de Git. Si tienes commits locales que ya incluyen la última versión, los conserva. Si las ramas han divergido, hay cambios pendientes o una operación de Git en curso, revisa `git status` y el historial antes de reintentar.
+- **Sesiones.** Mientras haya trabajo en curso, la actualización se detiene sin interrumpirlo. Pausa la cola y espera al cierre de los turnos para reintentar. Durante la aplicación de cambios y el reinicio se bloquea el inicio de nuevos turnos.
+- **Panel.** Si el servicio de usuario está activo, Custodia verifica su proceso y su directorio, lo reinicia tras aplicar los cambios y comprueba que responde. Si estaba detenido, sigue detenido. Si usas `custodia serve`, ciérralo con `Ctrl+C` y vuelve a abrirlo después. Si falla el reinicio, el código ya está actualizado. Comprueba `systemctl --user status custodia-local.service` y los registros con `journalctl --user -u custodia-local.service`.
+
+Si tu versión aún no reconoce `update`, espera a que terminen las sesiones y detén el panel. Desde el clon oficial limpio en `main`, ejecuta una vez `git pull --ff-only origin main` y vuelve a iniciar Custodia.
 
 ## Estados de un proyecto
 

@@ -122,6 +122,8 @@ The panel must be running to add, queue or pause a project. Replace `PATH` with 
 | `custodia serve` | Run the panel in the foreground |
 | `custodia install` / `custodia uninstall` | Install or remove the user service and command link. Project data is kept |
 | `custodia status` | Check whether the panel responds |
+| `custodia update --check` | Check GitHub’s `main` branch without changing the working tree or restarting the panel |
+| `custodia update` | [Update Custodia](docs/operacion.md#actualizar-custodia) from `main` and restart the user service if it was running and the update applied changes |
 | `custodia restart` / `custodia stop` | Restart or stop the user service |
 | `custodia add PATH --mode spec --agent opencode --prompt "Create a duration converter"` | Add a project and queue local documentation. You can also use `claude` or `codex` |
 | `custodia add PATH --mode spec` | Import an existing valid specification. You can also use `adopt` as an alias for `add` |
@@ -134,6 +136,8 @@ The panel must be running to add, queue or pause a project. Replace `PATH` with 
 | `custodia live` / `custodia live-queue` | Run optional [real inference tests](docs/validacion.md#pruebas-con-inferencia-real) with the panel stopped |
 
 For a nonempty directory without Git, `--init` allows Custodia to initialize the repository. In a repository with pending changes, `--baseline` authorizes a starting commit containing those changes.
+
+Before updating, wait for all sessions to finish and make sure your official Custodia clone is clean and on `main`. If you run `custodia serve`, stop it with `Ctrl+C` and start it again afterward. If your version predates `update`, stop the panel and run `git pull --ff-only origin main` once in the Custodia directory.
 
 ## Testing and contributing
 

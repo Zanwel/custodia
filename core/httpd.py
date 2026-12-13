@@ -86,7 +86,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/telemetry":
                 return self.send(o.telemetry())
             if path == "/api/ping":
-                return self.send(dict(app="custodia", version=VERSION, pid=os.getpid()))
+                return self.send(dict(app="custodia", version=VERSION, pid=os.getpid(), update_lock=True))
             if path == "/":
                 path = "/index.html"
             if path not in ("/index.html", "/app.js", "/style.css", "/logo.svg", "/costa.svg"):

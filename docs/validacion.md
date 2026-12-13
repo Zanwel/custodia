@@ -19,15 +19,22 @@ Si dispones de Ubuntu y quieres incluir la prueba opcional de pantalla virtual, 
 | --- | --- | --- |
 | Planes y especificaciones | Validación de manifiestos, referencias, dependencias, adopción, cambios en criterios y nueva auditoría | [Contrato](../tests/test_core.py) y [regresiones](../tests/test_audit.py) |
 | Ejecución | Bloqueos entre procesos, turnos, revisión independiente, reintentos, checkpoints e interrupciones | [Ciclo de trabajo](../tests/test_core.py) |
+| Actualización | Avance directo, cambios locales, ramas divergentes, datos privados, sesiones activas y reinicio del servicio | [Actualización entre clones temporales](../tests/test_update.py) |
 | Panel | Restricciones de la API local, edición de tareas, orden visible y cierre de documentación | [Acciones y concurrencia](../tests/test_audit.py) |
 | Agentes | Perfiles de prueba, cambios de proveedor, instrucciones de corrección, cuotas y bloqueos | [Regresiones de agentes](../tests/test_audit.py) |
 | Red | Filtros de destino, proxy, perfiles con y sin Internet y pasarela de Context7 | [Red](../tests/test_net.py) |
 | Inferencia | Cancelación antes y durante la respuesta, descarte de peticiones pendientes, razonamiento y separación de motores | [Transporte](../tests/test_transport.py) |
 | Razonamiento adaptativo | Esfuerzo por intento, compatibilidad, relevo, persistencia y cobertura | [Política y medición](../tests/test_reasoning.py) y [panel](../tests/panel_reasoning.cjs) |
 
+## Actualización desde GitHub
+
+Pasaron las 154 pruebas de `./custodia test`, incluida la de pantalla virtual. Las 12 pruebas de actualización usan repositorios temporales, Git real y respuestas simuladas del panel y de systemd. Comprueban que una descarga fallida no aplica una referencia antigua y que una sesión activa impide modificar la instalación.
+
+Se comprobó por separado `custodia update --check` desde otra carpeta contra GitHub y se verificó la identidad del servicio de usuario en ejecución. La instalación local ya incluía la última versión de `main`. El avance directo se probó en clones temporales y el reinicio automático tras ese avance se simuló.
+
 ## Razonamiento adaptativo
 
-Pasaron las 142 pruebas de `./custodia test`, incluida la de pantalla virtual. Los [casos de aceptación](propuestas/razonamiento-adaptativo/spec/testing.md) se comprobaron con perfiles y respuestas simulados. Las pruebas de transporte usan sockets locales. El ensayo de relevo ejecuta OpenCode en Bubblewrap, escribe un archivo desde una herramienta y comprueba su contenido en Git tras el corte.
+Los [casos de aceptación](propuestas/razonamiento-adaptativo/spec/testing.md) se comprobaron con perfiles y respuestas simulados. Las pruebas de transporte usan sockets locales. El ensayo de relevo ejecuta OpenCode en Bubblewrap, escribe un archivo desde una herramienta y comprueba su contenido en Git tras el corte.
 
 | Casos | Evidencia reproducible |
 | --- | --- |

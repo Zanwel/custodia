@@ -9,6 +9,7 @@ import socket
 import tempfile
 import threading
 import unittest
+from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
@@ -480,10 +481,12 @@ class Transport(unittest.TestCase):
             tempfile.TemporaryDirectory() as d,
             ThreadingHTTPServer(("127.0.0.1", 0), Model) as local,
             ThreadingHTTPServer(("127.0.0.1", 0), Docs) as docs,
+            ExitStack() as servers,
         ):
             local.requests, docs.calls = [], []
             for s in (local, docs):
                 threading.Thread(target=s.serve_forever, daemon=True).start()
+                servers.callback(s.shutdown)
             self.enterContext(patch("core.net.CONTEXT7", f"http://127.0.0.1:{docs.server_port}/mcp"))
             self.enterContext(patch("core.sandbox.context7_secret", return_value={"CONTEXT7_API_KEY": "clave"}))
             # Prueba hermética: el proxy rechaza cualquier destino, también el catálogo de OpenCode.

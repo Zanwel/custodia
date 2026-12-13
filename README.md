@@ -122,6 +122,8 @@ Para añadir, poner en cola o pausar un proyecto, el panel debe estar en marcha.
 | `custodia serve` | Ejecuta el panel en primer plano |
 | `custodia install` / `custodia uninstall` | Instala o retira el servicio de usuario y su enlace. Los datos se conservan |
 | `custodia status` | Comprueba si el panel responde |
+| `custodia update --check` | Consulta la rama `main` de GitHub sin cambiar los archivos de la instalación ni reiniciar el panel |
+| `custodia update` | [Actualiza Custodia](docs/operacion.md#actualizar-custodia) desde `main` y reinicia el servicio de usuario si estaba activo y se aplicaron cambios |
 | `custodia restart` / `custodia stop` | Reinicia o detiene el servicio de usuario |
 | `custodia add RUTA --mode spec --agent opencode --prompt "Crea un conversor de duraciones"` | Añade el proyecto y encola la documentación local. También se admite `claude` o `codex` |
 | `custodia add RUTA --mode spec` | Importa una especificación válida que ya existe en la carpeta. `adopt` es un alias de `add` |
@@ -134,6 +136,8 @@ Para añadir, poner en cola o pausar un proyecto, el panel debe estar en marcha.
 | `custodia live` / `custodia live-queue` | Pruebas opcionales con el [motor real](docs/validacion.md#pruebas-con-inferencia-real). Requieren el panel detenido |
 
 En una carpeta existente con archivos y sin Git, `--init` autoriza la creación del repositorio. En un repositorio con cambios pendientes, `--baseline` autoriza guardarlos en un commit de partida.
+
+Para actualizar, espera a que terminen las sesiones y deja limpio el clon oficial de Custodia en la rama `main`. Si usas `custodia serve`, ciérralo con `Ctrl+C` y vuelve a abrirlo después. Si tu versión aún no reconoce `update`, detén el panel y ejecuta una vez `git pull --ff-only origin main` en la carpeta de Custodia.
 
 ## Pruebas y contribuciones
 

@@ -255,12 +255,13 @@ def health(conf):
 
 
 @contextlib.contextmanager
-def lock(path, create=True):
+def lock(path, create=True, *, shared=False):
     mode = os.O_RDWR | os.O_CREAT if create else os.O_RDONLY
     fd = os.open(path, mode | os.O_NOFOLLOW, 0o600)
     try:
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            operation = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+            fcntl.flock(fd, operation | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Occupied("El recurso ya está en uso")
         yield

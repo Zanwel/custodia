@@ -1186,6 +1186,12 @@ class Office:
                     continue
 
                 with ExitStack() as lease:
+                    # Varios turnos pueden coexistir. El actualizador necesita la instalación en exclusiva.
+                    try:
+                        lease.enter_context(lock(BASE / "core", False, shared=True))
+                    except Occupied:
+                        self.wait = "Actualizando Custodia"
+                        return None
                     try:
                         lease.enter_context(lock(self.path(p), False))
                     except Occupied:

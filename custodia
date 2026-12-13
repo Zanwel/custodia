@@ -14,21 +14,11 @@ from pathlib import Path
 
 from core.common import BASE, ROOT, Fault, dependencies, health, settings
 from core.httpd import serve
+from core.update import ping, update
 
 UNIT = "custodia-local.service"
 UNIT_FILE = Path.home() / ".config/systemd/user" / UNIT
 LINK = Path.home() / ".local/bin/custodia"
-
-
-def ping(port):
-    c = http.client.HTTPConnection("127.0.0.1", port, timeout=0.8)
-    try:
-        c.request("GET", "/api/ping")
-        return json.loads(c.getresponse().read(2000)).get("app") == "custodia"
-    except (OSError, http.client.HTTPException, ValueError):
-        return False
-    finally:
-        c.close()
 
 
 def api(port, data=None):
@@ -161,21 +151,25 @@ def adopt(a):
 
 def main():
     os.umask(0o077)
-    parser = argparse.ArgumentParser(description="Custodia · desarrollo local asistido por OpenCode")
+    parser = argparse.ArgumentParser(
+        description="Custodia · desarrollo local asistido por OpenCode",
+        epilog="custodia update actualiza desde main en GitHub. Usa custodia update --check para consultar la versión.",
+    )
     parser.add_argument(
         "action",
         nargs="?",
         default="start",
         choices=[
             "start", "serve", "stop", "status", "doctor", "test", "live", "live-queue",
-            "install", "uninstall", "adopt", "add", "display", "restart", "queue", "pause",
+            "install", "uninstall", "adopt", "add", "display", "restart", "queue", "pause", "update",
         ],
     )
     parser.add_argument("folder", nargs="?", help="Ruta del proyecto para add o identificador para queue y pause")
     parser.add_argument("--port", type=int, default=4317)
     parser.add_argument("--name", help="add: nombre en el panel")
     parser.add_argument("--goal", help="add: objetivo del proyecto")
-    parser.add_argument("--check", help="add: comando de validación")
+    parser.add_argument("--check", nargs="?", const=True, metavar="COMANDO",
+                        help="add: comando de validación. update: consultar GitHub sin aplicar cambios")
     parser.add_argument("--plan", help="add: JSON con una lista de tareas o con goal, check y tasks")
     parser.add_argument("--display", action="store_true", help="add: pantalla virtual y GPU para navegadores")
     parser.add_argument("--mode", choices=["spec", "watch", "plan"], help="add: forma de trabajo")
@@ -187,6 +181,13 @@ def main():
     a = parser.parse_args()
     if not 1024 <= a.port <= 65535:
         parser.error("Puerto entre 1024 y 65535.")
+    if a.action == "update":
+        project_args = (a.folder, a.name, a.goal, a.plan, a.display, a.mode, a.agent, a.prompt, a.progress, a.init, a.baseline)
+        if any(project_args) or isinstance(a.check, str):
+            parser.error("Uso: custodia update [--check] [--port PUERTO]")
+        return update(a.port, UNIT, check_only=bool(a.check))
+    if a.check is True:
+        parser.error("--check requiere un comando de validación para add o adopt.")
     url = "http://127.0.0.1:" + str(a.port)
     if a.action == "serve":
         return serve(a.port)
