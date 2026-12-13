@@ -1,0 +1,274 @@
+{
+  "contract": "custodia-sdd/1",
+  "project": {
+    "name": "Custodia · Razonamiento adaptativo",
+    "goal": "Reducir el coste por trabajo aprobado con esfuerzo local por fase y un relevo acotado ante generación excesiva sin acciones, preservando la calidad, la pausa y la selección manual.",
+    "check": "./custodia test && node --check web/app.js"
+  },
+  "requirements": [
+    {
+      "id": "RF-001",
+      "title": "Activación y compatibilidad",
+      "priority": "must"
+    },
+    {
+      "id": "RF-002",
+      "title": "Selección por fase",
+      "priority": "must"
+    },
+    {
+      "id": "RF-003",
+      "title": "Subir el nivel tras fallos repetidos",
+      "priority": "must"
+    },
+    {
+      "id": "RF-004",
+      "title": "Detectar generación sin acciones",
+      "priority": "must"
+    },
+    {
+      "id": "RF-005",
+      "title": "Intervención automática y acotada",
+      "priority": "must"
+    },
+    {
+      "id": "RF-006",
+      "title": "Compatibilidad del motor",
+      "priority": "must"
+    },
+    {
+      "id": "RF-007",
+      "title": "Visibilidad y control",
+      "priority": "must"
+    },
+    {
+      "id": "RNF-001",
+      "title": "Aislamiento y recuperación",
+      "priority": "must"
+    },
+    {
+      "id": "RNF-002",
+      "title": "Privacidad y medición",
+      "priority": "must"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-001",
+      "title": "Separar la política del parámetro del motor"
+    },
+    {
+      "id": "DEC-002",
+      "title": "Estado por tarea y control de concurrencia"
+    },
+    {
+      "id": "DEC-003",
+      "title": "Medir sin leer el razonamiento"
+    },
+    {
+      "id": "DEC-004",
+      "title": "Separar el relevo de la pausa y del error"
+    },
+    {
+      "id": "DEC-005",
+      "title": "Explicar una decisión sin prometer que el motor la aplicó"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Selección del esfuerzo"
+    },
+    {
+      "id": "M2",
+      "title": "Detección e intervención"
+    },
+    {
+      "id": "M3",
+      "title": "Experiencia y verificación"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T001",
+      "title": "Configuración y capacidades",
+      "milestone": "M1",
+      "weight": 2,
+      "depends": [],
+      "requirements": [
+        "RF-001",
+        "RF-006"
+      ],
+      "decisions": [
+        "DEC-001"
+      ],
+      "files": [
+        "core/common.py",
+        "core/providers.py",
+        "tests/test_reasoning.py",
+        "tests/test_core.py"
+      ],
+      "accept": [
+        "Las configuraciones antiguas, el nivel fijo y el modo delegado conservan sus efectos tras guardar y reiniciar.",
+        "El perfil incompleto o desconocido se degrada según RF-006. Un valor inválido se rechaza sin modificar el estado."
+      ]
+    },
+    {
+      "id": "T002",
+      "title": "Decisión al reservar el turno",
+      "milestone": "M1",
+      "weight": 4,
+      "depends": [
+        "T001"
+      ],
+      "requirements": [
+        "RF-002",
+        "RF-003",
+        "RF-006",
+        "RNF-001"
+      ],
+      "decisions": [
+        "DEC-001",
+        "DEC-002"
+      ],
+      "files": [
+        "core/office.py",
+        "core/reasoning.py",
+        "core/sandbox.py",
+        "tests/test_reasoning.py",
+        "tests/test_core.py",
+        "tests/test_transport.py"
+      ],
+      "accept": [
+        "Una captura del transporte simulado demuestra la secuencia de niveles de C02 a C06, incluido un único intento Alto tras dos fallos.",
+        "Dos proyectos simultáneos, una pausa y un cambio de modelo conservan el aislamiento de cada decisión. Las exclusiones técnicas no incrementan los contadores de calidad."
+      ]
+    },
+    {
+      "id": "T003",
+      "title": "Medición atribuible al paso",
+      "milestone": "M2",
+      "weight": 3,
+      "depends": [
+        "T001"
+      ],
+      "requirements": [
+        "RF-004",
+        "RNF-002"
+      ],
+      "decisions": [
+        "DEC-003"
+      ],
+      "files": [
+        "core/stream.py",
+        "core/telemetry.py",
+        "core/reasoning.py",
+        "core/sandbox.py",
+        "tests/test_reasoning.py",
+        "tests/test_transport.py"
+      ],
+      "accept": [
+        "El detector distingue señales parciales, finales e inciertas. Las muestras repetidas no incrementan el consumo.",
+        "Las pruebas de umbral, herramienta activa y ausencia de contador pasan sin registrar texto de razonamiento ni modificar los totales existentes."
+      ]
+    },
+    {
+      "id": "T004",
+      "title": "Relevo seguro y orientación",
+      "milestone": "M2",
+      "weight": 5,
+      "depends": [
+        "T002",
+        "T003"
+      ],
+      "requirements": [
+        "RF-004",
+        "RF-005",
+        "RNF-001",
+        "RNF-002"
+      ],
+      "decisions": [
+        "DEC-002",
+        "DEC-004"
+      ],
+      "files": [
+        "core/office.py",
+        "core/reasoning.py",
+        "core/sandbox.py",
+        "tests/test_reasoning.py",
+        "tests/test_audit.py",
+        "tests/test_transport.py"
+      ],
+      "accept": [
+        "El relevo directo conserva el trabajo y deja la fase pendiente. La detección tardía respeta el resultado original y no crea intentos adicionales.",
+        "El cupo por tarea y la pausa sobreviven al reinicio. No hay doble cierre, aprobación prematura, reanudación automática tras pausa ni escalado de nube por la intervención."
+      ]
+    },
+    {
+      "id": "T005",
+      "title": "Panel y mensajes bilingües",
+      "milestone": "M3",
+      "weight": 3,
+      "depends": [
+        "T004"
+      ],
+      "requirements": [
+        "RF-001",
+        "RF-006",
+        "RF-007",
+        "RNF-002"
+      ],
+      "decisions": [
+        "DEC-001",
+        "DEC-005"
+      ],
+      "files": [
+        "core/office.py",
+        "web/app.js",
+        "web/style.css",
+        "tests/panel_reasoning.py",
+        "tests/panel_reasoning.cjs",
+        "tests/test_core.py"
+      ],
+      "accept": [
+        "El panel distingue la política guardada del nivel solicitado por cada sesión y muestra por qué se eligió.",
+        "Los recorridos de C17 pasan en español e inglés con teclado y a 320, 390 y 1280 píxeles. La pausa sigue accesible."
+      ],
+      "visual": true
+    },
+    {
+      "id": "T006",
+      "title": "Regresión y evaluación",
+      "milestone": "M3",
+      "weight": 2,
+      "depends": [
+        "T005"
+      ],
+      "requirements": [
+        "RF-007",
+        "RNF-001",
+        "RNF-002"
+      ],
+      "decisions": [
+        "DEC-005"
+      ],
+      "files": [
+        "docs/operacion.md",
+        "docs/validacion.md",
+        "README.md",
+        "README.en.md",
+        "tests/test_reasoning.py",
+        "tests/test_audit.py",
+        "tests/test_transport.py"
+      ],
+      "accept": [
+        "El registro de validación cubre los casos C01 a C17 y conserva las pruebas anteriores. Las guías explican cómo activar, interpretar y desactivar el modo.",
+        "La comparación con Bajo fijo y Predeterminado distingue datos reales de simulaciones y declara los resultados pendientes sin atribuir ahorros no medidos."
+      ]
+    }
+  ],
+  "done": {
+    "definition": "Los casos C01 a C17 tienen evidencia reproducible. Una revisión independiente confirma la compatibilidad, la recuperación, la privacidad y la ausencia de aprobaciones prematuras. La función es opcional, los límites están documentados y las afirmaciones de rendimiento se basan en mediciones.",
+    "check": "./custodia test && node --check web/app.js"
+  }
+}

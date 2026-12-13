@@ -13,8 +13,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from core import sandbox
-from core.common import DEFAULT, git
+from core import reasoning, sandbox
+from core.common import DEFAULT, git, lock
 from core.office import Office
 
 
@@ -104,11 +104,39 @@ class HangingModel(Model):
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Connection", "close")
             self.end_headers()
-            self.wfile.write(b'data: {"choices":[],"timings":{"predicted_n":12}}\n\n')
+            if getattr(self.server, "threshold", False):
+                frame = dict(choices=[dict(index=0, delta=dict(reasoning_content="..."), finish_reason=None)],
+                             usage=dict(completion_tokens_details=dict(reasoning_tokens=8192)))
+                self.wfile.write(("data: " + json.dumps(frame) + "\n\n").encode())
+            else:
+                self.wfile.write(b'data: {"choices":[],"timings":{"predicted_n":12}}\n\n')
         self.server.waiting.set()
         self.connection.settimeout(10)
         if not self.connection.recv(1):
             self.server.disconnected.set()
+
+
+class EffortModel(Model):
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.requests.append(data.get("reasoning_effort"))
+        if not getattr(self.server, "reject", False):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            self.wfile.write(b"data: [DONE]\n\n")
+            return
+        self.send_response(422)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"error":{"code":"unsupported_parameter","param":"reasoning_effort"}}')
+
+
+def interactive_request(conf):
+    data = json.dumps(dict(model=conf["model"].split("/", 1)[1], stream=True,
+                           tools=[dict(function=dict(name="read"))],
+                           messages=[dict(role="user"), dict(role="tool")])).encode()
+    return b"POST /v1/chat/completions HTTP/1.0\r\nContent-Length: " + str(len(data)).encode() + b"\r\n\r\n" + data
 
 
 class Docs(BaseHTTPRequestHandler):
@@ -155,6 +183,176 @@ class Docs(BaseHTTPRequestHandler):
 
 
 class Transport(unittest.TestCase):
+    def test_delivery_and_review_levels_on_wire(self):
+        with (
+            tempfile.TemporaryDirectory() as d,
+            ThreadingHTTPServer(("127.0.0.1", 0), EffortModel) as local,
+        ):
+            local.requests = []
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            base = Path(d)
+            conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False,
+                        reasoning_policy="adaptive", reasoning_levels=["off", "low", "high", "xhigh"])
+            office = Office(base, base / ".state", conf)
+            office.engine = dict(ok=True)
+
+            def sequence(mode, results, expected):
+                pid = office.change(dict(action="create", name=mode, mode=mode, folder=mode, goal="Prueba",
+                                         tasks=[dict(title="Uno", accept="listo")], check="true"))
+                office.change(dict(action="resume", id=pid))
+                local.requests.clear()
+                for result in results:
+                    _, q = office.claim("local")
+                    busy = office.busy[pid]
+                    with tempfile.TemporaryDirectory(dir=d) as tmp:
+                        with (sandbox.gateway(Path(tmp), busy["conf"], activity=busy["activity"]) as relay,
+                              socket.socket(socket.AF_UNIX) as c):
+                            c.settimeout(3)
+                            c.connect(str(relay / "local"))
+                            c.sendall(interactive_request(conf))
+                            with c.makefile("rb") as response:
+                                self.assertIn(b"[DONE]", response.read())
+                    office.finish(q, dict(result=result))
+                self.assertEqual(local.requests, expected)
+
+            try:
+                sequence("plan", ["GATE", "GATE", "GATE", "OK", "FAIL", "OK", "FAIL", "OK", "OK"],
+                         ["low", "low", "high", "low", "low", "low", "low", "high", "low"])
+                sequence("watch", ["OK", "OK", "DONE", "OK"], ["low", "low", "low", "high"])
+            finally:
+                local.shutdown()
+
+    def test_effort_on_wire_and_explicit_rejection(self):
+        with (
+            tempfile.TemporaryDirectory() as d,
+            ThreadingHTTPServer(("127.0.0.1", 0), EffortModel) as local,
+        ):
+            local.requests, local.reject = [], True
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False,
+                        reasoning_policy="adaptive", reasoning_levels=["low", "high"])
+            try:
+                for levels in (["low", "high"], ["low"], ["high"], []):
+                    decision = reasoning.decide(dict(conf, reasoning_levels=levels), dict(phase="QA", audit=True))
+                    activity = sandbox.Activity()
+                    activity.reasoning = reasoning.Trace(decision)
+                    with tempfile.TemporaryDirectory(dir=d) as tmp:
+                        assigned = dict(conf, reasoning_effort=decision["effort"])
+                        with sandbox.gateway(Path(tmp), assigned, activity=activity) as relay, socket.socket(socket.AF_UNIX) as c:
+                            c.settimeout(3)
+                            c.connect(str(relay / "local"))
+                            c.sendall(interactive_request(assigned))
+                            with c.makefile("rb") as response:
+                                self.assertIn(b"422", response.read())
+                    self.assertEqual(activity.rejected_effort, "low" in levels)
+                self.assertEqual(local.requests, ["high", "low", None, None])
+            finally:
+                local.shutdown()
+
+    def test_pause_between_reservation_and_disconnect(self):
+        with (
+            tempfile.TemporaryDirectory() as d,
+            ThreadingHTTPServer(("127.0.0.1", 0), HangingModel) as local,
+        ):
+            local.requests, local.streaming, local.threshold, local.resuming = [], True, True, False
+            local.waiting, local.disconnected = threading.Event(), threading.Event()
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            base = Path(d)
+            conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False,
+                        reasoning_policy="adaptive", reasoning_levels=["low", "high"])
+            office = Office(base, base / ".state", conf)
+            pid = office.change(dict(action="create", name="Pausa", folder="demo", goal="Guardar",
+                                     tasks=[dict(title="Uno", accept="listo")], check="test -s archivo"))
+            office.change(dict(action="resume", id=pid))
+            office.engine = dict(ok=True)
+            _, q = office.claim("local")
+            busy = office.busy[pid]
+            reserved, resume = threading.Event(), threading.Event()
+
+            def reserve():
+                ok = office._reserve_refocus(pid, q["log"])
+                reserved.set()
+                return resume.wait(4) and ok
+
+            trace = busy["activity"].reasoning
+            trace.reserve = reserve
+            try:
+                with (
+                    sandbox.gateway(base, busy["conf"], office.meter, busy["activity"], office.stopper(q)) as relay,
+                    socket.socket(socket.AF_UNIX) as active,
+                    socket.socket(socket.AF_UNIX) as waiting,
+                ):
+                    for client in (active, waiting):
+                        client.settimeout(3)
+                        client.connect(str(relay / "local"))
+                        client.sendall(interactive_request(conf))
+                        self.assertTrue(reserved.wait(2))
+                    office.change(dict(action="pause", id=pid))
+                    resume.set()
+                    self.assertTrue(local.disconnected.wait(2))
+                    try:
+                        self.assertEqual(waiting.recv(1), b"")
+                    except ConnectionResetError:
+                        pass
+                self.assertEqual(len(local.requests), 1)
+                self.assertTrue(trace.interrupted.is_set())
+                office.finish(q, dict(result="STOP"))
+                with lock(base / "demo", False):
+                    self.assertFalse(office.busy)
+                restarted = Office(base, base / ".state", conf)
+                self.assertEqual(restarted.items[0]["status"], "paused")
+                self.assertTrue(restarted.items[0]["tasks"][0]["adaptive"]["used"])
+            finally:
+                resume.set()
+                trace.reserve = None
+                local.shutdown()
+
+    def test_refocus_after_tool(self):
+        with (
+            tempfile.TemporaryDirectory() as d,
+            ThreadingHTTPServer(("127.0.0.1", 0), HangingModel) as local,
+        ):
+            local.requests, local.streaming, local.threshold, local.resuming = [], True, True, False
+            local.waiting, local.disconnected = threading.Event(), threading.Event()
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            base = Path(d)
+            conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False,
+                        reasoning_policy="adaptive", reasoning_levels=["low", "high"])
+            office = Office(base, base / ".state", conf)
+            pid = office.change(dict(action="create", name="Relevo", folder="demo", goal="Guardar",
+                                     tasks=[dict(title="Uno", accept="listo")], check="test -s archivo"))
+            office.change(dict(action="resume", id=pid))
+            office.engine = dict(ok=True)
+            worker = threading.Thread(target=office.cycle, daemon=True)
+            worker.start()
+            try:
+                self.assertTrue(local.waiting.wait(12))
+                self.assertTrue(local.disconnected.wait(3), "La petición superó el umbral y continúa abierta")
+                worker.join(5)
+                self.assertFalse(worker.is_alive())
+                self.assertEqual(office.telemetry()["flight"], 0)
+                self.assertFalse(office.busy)
+                self.assertTrue(all(r.get("reasoning_effort") == "low" for r in local.requests))
+                self.assertEqual(git(base / "demo", "show", "HEAD:archivo"), "listo")
+                restarted = Office(base, base / ".state", conf)
+                p = restarted.items[0]
+                task = p["tasks"][0]
+                self.assertEqual((task["status"], task["phase"]), ("pending", "DEV"))
+                self.assertFalse(task["resume"] or task["session"])
+                self.assertTrue(task["adaptive"]["guide"])
+                self.assertEqual((task["retries"], task["stalls"], p["stats"]["errors"]), (0, 0, 0))
+                self.assertEqual(p["reasoning_stats"]["partial"], 8192)
+                local.resuming = True
+                restarted.engine = dict(ok=True)
+                restarted.cycle()
+                self.assertEqual(task["phase"], "QA")
+                self.assertFalse(task["adaptive"].get("guide"))
+                self.assertIn("Elige una acción concreta", text_of(local.requests[-2]["messages"][-1]))
+            finally:
+                office.stop.set()
+                worker.join(5)
+                local.shutdown()
+
     def test_gateway_after_engine_switch(self):
         with (
             tempfile.TemporaryDirectory() as d,

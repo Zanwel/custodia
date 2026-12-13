@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import net
+from . import net, reasoning
 from .common import BASE, Fault, context7_secret, save
 from .stream import clean, parse
 from .telemetry import Stream, valid_metric
@@ -130,12 +130,16 @@ class Gateway(http.server.BaseHTTPRequestHandler):
                 data = json.dumps(body, ensure_ascii=False).encode()
         except (ValueError, TypeError, AttributeError):
             return self.send_error(400)
-        self.forward(data)
+        self.forward(data, reasoning.agent_request(body))
 
-    def forward(self, data):
+    def forward(self, data, interactive=False):
         conn = http.client.HTTPConnection("127.0.0.1", self.server.port, timeout=3)
         meter = self.server.meter
-        probe = Stream(meter, self.server.activity.observe, self.server.period) if data is not None else None
+        trace = self.server.activity.reasoning
+        if trace and data is not None and not interactive:
+            trace.auxiliary = True
+        reading = reasoning.Request(trace) if interactive and trace else None
+        probe = Stream(meter, self.server.activity.observe, self.server.period, reading) if data is not None else None
         if probe and meter:
             meter.begin(probe.period)
         self.server.activity.request()
@@ -146,20 +150,31 @@ class Gateway(http.server.BaseHTTPRequestHandler):
             with self.server.track(conn.sock):
                 conn.request(self.command, self.path, body=data, headers={"Content-Type": "application/json"})
                 with conn.getresponse() as response:
+                    error_body = bytearray()
+                    check_error = self.server.check_effort and data is not None and response.status in (400, 422)
+                    if reading and (response.status != 200 or response.headers.get_content_type() != "text/event-stream"):
+                        reading.invalid = True
                     self.send_response(response.status)
                     self.send_header("Content-Type", response.getheader("Content-Type", "application/json"))
                     self.send_header("Connection", "close")
                     self.end_headers()
                     while buf := response.read1(65536):
                         self.server.activity.byte()
-                        if probe:
-                            probe.feed(buf)
+                        if check_error and len(error_body) < 65536:
+                            error_body.extend(buf[:65536 - len(error_body)])
+                        if probe and probe.feed(buf):
+                            self.server.interrupt()
+                            return
                         self.wfile.write(buf)
+                    if check_error and reasoning.rejected_parameter(response.status, error_body):
+                        self.server.activity.rejected_effort = True
         except (OSError, http.client.HTTPException):
             self.close_connection = True
         finally:
             conn.close()
             self.server.activity.done()
+            if reading:
+                reading.close()
             if probe:
                 stats = probe.stats()
                 if meter:
@@ -172,6 +187,8 @@ class Activity:
 
     def __init__(self, period=None):
         self.period = period
+        self.reasoning = None
+        self.rejected_effort = False
         self.mu = threading.Lock()
         self.flight = 0
         self.since = 0.0
@@ -180,6 +197,7 @@ class Activity:
         self.tokens_in = 0
         self.tokens_out = 0
         self.requests = 0
+        self.measured = 0
         self.state = "arrancando"
         self.rates = None
         self.measured_at = 0.0
@@ -223,11 +241,16 @@ class Activity:
             speed = None
             if self.rates and time.monotonic() - self.measured_at <= 5:
                 speed = dict(self.rates, streaming=bool(self.flight and self.measured_at >= self.since))
-            return dict(speed=speed, tokens_out=self.tokens_out + self.generating,
+            return dict(speed=speed, reasoning_stats=self.reasoning.summary() if self.reasoning else None,
+                        tokens_out=self.tokens_out + self.generating,
                         tokens_in=self.tokens_in + self.processing, requests=self.requests)
 
     def add_totals(self, stats):
         """Acumula las peticiones cerradas en la vista del proyecto o al cerrar la sesión."""
+        if self.reasoning:
+            totals = stats.setdefault("reasoning", {})
+            for key, value in self.reasoning.summary().items():
+                totals[key] = totals.get(key, 0) + value
         with self.mu:
             if not self.requests:
                 return
@@ -245,6 +268,7 @@ class Activity:
             self._rates(stats.get("prefill"), stats.get("decode"))
             self.generating = self.processing = 0
             self.requests += 1
+            self.measured += int(stats.get("completion") is not None)
             cached = stats.get("cached") or 0
             self.cached += cached
             self.tokens_in += max(0, (stats.get("prompt") or 0) - cached)
@@ -267,6 +291,7 @@ def gateway(temp, conf, meter=None, activity=None, stop=None):
         api.model = conf["model"].split("/", 1)[1]
         api.stream_timings = conf["model"].lower().startswith("ninfer/")
         api.effort = conf.get("reasoning_effort", "auto")
+        api.check_effort = conf.get("reasoning_policy") == "adaptive" and api.effort != "auto"
         api.stop = stop
         api.meter = meter
         api.activity = activity or Activity()
@@ -553,7 +578,8 @@ class Incomplete(Fault):
 
 
 class Reply:
-    def __init__(self, rotation, outcomes=("OK", "FAIL", "YIELD")):
+    def __init__(self, rotation, outcomes=("OK", "FAIL", "YIELD"), trace=None):
+        self.trace = trace
         self.outcomes = outcomes
         self.fresh = False
         self.edits = 0
@@ -574,6 +600,8 @@ class Reply:
             return
         self.session = row["session"] or self.session
         kind = row["type"]
+        if self.trace:
+            self.trace.event(row)
         if kind in ("error", "session.error"):
             try:
                 error = json.loads(line).get("error") or {}
@@ -733,6 +761,8 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
             while True:
                 if stop.is_set():
                     raise Stop()
+                if activity and activity.reasoning and activity.reasoning.interrupted.is_set():
+                    raise Stop()
                 dog.check(last)
                 if time.monotonic() - mark > stagnant:
                     raise Fault("No hay progreso verificable: ninguna acción nueva en 40 min.")
@@ -780,13 +810,15 @@ def invoke(
 
     result: uno de outcomes del recibo; ROTATE si hace falta contexto nuevo; SILENT si el
     agente terminó sin recibo; RETRY ante un fallo técnico; STOP si Custodia se detiene.
+    REFOCUS identifica un relevo adaptativo reservado por la pasarela.
     """
     args = ["opencode", "run", "--standalone", "--format", "json", "--title", "Custodia " + key]
     if session:
         args += ["--session", session]
     args += ["--model", conf["model"], prompt]
-    reply = Reply(conf["rotate"], outcomes)
     activity = activity or Activity()
+    trace = activity.reasoning
+    reply = Reply(conf["rotate"], outcomes, trace)
     with tempfile.TemporaryDirectory(prefix="cus-") as name, contextlib.ExitStack() as stack:
         temp = Path(name)
         relay = stack.enter_context(gateway(temp, conf, meter, activity, stop))
@@ -805,6 +837,8 @@ def invoke(
             result, note = "SILENT", str(e)
         except Fault as e:
             result, note = "RETRY", str(e)
+    if trace and trace.interrupted.is_set():
+        result, note = "REFOCUS", "Relevo por generación prolongada"
     if stop.is_set():
         result, note = "STOP", "Sesión pausada"
     return dict(

@@ -3,6 +3,8 @@
 import json
 import re
 
+from .reasoning import valid_count
+
 
 def clean(value, n=340):
     s = re.sub(
@@ -50,7 +52,7 @@ def parse(line):
             )
         if kind in ("error", "session.error"):
             text = "Error comunicado por OpenCode"
-        return dict(
+        row = dict(
             type=kind,
             text=clean(text, 1600),
             size=size,
@@ -58,6 +60,12 @@ def parse(line):
             session=event.get("sessionID"),
             at=event.get("timestamp"),
         )
+        if kind == "step_finish":
+            if valid_count(usage.get("reasoning")):
+                row["reasoning"] = usage["reasoning"]
+            if isinstance(part.get("id"), str):
+                row["step_id"] = part["id"]
+        return row
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
 

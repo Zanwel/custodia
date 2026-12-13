@@ -23,10 +23,35 @@ Si dispones de Ubuntu y quieres incluir la prueba opcional de pantalla virtual, 
 | Agentes | Perfiles de prueba, cambios de proveedor, instrucciones de corrección, cuotas y bloqueos | [Regresiones de agentes](../tests/test_audit.py) |
 | Red | Filtros de destino, proxy, perfiles con y sin Internet y pasarela de Context7 | [Red](../tests/test_net.py) |
 | Inferencia | Cancelación antes y durante la respuesta, descarte de peticiones pendientes, razonamiento y separación de motores | [Transporte](../tests/test_transport.py) |
+| Razonamiento adaptativo | Esfuerzo por intento, compatibilidad, relevo, persistencia y cobertura | [Política y medición](../tests/test_reasoning.py) y [panel](../tests/panel_reasoning.cjs) |
+
+## Razonamiento adaptativo
+
+Pasaron las 142 pruebas de `./custodia test`, incluida la de pantalla virtual. Los [casos de aceptación](propuestas/razonamiento-adaptativo/spec/testing.md) se comprobaron con perfiles y respuestas simulados. Las pruebas de transporte usan sockets locales. El ensayo de relevo ejecuta OpenCode en Bubblewrap, escribe un archivo desde una herramienta y comprueba su contenido en Git tras el corte.
+
+| Casos | Evidencia reproducible |
+| --- | --- |
+| C01 y C07 | `Policy.test_config_compatibility`, `test_discovery_rechecks_current_model_and_endpoint`, `test_stale_epoch_and_rejection` y `Transport.test_effort_on_wire_and_explicit_rejection` comprueban persistencia, perfiles incompletos, rechazo HTTP y delegación |
+| C02 a C06 | `Policy` recorre SDD, vigilancia, fallos, interrupciones, documentación y nube. `Transport.test_delivery_and_review_levels_on_wire` verifica en el servidor las secuencias de Bajo y Alto de entrega, corrección y revisión |
+| C08 a C10 | `Measurements` comprueba ambos umbrales, fragmentos divididos, llamadas de herramienta, fin de respuesta, muestras repetidas, datos inválidos y separación entre peticiones |
+| C11 y C12 | `test_late_measurement_keeps_recovery`, `test_no_intervention_on_delivery_or_qa`, `test_interrupted_checkpoint_failure_blocks` y `test_refocus_after_tool` verifican sesión, orientación única, bloqueo de integridad, checkpoint y retorno a QA |
+| C13 | `test_pause_between_reservation_and_disconnect` sincroniza la pausa con el corte y otra petición en espera. `test_reservation_pause_restart` reconstruye el estado durante el cierre y verifica que el relevo sigue consumido |
+| C14 y C15 | `test_isolation_and_policy_switch`, `test_stale_epoch_and_rejection` y `test_edit_unblock_and_reread` comprueban simultaneidad, vuelta al modelo anterior, criterios y relectura SDD |
+| C16 | `test_coverage_and_no_text` separa cero, ausencia, parciales y fuentes sin duplicar el consumo. `test_sdd_audit_and_cost_of_approved_units` verifica peso aprobado, generación y rechazos |
+| C17 | El recorrido de Chromium pasó en español e inglés a 320, 390 y 1280 píxeles. Comprueba teclado, cambio de política durante un intento, pausa, reanudación, historial, telemetría y vuelta a nivel fijo |
+
+Para repetir C17 con Node, el paquete `playwright` disponible para Node y Chromium instalado para Playwright, ejecuta desde la raíz las siguientes órdenes. El [servidor temporal](../tests/panel_reasoning.py) simula la respuesta del trabajador y usa las acciones reales del panel.
+
+```bash
+node --check web/app.js
+PYTHONPATH=. python3 tests/panel_reasoning.py
+```
+
+**Rendimiento pendiente de medición.** NInfer estaba apagado. Queda por comprobar si el servidor real informa del razonamiento durante la generación y qué ahorro se obtiene frente a Bajo fijo y Predeterminado del motor. El [protocolo de comparación](propuestas/razonamiento-adaptativo/spec/testing.md#ensayo-de-rendimiento) usa copias independientes y mide tiempo, tokens, cobertura y calidad por peso aprobado. La suite simulada no mide ese ahorro.
 
 ## Correcciones de la auditoría (13-12-2026)
 
-La suite incluye 117 pruebas. En una instalación limpia sin Xvfb preparado se ejecutan 116 y se omite `test_display`. Con la pantalla virtual preparada pasaron las 117. También se comprobaron las órdenes de ejemplo de los README y el manifiesto de la [guía SDD](sdd.md).
+Antes de incorporar el modo adaptativo, la suite incluía 117 pruebas. En una instalación limpia sin Xvfb preparado se ejecutaron 116 y se omitió `test_display`. Con la pantalla virtual preparada pasaron las 117. También se comprobaron las órdenes de ejemplo de los README y el manifiesto de la [guía SDD](sdd.md).
 
 En Chromium se recorrieron el panel en español e inglés, la pausa y reanudación, la edición de tareas, la cola, la telemetría y el cambio de agente a 320, 390 y 1280 píxeles de ancho. Las capturas de los README se generaron con proyectos y mediciones ficticios.
 

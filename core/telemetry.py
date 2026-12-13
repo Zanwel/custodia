@@ -8,6 +8,7 @@ dos cosas, la telemetría lo indica en lugar de estimar.
 
 import collections
 import http.client
+import json
 import math
 import re
 import threading
@@ -200,13 +201,15 @@ class Meter:
 class Stream:
     """Analiza al vuelo la respuesta SSE de chat/completions: primer token, uso y tiempos."""
 
-    def __init__(self, meter, observe=None, period=None):
+    def __init__(self, meter, observe=None, period=None, reasoning=None):
         self.meter = meter
         self.period = meter.period if meter and period is None else period
         self.observe = observe
+        self.reasoning = reasoning
         self.start = time.monotonic()
         self.first = None
         self.buf = b""
+        self.event_complete = False
         self.usage = None
         self.timings = None
 
@@ -216,20 +219,25 @@ class Stream:
         self.buf += block
         while b"\n" in self.buf:
             line, self.buf = self.buf.split(b"\n", 1)
+            self.event_complete = line in (b"", b"\r")
             if not line.startswith(b"data:"):
                 continue
             payload = line[5:].strip()
             if payload == b"[DONE]" or not payload:
+                if self.reasoning and payload:
+                    self.reasoning.finished = True
                 continue
             if self.first is None and (b'"content"' in payload or b'"reasoning' in payload or b'"tool_calls"' in payload):
                 self.first = time.monotonic()
-            if b'"usage"' in payload or b'"timings"' in payload:
-                import json
-
+            if self.reasoning or b'"usage"' in payload or b'"timings"' in payload:
                 try:
                     event = json.loads(payload)
-                except ValueError:
+                except (ValueError, RecursionError):
+                    if self.reasoning:
+                        self.reasoning.invalid = True
                     continue
+                if self.reasoning:
+                    self.reasoning.observe(event)
                 if not isinstance(event, dict):
                     continue
                 self.usage = event.get("usage") or self.usage
@@ -238,6 +246,7 @@ class Stream:
                     self.timings = timings
                     if self.observe:
                         self.observe(timings)
+        return bool(self.reasoning and self.event_complete and not self.buf and self.reasoning.check())
 
     def stats(self):
         end = time.monotonic()

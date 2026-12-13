@@ -104,6 +104,12 @@ See [Agent environment](docs/entorno.md) for permissions, network access and iso
 - **Settings → Local inference → Reasoning** applies when starting or resuming a local session. With **Engine default**, Custodia leaves the request’s reasoning settings unchanged. Supported levels depend on the model and server.
 - **Settings** also controls Internet access for OpenCode, concurrent projects, the policy for blocked projects and the escalation supervisor.
 
+### Adaptive reasoning
+
+Choose **Settings → Local inference → Reasoning → Adaptive** and save. If the profile supports both levels, Custodia starts on **Low** and requests **High** for one attempt after two delivery failures or two QA rejections. Final audits also request High. Open **View session** to see the requested level and the reason.
+
+If the server reports live reasoning counts, Custodia can stop prolonged generation without actions and save progress once per task. The [operations guide](docs/operacion.md#razonamiento-del-modelo-local) covers thresholds and missing measurements. To switch back, save a fixed level or **Engine default**. The change applies to the next attempt.
+
 ## Commands
 
 The commands below assume `custodia` is on your `PATH`. From the repository you can use `./custodia` instead. For an optional systemd user service, stop the foreground process with `Ctrl+C` and run `./custodia install`. This also creates a link in `~/.local/bin`.

@@ -1016,6 +1016,15 @@ footer {
 .meta button {
   flex-shrink: 0;
 }
+#effort-hint span, #logeffort, #logcounts, .reasoning-stats {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+#effort-hint span + span, #logcounts { margin-top: 4px; }
+#logeffort { margin-top: 12px; font-size: 13px; }
+#logeffort:empty, #logcounts:empty { display: none; }
+.reasoning-stats { color: var(--sub); }
 #stream {
   height: 54vh;
   overflow: auto;

@@ -73,7 +73,7 @@ def token_count(value, low, high):
     return None
 
 
-POLICY = ("internet", "parallel", "after_block", "escalate")
+POLICY = ("internet", "parallel", "after_block", "escalate", "reasoning_policy")
 ESCALATE = ("", "claude", "codex")
 
 
@@ -103,6 +103,9 @@ def validate(data):
     escalate = data.get("escalate", "") or ""
     if escalate not in ESCALATE:
         raise Fault("Supervisor de escalado no válido.")
+    policy = data.get("reasoning_policy", "configured")
+    if policy not in ("configured", "adaptive"):
+        raise Fault("Política de razonamiento no válida.")
     effort = data.get("reasoning_effort", "auto")
     if effort != "auto" and effort not in EFFORTS:
         raise Fault("Nivel de razonamiento no válido.")
@@ -112,6 +115,7 @@ def validate(data):
         endpoint=url,
         window=size,
         output=output,
+        reasoning_policy=policy,
         reasoning_effort=effort,
         rotate=size * 90 // 100,
         internet=flag(data.get("internet"), True),
@@ -174,7 +178,7 @@ def configured(data, *, loading=False):
         conf["source"] = "personalizada"
         levels = profile_levels(conf["model"], conf["endpoint"])
     if levels and effort != "auto" and effort not in levels:
-        if not loading:
+        if not loading and conf["reasoning_policy"] != "adaptive":
             raise Fault("El perfil de este modelo no ofrece ese nivel de razonamiento.")
         conf["reasoning_effort"] = "auto"
     conf["reasoning_levels"] = levels
@@ -188,7 +192,7 @@ def settings():
     try:
         return configured(stored, loading=True)
     except (ValueError, TypeError, KeyError, AttributeError, OSError, Fault):
-        policy = {k: stored[k] for k in POLICY if k in stored}
+        policy = {k: stored[k] for k in POLICY if k in stored and k != "reasoning_policy"}
         conf = dict(DEFAULT, **validate(dict(DEFAULT, **policy)))
         conf["source"] = "predeterminada"
         return conf

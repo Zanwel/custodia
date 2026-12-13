@@ -10,6 +10,7 @@ import datetime
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -18,7 +19,7 @@ import uuid
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
-from . import agents, legacy, sandbox, spec, stream
+from . import agents, legacy, reasoning, sandbox, spec, stream
 from .common import (
     BASE,
     DATA,
@@ -213,6 +214,11 @@ def checkpoint(folder, label):
 def record(p, kind, note):
     p["updated"] = now()
     p["events"] = (p["events"] + [dict(kind=kind, text=stream.clean(note, 420), at=p["updated"])])[-200:]
+
+
+def effort_event(p, task, message):
+    record(p, "reasoning", f"{task} · {message}")
+    p["events"][-1].update(task=task, message=message, effort=p["reasoning"]["effort"])
 
 
 def safe_folder(raw, managed=(), roots=()):
@@ -428,10 +434,20 @@ class Office:
         self.watcher = Watcher()
         self.models = []
         self.discovery = 0
+        self.reasoning_epoch = 0
+        self.rejection_file = data / "reasoning-rejected.json"
+        try:
+            self.rejected = read(self.rejection_file, None) == reasoning.profile(self.conf)
+        except (OSError, ValueError):
+            self.rejected = True
         self.saved = time.monotonic()
 
         for p in self.items:
             self.migrate(p)
+            for task in p["tasks"]:
+                state = task.get("adaptive", {})
+                if self.conf.get("reasoning_policy") != "adaptive" or state.get("profile") != reasoning.profile(self.conf):
+                    reasoning.reset(task, keep_budget=True)
             doc = p.get("doc") or {}
             if doc.get("status") == "stopping":
                 doc["status"] = "draft"
@@ -578,6 +594,8 @@ class Office:
                     if a:
                         a.add_totals(p["stats"])
                     p["live"] = dict(
+                        reasoning=live.get("decision"),
+                        reasoning_stats=a.reasoning.summary() if a and a.reasoning else None,
                         lane=live["lane"],
                         kind=live["kind"],
                         task=live.get("task"),
@@ -593,6 +611,7 @@ class Office:
                 waiting=self.wait,
                 engine=dict(self.engine),
                 config=self.conf.copy(),
+                reasoning_rejected=self.rejected,
                 reasoning_levels=EFFORTS,
                 root=str(self.root),
                 home=str(Path.home()),
@@ -622,6 +641,7 @@ class Office:
                     kind=b["kind"],
                     task=b.get("task"),
                     phase=b.get("phase"),
+                    reasoning=b.get("decision"),
                     since=b["since"],
                     state=self.session_state(pid),
                     **(b["activity"].telemetry() if b.get("activity") else {}),
@@ -640,6 +660,11 @@ class Office:
         with self.mu:
             p = next((x for x in self.items if x["id"] == pid), None)
             if p:
+                decision = p.get("reasoning")
+                stats = p.get("reasoning_stats")
+                activity = self.busy.get(pid, {}).get("activity")
+                if activity and activity.reasoning:
+                    stats = activity.reasoning.summary()
                 path = self.data / "runs" / p["id"] / p["log"] if p.get("log") else None
             else:
                 folder = next((f for f in legacy.find(self.root) if "ext-" + f.name == pid), None)
@@ -649,6 +674,8 @@ class Office:
         out = stream.last(path)
         if p and p.get("log_kind") == "cloud" and path:
             out = stream.cloud(path)
+        if p:
+            out.update(reasoning=decision, reasoning_stats=stats)
         return out
 
     def agent(self, p, role):
@@ -932,12 +959,19 @@ class Office:
             with self.mu:
                 if ticket == self.discovery:
                     self.models = found
+                    if not self.fixed:
+                        self._refresh_levels(found)
+                    if self.rejected:
+                        self._clear_rejection()
+                        self.reasoning_epoch += 1
                 return len(self.models)
         if action == "configure":
             with self.mu:
                 prior = self.conf
                 data = dict(prior, **d)
             conf = validate(data) if self.fixed else configured(data)
+            if self.fixed and reasoning.profile(conf) == reasoning.profile(prior):
+                conf["reasoning_levels"] = prior.get("reasoning_levels", [])
         with self.mu:
             if action == "create":
                 ans = self.create(d)
@@ -947,7 +981,7 @@ class Office:
                 save(self.data / "motor.json", {
                     k: v for k, v in conf.items() if k not in ("rotate", "source", "reasoning_levels")
                 })
-                self.conf = conf
+                self._apply_model(conf, explicit=True)
                 self.discovery += 1
                 self.meter.target(self.conf["endpoint"], self.conf["model"])
                 self.engine = dict(ok=False, detail="Comprobando")
@@ -965,6 +999,49 @@ class Office:
             self.persist()
             self.wake.set()
             return ans
+
+    def _refresh_levels(self, models):
+        # Al desaparecer el perfil también caducan sus niveles confirmados.
+        levels = next((
+            m.get("reasoning_levels", []) for m in models
+            if isinstance(m, dict) and m.get("model") == self.conf["model"]
+            and m.get("endpoint") == self.conf["endpoint"]
+        ), [])
+        if levels != self.conf.get("reasoning_levels", []):
+            effort = self.conf["reasoning_effort"]
+            if levels and effort not in levels:
+                effort = "auto"
+            self._apply_model(dict(self.conf, reasoning_levels=levels, reasoning_effort=effort))
+            self.persist()
+
+    def _clear_rejection(self):
+        if self.rejected:
+            save(self.rejection_file, None)
+            self.rejected = False
+
+    def _remember_rejection(self, p, busy):
+        if (not busy["activity"].rejected_effort or self.rejected or busy["epoch"] != self.reasoning_epoch
+                or busy["discovery"] != self.discovery):
+            return
+        self.rejected = True
+        try:
+            save(self.rejection_file, reasoning.profile(busy["conf"]))
+        except OSError:
+            record(p, "error", "No se pudo guardar la incompatibilidad del motor.")
+        effort_event(p, busy["task"], "El motor rechazó el nivel solicitado")
+
+    def _apply_model(self, conf, *, explicit=False):
+        previous = self.conf
+        if explicit or reasoning.profile(previous) != reasoning.profile(conf):
+            self._clear_rejection()
+        if (reasoning.profile(previous) != reasoning.profile(conf)
+                or previous.get("reasoning_policy", "configured") != conf["reasoning_policy"]
+                or previous.get("reasoning_levels", []) != conf.get("reasoning_levels", [])):
+            self.reasoning_epoch += 1
+            for p in self.items:
+                for task in p["tasks"]:
+                    reasoning.reset(task, keep_budget=True)
+        self.conf = conf
 
     def project_action(self, action, d):
         p = next((p for p in self.items if p["id"] == d.get("id")), None)
@@ -995,6 +1072,8 @@ class Office:
                 raise Fault("No quedan tareas. Añade otra para continuar.")
             for t in p["tasks"]:
                 if t["status"] == "blocked" or (status == "blocked" and t["status"] == "pending"):
+                    if t["status"] == "blocked":
+                        reasoning.reset(t)
                     t.update(status="pending", failures=0, stalls=0, retries=0, same=0, rounds=0, retry=0, qa=0)
             p.update(status="queued", pause=False)
             record(p, "queue", "Proyecto en cola")
@@ -1033,6 +1112,7 @@ class Office:
             t = next((t for t in p["tasks"] if t["id"] == d.get("task")), None)
             if not t or t["status"] != "blocked":
                 raise Fault("La tarea no está bloqueada.")
+            reasoning.reset(t)
             t.update(status="pending", failures=0, stalls=0, retries=0, same=0, rounds=0, retry=0, qa=0, session=None, resume=False)
             if status == "blocked":
                 p["status"] = "paused"
@@ -1051,6 +1131,7 @@ class Office:
                 raise Fault("El criterio ha cambiado. Vuelve a abrir la tarea.")
             check = text(d.get("check"), "Prueba", 1000)
             accept = text(d.get("accept"), "Criterio", 2800)
+            reasoning.reset(task)
             task.update(check=check, accept=accept, revision=revision + 1, phase="QA" if task.get("audit") else "DEV",
                         note="", qa=0, session=None, resume=False)
             if task["status"] == "blocked":
@@ -1134,16 +1215,60 @@ class Office:
                         suffix = task + "-" + phase
                         self.wait = ""
                     p.update(log=f"{time.time_ns()}-{suffix}.jsonl", log_kind="cloud" if lane == "cloud" else "opencode")
+                    conf = self.conf.copy()
+                    decision = None
+                    if lane == "local":
+                        decision = reasoning.decide(conf, t if kind == "build" else None, self.rejected)
+                        decision["phase"] = phase
+                        conf["reasoning_effort"] = decision["effort"]
+                        if decision["policy"] == "adaptive" and decision != p.get("reasoning"):
+                            record(p, "reasoning", f"{task} · Razonamiento · {decision['effort']}")
+                            p["events"][-1].update(decision=decision, task=task)
+                    p["reasoning"] = decision
+                    p.pop("reasoning_stats", None)
+                    activity = sandbox.Activity(self.meter.period) if lane == "local" else None
+                    if kind == "build":
+                        activity.reasoning = reasoning.Trace(decision)
                     record(p, "run", label)
                     self.persist()
                     snapshot = copy.deepcopy(p)
                     self.busy[pid] = dict(
                         lane=lane, kind=kind, task=task, phase=phase, since=now(), log=p["log"],
-                        conf=self.conf, activity=sandbox.Activity(self.meter.period) if lane == "local" else None,
+                        conf=conf, decision=decision, epoch=self.reasoning_epoch, discovery=self.discovery,
+                        activity=activity,
                         lease=lease.pop_all(),
                     )
                     return kind, snapshot
             return None
+
+    def _reserve_refocus(self, pid, log):
+        """Reservar y persistir antes de cortar. Una sesión anterior no puede cancelar otra."""
+        with self.mu:
+            running = self.busy.get(pid)
+            if (not running or running["log"] != log or running["epoch"] != self.reasoning_epoch
+                    or running["phase"] not in ("DEV", "FIX") or self.stop.is_set()
+                    or not running["activity"].reasoning.limit):
+                return False
+            p = next((p for p in self.items if p["id"] == pid), None)
+            if not p or p.get("pause") or p.get("active") != running["task"]:
+                return False
+            task = next(t for t in p["tasks"] if t["id"] == running["task"])
+            if task.get("adaptive", {}).get("used"):
+                return False
+            prior = task.copy()
+            events, updated = p["events"], p["updated"]
+            reasoning.intervene(task)
+            task["adaptive"]["profile"] = reasoning.profile(running["conf"])
+            task.update(session=None, resume=False)
+            effort_event(p, task["id"], "Relevo por generación prolongada")
+            try:
+                self.persist()
+            except OSError:
+                p.update(events=events, updated=updated)
+                task.clear()
+                task.update(prior)
+                return False
+            return True
 
     @contextmanager
     def _finishing(self, snapshot):
@@ -1198,7 +1323,8 @@ class Office:
             else brief(p, t, conf.get("internet"), self.memory(p, t, work), context, p.get("display"), conf.get("vision"))
         )
         skip = shutil.ignore_patterns(".custodia")
-        activity = self.busy[p["id"]]["activity"]
+        running = self.busy[p["id"]]
+        activity = running["activity"]
         with tempfile.TemporaryDirectory(prefix="cus-review-") as tmp:
             target = work
             if phase == "QA":
@@ -1207,11 +1333,26 @@ class Office:
                 target = Path(tmp) / "review"
                 shutil.copytree(work, target, symlinks=True, ignore=skip)
             role = "qa" if phase == "QA" else "dev"
-            out = sandbox.invoke(
-                target, path, conf, prompt, t["id"], self.stopper(p),
-                self.agent(p, role), self.agent(p, "cache"), session, p.get("display", False),
-                self.meter, activity, outcomes(p),
-            )
+            if running["decision"]["reason"] == "refocus":
+                with self.mu:
+                    if self.stopper(p).is_set():
+                        return dict(result="STOP")
+                    current = next(item for item in self.items if item["id"] == p["id"])
+                    active = next(x for x in current["tasks"] if x["id"] == t["id"])
+                    if active.get("adaptive", {}).pop("guide", False):
+                        self.persist()
+                        prompt = reasoning.GUIDANCE + "\n\n" + prompt
+            trace = activity.reasoning
+            if trace.limit and phase in ("DEV", "FIX"):
+                trace.reserve = lambda: self._reserve_refocus(p["id"], p["log"])
+            try:
+                out = sandbox.invoke(
+                    target, path, conf, prompt, t["id"], self.stopper(p),
+                    self.agent(p, role), self.agent(p, "cache"), session, p.get("display", False),
+                    self.meter, activity, outcomes(p),
+                )
+            finally:
+                trace.reserve = None
             if out["result"] in ("OK", "DONE"):
                 activity.state = "comprobando"
                 command = t.get("check") or p.get("check")
@@ -1235,6 +1376,16 @@ class Office:
                 ):
                     raise Halt("El producto cambió durante QA.")
         activity.state = "guardando"
+        if activity.reasoning.interrupted.is_set():
+            try:
+                if git(work, "rev-parse", "HEAD") != p["head"]:
+                    raise Halt("El repositorio cambió durante el relevo. Revisa los cambios.")
+                out["head"] = checkpoint(work, f"Custodia · {t['id']} · {phase} · REFOCUS")
+            except Halt:
+                raise
+            except (OSError, Fault, subprocess.SubprocessError) as exc:
+                raise Halt("No se pudo guardar el relevo. Revisa el repositorio.") from exc
+            return out
         out["head"] = (
             p["head"] if phase == "QA" else checkpoint(work, f"Custodia · {t['id']} · {phase} · {out['result']}")
         )
@@ -1261,11 +1412,40 @@ class Office:
                 t.setdefault(k, 0)
             busy = self.busy.get(p["id"]) or {}
             st = p["stats"]
-            if busy.get("activity"):
-                busy["activity"].add_totals(st)
+            trace = busy["activity"].reasoning
+            p["reasoning_stats"] = trace.summary()
+            if trace.interrupted.is_set() and result != "HALT":
+                result, note = "REFOCUS", "Relevo por generación prolongada"
+            self._remember_rejection(p, busy)
+            if busy["epoch"] == self.reasoning_epoch:
+                if result == "SILENT" and not out.get("compactions") and trace.late():
+                    if (t["phase"] in ("DEV", "FIX") and not t.get("adaptive", {}).get("used")
+                            and not p.get("pause") and not self.stop.is_set()):
+                        reasoning.intervene(t)
+                    effort_event(p, t["id"], "Umbral observado al finalizar el paso")
+                elif trace.observed and not trace.interrupted.is_set() and not any(
+                    e.get("task") == t["id"] and e.get("message") == "Umbral observado sin interrupción"
+                    for e in p["events"]
+                ):
+                    effort_event(p, t["id"], "Umbral observado sin interrupción")
+                reasoning.quality(t, busy["decision"], result)
+                if "adaptive" in t:
+                    t["adaptive"]["profile"] = reasoning.profile(busy["conf"])
+            activity = busy["activity"]
+            activity.add_totals(st)
+            elapsed = max(0, now() - busy["since"])
+            # Mismo intervalo para coste y peso. Excluye la documentación y el trabajo anterior a la medición.
+            costs = st.setdefault("evaluation", dict(active_ms=0, generated=0, requests=0, measured=0, approved=0,
+                                                      refocus=0, rejections=0))
+            costs["active_ms"] += elapsed
+            costs["generated"] += activity.tokens_out
+            costs["requests"] += activity.requests
+            costs["measured"] += activity.measured
+            costs["refocus"] += int(trace.interrupted.is_set())
+            costs["rejections"] += int(result == "FAIL" and t["phase"] == "QA")
             st["sessions"] += 1
-            st["active_ms"] += now() - busy.get("since", now())
-            st["build_ms"] = st.get("build_ms", 0) + now() - busy.get("since", now())
+            st["active_ms"] += elapsed
+            st["build_ms"] = st.get("build_ms", 0) + elapsed
             st["tokens_in"] += out.get("tokens_in") or 0
             st["tokens_out"] += out.get("tokens_out") or 0
             p.update(head=head, status="queued", active=None)
@@ -1290,12 +1470,12 @@ class Office:
                 else:
                     fresh(reason)
 
-            if result not in ("OK", "DONE", "STOP", "YIELD", "ROTATE"):
+            if result not in ("OK", "DONE", "STOP", "YIELD", "ROTATE", "REFOCUS"):
                 sig = signature(note)
                 t["same"] = t["same"] + 1 if sig == t.get("errsig") else 1
                 t["errsig"] = sig
                 st["errors"] += 1
-            elif result != "STOP":
+            elif result not in ("STOP", "REFOCUS"):
                 t["same"] = 0
                 t["errsig"] = ""
 
@@ -1304,11 +1484,14 @@ class Office:
                 t.update(stalls=0, failures=0, retries=0, wip=False, recovery=False)
                 fresh()
                 if p["mode"] == "watch" and t["phase"] == "DEV" and result == "OK":
+                    reasoning.reset(t)
                     t["rounds"] = 0
                     record(p, "done", "Unidad de trabajo verificada · " + stream.clean(note, 200))
                 elif t["phase"] == "QA":
+                    reasoning.reset(t)
                     t.update(status="done", commit=head, finished=now(), rounds=0)
                     st["done_weight"] += t.get("weight", 1)
+                    costs["approved"] += t.get("weight", 1)
                     st["done_count"] = st.get("done_count", 0) + 1
                     record(p, "done", t["id"] + (" · Auditoría final superada" if t.get("audit") else " · Aprobada en QA independiente"))
                 else:
@@ -1316,6 +1499,8 @@ class Office:
                     if result == "DONE":
                         t["audit"] = True
                     record(p, "qa", t["id"] + " · Pruebas superadas. Pendiente de revisión.")
+            elif result == "REFOCUS":
+                t.update(session=None, resume=False, reason="")
             elif result == "HALT":
                 t["status"] = "blocked"
                 fresh()
@@ -1354,7 +1539,7 @@ class Office:
                     FAIL="El agente declaró FAIL, se pide otra vía",
                 ).get(result, result)
                 record(p, "error", f"{t['id']} · {label} · {note}")
-            if t["status"] != "blocked" and any(t.get(k, 0) >= v for k, v in LIMITS.items()):
+            if result != "REFOCUS" and t["status"] != "blocked" and any(t.get(k, 0) >= v for k, v in LIMITS.items()):
                 self.escalate(p, t)
             self.settle(p)
 
@@ -1442,6 +1627,7 @@ class Office:
             doc = p["doc"]
             busy = self.busy.get(p["id"]) or {}
             if busy.get("activity"):
+                self._remember_rejection(p, busy)
                 busy["activity"].add_totals(p["stats"])
             p["stats"]["active_ms"] += now() - busy.get("since", now())
             doc["tokens_in"] = doc.get("tokens_in", 0) + (out.get("tokens_in") or 0)
@@ -1600,7 +1786,7 @@ class Office:
         fresh = settings()
         with self.mu:
             if self.conf is prior and fresh != prior and not any(b["lane"] == "local" for b in self.busy.values()):
-                self.conf = fresh
+                self._apply_model(fresh)
                 self.discovery += 1
                 self.meter.target(fresh["endpoint"], fresh["model"])
                 self.next_health = 0

@@ -104,6 +104,12 @@ Consulta [Entorno de los agentes](docs/entorno.md) para conocer los permisos, la
 - **Configuración → Inferencia local → Razonamiento** se aplica al iniciar o retomar una sesión local. Con **Predeterminado del motor**, Custodia deja intacto el razonamiento de la petición. Los niveles compatibles dependen del modelo y del servidor.
 - En **Configuración** también puedes ajustar el acceso de OpenCode a Internet, los proyectos simultáneos, la política ante bloqueos y el supervisor de escalado.
 
+### Razonamiento adaptativo
+
+Para activarlo, elige **Configuración → Inferencia local → Razonamiento → Adaptativo** y guarda. Si el perfil admite ambos niveles, Custodia empieza en **Bajo** y pide **Alto** durante un intento tras dos fallos de entrega o dos rechazos de QA. La auditoría final también pide Alto. En **Ver sesión** puedes consultar el nivel solicitado y el motivo.
+
+Si el servidor mide el razonamiento en directo, Custodia puede detener una generación prolongada sin acciones y guardar el avance una vez por tarea. La [guía de operación](docs/operacion.md#razonamiento-del-modelo-local) explica los umbrales y qué ocurre cuando falta la medición. Para salir del modo, guarda un nivel fijo o **Predeterminado del motor**. El cambio se aplica al siguiente intento.
+
 ## Comandos
 
 Los ejemplos usan `custodia` en el `PATH`. Desde el repositorio puedes sustituirlo por `./custodia`. La instalación opcional con `./custodia install` crea el enlace en `~/.local/bin` y arranca el servicio de usuario de systemd. Cierra primero el proceso en primer plano con `Ctrl+C`.

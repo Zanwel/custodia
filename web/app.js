@@ -41,6 +41,28 @@ const EN = {
   'Motor desconectado': 'Engine offline', 'No hay sesiones en ejecución.': 'No running sessions.',
   'Inferencia local': 'Local inference', 'Identificador de OpenCode': 'OpenCode model id',
   'Razonamiento': 'Reasoning', 'Predeterminado del motor': 'Engine default',
+  'Adaptativo': 'Adaptive', 'Nivel solicitado': 'Requested effort', 'Ajuste manual': 'Manual setting',
+  'Dos fallos de entrega': 'Two delivery failures', 'Dos rechazos de QA': 'Two QA rejections',
+  'Auditoría final': 'Final audit', 'Revisión ordinaria': 'Regular review', 'Nivel inicial': 'Starting level',
+  'Después de una generación prolongada': 'After prolonged generation',
+  'Documentación local': 'Local documentation', 'Sin medición': 'No measurement',
+  'pasos medidos': 'steps measured', 'parciales': 'partial', 'Pasarela': 'Gateway',
+  'El perfil solo permite solicitar Bajo en modo adaptativo.': 'This profile only supports Low in adaptive mode.',
+  'Bajo sin confirmar. Decide el motor.': 'Low is unconfirmed. The engine decides.',
+  'El motor rechazó el nivel solicitado': 'The engine rejected the requested effort',
+  'Decide el motor hasta que guardes la configuración o detectes modelos de nuevo.':
+    'The engine decides until you save the settings or detect models again.',
+  'Empieza en Bajo. Tras dos fallos de entrega o dos rechazos de QA, pide Alto para un intento. La auditoría final pide Alto.':
+    'Starts on Low. Two delivery failures or two QA rejections trigger High for one attempt. Final audits request High.',
+  'Con un contador en directo fiable, puede detener una generación sin acciones una vez por tarea.':
+    'With a reliable live counter, it can stop generation without actions once per task.',
+  'Relevo por generación prolongada': 'Session stopped after prolonged generation',
+  'Umbral observado al finalizar el paso': 'Threshold reached at the end of the step',
+  'Umbral observado sin interrupción': 'Threshold reached without stopping',
+  'Se aplicará en el siguiente intento.': 'Applies to the next attempt.',
+  'Tiempo por unidad aprobada': 'Time per approved unit', 'Tokens por unidad aprobada': 'Tokens per approved unit',
+  'Peso aprobado': 'Approved weight', 'Relevos': 'Session stops', 'Rechazos de QA': 'QA rejections',
+  'Solo lectura': 'Read only', 'Herramienta': 'Tool',
   'Mínimo': 'Minimal', 'Bajo': 'Low', 'Medio': 'Medium', 'Alto': 'High', 'Muy alto': 'Extra high',
   'Se aplica al iniciar o retomar una sesión local. Un nivel bajo puede reducir el tiempo de generación.':
     'Applies when starting or resuming a local session. A low setting can reduce generation time.',
@@ -391,8 +413,32 @@ function hero(p) {
     '</div></div><div class="buttons">' + btn('detail', 'Ver proyecto', 'folder', 'light', p.id) +
     btn('session', 'Ver sesión', 'terminal', 'ghost', p.id) + '</div>' + meters + '</div></section>';
 }
-const efforts = { auto: 'Predeterminado del motor', off: 'Desactivado', none: 'Desactivado', minimal: 'Mínimo',
+const efforts = { auto: 'Predeterminado del motor', adaptive: 'Adaptativo', off: 'Desactivado', none: 'Desactivado', minimal: 'Mínimo',
   low: 'Bajo', medium: 'Medio', high: 'Alto', xhigh: 'Muy alto' };
+const effortReasons = {
+  manual: 'Ajuste manual', docs: 'Documentación local', review: 'Revisión ordinaria', audit: 'Auditoría final',
+  routine: 'Nivel inicial', failures: 'Dos fallos de entrega', rejections: 'Dos rechazos de QA',
+  refocus: 'Después de una generación prolongada', limited: 'El perfil solo permite solicitar Bajo en modo adaptativo.',
+  unknown: 'Bajo sin confirmar. Decide el motor.', rejected: 'El motor rechazó el nivel solicitado',
+};
+const selectedEffort = (c) => c.reasoning_policy === 'adaptive' ? 'adaptive' : c.reasoning_effort || 'auto';
+function effortText(d, showPhase = true) {
+  if (!d) return '';
+  return [showPhase && t(phase[d.phase]), t('Nivel solicitado'), t(efforts[d.effort]), t(effortReasons[d.reason])]
+    .filter(Boolean).join(' · ');
+}
+function reasoningStats(s) {
+  if (!s) return '';
+  const count = s.measured ? num(s.tokens) + ' tokens' : s.partial_requests ? '' : '— ' + t('Sin medición');
+  const coverage = s.steps ? ' · ' + num(s.measured) + '/' + num(s.steps) + ' ' + t('pasos medidos') : '';
+  const source = s.measured ? ' (OpenCode ' + num(s.opencode) + ', ' + t('Pasarela') + ' ' + num(s.gateway) + ')' : '';
+  const partial = s.partial_requests ? num(s.partial) + ' tokens ' + t('parciales') : '';
+  return [t('Razonamiento'), count, partial].filter(Boolean).join(' · ') + coverage + source;
+}
+function eventText(e) {
+  if (e.kind !== 'reasoning') return e.text;
+  return [e.task, e.decision ? effortText(e.decision) : t(e.message), t(efforts[e.effort])].filter(Boolean).join(' · ');
+}
 function engine() {
   const [prov, ...parts] = S.config.model.split('/');
   const model = parts.join('/');
@@ -403,7 +449,7 @@ function engine() {
     esc(model) + '</strong><small class="' + (on ? 'green' : 'amber') + '"><i></i>' + esc(t(on ? 'Conectado' : 'Sin conexión')) +
     '</small></div></div><dl><div><dt>' + esc(t('Proveedor')) +
     '</dt><dd>' + esc(prov) + '</dd></div><div><dt>' + esc(t('Razonamiento')) + '</dt><dd>' +
-    esc(t(efforts[S.config.reasoning_effort] || 'Automático')) + '</dd></div><div><dt>' + esc(t('Contexto total')) + '</dt><dd>' + num(S.config.window) + ' ' +
+    esc(t(efforts[selectedEffort(S.config)])) + '</dd></div><div><dt>' + esc(t('Contexto total')) + '</dt><dd>' + num(S.config.window) + ' ' +
     esc(t('tokens')) + '</dd></div><div><dt>' + esc(t('Salida máxima')) + '</dt><dd>' + num(S.config.output) + ' ' +
     esc(t('tokens')) + '</dd></div><div><dt>' + esc(t('Entrada de imágenes')) + '</dt><dd>' +
     esc(t(S.config.vision ? 'Sí' : 'No')) + '</dd></div><div><dt>' + esc(t('Sesiones en curso')) + '</dt><dd>' +
@@ -434,7 +480,7 @@ function timeline(projects, n, kind = '') {
   return entries.length
     ? '<div class="timeline">' + entries.map((e) =>
         '<button class="event" data-do="detail" data-id="' + esc(e.p.id) + '"><span class="ico ' + esc(e.kind) + '">' +
-        icon(ic[e.kind] || 'pulse', 15) + '</span><span><strong>' + esc(e.text) + '</strong><small>' + esc(e.p.name) + ' · ' +
+        icon(ic[e.kind] || 'pulse', 15) + '</span><span><strong>' + esc(eventText(e)) + '</strong><small>' + esc(e.p.name) + ' · ' +
         date(e.at) + (kind === 'error' ? ' · #' + esc(e.p.id) : '') + '</small></span><time>' + time(e.at) + '</time></button>').join('') + '</div>'
     : kind === 'error' ? empty('check', 'Sin errores recientes', 'No hay fallos en los eventos conservados.')
       : empty('pulse', 'Sin actividad', 'Aquí quedarán los eventos de ejecución.');
@@ -753,7 +799,9 @@ function liveTable() {
       <span class="ico">${icon(local ? 'chip' : 'globe', 18)}</span>
       <div><strong>${esc(l.name)}</strong>
         <small>${esc(t(phase[l.phase] || l.phase))} · ${esc(l.task || '')} · ${span(Date.now() - l.since)}</small>
+        ${l.reasoning ? '<small>' + esc(effortText(l.reasoning, false)) + '</small>' : ''}
         ${rates}${counts}
+        ${l.reasoning_stats ? '<small>' + esc(reasoningStats(l.reasoning_stats)) + '</small>' : ''}
       </div><span class="chip live">${esc(t(l.state))}</span>
     </button>`;
   }).join('') + '</div>';
@@ -774,11 +822,20 @@ function projectReport(p) {
     ['Tiempo activo', span(st.active_ms)], ['Tiempo en espera', span(st.wait_ms)],
     ['Sesiones', num(st.sessions)], ['Errores', num(st.errors)],
   ];
+  const cost = st.evaluation;
+  if (cost) fields.push(
+    ['Peso aprobado', num(cost.approved)],
+    ['Tiempo por unidad aprobada', cost.approved ? span(cost.active_ms / cost.approved) : '—'],
+    ['Tokens por unidad aprobada', cost.approved && cost.measured === cost.requests && cost.requests
+      ? num(cost.generated / cost.approved) : '—'],
+    ['Relevos', num(cost.refocus) + ' · ' + esc(t('Rechazos de QA')) + ' ' + num(cost.rejections)],
+  );
   return `<button class="project-report" data-do="detail" data-id="${esc(p.id)}">
     <span class="report-head"><strong>${esc(p.name)}</strong>${ppill(p)}
       <b>${percentage(g.percent)}</b></span>${bar(g.percent)}
     <span class="pairs">${pair('prefill', 'Prefill')}${pair('decode', 'Decode')}</span>
     <span class="report-data">${fields.map(([k, v]) => `<span>${esc(t(k))} <b>${v}</b></span>`).join('')}</span>
+    ${st.reasoning ? '<small class="reasoning-stats">' + esc(reasoningStats(st.reasoning)) + '</small>' : ''}
     ${g.eta_ms ? `<small>${esc(t('Restante estimado'))} ${span(g.eta_ms)}</small>` : ''}
   </button>`;
 }
@@ -804,18 +861,47 @@ function telemetryPage() {
 /* Configuración ------------------------------------------------------------- */
 function reasoningOptions(levels, selected) {
   const choices = levels?.length ? levels : S.reasoning_levels || [];
-  return ['auto', ...choices].map((level) => {
-    const label = t(efforts[level]) + (level === 'auto' ? '' : ' (' + level + ')');
+  return ['auto', 'adaptive', ...choices].map((level) => {
+    const label = t(efforts[level]) + (choices.includes(level) ? ' (' + level + ')' : '');
     return '<option value="' + esc(level) + '"' + (level === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
   }).join('');
 }
-function syncReasoning(f) {
+function docsEffort(profile) {
+  const saved = S.config.reasoning_effort || 'auto';
+  return profile?.reasoning_levels?.length && !profile.reasoning_levels.includes(saved) ? 'auto' : saved;
+}
+function effortHint(selected, profile) {
+  const levels = profile?.reasoning_levels || [];
+  const parts = [];
+  if (selected === 'adaptive') {
+    if (profile === S.config && S.reasoning_rejected) {
+      parts.push(t(effortReasons.rejected) + '. ' + t('Decide el motor hasta que guardes la configuración o detectes modelos de nuevo.'));
+    }
+    if (!levels.includes('low')) parts.push(t(effortReasons.unknown));
+    else {
+      parts.push(levels.includes('high')
+        ? t('Empieza en Bajo. Tras dos fallos de entrega o dos rechazos de QA, pide Alto para un intento. La auditoría final pide Alto.')
+        : t(effortReasons.limited));
+      parts.push(t('Con un contador en directo fiable, puede detener una generación sin acciones una vez por tarea.'));
+    }
+    parts.push(t('Documentación local') + ' · ' + t(efforts[docsEffort(profile)]));
+  } else {
+    parts.push(t('Se aplica al iniciar o retomar una sesión local. Un nivel bajo puede reducir el tiempo de generación.'));
+    if (!levels.length) parts.push(t('El perfil no indica niveles. Elige solo los que admita tu servidor.'));
+  }
+  if (S.projects.some((p) => p.live?.lane === 'local')) parts.push(t('Se aplicará en el siguiente intento.'));
+  return parts.map((part) => '<span>' + esc(part) + '</span>').join('');
+}
+function syncReasoning(f, modelChanged = true) {
   const model = f.elements.model.value.trim(), url = f.elements.endpoint.value.trim();
   const current = S.config.model === model && S.config.endpoint === url;
-  const profile = current ? S.config : S.models.find((m) => m.model === model && m.endpoint === url);
-  const levels = profile?.reasoning_levels;
-  f.elements.reasoning_effort.innerHTML = reasoningOptions(levels, current ? S.config.reasoning_effort : 'auto');
-  $('#effort-warning').hidden = !!levels?.length;
+  const profile = current ? S.config : S.models?.find((m) => m.model === model && m.endpoint === url);
+  const select = f.elements.reasoning_effort;
+  if (modelChanged) {
+    const selected = select.value === 'adaptive' ? 'adaptive' : current ? selectedEffort(S.config) : 'auto';
+    select.innerHTML = reasoningOptions(profile?.reasoning_levels, selected);
+  }
+  $('#effort-hint').innerHTML = effortHint(select.value, profile);
 }
 function settings() {
   const c = S.config;
@@ -833,11 +919,9 @@ function settings() {
     field('Identificador de OpenCode', 'model', c.model) + field('Servidor compatible con OpenAI', 'endpoint', c.endpoint) +
     '<div class="formrow">' + field('Ventana de contexto en tokens', 'window', c.window, 'number') + field('Salida máxima en tokens', 'output', c.output, 'number') +
     '</div>' + toggle('El modelo acepta imágenes', 'vision', c.vision) + '</fieldset>' +
-    '<label>' + esc(t('Razonamiento')) + '<select name="reasoning_effort">' +
-    reasoningOptions(c.reasoning_levels, c.reasoning_effort) + '</select></label>' +
-    '<p class="hint">' + esc(t('Se aplica al iniciar o retomar una sesión local. Un nivel bajo puede reducir el tiempo de generación.')) +
-    ' <span id="effort-warning"' + (c.reasoning_levels?.length ? ' hidden' : '') + '>' +
-    esc(t('El perfil no indica niveles. Elige solo los que admita tu servidor.')) + '</span></p>' +
+    '<label>' + esc(t('Razonamiento')) + '<select name="reasoning_effort" aria-describedby="effort-hint">' +
+    reasoningOptions(c.reasoning_levels, selectedEffort(c)) + '</select></label>' +
+    '<p class="hint" id="effort-hint" aria-live="polite">' + effortHint(selectedEffort(c), c) + '</p>' +
     btn('discover', 'Detectar modelos', 'refresh') + (models ? '<div class="subtitle">' + esc(t('Modelos locales encontrados')) + '</div>' + models : '') +
     '<h3 class="sub">' + esc(t('Cola y autonomía')) + '</h3>' + toggle('Internet y Context7 para OpenCode', 'internet', c.internet) +
     '<p class="hint">' + esc(t('Claude Code y Codex conservan el acceso a la nube aunque desactives esta opción.')) + '</p>' +
@@ -861,7 +945,7 @@ function help() {
         ['eye', 'Follow an existing plan', 'Watch a project follows the instructions in the repository. OpenCode can update tracking documents. Select a Markdown checklist to show progress and supply a command for independent checks.'],
         ['queue', 'Start and pause', 'Use Add to queue to start implementation. Before shutting down the local engine, click Pause and wait for Paused. Queued work can resume automatically when the engine reconnects. Use Stop for documentation.'],
         ['shield', 'Check progress', 'For manual and SDD plans, Custodia runs checks offline on temporary copies. A separate session reviews each delivery. Progress counts the weight of approved tasks, including the final audit in SDD.'],
-        ['gear', 'Adjust local reasoning', 'Choose a level in Settings → Local inference → Reasoning. It applies when a session starts or resumes. Pause and requeue an active project to apply the change.'],
+        ['gear', 'Adjust local reasoning', 'Choose Adaptive in Settings → Local inference → Reasoning to start on Low and request High after repeated failures or for final audits. The next attempt uses the new setting. View session shows the requested level and why.'],
         ['refresh', 'Investigate a delay', 'Open Activity → Errors and check the project history for retries or QA rejections. Custodia can resume a saved session or open a new one. Independent SDD tasks can proceed while another task waits.'],
         ['lock', 'Control network access', 'Agents run in Bubblewrap. The Internet setting applies to OpenCode. Claude Code and Codex can send project content to cloud services and renew account credentials. For local inference only, choose OpenCode and keep escalation off.'],
       ]
@@ -870,7 +954,7 @@ function help() {
         ['eye', 'Seguir un plan existente', 'Vigilar un proyecto sigue las instrucciones del repositorio. OpenCode puede actualizar los documentos de seguimiento. Indica un Markdown con casillas para medir el avance y un comando para las comprobaciones independientes.'],
         ['queue', 'Iniciar y pausar', 'Pulsa Poner en cola para iniciar la implementación. Antes de apagar el motor local, pulsa Pausar y espera a que aparezca En pausa. El trabajo en cola puede reanudarse solo cuando vuelva el motor. Para la documentación usa Detener.'],
         ['shield', 'Comprobar el avance', 'En planes manuales y SDD, Custodia ejecuta las pruebas sin red en copias temporales. Otra sesión revisa cada entrega. El porcentaje cuenta el peso de las tareas aprobadas, incluida la auditoría final de SDD.'],
-        ['gear', 'Ajustar el razonamiento local', 'Elige el nivel en Configuración → Inferencia local → Razonamiento. Se aplica al iniciar o retomar una sesión. Si el proyecto está activo, páusalo y vuelve a ponerlo en cola para aplicar el cambio.'],
+        ['gear', 'Ajustar el razonamiento local', 'Elige Adaptativo en Configuración → Inferencia local → Razonamiento para empezar en Bajo y pedir Alto tras fallos repetidos o en la auditoría final. El cambio se aplica al siguiente intento. En Ver sesión encontrarás el nivel solicitado y el motivo.'],
         ['refresh', 'Investigar una demora', 'Abre Actividad → Errores y busca reintentos o rechazos de QA en el historial del proyecto. Custodia puede retomar una sesión guardada o abrir otra. En SDD, las tareas independientes pueden avanzar mientras otra espera.'],
         ['lock', 'Controlar el acceso a la red', 'Los agentes trabajan en Bubblewrap. La opción de Internet se aplica a OpenCode. Claude Code y Codex pueden enviar contenido a la nube y renovar credenciales. Para usar solo el modelo local, elige OpenCode y deja desactivado el escalado.'],
       ];
@@ -1070,8 +1154,10 @@ async function live() {
     if (!sessionId || target !== sessionId) return;
     $('#logmeta').textContent = (log.session || t('Sin sesión registrada')) + (log.context ? ' · ' + num(log.context) + ' tokens' : '') +
       (log.updated ? ' · ' + time(log.updated) : '');
+    $('#logeffort').textContent = effortText(log.reasoning);
+    $('#logcounts').textContent = reasoningStats(log.reasoning_stats);
     const stream = $('#stream');
-    const html = log.lines.map((l) => '<div class="line"><small>' + time(l.at) + ' · ' + esc(l.type === 'tool_use' ? 'Herramienta' : 'Agente') +
+    const html = log.lines.map((l) => '<div class="line"><small>' + time(l.at) + ' · ' + esc(t(l.type === 'tool_use' ? 'Herramienta' : 'Agente')) +
       '</small><pre>' + esc(l.text) + '</pre></div>').join('') || '<p>' + esc(t('La sesión todavía no tiene mensajes registrados.')) + '</p>';
     if (stream._html !== html) {
       const scroll = stream.scrollTop;
@@ -1087,7 +1173,8 @@ function session(p) {
   sessionId = p.id;
   pin = true;
   openModal(t('Ver sesión') + ' · ' + p.name, '<div class="meta"><span id="logmeta">' + esc(t('Leyendo sesión…')) + '</span>' +
-    btn('pin', 'Pausar seguimiento', 'pause') + '</div><div id="stream"></div><small>Solo lectura</small>', true);
+    btn('pin', 'Pausar seguimiento', 'pause') + '</div><strong id="logeffort"></strong><small id="logcounts"></small>' +
+    '<div id="stream"></div><small>' + esc(t('Solo lectura')) + '</small>', true);
   live();
 }
 async function action(data) {
@@ -1218,6 +1305,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', async (e) => {
   if (e.target.closest('#editor')) syncWizard();
   if (e.target.closest('#settings') && ['model', 'endpoint'].includes(e.target.name)) syncReasoning(e.target.form);
+  if (e.target.name === 'reasoning_effort') syncReasoning(e.target.form, false);
   if (e.target.name === 'auto' && e.target.type === 'checkbox') {
     const fs = $('#settings .engine-fields');
     if (fs) {
@@ -1251,8 +1339,10 @@ document.addEventListener('submit', async (e) => {
   submit.disabled = true;
   try {
     if (f.id === 'settings') {
+      data.reasoning_policy = data.reasoning_effort === 'adaptive' ? 'adaptive' : 'configured';
+      if (data.reasoning_policy === 'adaptive') data.reasoning_effort = S.config.reasoning_effort || 'auto';
       await action({ ...data, action: 'configure' });
-      toast('Configuración guardada');
+      toast(S.projects.some((p) => p.live?.lane === 'local') ? 'Se aplicará en el siguiente intento.' : 'Configuración guardada');
       setTimeout(() => refresh(true), 850);
       return;
     }
