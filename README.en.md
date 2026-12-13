@@ -30,7 +30,7 @@ cd custodia
 
 1. Open the [local dashboard](http://127.0.0.1:4317). Click **Español** in the sidebar to switch to English. Leave the terminal open.
 2. Go to **Settings → Local inference** and click **Detect models**. Choose your model, check the context window, output limit and reasoning level, then save.
-3. To keep work offline, disable **Internet and Context7 for OpenCode**, leave the escalation supervisor off and use OpenCode to generate documentation.
+3. To keep work offline, disable **Internet and Context7 for OpenCode**, leave the escalation supervisor off and save the settings. Use OpenCode to generate documentation.
 
 Detection checks the OpenCode profile and the usual ports for NInfer, llama.cpp, Ollama, LM Studio and vLLM. Reasoning options and telemetry depend on the server. The [service guide](docs/operacion.md#instalación-y-servicio) covers systemd and custom ports. The detailed guides are in Spanish.
 
@@ -57,7 +57,7 @@ Spec-driven development (SDD) links tasks to specific requirements. Quality assu
 
 | Mode | When to use it | How work proceeds |
 | --- | --- | --- |
-| **Document with an agent** | You have an idea or an existing [SDD specification](docs/sdd.md) | The agent writes the plan and Custodia validates it. Tasks follow their dependencies and end with a final audit |
+| **Document with an agent** | You have an idea or an existing [SDD specification](docs/sdd.md) | Ask an agent to write a plan or import an existing one. Custodia validates the plan, respects task dependencies and adds a final audit |
 | **Watch a project** | The repository already has instructions and a plan | OpenCode follows the existing documents and may update tracking lists. Each unit is saved in Git. Reporting completion triggers an audit |
 | **Manual plan** | You know the tasks and their acceptance criteria | Custodia runs them in order and reviews each one. See the [two-task example](docs/plan-ejemplo.json) |
 
@@ -98,7 +98,7 @@ See [Agent environment](docs/entorno.md) for permissions, network access and iso
 - **Overview** shows verified progress, tokens and Prefill and Decode gauges. Click the gauges to open **Telemetry**.
 - **Local engine** shows the model, configured reasoning level, provider, context, output limit, image support and active sessions.
 - **Projects** shows progress and speeds. The project page includes the plan, live session, timing, tokens, latest checkpoint and history.
-- **Queue** lets you change order and priority, check retry times and pause projects.
+- **Work queue** lets you change order and priority, check retry times and pause projects.
 - **Telemetry** shows engine history, active sessions, usage and average and peak speeds by project. A dash indicates a missing measurement.
 - **Activity → Errors** lets you locate a failure by project and time. See [local logs](docs/operacion.md#diagnóstico) for details.
 - **Settings → Local inference → Reasoning** applies when starting or resuming a local session. With **Engine default**, Custodia leaves the request’s reasoning settings unchanged. Supported levels depend on the model and server.
@@ -118,19 +118,20 @@ The panel must be running to add, queue or pause a project. Replace `PATH` with 
 
 | Command | Effect |
 | --- | --- |
-| `custodia` | Start the panel in the background or report its address |
+| `custodia` or `custodia start` | Report the panel address if already running or start it in the background with the systemd user manager |
 | `custodia serve` | Run the panel in the foreground |
 | `custodia install` / `custodia uninstall` | Install or remove the user service and command link. Project data is kept |
 | `custodia status` | Check whether the panel responds |
 | `custodia restart` / `custodia stop` | Restart or stop the user service |
 | `custodia add PATH --mode spec --agent opencode --prompt "Create a duration converter"` | Add a project and queue local documentation. You can also use `claude` or `codex` |
-| `custodia add PATH --mode spec` | Import an existing valid specification |
+| `custodia add PATH --mode spec` | Import an existing valid specification. You can also use `adopt` as an alias for `add` |
 | `custodia add PATH --mode watch --goal "Follow AGENTS.md and the plan" --progress docs/TODO.md` | Watch the project and read the optional progress checklist |
 | `custodia add PATH --mode plan --goal "Convert seconds to a duration" --check "python3 -m unittest discover -v" --plan docs/plan-ejemplo.json` | Add a project with a manual plan |
 | `custodia queue ID` / `custodia pause ID` | Queue implementation or request a pause |
 | `custodia display` | Prepare the Xvfb virtual display for WebGL browsers |
 | `custodia doctor` | Look for executables and check the configured engine |
 | `custodia test` | Run automated tests without requiring real inference |
+| `custodia live` / `custodia live-queue` | Run optional [real inference tests](docs/validacion.md#pruebas-con-inferencia-real) with the panel stopped |
 
 For a nonempty directory without Git, `--init` allows Custodia to initialize the repository. In a repository with pending changes, `--baseline` authorizes a starting commit containing those changes.
 
@@ -138,7 +139,7 @@ For a nonempty directory without Git, `--init` allows Custodia to initialize the
 
 Run `./custodia test` with OpenCode and Bubblewrap available. Tests use temporary repositories and a simulated model. The local engine can stay offline. On Ubuntu, `./custodia display` prepares Xvfb for the optional virtual display test.
 
-Read [AGENTS.md](AGENTS.md) before proposing a change. For bug reports, include the version, steps to reproduce and expected behavior. Leave out `.local/`, personal configuration, credentials and full logs.
+Read [AGENTS.md](AGENTS.md) and the [project constitution](constitution.md) before proposing a change. For bug reports, include the version, steps to reproduce and expected behavior. Leave out `.local/`, personal configuration, credentials and full logs.
 
 ## Documentation
 

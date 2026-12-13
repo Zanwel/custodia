@@ -55,6 +55,28 @@ Antes de incorporar el modo adaptativo, la suite incluía 117 pruebas. En una in
 
 En Chromium se recorrieron el panel en español e inglés, la pausa y reanudación, la edición de tareas, la cola, la telemetría y el cambio de agente a 320, 390 y 1280 píxeles de ancho. Las capturas de los README se generaron con proyectos y mediciones ficticios.
 
+## Comprobación de la documentación
+
+Se revisaron los enlaces internos, las imágenes referenciadas y los identificadores de sección de los documentos Markdown. Los ejemplos de alta de los README en español e inglés se ejecutaron contra un panel temporal sin trabajadores. Ambos crearon el plan de dos tareas con igual peso y la implementación en pausa.
+
+El validador aceptó el ejemplo JSON del contrato SDD acompañado de documentos de prueba y la especificación completa del razonamiento adaptativo. Estas comprobaciones cubren el alta y la estructura de los planes. La revisión documental no ejecutó la implementación de los ejemplos ni las pruebas opcionales con inferencia real.
+
+## Pruebas con inferencia real
+
+Estas pruebas opcionales usan el motor local configurado y consumen tiempo de inferencia. Crea una copia de seguridad de los informes anteriores si quieres conservarlos. Al terminar correctamente, cada prueba reemplaza su informe en el directorio de datos.
+
+1. [Pausa el trabajo](operacion.md#interrupciones-y-reinicios) y espera a que se cierren las sesiones. Detén el panel con `./custodia stop` si usas systemd o con `Ctrl+C` si está en primer plano. El panel y las pruebas necesitan los mismos bloqueos.
+2. Deja el motor encendido y libre. Comprueba con `./custodia doctor` que responde. Asegúrate de que ningún supervisor externo esté usando el motor.
+3. Elige una prueba de la tabla. Ambas usan repositorios temporales, un solo carril local, Internet desactivado para OpenCode y el escalado de nube desactivado.
+4. Cuando termine, vuelve a iniciar el panel con el método habitual. Revisa la cola antes de reanudar los proyectos.
+
+| Orden | Comprobación | Informe local |
+| --- | --- | --- |
+| `./custodia live` | Desarrollo en Python, prueba independiente y revisión de QA | `live.json` |
+| `./custodia live-queue` | Dos proyectos, un defecto introducido para QA, corrección y separación de sesiones. Requiere Node además de Python | `live-queue.json` |
+
+Los informes y la salida de terminal pueden contener identificadores de sesión y extractos de registros. Mantén esos datos fuera del repositorio público.
+
 ## Límites
 
 Las simulaciones permiten comprobar las decisiones de Custodia y la desconexión del cliente. El tiempo que tarda el motor en liberar sus recursos depende del servidor. Los resultados de la suite tampoco predicen el rendimiento de un modelo ni garantizan la compatibilidad con otras versiones de los agentes.

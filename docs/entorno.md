@@ -12,7 +12,7 @@ Cada sesión de OpenCode, Claude Code o Codex y cada comprobación independiente
 
 Si quieres **trabajar sin servicios externos durante las sesiones**, elige OpenCode para documentar, desactiva **Internet y Context7 para OpenCode** y deja **Supervisor de escalado** desactivado. Guarda los ajustes antes de iniciar el trabajo y revisa que no haya documentación de nube pendiente. Prepara de antemano las dependencias necesarias.
 
-El proxy limita los destinos de las conexiones. Un agente con salida a Internet puede enviar texto del proyecto a un sitio público. Antes de trabajar, revisa los archivos que estarán disponibles, incluidos los ignorados por Git. Custodia rechaza determinados nombres de archivo del índice antes de guardar commits, como `.env` o las extensiones `.pem` y `.key`. Este control por nombre puede pasar por alto secretos en otros archivos o en los registros.
+El proxy limita los destinos de las conexiones. Un agente con salida a Internet puede enviar texto del proyecto a un sitio público. Antes de trabajar, revisa los archivos que estarán disponibles, incluidos los ignorados por Git. Custodia rechaza determinados nombres de archivo del índice antes de guardar commits, como `.env` o las extensiones `.pem` y `.key`. Este control por nombre puede pasar por alto secretos en otros archivos o en los registros. Los checkpoints de Custodia son commits locales. El supervisor no ejecuta un push al guardarlos.
 
 ## Qué ve el agente
 
@@ -56,13 +56,15 @@ El proxy resuelve cada nombre y comprueba las direcciones devueltas antes de con
 
 Cuando está habilitado, OpenCode recibe Context7 en `http://127.0.0.1:18533/mcp`. Custodia reenvía las peticiones a `https://mcp.context7.com/mcp` y añade las cabeceras desde el supervisor. Usa `CONTEXT7_API_KEY` del proceso o las cabeceras de Context7 del perfil de OpenCode. Sin clave, el acceso es anónimo y puede tener límites de uso. Al instalar o iniciar el servicio desde la terminal, Custodia puede importar la variable al gestor de systemd del usuario. La configuración que ya tenga un agente de nube para sus propias herramientas es independiente.
 
-En las sesiones de OpenCode, el perfil autoriza lectura, edición, búsqueda de archivos y shell. Restringe las preguntas al usuario, los subagentes, `websearch` y Code Mode. La comprobación independiente ejecuta el comando mediante Bash en una copia separada, sin el puente del agente. Las dependencias deben estar disponibles localmente.
+En las sesiones de OpenCode, el perfil autoriza lectura, edición, búsqueda de archivos y shell. Restringe las preguntas al usuario, los subagentes, `websearch` y Code Mode. La comprobación independiente ejecuta el comando mediante `/bin/bash -euo pipefail -c` en una copia separada, sin el puente del agente. Las dependencias deben estar disponibles localmente.
 
 ## Pantalla virtual y GPU
 
 Cuando se activa **Pantalla virtual y GPU para navegadores con WebGL**, las ejecuciones que requieren pantalla usan Xvfb a 1920 × 1080 en `DISPLAY=:112`, con una cookie propia y sin TCP. Custodia monta `/dev/dxg` o `/dev/dri` si están disponibles. En WSL con `/dev/dxg` selecciona D3D12 para el renderizado. `./custodia display` descarga y extrae Xvfb y sus utilidades en `.local/x11` dentro de Custodia.
 
 ## Sesiones, notas y recuperación
+
+El [detector de razonamiento](operacion.md#generación-prolongada) usa contadores y señales de actividad. Los campos de telemetría y los eventos de decisión guardan cifras, niveles y motivos predefinidos. Los registros de sesión y las notas pueden contener comandos, mensajes del agente y datos del proyecto. Revisa cualquier extracto antes de compartirlo.
 
 OpenCode puede compactar una conversación y continuar en la misma sesión. Custodia estima las compactaciones a partir del tamaño de contexto informado entre pasos. Consulta [Contexto](operacion.md#contexto) para conocer los umbrales y límites de esa estimación.
 

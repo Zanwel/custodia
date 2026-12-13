@@ -29,13 +29,15 @@ Ejecuta las órdenes desde el directorio de Custodia. `./custodia doctor` busca 
 | Si necesitas… | Usa… |
 | --- | --- |
 | Ver el arranque en la terminal o trabajar sin systemd | `./custodia serve` y `Ctrl+C` para salir |
-| Arrancar en segundo plano con systemd de usuario | `./custodia` para un servicio temporal o `./custodia install` para instalarlo y arrancarlo |
+| Arrancar en segundo plano con systemd de usuario | `./custodia` inicia la unidad instalada o crea una temporal si aún no la hay. `./custodia install` instala y activa la unidad permanente |
 | Comprobar el panel | `./custodia status` consulta el panel en `127.0.0.1:4317`. Si elegiste otro puerto, añade `--port PUERTO` también a las órdenes que contacten con el panel |
 | Comprobar qué servicio está activo | `systemctl --user status custodia-local.service` |
 | Instalar la pantalla virtual opcional | `./custodia display` descarga paquetes con `apt-get` y los extrae con `dpkg-deb` |
 | Retirar el servicio permanente | `./custodia uninstall` detiene la unidad, retira su archivo y el enlace de esta instalación y conserva los datos |
 
 La instalación escribe `~/.config/systemd/user/custodia-local.service` con las rutas de Custodia, Python, la raíz de proyectos y los directorios detectados de OpenCode y Node. Si alguno cambia, comprueba los ejecutables en **Configuración → Diagnóstico** y reinstala el servicio desde la nueva ubicación. Si la orden `custodia` no se encuentra, revisa `~/.local/bin` en tu `PATH` o usa `./custodia`.
+
+Para cambiar de puerto en primer plano, usa por ejemplo `./custodia serve --port 4400`. La instalación permanente guarda el puerto en la unidad. Para cambiarlo, pausa el trabajo y ejecuta `./custodia install --port 4400`. Usa el mismo puerto en las órdenes que contacten con el panel, como `./custodia status --port 4400`. Se admiten puertos del 1024 al 65535.
 
 En WSL2 sin una sesión de systemd de usuario disponible, utiliza el modo en primer plano. Si usas un servicio permanente y quieres mantener el gestor de usuario al cerrar sesión, puedes habilitarlo con `loginctl enable-linger "$USER"`. El servicio necesita que la distribución esté en funcionamiento.
 
@@ -79,7 +81,7 @@ En un plan manual o SDD, una entrega habitual pasa por los siguientes pasos.
 5. Una sesión independiente de QA revisa la entrega en otra copia, con su propio HOME y sin las notas de desarrollo. Después de un resultado favorable, Custodia repite la comprobación y comprueba el estado de Git y el HEAD del original.
 6. La aprobación de QA suma el peso de la tarea al progreso. Si QA la rechaza, se abre una corrección (`FIX`) y después se solicita otra revisión.
 
-El porcentaje es la suma de los pesos de las tareas verificadas entre la suma total. Si las dos tareas pesan 2 y 1 y QA aprueba la primera, la barra marca 66,67 %. El contador de tokens puede seguir aumentando con la barra quieta mientras se trabaja en la siguiente entrega. El tiempo restante se estima con el tiempo de implementación por unidad de peso verificada, a partir de dos tareas aprobadas.
+El porcentaje divide el peso de las tareas terminadas entre el peso total. Incluye las tareas [adoptadas como terminadas](sdd.md#importar-una-especificación-existente) y, en SDD, cuenta la auditoría en el peso total. Si las dos tareas pesan 2 y 1 y QA aprueba la primera, la barra marca 66,67 %. Los tokens pueden seguir aumentando mientras se trabaja en la siguiente entrega. Una vez que QA ha aprobado dos tareas, Custodia estima el tiempo restante con el tiempo de desarrollo y revisión por unidad de peso aprobada durante la ejecución.
 
 En **modo vigilancia**, el agente puede actualizar los documentos de seguimiento. Cada `OK` guarda una unidad de trabajo y `DONE` abre la auditoría de QA. La comprobación automática independiente se ejecuta solo si has indicado un comando. Con un archivo de casillas `- [ ]` y `- [x]`, el porcentaje y el recuento reflejan las marcas de ese documento. Sin casillas el porcentaje queda pendiente hasta completar el proyecto.
 
@@ -89,12 +91,12 @@ Custodia estima la actividad de OpenCode a partir del tráfico de su pasarela lo
 
 | Estado | Señal | Límite |
 | --- | --- | --- |
-| Generando | Llegan tokens | — |
-| Prefill | Petición enviada, aún sin primer token | 30 min |
-| Herramienta | Sin petición en curso, pero los procesos hijos usan CPU (pruebas, compilación, navegador) | 60 min sin pedir nada al modelo |
-| Esperando | Sin inferencia y sin CPU | 15 min |
+| Generando | La pasarela recibió datos del servidor en los últimos 8 s | Siguen vigentes los límites de progreso y el relevo adaptativo si está activo |
+| Prefill | Petición en curso sin datos recientes, incluso si el servidor ya había empezado a responder | 30 min desde el inicio de la petición |
+| Herramienta | Sin petición en curso y con actividad de CPU reciente, por ejemplo durante una compilación | 60 min sin pedir nada al modelo |
+| Esperando | Sin petición ni actividad reciente | 15 min desde la última señal de actividad |
 
-Además corta la sesión si no hay acciones nuevas en 40 minutos o si se repite la misma llamada de herramienta ocho veces seguidas. Si OpenCode lleva dos horas sin entregar, Custodia abre una sesión nueva con notas al terminar el siguiente paso de trabajo.
+Además corta la sesión si no hay acciones nuevas en 40 minutos o si se repite la misma llamada de herramienta ocho veces seguidas. Si OpenCode lleva dos horas sin entregar, Custodia abre una sesión nueva con notas al terminar el siguiente paso de trabajo que no cierre la respuesta. Los estados de la tabla son estimaciones. Para interpretar los tokens de razonamiento, consulta [Generación prolongada](#generación-prolongada).
 
 ## Recuperación
 
@@ -116,7 +118,9 @@ Algunos fallos requieren intervención directa. Si falta el repositorio, el HEAD
 
 ### Contexto
 
-OpenCode puede compactar la conversación y continuar en la misma sesión. En la salida JSON habitual no emite una señal explícita de compactación correcta. Custodia la infiere si, entre eventos `step_finish`, el tamaño informado cae más del 40 % y el valor anterior superaba 4.096 tokens. Es un indicador indirecto: una caída menor podría no contarse y una reducción por otra causa podría contarse. Al alcanzar el 90 % de la ventana o detectar cuatro caídas en una ejecución, Custodia releva al agente. También releva la sesión cuando OpenCode comunica un error de compactación. La ventana se consulta al servidor mediante `/v1/models`.
+OpenCode puede compactar la conversación y continuar en la misma sesión. Custodia estima que hubo una compactación si, entre eventos `step_finish`, el tamaño informado cae más del 40 % y el valor anterior superaba 4.096 tokens. Una caída menor podría pasar inadvertida y una reducción por otra causa podría contarse. Custodia releva al agente al detectar cuatro caídas en una ejecución, si OpenCode comunica un error de compactación o si un paso termina sin cerrar la respuesta y alcanza el 90 % de la ventana.
+
+Con detección automática, Custodia consulta `/v1/models`. Si el servidor omite la ventana, se usa el valor del perfil de OpenCode o el predeterminado. Con la detección desactivada se usa la ventana que guardaste en **Inferencia local**.
 
 ### Interrupciones y reinicios
 
@@ -196,6 +200,7 @@ Los tokens del proyecto incluyen la documentación y la implementación con sus 
 | `.local/projects.json` | Proyectos, tareas, cola, estadísticas y eventos. Se escribe con reemplazo atómico |
 | `.local/motor.json` | Configuración del modelo y de la cola. `auto` controla la detección, `reasoning_policy` la política y `reasoning_effort` el nivel convencional |
 | `.local/reasoning-rejected.json` | Modelo y servidor que rechazaron el parámetro, si se produjo un rechazo explícito |
+| `.local/live.json` y `.local/live-queue.json` | Informes opcionales de las [pruebas con inferencia real](validacion.md#pruebas-con-inferencia-real) |
 | `.local/runs/<id>/` | Registros JSONL de cada sesión, salida de pruebas y destinos de red |
 | `.local/agents/<id>/` | HOME persistente de cada papel (desarrollo, QA, documentación) y caché |
 | `.local/x11` | Pantalla virtual extraída de los paquetes de Ubuntu |

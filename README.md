@@ -30,7 +30,7 @@ cd custodia
 
 1. Abre [el panel local](http://127.0.0.1:4317). Deja la terminal abierta mientras usas el panel.
 2. En **Configuración → Inferencia local**, pulsa **Detectar modelos**. Selecciona tu modelo y revisa el contexto, la salida máxima y el nivel de razonamiento. Guarda los cambios.
-3. Para trabajar sin servicios externos, desactiva **Internet y Context7 para OpenCode**, deja el supervisor de escalado desactivado y elige OpenCode si vas a generar documentación.
+3. Para trabajar sin servicios externos, desactiva **Internet y Context7 para OpenCode**, deja el supervisor de escalado desactivado y guarda la configuración. Elige OpenCode si vas a generar documentación.
 
 La detección consulta el perfil de OpenCode y los puertos habituales de NInfer, llama.cpp, Ollama, LM Studio y vLLM. La compatibilidad con razonamiento y telemetría depende del servidor. Consulta la [guía del servicio](docs/operacion.md#instalación-y-servicio) para usar systemd o cambiar de puerto.
 
@@ -57,7 +57,7 @@ En el desarrollo guiado por especificaciones (SDD), cada tarea se vincula a requ
 
 | Modalidad | Cuándo usarla | Cómo avanza |
 | --- | --- | --- |
-| **Documentar con un agente** | Tienes una idea o una [especificación SDD](docs/sdd.md) | El agente escribe el plan y Custodia lo valida. Las tareas respetan sus dependencias y terminan con una auditoría global |
+| **Documentar con un agente** | Tienes una idea o una [especificación SDD](docs/sdd.md) | Puedes encargar el plan a un agente o importar uno existente. Custodia lo valida, respeta las dependencias y añade una auditoría final |
 | **Vigilar un proyecto** | El repositorio ya tiene instrucciones y un plan | OpenCode sigue los documentos existentes y puede actualizar las listas de seguimiento. Cada unidad se guarda en Git. Al declarar el trabajo terminado pasa a auditoría |
 | **Plan manual** | Conoces las tareas y sus criterios de aceptación | Custodia las ejecuta en orden y revisa cada una. Hay un [ejemplo de dos tareas](docs/plan-ejemplo.json) |
 
@@ -98,7 +98,7 @@ Consulta [Entorno de los agentes](docs/entorno.md) para conocer los permisos, la
 - **Resumen** reúne el avance verificado, los tokens y los medidores de Prefill y Decode. Pulsa los medidores para abrir **Telemetría**.
 - **Motor local** muestra el modelo, el razonamiento configurado, el proveedor, el contexto, la salida máxima, el soporte de imágenes y las sesiones en curso.
 - **Proyectos** muestra el progreso y las velocidades. La ficha incluye el plan, la sesión en vivo, los tiempos, los tokens, el último checkpoint y el historial.
-- **Cola** permite cambiar el orden y la prioridad, consultar reintentos y pausar proyectos.
+- **Cola de trabajo** permite cambiar el orden y la prioridad, consultar reintentos y pausar proyectos.
 - **Telemetría** muestra el historial del motor, las sesiones activas, el consumo y las medias y picos por proyecto. Un guion indica que falta la medición.
 - **Actividad → Errores** permite localizar un fallo por proyecto y hora. Consulta los [registros locales](docs/operacion.md#diagnóstico) para más detalles.
 - **Configuración → Inferencia local → Razonamiento** se aplica al iniciar o retomar una sesión local. Con **Predeterminado del motor**, Custodia deja intacto el razonamiento de la petición. Los niveles compatibles dependen del modelo y del servidor.
@@ -118,19 +118,20 @@ Para añadir, poner en cola o pausar un proyecto, el panel debe estar en marcha.
 
 | Orden | Qué hace |
 | --- | --- |
-| `custodia` | Arranca el panel en segundo plano o indica dónde está |
+| `custodia` o `custodia start` | Muestra la dirección del panel si ya responde o lo inicia en segundo plano con systemd de usuario |
 | `custodia serve` | Ejecuta el panel en primer plano |
 | `custodia install` / `custodia uninstall` | Instala o retira el servicio de usuario y su enlace. Los datos se conservan |
 | `custodia status` | Comprueba si el panel responde |
 | `custodia restart` / `custodia stop` | Reinicia o detiene el servicio de usuario |
 | `custodia add RUTA --mode spec --agent opencode --prompt "Crea un conversor de duraciones"` | Añade el proyecto y encola la documentación local. También se admite `claude` o `codex` |
-| `custodia add RUTA --mode spec` | Importa una especificación válida que ya existe en la carpeta |
+| `custodia add RUTA --mode spec` | Importa una especificación válida que ya existe en la carpeta. `adopt` es un alias de `add` |
 | `custodia add RUTA --mode watch --goal "Sigue AGENTS.md y el plan" --progress docs/TODO.md` | Vigila el proyecto y lee las casillas del archivo de progreso opcional |
 | `custodia add RUTA --mode plan --goal "Convierte segundos a una duración" --check "python3 -m unittest discover -v" --plan docs/plan-ejemplo.json` | Añade un proyecto con plan manual |
 | `custodia queue ID` / `custodia pause ID` | Encola la implementación o solicita su pausa |
 | `custodia display` | Prepara la pantalla virtual Xvfb para navegadores con WebGL |
 | `custodia doctor` | Busca los ejecutables y comprueba el motor configurado |
 | `custodia test` | Ejecuta las pruebas automáticas sin requerir inferencia real |
+| `custodia live` / `custodia live-queue` | Pruebas opcionales con el [motor real](docs/validacion.md#pruebas-con-inferencia-real). Requieren el panel detenido |
 
 En una carpeta existente con archivos y sin Git, `--init` autoriza la creación del repositorio. En un repositorio con cambios pendientes, `--baseline` autoriza guardarlos en un commit de partida.
 
@@ -138,7 +139,7 @@ En una carpeta existente con archivos y sin Git, `--init` autoriza la creación 
 
 Ejecuta `./custodia test` con OpenCode y Bubblewrap disponibles. Las pruebas utilizan repositorios temporales y un modelo simulado. Puedes ejecutarlas con el motor local apagado. En Ubuntu, `./custodia display` prepara Xvfb para la prueba opcional de pantalla virtual.
 
-Antes de proponer un cambio, lee [AGENTS.md](AGENTS.md). Si informas de un error, incluye la versión, los pasos para reproducirlo y el resultado esperado. Evita adjuntar archivos de `.local/`, configuraciones personales, claves o registros completos.
+Antes de proponer un cambio, lee [AGENTS.md](AGENTS.md) y la [constitución del proyecto](constitution.md). Si informas de un error, incluye la versión, los pasos para reproducirlo y el resultado esperado. Evita adjuntar archivos de `.local/`, configuraciones personales, claves o registros completos.
 
 ## Documentación
 

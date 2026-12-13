@@ -20,6 +20,8 @@ Los archivos se guardan en la raíz del proyecto gestionado. El Markdown explica
 
 Usa un encabezado por identificador. Al abrir una sesión de implementación, Custodia incluye en el encargo la sección de la tarea y las secciones que esta cita, hasta 9.000 caracteres en total. El agente puede abrir los documentos completos en el proyecto.
 
+La [especificación del razonamiento adaptativo](propuestas/razonamiento-adaptativo/spec/overview.md) es un ejemplo completo del contrato. Sus rutas de código y pruebas se resuelven desde la raíz de Custodia. El archivo [constitution.md](../constitution.md) recoge las reglas de desarrollo del supervisor y queda fuera de los archivos exigidos a los proyectos gestionados.
+
 ## Manifiesto
 
 Este ejemplo describe una función en Python. Para importarlo hay que acompañarlo de los seis archivos Markdown obligatorios de la tabla. El plan pide al implementador que cree `duracion.py` y las pruebas de la clase `Formato`. La validación inicial comprueba la estructura y las referencias. Los comandos se ejecutan más adelante, durante la implementación y la revisión.
@@ -76,9 +78,9 @@ Este ejemplo describe una función en Python. Para importarlo hay que acompañar
 | `tasks[].depends` | Identificadores de las tareas que deben estar verificadas antes de empezar |
 | `tasks[].requirements` | Lista obligatoria de requisitos cubiertos por la tarea |
 | `tasks[].accept` | Lista no vacía de criterios observables para QA |
-| `tasks[].check` | Comando específico de la tarea. Debe funcionar en una copia del directorio de trabajo sin red ni `.custodia` |
-| `tasks[].visual` | Indica a QA que revise el resultado visual. Activa también `project.display` si requiere navegador |
-| `done.definition` y `done.check` | Criterios globales de terminado y comando de la auditoría final |
+| `tasks[].check` | Comando opcional de la tarea. Si se omite o está vacío, se usa `project.check`. Debe funcionar en una copia sin red ni `.custodia` |
+| `tasks[].visual` | Pide a QA una revisión visual. Si hace falta pantalla, establece también `project.display` en `true` y prepara Xvfb con `./custodia display` |
+| `done.definition` y `done.check` | La definición de terminado es obligatoria. Si se omite el comando de auditoría o está vacío, se usa `project.check` |
 
 Custodia añade **AUDIT** en fase de revisión. Depende de todas las tareas y comprueba el producto completo en una sesión independiente. Su peso es el 5 % del peso del plan, redondeado al entero más cercano con un mínimo de 1. En el ejemplo, la tarea pesa 2 y la auditoría pesa 1. Tras aprobar la tarea, el avance es del 66,67 % hasta que se apruebe la auditoría.
 
@@ -90,12 +92,14 @@ Custodia añade **AUDIT** en fase de revisión. Depende de todas las tareas y co
 | Requisitos | Lista no vacía con identificadores únicos `RF-###` o `RNF-###`, título, prioridad válida y sección propia en `requirements.md` |
 | Decisiones e hitos | Identificadores como `DEC-001` y `M1` o `M12`. Cada decisión necesita su sección en `architecture.md` |
 | Recursos y archivos | Rutas relativas dentro del proyecto, sin `..` ni enlaces simbólicos en los campos `assets[].path` y `tasks[].files` |
-| Tareas | De 1 a 400, con identificadores `T###` únicos, título, criterios, comprobación y peso entero de 1 a 8 |
+| Tareas | De 1 a 400, con identificadores `T###` únicos, título de hasta 200 caracteres, criterios de hasta 700 caracteres cada uno, lista de requisitos, comando efectivo y peso entero de 1 a 8 |
 | Referencias | Cada requisito, decisión, hito y dependencia citada existe. Las dependencias no pueden incluir ciclos ni la propia tarea |
 | Cobertura | Cada requisito `must` aparece en la lista `requirements` de al menos una tarea |
 | Terminado | `done.definition` es obligatoria |
 
 La ausencia de decisiones, una tarea sin sección en `tasks.md` o un requisito `should` o `could` sin cubrir producen avisos que permiten importar el plan. Si hay errores durante la generación, Custodia devuelve hasta 60 al agente e intenta continuar la misma sesión cuando dispone de su identificador. Tras ocho intentos fallidos se detiene. Los límites de cuota y las interrupciones se tratan aparte.
+
+Mantén el conjunto de criterios de cada tarea dentro de 2.800 caracteres, incluidas las viñetas y los saltos de línea. Custodia recorta a ese tamaño el texto que pasa a la tarea. Cada comando admite hasta 1.000 caracteres. Si necesitas más espacio, incluye un script de verificación en el proyecto y usa su invocación como comando.
 
 ## Importar una especificación existente
 
