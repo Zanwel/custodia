@@ -1,0 +1,39 @@
+# Estado, registros e informes privados
+.local/
+.private/
+.custodia/
+.watch/
+/docs/auditoria-*.md
+*.log
+*.jsonl
+*.sqlite*
+
+# Perfiles y credenciales locales
+.agents/
+.aws/
+.claude/
+.claude.json
+.codex/
+.opencode/
+.ssh/
+.env
+.env.*
+!.env.example
+.npmrc
+auth.json
+credentials.json
+*.pem
+*.key
+*.p12
+id_rsa
+id_ed25519
+
+# Cachés y resultados de pruebas
+__pycache__/
+*.pyc
+.venv/
+test-results/
+.ruff_cache/
+.pytest_cache/
+.coverage
+node_modules/

@@ -1,0 +1,143 @@
+<p align="center"><img src="web/logo.svg" width="56" alt=""></p>
+<h1 align="center">Custodia</h1>
+<p align="center"><strong>Supervisa el trabajo de tus agentes de programación con un modelo local.</strong></p>
+<p align="center">
+  <a href="README.en.md">English</a> ·
+  <a href="#inicio-rápido">Inicio rápido</a> ·
+  <a href="#prueba-un-proyecto">Ejemplo</a> ·
+  <a href="docs/operacion.md">Operación</a> ·
+  <a href="docs/entorno.md">Privacidad</a>
+</p>
+
+Dale a Custodia un repositorio, un plan y un comando de prueba. OpenCode implementa cada tarea con tu modelo local. Custodia ejecuta las pruebas en una copia aislada, guarda el avance en Git y pide a otra sesión que revise el resultado. Si la revisión falla, el agente recibe los motivos para corregirlo.
+
+Desde el panel puedes ver **qué se ha aprobado, qué está bloqueado y qué se está ejecutando**. Puedes pausar una sesión, cambiar la prioridad de los proyectos y continuar después de reiniciar el equipo.
+
+![Resumen de Custodia con el progreso, la tarea activa y los medidores de velocidad del modelo](docs/panel.png)
+
+*Panel real con proyectos y mediciones de ejemplo. Las velocidades son ilustrativas.*
+
+## Inicio rápido
+
+Necesitas **Linux o WSL2**, Python 3.11 o posterior, Git y Bubblewrap (`bwrap`). Para ejecutar tareas instala también OpenCode y prepara un servidor local con una API de chat compatible con OpenAI. El panel funciona con el motor apagado. El supervisor usa la biblioteca estándar de Python y la interfaz se sirve directamente desde `web/`.
+
+```bash
+git clone https://github.com/Zanwel/custodia.git
+cd custodia
+./custodia doctor
+./custodia serve
+```
+
+1. Abre [el panel local](http://127.0.0.1:4317). Deja la terminal abierta mientras usas el panel.
+2. En **Configuración → Inferencia local**, pulsa **Detectar modelos**. Selecciona tu modelo y revisa el contexto, la salida máxima y el nivel de razonamiento. Guarda los cambios.
+3. Para trabajar sin servicios externos, desactiva **Internet y Context7 para OpenCode**, deja el supervisor de escalado desactivado y elige OpenCode si vas a generar documentación.
+
+La detección consulta el perfil de OpenCode y los puertos habituales de NInfer, llama.cpp, Ollama, LM Studio y vLLM. La compatibilidad con razonamiento y telemetría depende del servidor. Consulta la [guía del servicio](docs/operacion.md#instalación-y-servicio) para usar systemd o cambiar de puerto.
+
+## Prueba un proyecto
+
+El [plan de ejemplo](docs/plan-ejemplo.json) crea un conversor de segundos a `mm:ss` con pruebas unitarias y una interfaz de terminal. En otra terminal, desde la carpeta de Custodia, utiliza un nombre de carpeta que esté libre en tu directorio personal.
+
+```bash
+./custodia add "$HOME/custodia-demo" --mode plan \
+  --goal "Convierte segundos a una duración" \
+  --check "python3 -m unittest discover -v" \
+  --plan docs/plan-ejemplo.json
+```
+
+El alta crea un repositorio Git y deja las dos tareas **en pausa**. Abre **Proyectos → custodia-demo**, revisa los criterios y pulsa **Poner en cola** cuando el motor esté conectado. La primera tarea comprueba, entre otros casos, que 65 segundos dan `01:05`. La segunda comprueba la interfaz y el rechazo de entradas negativas.
+
+En este ejemplo las dos tareas pesan lo mismo. Cuando la primera supere las pruebas y la revisión independiente, el avance llegará al 50 %. Si el número de tokens aumenta y el porcentaje sigue igual, abre **Ver sesión** o **Actividad → Errores** para ver el motivo.
+
+## Cómo se trabaja
+
+Pulsa **Nuevo proyecto** y elige una modalidad.
+
+En el desarrollo guiado por especificaciones (SDD), cada tarea se vincula a requisitos concretos. La revisión de calidad (QA) comprueba la entrega en una sesión independiente.
+
+| Modalidad | Cuándo usarla | Cómo avanza |
+| --- | --- | --- |
+| **Documentar con un agente** | Tienes una idea o una [especificación SDD](docs/sdd.md) | El agente escribe el plan y Custodia lo valida. Las tareas respetan sus dependencias y terminan con una auditoría global |
+| **Vigilar un proyecto** | El repositorio ya tiene instrucciones y un plan | OpenCode sigue los documentos existentes y puede actualizar las listas de seguimiento. Cada unidad se guarda en Git. Al declarar el trabajo terminado pasa a auditoría |
+| **Plan manual** | Conoces las tareas y sus criterios de aceptación | Custodia las ejecuta en orden y revisa cada una. Hay un [ejemplo de dos tareas](docs/plan-ejemplo.json) |
+
+Puedes crear una carpeta o trabajar en una existente, por ejemplo bajo tu carpeta personal o `/mnt`. Elige una ruta sin enlaces simbólicos ni carpetas ocultas, separada de Custodia y de otros proyectos gestionados. El desarrollo modifica esa carpeta. Revisa los cambios pendientes antes de autorizar un commit de partida o la inicialización de Git.
+
+**La implementación empieza en pausa.** La documentación tiene su propia cola. Si está marcada **Empezar a documentar al crear**, el agente elegido puede empezar al guardar el proyecto. Revisa el plan antes de pulsar **Poner en cola**.
+
+Un plan generado empieza sin aprobaciones. Si [importas una especificación existente](docs/sdd.md#importar-una-especificación-existente), revisa las tareas marcadas como terminadas antes de adoptarlas. Al [releer el plan](docs/sdd.md#releer-una-especificación), Custodia vuelve a verificar las tareas afectadas por los cambios y sus dependientes.
+
+En los planes manuales y SDD, Custodia ejecuta el comando de comprobación sin red en una copia temporal del directorio de trabajo, guarda un checkpoint Git y pide a otra sesión que revise la entrega. Tras la revisión comprueba de nuevo el resultado. El porcentaje cuenta el peso de las tareas aprobadas. En vigilancia puedes indicar un archivo Markdown con casillas de avance y un comando de comprobación opcional.
+
+## Pausa y recuperación
+
+| Situación | Qué esperar |
+| --- | --- |
+| Vas a apagar NInfer | Pulsa **Pausar** y espera **En pausa**. Si estás generando la especificación, usa **Detener** en la ficha |
+| El motor local está desconectado | La cola local espera. Al recuperar la conexión, el trabajo en cola puede arrancar solo. Los proyectos pausados siguen en pausa |
+| Se reinicia Custodia o el equipo | Custodia recupera la cola y comprueba el último checkpoint. Intenta retomar la sesión si conserva su identificador |
+| El agente no entrega o falla una prueba | Custodia pide otra pasada, abre una sesión nueva si es necesario y aplica [rondas de recuperación](docs/operacion.md#recuperación) |
+| Se bloquea una tarea | En SDD pueden avanzar las tareas independientes. Un plan manual espera a resolver la tarea pendiente |
+| Claude Code o Codex agota su cuota de documentación | Custodia programa otro intento. Puedes cambiar de agente desde la ficha |
+
+**Pausar** cierra la conexión con el motor y deja terminar el guardado. El motor controla cuándo libera los recursos. Para continuar, pulsa **Poner en cola**. Consulta [Interrupciones y reinicios](docs/operacion.md#interrupciones-y-reinicios) antes de detener el servicio.
+
+## Seguridad
+
+El panel escucha en `127.0.0.1`. Mantén el acceso en el equipo local. **Claude Code y Codex son opcionales**. Si los eliges para documentar o resolver bloqueos, pueden enviar contenido del proyecto a su proveedor y consumir cuota de tu cuenta.
+
+- El agente trabaja en `/work` y dispone de una carpeta técnica por proyecto y función. Ve `.git` en solo lectura. Custodia hace los commits.
+- Al usar Claude Code o Codex, los archivos de configuración seleccionados se montan en solo lectura. Los agentes pueden renovar credenciales de tu cuenta.
+- **Internet y Context7 para OpenCode** controla la salida de las sesiones locales. Claude Code y Codex usan su propio acceso por proxy incluso con esa opción desactivada.
+- El proxy restringe los destinos y permite enviar contenido a sitios públicos. Mantén los secretos fuera del proyecto, incluidos los archivos ignorados por Git. Los registros también pueden contener datos sensibles.
+
+Consulta [Entorno de los agentes](docs/entorno.md) para conocer los permisos, la red y los límites del aislamiento.
+
+## Panel
+
+- **Resumen** reúne el avance verificado, los tokens y los medidores de Prefill y Decode. Pulsa los medidores para abrir **Telemetría**.
+- **Motor local** muestra el modelo, el razonamiento configurado, el proveedor, el contexto, la salida máxima, el soporte de imágenes y las sesiones en curso.
+- **Proyectos** muestra el progreso y las velocidades. La ficha incluye el plan, la sesión en vivo, los tiempos, los tokens, el último checkpoint y el historial.
+- **Cola** permite cambiar el orden y la prioridad, consultar reintentos y pausar proyectos.
+- **Telemetría** muestra el historial del motor, las sesiones activas, el consumo y las medias y picos por proyecto. Un guion indica que falta la medición.
+- **Actividad → Errores** permite localizar un fallo por proyecto y hora. Consulta los [registros locales](docs/operacion.md#diagnóstico) para más detalles.
+- **Configuración → Inferencia local → Razonamiento** se aplica al iniciar o retomar una sesión local. Con **Predeterminado del motor**, Custodia deja intacto el razonamiento de la petición. Los niveles compatibles dependen del modelo y del servidor.
+- En **Configuración** también puedes ajustar el acceso de OpenCode a Internet, los proyectos simultáneos, la política ante bloqueos y el supervisor de escalado.
+
+## Comandos
+
+Los ejemplos usan `custodia` en el `PATH`. Desde el repositorio puedes sustituirlo por `./custodia`. La instalación opcional con `./custodia install` crea el enlace en `~/.local/bin` y arranca el servicio de usuario de systemd. Cierra primero el proceso en primer plano con `Ctrl+C`.
+
+Para añadir, poner en cola o pausar un proyecto, el panel debe estar en marcha. Sustituye `RUTA` por la ruta absoluta del proyecto e `ID` por el identificador que devuelve el alta. Las rutas de proyecto relativas se resuelven desde la raíz de proyectos. Ejecuta el ejemplo del plan desde la carpeta de Custodia para que se encuentre el archivo JSON.
+
+| Orden | Qué hace |
+| --- | --- |
+| `custodia` | Arranca el panel en segundo plano o indica dónde está |
+| `custodia serve` | Ejecuta el panel en primer plano |
+| `custodia install` / `custodia uninstall` | Instala o retira el servicio de usuario y su enlace. Los datos se conservan |
+| `custodia status` | Comprueba si el panel responde |
+| `custodia restart` / `custodia stop` | Reinicia o detiene el servicio de usuario |
+| `custodia add RUTA --mode spec --agent opencode --prompt "Crea un conversor de duraciones"` | Añade el proyecto y encola la documentación local. También se admite `claude` o `codex` |
+| `custodia add RUTA --mode spec` | Importa una especificación válida que ya existe en la carpeta |
+| `custodia add RUTA --mode watch --goal "Sigue AGENTS.md y el plan" --progress docs/TODO.md` | Vigila el proyecto y lee las casillas del archivo de progreso opcional |
+| `custodia add RUTA --mode plan --goal "Convierte segundos a una duración" --check "python3 -m unittest discover -v" --plan docs/plan-ejemplo.json` | Añade un proyecto con plan manual |
+| `custodia queue ID` / `custodia pause ID` | Encola la implementación o solicita su pausa |
+| `custodia display` | Prepara la pantalla virtual Xvfb para navegadores con WebGL |
+| `custodia doctor` | Busca los ejecutables y comprueba el motor configurado |
+| `custodia test` | Ejecuta las pruebas automáticas sin requerir inferencia real |
+
+En una carpeta existente con archivos y sin Git, `--init` autoriza la creación del repositorio. En un repositorio con cambios pendientes, `--baseline` autoriza guardarlos en un commit de partida.
+
+## Pruebas y contribuciones
+
+Ejecuta `./custodia test` con OpenCode y Bubblewrap disponibles. Las pruebas utilizan repositorios temporales y un modelo simulado. Puedes ejecutarlas con el motor local apagado. En Ubuntu, `./custodia display` prepara Xvfb para la prueba opcional de pantalla virtual.
+
+Antes de proponer un cambio, lee [AGENTS.md](AGENTS.md). Si informas de un error, incluye la versión, los pasos para reproducirlo y el resultado esperado. Evita adjuntar archivos de `.local/`, configuraciones personales, claves o registros completos.
+
+## Documentación
+
+- [Operación](docs/operacion.md) explica la cola, la recuperación, la telemetría y el diagnóstico.
+- [Copias de seguridad y traslado](docs/operacion.md#copias-de-seguridad-y-traslado) describe qué guardar y cómo comprobar la restauración.
+- [Contrato SDD](docs/sdd.md) contiene el ejemplo de manifiesto y las reglas de validación.
+- [Entorno](docs/entorno.md) detalla qué ve y qué puede hacer cada agente.
+- [Registro de validación](docs/validacion.md) recoge las pruebas y sus límites.

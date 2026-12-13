@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Punto de entrada para WSL y Linux. No instala ni activa servicios al arrancar el SO."""
+
+import argparse
+import http.client
+import json
+import os
+import shutil
+import subprocess as sp
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from core.common import BASE, ROOT, Fault, dependencies, health, settings
+from core.httpd import serve
+
+UNIT = "custodia-local.service"
+UNIT_FILE = Path.home() / ".config/systemd/user" / UNIT
+LINK = Path.home() / ".local/bin/custodia"
+
+
+def ping(port):
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=0.8)
+    try:
+        c.request("GET", "/api/ping")
+        return json.loads(c.getresponse().read(2000)).get("app") == "custodia"
+    except (OSError, http.client.HTTPException, ValueError):
+        return False
+    finally:
+        c.close()
+
+
+def api(port, data=None):
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+    try:
+        c.request("GET", "/api/state")
+        state = json.loads(c.getresponse().read())
+        if data is None:
+            return state
+        headers = {"Content-Type": "application/json", "X-Custodia": state["token"]}
+        c.request("POST", "/api/action", json.dumps(data), headers)
+        reply = json.loads(c.getresponse().read())
+    except (OSError, http.client.HTTPException, ValueError, KeyError):
+        raise Fault("El panel no responde. Arráncalo con ./custodia")
+    finally:
+        c.close()
+    if "error" in reply:
+        raise Fault(reply["error"])
+    return reply["result"]
+
+
+def environment():
+    paths = [str(os.path.dirname(shutil.which(x))) for x in ("opencode", "node") if shutil.which(x)]
+    return ":".join(dict.fromkeys(paths + ["/usr/local/bin", "/usr/bin", "/bin"]))
+
+
+def share_secrets():
+    """Pasa CONTEXT7_API_KEY de esta terminal al gestor de systemd del usuario, solo en memoria."""
+    if os.environ.get("CONTEXT7_API_KEY") and shutil.which("systemctl"):
+        sp.call(["systemctl", "--user", "import-environment", "CONTEXT7_API_KEY"])
+
+
+def install(port):
+    """Servicio de usuario permanente: arranca con la sesión de WSL y se reinicia si cae."""
+    sp.call(["systemctl", "--user", "stop", UNIT], stderr=sp.DEVNULL)
+    UNIT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    UNIT_FILE.write_text(
+        f"""[Unit]
+Description=Custodia · panel local y cola de agentes
+
+[Service]
+WorkingDirectory={BASE}
+Environment=PATH={environment()}
+Environment=CUSTODIA_ROOT={ROOT}
+ExecStart={sys.executable} {BASE / "custodia"} serve --port {port}
+Restart=always
+RestartSec=8
+KillMode=mixed
+TimeoutStopSec=60
+UMask=0077
+
+[Install]
+WantedBy=default.target
+"""
+    )
+    sp.check_call(["systemctl", "--user", "daemon-reload"])
+    share_secrets()
+    sp.check_call(["systemctl", "--user", "enable", "--now", UNIT])
+    LINK.parent.mkdir(parents=True, exist_ok=True)
+    if LINK.is_symlink() or not LINK.exists():
+        LINK.unlink(missing_ok=True)
+        LINK.symlink_to(BASE / "custodia")
+    print("Servicio instalado:", UNIT_FILE)
+    print("Comando disponible:", LINK, "(añade ~/.local/bin al PATH si no lo está)")
+    print("Para arrancar también sin abrir una terminal de WSL: loginctl enable-linger", os.environ.get("USER", ""))
+
+
+def uninstall():
+    sp.call(["systemctl", "--user", "disable", "--now", UNIT])
+    UNIT_FILE.unlink(missing_ok=True)
+    sp.call(["systemctl", "--user", "daemon-reload"])
+    if LINK.is_symlink() and LINK.resolve() == (BASE / "custodia").resolve():
+        LINK.unlink()
+    print("Servicio retirado. Los proyectos y su registro se conservan en", BASE / ".local")
+
+
+def prepare_display():
+    """Extrae Xvfb y xkbcomp de paquetes de Ubuntu en .local/x11, sin instalar nada en el sistema."""
+    from core.sandbox import X11, display_ready
+
+    if display_ready():
+        print("Pantalla virtual preparada en", X11)
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        pkgs = ["xvfb", "x11-xkb-utils", "libunwind8", "libxfont2", "libfontenc1"]
+        sp.run(["apt-get", "download", *pkgs], cwd=tmp, check=True, timeout=300)
+        X11.mkdir(parents=True, exist_ok=True)
+        for deb in Path(tmp).glob("*.deb"):
+            sp.run(["dpkg-deb", "-x", str(deb), str(X11)], check=True, timeout=120)
+    if not display_ready():
+        raise Fault("No se pudo preparar Xvfb")
+    print("Pantalla virtual preparada en", X11)
+
+
+def adopt(a):
+    """Añade un proyecto existente (ruta absoluta o carpeta hermana) o crea uno nuevo para documentar."""
+    plan = json.loads(Path(a.plan).read_text()) if a.plan else None
+    if a.plan and isinstance(plan, dict):
+        a.goal = a.goal or plan.get("goal")
+        a.check = a.check or plan.get("check")
+        plan = plan.get("tasks")
+    target = Path(a.folder).expanduser()
+    if not target.is_absolute():
+        target = ROOT / a.folder
+    target = Path(os.path.abspath(target))
+    mode = a.mode or ("spec" if a.agent or (target / "spec/custodia.json").exists() else "plan" if plan else "watch")
+    data = dict(
+        action="create",
+        name=a.name or target.name,
+        mode=mode,
+        location="existing" if target.exists() else "new",
+        path=str(target),
+        folder=target.name,
+        parent=str(target.parent),
+        goal=a.goal or "",
+        prompt=a.prompt or a.goal or "",
+        check=a.check or "",
+        tasks=plan or [],
+        display=a.display,
+        agent=a.agent or "",
+        start=bool(a.agent),
+        init=a.init,
+        baseline=a.baseline,
+        progress=a.progress or "",
+    )
+    pid = api(a.port, data)
+    what = dict(spec="documentación en cola" if a.agent else "especificación importada", watch="modo vigilancia", plan="plan manual")[mode]
+    print(f"Proyecto {data['name']} añadido en pausa ({pid}, {what}). Ponlo en cola desde el panel o con: custodia queue {pid}")
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description="Custodia · desarrollo local asistido por OpenCode")
+    parser.add_argument(
+        "action",
+        nargs="?",
+        default="start",
+        choices=[
+            "start", "serve", "stop", "status", "doctor", "test", "live", "live-queue",
+            "install", "uninstall", "adopt", "add", "display", "restart", "queue", "pause",
+        ],
+    )
+    parser.add_argument("folder", nargs="?", help="Ruta del proyecto para add o identificador para queue y pause")
+    parser.add_argument("--port", type=int, default=4317)
+    parser.add_argument("--name", help="add: nombre en el panel")
+    parser.add_argument("--goal", help="add: objetivo del proyecto")
+    parser.add_argument("--check", help="add: comando de validación")
+    parser.add_argument("--plan", help="add: JSON con una lista de tareas o con goal, check y tasks")
+    parser.add_argument("--display", action="store_true", help="add: pantalla virtual y GPU para navegadores")
+    parser.add_argument("--mode", choices=["spec", "watch", "plan"], help="add: forma de trabajo")
+    parser.add_argument("--agent", choices=["claude", "codex", "opencode"], help="add: agente que documenta (SDD)")
+    parser.add_argument("--prompt", help="add: descripción del proyecto para el agente de documentación")
+    parser.add_argument("--progress", help="add (vigilancia): archivo Markdown con casillas de progreso")
+    parser.add_argument("--init", action="store_true", help="add: inicializar Git si la carpeta no lo tiene")
+    parser.add_argument("--baseline", action="store_true", help="add: guardar los cambios pendientes en un commit")
+    a = parser.parse_args()
+    if not 1024 <= a.port <= 65535:
+        parser.error("Puerto entre 1024 y 65535.")
+    url = "http://127.0.0.1:" + str(a.port)
+    if a.action == "serve":
+        return serve(a.port)
+    if a.action == "doctor":
+        conf = settings()
+        print("Proyectos", ROOT)
+        for k, v in dependencies().items():
+            print("✓" if v else "—", k)
+        print(conf["model"], health(conf)["detail"])
+        return
+    if a.action == "test":
+        return sp.call([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], cwd=BASE)
+    if a.action in ("live", "live-queue"):
+        return sp.call([sys.executable, "tests/" + a.action.replace("-", "_") + ".py"], cwd=BASE)
+    if a.action == "restart":
+        sp.call(["systemctl", "--user", "stop", UNIT])
+        a.action = "start"
+    if a.action == "stop":
+        return sp.call(["systemctl", "--user", "stop", UNIT])
+    if a.action == "install":
+        return install(a.port)
+    if a.action == "uninstall":
+        return uninstall()
+    if a.action == "display":
+        return prepare_display()
+    if a.action in ("adopt", "add"):
+        if not a.folder:
+            parser.error("Indica la carpeta: custodia add ~/proyectos/mi-juego --agent codex --prompt '...'")
+        return adopt(a)
+    if a.action in ("queue", "pause"):
+        if not a.folder:
+            parser.error("Indica el id del proyecto")
+        action = "resume" if a.action == "queue" else "pause"
+        print(api(a.port, dict(action=action, id=a.folder)))
+        return
+    if ping(a.port):
+        print("Custodia disponible en", url)
+        return
+    if a.action == "status":
+        print("Sin respuesta en", url)
+        return 1
+    share_secrets()
+    if UNIT_FILE.exists():
+        sp.check_call(["systemctl", "--user", "start", UNIT])
+        for _ in range(40):
+            if ping(a.port):
+                print("Custodia disponible en", url)
+                return
+            time.sleep(0.15)
+        raise Fault("El panel no responde. Consulta journalctl --user -u " + UNIT)
+    command = [
+        "systemd-run",
+        "--user",
+        "--collect",
+        "--unit=" + UNIT,
+        "--working-directory=" + str(BASE),
+        "--property=Restart=always",
+        "--property=KillMode=mixed",
+        "--property=TimeoutStopSec=60",
+        "--property=RestartSec=8",
+        "--property=UMask=0077",
+        "--setenv=PATH=" + environment(),
+        "--setenv=CUSTODIA_ROOT=" + str(ROOT),
+        sys.executable,
+        str(BASE / "custodia"),
+        "serve",
+        "--port",
+        str(a.port),
+    ]
+    if not shutil.which("systemd-run") or sp.call(command):
+        raise Fault("Abre en primer plano con ./custodia serve")
+    for _ in range(40):
+        if ping(a.port):
+            print("Custodia disponible en", url)
+            return
+        time.sleep(0.15)
+    raise Fault("El panel no responde. Consulta journalctl --user -u " + UNIT)
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (Fault, OSError, ValueError) as e:
+        raise SystemExit(str(e))

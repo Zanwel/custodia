@@ -1,0 +1,345 @@
+"""Prueba integral de OpenCode instalado contra un modelo y un Context7 simulados.
+
+Recorre el ciclo de insistencia: la sesión termina sin recibo, Custodia la continúa; la
+comprobación falla, Custodia pide corregir en la misma sesión; QA revisa con contexto limpio.
+"""
+
+import json
+import socket
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
+
+from core import sandbox
+from core.common import DEFAULT, git
+from core.office import Office
+
+
+def text_of(message):
+    content = message.get("content")
+    if isinstance(content, list):
+        return " ".join(str(c.get("text", "")) for c in content if isinstance(c, dict))
+    return str(content or "")
+
+
+def call(name, **args):
+    tool = dict(index=0, id="call_" + name, type="function", function=dict(name=name, arguments=json.dumps(args)))
+    return [(dict(role="assistant", tool_calls=[tool]), None), ({}, "tool_calls")]
+
+
+def say(text):
+    return [(dict(role="assistant", content=text), None), ({}, "stop")]
+
+
+class Model(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        msgs = data["messages"]
+        users = [i for i, m in enumerate(msgs) if m["role"] == "user"]
+        prompt = text_of(msgs[users[-1]])
+        done = sum(1 for m in msgs[users[-1] :] if m["role"] == "tool")
+        names = [t["function"]["name"] for t in data.get("tools") or []]
+        self.server.requests.append(dict(model=data["model"], output=data.get("max_completion_tokens"),
+                                         effort=data.get("reasoning_effort"), history=len(msgs),
+                                         tools=names, prompt=prompt[:80]))
+        if "Custodia · QA" in prompt:
+            script = [call("shell", command="test -n \"$HTTPS_PROXY\" && curl -s -m 5 https://10.0.0.1/ || true"), say("CUS|T001|OK|Revisión local verificada")]
+        elif "comprobación independiente de Custodia falló" in prompt:
+            script = [call("write", path="/work/proof.txt", content="valido"), call("shell", command="grep -qx valido proof.txt"), say("CUS|T001|OK|Corregido y verificado")]
+        elif "sin un recibo válido" in prompt:
+            script = [call("shell", command="cat proof.txt"), say("CUS|T001|OK|Prueba local verificada")]
+        else:
+            tool = next((n for n in names if n.startswith("context7")), None)
+            script = ([call(tool, libraryName="demo")] if tool else []) + [
+                call("write", path="/work/proof.txt", content="invalido"),
+                call("shell", command="mkdir -p .custodia/notas && echo pista > .custodia/notas/T001.md"),
+                say("He terminado."),
+            ]
+        frame = dict(id="chatcmpl-demo", object="chat.completion.chunk", created=12345, model=data["model"])
+        self.send_response(200)
+        self.send_header("Content-type", "text/event-stream")
+        self.end_headers()
+        for delta, finish in script[min(done, len(script) - 1)]:
+            frame["choices"] = [dict(index=0, delta=delta, finish_reason=finish)]
+            self.wfile.write(("data: " + json.dumps(frame) + "\n\n").encode())
+        usage = dict(prompt_tokens=1000, completion_tokens=20, prompt_tokens_details=dict(cached_tokens=400))
+        frame["choices"] = []
+        frame["usage"] = usage
+        frame["timings"] = dict(prompt_per_second=1500.0, predicted_per_second=60.0)
+        self.wfile.write(("data: " + json.dumps(frame) + "\n\n").encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+
+
+class HangingModel(Model):
+    """Tras la primera herramienta espera el cierre TCP, sin enviar otro token."""
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.requests.append(body)
+        msgs = body["messages"]
+        start = max(i for i, m in enumerate(msgs) if m["role"] == "user")
+        ran = any(m["role"] == "tool" for m in msgs[start:])
+        if self.server.resuming or not ran:
+            if self.server.resuming:
+                reply = say("CUS|T001|OK|Verificado al volver") if ran else call("shell", command="test -s archivo")
+            else:
+                reply = call("shell", command="echo listo > archivo")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for delta, reason in reply:
+                frame = dict(id="chatcmpl-demo", model=body["model"], object="chat.completion.chunk",
+                             choices=[dict(index=0, delta=delta, finish_reason=reason)])
+                self.wfile.write(("data: " + json.dumps(frame) + "\n\n").encode())
+            self.wfile.write(b"data: [DONE]\n\n")
+            return
+        if self.server.streaming:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(b'data: {"choices":[],"timings":{"predicted_n":12}}\n\n')
+        self.server.waiting.set()
+        self.connection.settimeout(10)
+        if not self.connection.recv(1):
+            self.server.disconnected.set()
+
+
+class Docs(BaseHTTPRequestHandler):
+    """Servidor MCP mínimo con transporte HTTP en lugar de Context7."""
+
+    def log_message(self, *a):
+        pass
+
+    def reply(self, code, obj=None):
+        body = json.dumps(obj).encode() if obj is not None else b""
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Mcp-Session-Id", "c7")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        self.reply(405)
+
+    def do_DELETE(self):
+        self.reply(200, {})
+
+    def do_POST(self):
+        req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.calls.append((req.get("method"), self.headers.get("CONTEXT7_API_KEY")))
+        if "id" not in req:
+            return self.reply(202)
+        method, params = req.get("method"), req.get("params") or {}
+        if method == "initialize":
+            result = dict(
+                protocolVersion=params.get("protocolVersion", "2025-06-18"),
+                capabilities=dict(tools={}),
+                serverInfo=dict(name="context7", version="1"),
+            )
+        elif method == "tools/list":
+            schema = dict(type="object", properties=dict(libraryName=dict(type="string")), required=["libraryName"])
+            result = dict(tools=[dict(name="resolve-library-id", description="Busca una biblioteca", inputSchema=schema)])
+        elif method == "tools/call":
+            result = dict(content=[dict(type="text", text="/demo/biblioteca")])
+        else:
+            result = {}
+        self.reply(200, dict(jsonrpc="2.0", id=req["id"], result=result))
+
+
+class Transport(unittest.TestCase):
+    def test_gateway_after_engine_switch(self):
+        with (
+            tempfile.TemporaryDirectory() as d,
+            ThreadingHTTPServer(("127.0.0.1", 0), Model) as local,
+        ):
+            local.requests = []
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1")
+            office = Office(Path(d), Path(d) / ".state", conf)
+            meter = office.meter
+            activity = sandbox.Activity(meter.period)
+            data = json.dumps(dict(model=conf["model"].split("/", 1)[1],
+                                   messages=[dict(role="user", content="texto")])).encode()
+            request = (b"POST /v1/chat/completions HTTP/1.0\r\nContent-Length: "
+                       + str(len(data)).encode() + b"\r\n\r\n" + data)
+            try:
+                # La sesión ya tenía motor asignado cuando se guardó otro modelo.
+                office.change(dict(action="configure", model="ninfer/otro"))
+                active = meter.begin()
+                with sandbox.gateway(Path(d), conf, meter, activity) as relay, socket.socket(socket.AF_UNIX) as client:
+                    client.settimeout(3)
+                    client.connect(str(relay / "local"))
+                    client.sendall(request)
+                    with client.makefile("rb") as response:
+                        self.assertIn(b"[DONE]", response.read())
+                self.assertEqual(activity.tokens_out, 20)
+                self.assertEqual(meter.snapshot()["flight"], 1)
+                self.assertFalse(meter.snapshot()["streaming"])
+                self.assertNotIn("tokens", meter.snapshot())
+                meter.end(dict(prompt=7, completion=2, decode=30), active)
+                self.assertEqual(meter.snapshot()["avg"]["decode"], 30)
+            finally:
+                local.shutdown()
+
+    def test_pause_discards_waiting_request(self):
+        with (
+            tempfile.TemporaryDirectory() as d,
+            ThreadingHTTPServer(("127.0.0.1", 0), HangingModel) as local,
+        ):
+            local.waiting, local.disconnected = threading.Event(), threading.Event()
+            local.requests, local.streaming, local.resuming = [], False, False
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1")
+            stop = threading.Event()
+            data = json.dumps(dict(model=conf["model"].split("/", 1)[1],
+                                   messages=[dict(role="user"), dict(role="tool")])).encode()
+            request = (b"POST /v1/chat/completions HTTP/1.0\r\nContent-Length: "
+                       + str(len(data)).encode() + b"\r\n\r\n" + data)
+            try:
+                with (
+                    sandbox.gateway(Path(d), conf, stop=stop) as relay,
+                    socket.socket(socket.AF_UNIX) as active,
+                    socket.socket(socket.AF_UNIX) as waiting,
+                ):
+                    for client in (active, waiting):
+                        client.settimeout(2)
+                        client.connect(str(relay / "local"))
+                        client.sendall(request)
+                        self.assertTrue(local.waiting.wait(2))
+                    stop.set()
+                    self.assertTrue(local.disconnected.wait(2))
+                    try:
+                        self.assertEqual(waiting.recv(1), b"")
+                    except ConnectionResetError:
+                        pass
+                self.assertEqual(len(local.requests), 1)
+            finally:
+                local.shutdown()
+
+    def test_pause_during_inference(self):
+        for streaming in (False, True):
+            with (
+                self.subTest(streaming=streaming),
+                tempfile.TemporaryDirectory() as d,
+                ThreadingHTTPServer(("127.0.0.1", 0), HangingModel) as local,
+            ):
+                local.requests, local.streaming = [], streaming
+                local.resuming = False
+                local.waiting, local.disconnected = threading.Event(), threading.Event()
+                threading.Thread(target=local.serve_forever, daemon=True).start()
+                base = Path(d)
+                conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False)
+                office = Office(base, base / ".state", conf)
+                pid = office.change(dict(action="create", name="Pausa", folder="demo", goal="Guardar",
+                                         tasks=[dict(title="Uno", accept="listo")], check="test -s archivo"))
+                office.change(dict(action="resume", id=pid))
+                office.engine = dict(ok=True)
+                worker = threading.Thread(target=office.cycle, daemon=True)
+                worker.start()
+                try:
+                    self.assertTrue(local.waiting.wait(12))
+                    office.change(dict(action="pause", id=pid))
+                    self.assertTrue(local.disconnected.wait(2), "El motor sigue esperando")
+                    worker.join(4)
+                    self.assertFalse(worker.is_alive())
+                    self.assertEqual(office.telemetry()["flight"], 0)
+                    self.assertEqual(office.busy, {})
+                    self.assertTrue(all("reasoning_effort" not in r for r in local.requests))
+                    restarted = Office(base, base / ".state", conf)
+                    p = restarted.items[0]
+                    task = p["tasks"][0]
+                    self.assertEqual((p["status"], task["status"], task["phase"]), ("paused", "pending", "DEV"))
+                    self.assertTrue(task["session"] and task["resume"])
+                    self.assertEqual((task["retries"], p["stats"]["errors"]), (0, 0))
+                    self.assertEqual(git(base / "demo", "show", "HEAD:archivo"), "listo")
+                    for log in restarted.agent(p, "dev").glob(".local/share/opencode/log/*.log"):
+                        self.assertNotIn("path=$.update kind=invalid", log.read_text(errors="replace"))
+                    local.resuming = True
+                    restarted.change(dict(action="configure", reasoning_effort="off"))
+                    restarted.change(dict(action="resume", id=pid))
+                    restarted.engine = dict(ok=True)
+                    _, claimed = restarted.claim("local")
+                    out = restarted.execute(claimed)
+                    self.assertEqual((out["session"], out["result"]), (task["session"], "OK"))
+                    self.assertEqual(local.requests[-1]["reasoning_effort"], "off")
+                    restarted.finish(claimed, out)
+                    self.assertEqual((task["phase"], task["status"]), ("QA", "pending"))
+                finally:
+                    office.stop.set()
+                    worker.join(5)
+                    local.shutdown()
+
+    def test_insistence_roundtrip(self):
+        with (
+            tempfile.TemporaryDirectory() as d,
+            ThreadingHTTPServer(("127.0.0.1", 0), Model) as local,
+            ThreadingHTTPServer(("127.0.0.1", 0), Docs) as docs,
+        ):
+            local.requests, docs.calls = [], []
+            for s in (local, docs):
+                threading.Thread(target=s.serve_forever, daemon=True).start()
+            self.enterContext(patch("core.net.CONTEXT7", f"http://127.0.0.1:{docs.server_port}/mcp"))
+            self.enterContext(patch("core.sandbox.context7_secret", return_value={"CONTEXT7_API_KEY": "clave"}))
+            # Prueba hermética: el proxy rechaza cualquier destino, también el catálogo de OpenCode.
+            self.enterContext(patch("core.net.PORTS", set()))
+            conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", output=16384,
+                        internet=True, reasoning_effort="low")
+            base = Path(d)
+            office = Office(base, base / ".state", conf)
+            office.change(
+                dict(
+                    action="create",
+                    name="Pruebas",
+                    folder="demo",
+                    goal="Transporte",
+                    tasks=[dict(title="Uno", accept="proof.txt contiene exactamente valido")],
+                    check='test "$(cat proof.txt)" = valido',
+                )
+            )
+            pid = office.items[0]["id"]
+            office.change(dict(action="resume", id=pid))
+            outcomes = []
+            office.engine = dict(ok=True, detail="ok")
+            for _ in range(4):
+                for t in office.items[0]["tasks"]:
+                    t["retry"] = 0
+                p = office.claim("local")[1]
+                out = office.execute(p)
+                outcomes.append((p["tasks"][0]["phase"], out["result"], out["session"]))
+                office.finish(p, out)
+            self.assertEqual([o[:2] for o in outcomes], [("DEV", "SILENT"), ("DEV", "GATE"), ("DEV", "OK"), ("QA", "OK")])
+            self.assertEqual(len({o[2] for o in outcomes[:3]}), 1, "Las tres sesiones de desarrollo continúan la misma")
+            self.assertNotEqual(outcomes[3][2], outcomes[0][2], "QA usa una sesión nueva")
+            self.assertEqual(office.items[0]["status"], "done")
+            # Las continuaciones llevan el historial completo de la sesión.
+            dev = [r for r in local.requests if "Custodia · QA" not in r["prompt"]]
+            self.assertGreater(dev[-1]["history"], dev[0]["history"] + 6)
+            self.assertTrue(all(r["output"] == 16384 and r["model"] == "qwen4-35b-a3b" for r in local.requests))
+            self.assertTrue(all(r["effort"] == "low" for r in local.requests))
+            self.assertTrue(any(n.startswith("context7") for n in local.requests[0]["tools"]))
+            self.assertIn(("tools/call", "clave"), docs.calls)
+            self.assertTrue(all(key == "clave" for _, key in docs.calls))
+            journal = "".join(f.read_text() for f in (base / ".state/runs").glob("*/*.net.log"))
+            self.assertIn("CONNECT 10.0.0.1:443 denegado", journal)
+            self.assertEqual((base / "demo/proof.txt").read_text().strip(), "valido")
+            self.assertEqual(git(base / "demo", "status", "--porcelain"), "")
+            self.assertTrue((base / "demo/.custodia/notas/T001.md").exists())
+            # Telemetría real de la pasarela: uso y tiempos que devolvió el servidor.
+            stats = office.items[0]["stats"]
+            self.assertEqual((stats["sessions"], stats["tokens_out"] % 20), (4, 0))
+            self.assertGreater(stats["tokens_in"], 0)
+            snap = office.meter.snapshot()
+            self.assertEqual((snap["now"]["prefill"], snap["now"]["decode"]), (1500.0, 60.0))
+            self.assertNotIn(".custodia", git(base / "demo", "ls-files"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,12 @@
+[
+  {
+    "title": "Convertir segundos a una duración legible",
+    "accept": "Implementar duracion.formatear(segundos) en Python. Para enteros no negativos devuelve mm:ss, con minutos sin límite y mínimo de dos dígitos. Crear test_duracion.py con casos de frontera.",
+    "check": "python3 -m unittest discover -v && test -s test_duracion.py && python3 -c 'from duracion import formatear as f; assert (f(0),f(65),f(3601)) == (\"00:00\",\"01:05\",\"60:01\")'"
+  },
+  {
+    "title": "Añadir la interfaz de terminal",
+    "accept": "python3 duracion.py 65 imprime exactamente 01:05 y un salto de línea. La entrada negativa termina con código distinto de cero. Documentar la interfaz en README y conservar los casos anteriores.",
+    "check": "python3 -m unittest discover -v && test \"$(python3 duracion.py 65)\" = '01:05' && ! python3 duracion.py -4"
+  }
+]

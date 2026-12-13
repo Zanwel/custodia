@@ -1,0 +1,1294 @@
+'use strict';
+const $ = (s) => document.querySelector(s),
+  $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (x) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x],
+  );
+
+/* Idioma y tema ------------------------------------------------------- */
+let lang = localStorage.getItem('custodia.lang') || 'es';
+let theme = localStorage.getItem('custodia.theme') || 'auto';
+const EN = {
+  'Resumen': 'Overview', 'Proyectos': 'Projects', 'Cola de trabajo': 'Work queue', 'Telemetría': 'Telemetry',
+  'Actividad': 'Activity', 'Configuración': 'Settings', 'Guía de uso': 'User guide', 'Espacio de trabajo': 'Workspace',
+  'Sistema': 'System', 'Entorno local': 'Local environment', 'En ejecución': 'Running', 'En pausa': 'Paused',
+  'En cola': 'Queued', 'Bloqueado': 'Blocked', 'Bloqueada': 'Blocked', 'Completado': 'Completed', 'Pendiente': 'Pending',
+  'Desarrollo': 'Development', 'Revisión': 'Review', 'Corrección': 'Fix', 'Documentación': 'Documentation',
+  'Nuevo proyecto': 'New project', 'Crear proyecto': 'Create project', 'Ver proyecto': 'Open project',
+  'Ver sesión': 'View session', 'Ver todos': 'View all', 'Ver actividad': 'View activity', 'Ver plan': 'View plan',
+  'Actividad reciente': 'Recent activity', 'Próximas tareas': 'Next tasks', 'Sin pendientes': 'Nothing pending',
+  'La cola está libre.': 'The queue is free.', 'No hay proyectos': 'No projects yet',
+  'El primer proyecto aparecerá aquí.': 'Your first project will show up here.', 'Sin actividad': 'No activity',
+  'Aquí quedarán los eventos de ejecución.': 'Execution events will appear here.', 'Motor local': 'Local engine',
+  'Conectado': 'Connected', 'Sin conexión': 'Offline', 'Proveedor': 'Provider', 'Contexto total': 'Total context',
+  'Salida máxima': 'Max output', 'Sesiones en curso': 'Running sessions', 'tokens': 'tokens',
+  'Aislamiento de proyectos': 'Project isolation', 'Tu primer proyecto': 'Your first project',
+  'Describe lo que quieres construir, elige quién lo documenta y deja que el modelo local lo implemente.':
+    'Describe what you want to build, pick who documents it and let the local model implement it.',
+  'Estudio local': 'Local studio', 'Proyecto gestionado': 'Managed project', 'Supervisor externo': 'External supervisor',
+  'Plan completado': 'Plan completed', 'de': 'of', 'tareas': 'tasks', 'Pausar': 'Pause', 'Poner en cola': 'Add to queue',
+  'Reintentar': 'Retry', 'Pausando…': 'Pausing…', 'Reintentar ahora': 'Retry now', 'Añadir tarea': 'Add task',
+  'Pantalla virtual activada': 'Virtual display on', 'Sin pantalla virtual': 'No virtual display',
+  'Editar criterio': 'Edit criteria', 'Retirar': 'Remove', 'Volver': 'Back', 'Plan de trabajo': 'Work plan',
+  'Todas': 'All', 'Pendientes': 'Pending', 'Aprobadas': 'Approved', 'Bloqueadas': 'Blocked', 'Sin tareas': 'No tasks',
+  'No hay resultados para este filtro.': 'Nothing matches this filter.', 'Último checkpoint': 'Last checkpoint',
+  'Sin guardar': 'Not saved', 'Comando de validación': 'Validation command', 'Historial': 'History',
+  'En espera': 'Waiting', 'Cola vacía': 'Queue empty', 'Abre un proyecto para ponerlo en cola.': 'Open a project to queue it.',
+  'Dar prioridad': 'Move to top', 'Subir': 'Move up', 'Bajar': 'Move down', 'Motor disponible': 'Engine available',
+  'Motor desconectado': 'Engine offline', 'No hay sesiones en ejecución.': 'No running sessions.',
+  'Inferencia local': 'Local inference', 'Identificador de OpenCode': 'OpenCode model id',
+  'Razonamiento': 'Reasoning', 'Predeterminado del motor': 'Engine default',
+  'Mínimo': 'Minimal', 'Bajo': 'Low', 'Medio': 'Medium', 'Alto': 'High', 'Muy alto': 'Extra high',
+  'Se aplica al iniciar o retomar una sesión local. Un nivel bajo puede reducir el tiempo de generación.':
+    'Applies when starting or resuming a local session. A low setting can reduce generation time.',
+  'El perfil no indica niveles. Elige solo los que admita tu servidor.':
+    'The profile lists no levels. Only select values supported by your server.',
+  'Servidor compatible con OpenAI': 'OpenAI-compatible server', 'Ventana de contexto en tokens': 'Context window (tokens)',
+  'Salida máxima en tokens': 'Max output (tokens)', 'Internet y Context7 para OpenCode': 'Internet and Context7 for OpenCode',
+  'El modelo acepta imágenes': 'The model accepts images', 'Guardar configuración': 'Save settings',
+  'Diagnóstico': 'Diagnostics', 'Detectado': 'Detected', 'Ausente': 'Missing', 'Con clave': 'With key',
+  'Anónimo': 'Anonymous', 'Desactivado': 'Disabled', 'Pantalla virtual': 'Virtual display', 'Preparada': 'Ready',
+  'Ejecuta ./custodia display': 'Run ./custodia display', 'Comprobar': 'Check', 'Directorio de proyectos': 'Projects folder',
+  'Detección automática': 'Automatic detection', 'Detectar modelos': 'Detect models', 'Usar': 'Use',
+  'Modelos locales encontrados': 'Local models found', 'Cola y autonomía': 'Queue and autonomy',
+  'Proyectos locales simultáneos': 'Concurrent local projects', 'Si un proyecto se bloquea': 'When a project gets blocked',
+  'Seguir con el siguiente de la cola': 'Continue with the next one', 'Detener la cola': 'Stop the queue',
+  'Supervisor de escalado': 'Escalation supervisor', 'Desactivado (sin escalado)': 'Off (no escalation)',
+  'Agentes de documentación': 'Documentation agents', 'Disponible': 'Available', 'No instalado': 'Not installed',
+  'Cancelar': 'Cancel', 'Cerrar': 'Close', 'Guardar cambios': 'Save changes', 'Añadir al plan': 'Add to plan',
+  '¿Cómo quieres trabajar?': 'How do you want to work?', 'Documentar con un agente': 'Document with an agent',
+  'Un agente escribe la especificación SDD completa y Custodia crea las tareas.':
+    'An agent writes the full SDD specification and Custodia creates the tasks.',
+  'Vigilar un proyecto': 'Watch a project', 'El agente sigue el plan existente y puede actualizar el seguimiento.':
+    'The agent follows the existing plan and may update tracking documents.', 'Plan manual': 'Manual plan',
+  'Escribes tú las tareas y sus criterios.': 'You write the tasks and their criteria.', 'Ubicación': 'Location',
+  'Carpeta nueva': 'New folder', 'Carpeta existente': 'Existing folder', 'Carpeta superior': 'Parent folder',
+  'Nombre de la carpeta': 'Folder name', 'Ruta absoluta': 'Absolute path', 'Examinar': 'Inspect', 'Nombre': 'Name',
+  '¿Quién documenta?': 'Who documents it?', 'Describe el proyecto': 'Describe the project',
+  'Qué quieres construir: juego, aplicación, público, estilo, plataformas, tecnologías preferidas…':
+    'What you want to build: game, app, audience, style, platforms, preferred technologies…',
+  'Empezar a documentar al crear': 'Start documenting on create', 'Instrucciones para el agente': 'Instructions for the agent',
+  'Archivo de progreso (opcional)': 'Progress file (optional)', 'Comando de validación (opcional)': 'Validation command (optional)',
+  'Objetivo del proyecto': 'Project goal', 'Pantalla virtual y GPU para navegadores con WebGL': 'Virtual display and GPU for WebGL browsers',
+  'Inicializar Git si la carpeta no lo tiene': 'Initialise Git if the folder has none',
+  'Guardar los cambios actuales en un commit de partida': 'Save current changes in a starting commit',
+  'Crear en pausa': 'Create paused', 'Crear y documentar': 'Create and document', 'Tarea': 'Task', 'Entrega': 'Deliverable',
+  'Criterio de aceptación': 'Acceptance criteria', 'Prueba específica de esta tarea': 'Task-specific test',
+  'Quitar tarea': 'Remove task', 'Otra tarea': 'Another task', 'Importar JSON': 'Import JSON', 'Formato del plan': 'Plan format',
+  'Fase de documentación': 'Documentation phase', 'Agente': 'Agent', 'Estado': 'Status', 'Intentos': 'Attempts',
+  'Problemas de validación': 'Validation issues', 'Documentar': 'Document', 'Volver a documentar': 'Document again',
+  'Deteniendo…': 'Stopping…', 'Cambiar de agente': 'Change agent', 'Elige un agente': 'Choose an agent',
+  'Al cambiar de agente se abre una sesión nueva con el encargo y las instrucciones anteriores.':
+    'Changing agents starts a new session with the original request and previous instructions.',
+  'Detener': 'Stop', 'Instrucciones adicionales (opcional)': 'Extra instructions (optional)', 'Borrador': 'Draft',
+  'Documentando': 'Documenting', 'En corrección': 'Fixing', 'Validada': 'Validated', 'Fallida': 'Failed',
+  'Límite de uso': 'Usage limit', 'Releer especificación': 'Reload specification', 'Tiempo activo': 'Active time',
+  'Tiempo en espera': 'Waiting time', 'Sesiones': 'Sessions', 'Tokens de entrada': 'Input tokens',
+  'Tokens de salida': 'Output tokens', 'Errores': 'Errors', 'Restante estimado': 'Estimated remaining',
+  'Progreso ponderado': 'Weighted progress', 'Prefill': 'Prefill', 'Decode': 'Decode', 'Tiempo real': 'Live',
+  'Progreso': 'Progress', 'casillas': 'checkboxes', 'Casillas marcadas': 'Checked items',
+  'Sin porcentaje disponible': 'Progress unavailable', 'tokens generados': 'tokens generated',
+  'Entrada de imágenes': 'Image input', 'Sí': 'Yes', 'No': 'No',
+  'Media': 'Average', 'Pico': 'Peak', 'tok/s': 'tok/s', 'Velocidad del motor': 'Engine speed',
+  'Tokens totales': 'Total tokens', 'Tiempo de Prefill': 'Prefill time', 'Tiempo de Decode': 'Decode time',
+  'Tiempo de medición': 'Measurement time', 'En curso en el motor': 'In flight on the engine',
+  'En curso en Custodia': 'In flight in Custodia', 'Peticiones recientes': 'Recent requests',
+  'Peticiones completadas': 'Completed requests', 'Peticiones locales': 'Local requests',
+  'Tokens en caché': 'Cached tokens',
+  'Media y pico por petición local': 'Average and peak per local request',
+  'Sin lecturas recientes': 'No recent readings', 'Todos': 'All', 'Sin errores recientes': 'No recent errors',
+  'No hay fallos en los eventos conservados.': 'The retained events contain no errors.',
+  'Sin métricas del servidor': 'No server metrics',
+  'El servidor no publica /metrics ni tiempos por petición: no se muestran cifras estimadas.':
+    'The server exposes neither /metrics nor per-request timings: no estimated figures are shown.',
+  'Última petición': 'Last request', 'Sesiones activas': 'Active sessions',
+  'generando': 'generating', 'prefill': 'prefill', 'herramienta': 'running a tool', 'esperando': 'waiting',
+  'pausando': 'pausing', 'comprobando': 'checking', 'guardando': 'saving',
+  'arrancando': 'starting', 'trabajando': 'working', 'Por proyecto': 'Per project', 'Desbloquear': 'Unblock',
+  'Depende de': 'Depends on', 'Peso': 'Weight', 'Requisitos': 'Requirements', 'Seguimiento': 'Tracking',
+  'Último resultado': 'Last result', 'Tema': 'Theme', 'Idioma': 'Language', 'Automático': 'Automatic', 'Claro': 'Light',
+  'Oscuro': 'Dark', 'Pausar seguimiento': 'Pause follow', 'Seguir sesión': 'Follow session',
+  'Leyendo sesión…': 'Reading session…', 'Retirar de Custodia': 'Remove from Custodia', 'Detener supervisor': 'Stop supervisor',
+  'Lanzar supervisor': 'Launch supervisor', 'Registro de eventos': 'Event log', 'Todos los proyectos': 'All projects',
+  'en total': 'in total', 'Crea tu primer proyecto': 'Create your first project',
+  'Prepara un plan de trabajo para iniciar el desarrollo.': 'Prepare a work plan to start development.',
+  'Proyecto en cola': 'Project queued', 'Pausa solicitada': 'Pause requested', 'Prioridad actualizada': 'Priority updated',
+  'Se reintentará en la próxima sesión': 'Will retry in the next session', 'Pantalla virtual actualizada': 'Virtual display updated',
+  'Comprobando motor local…': 'Checking local engine…', 'Configuración guardada': 'Settings saved',
+  'Proyecto creado en pausa': 'Project created paused', 'Plan actualizado': 'Plan updated', 'Documentación en cola': 'Documentation queued',
+  'Sesión detenida': 'Session stopped', 'Tarea desbloqueada': 'Task unblocked', 'Especificación recargada': 'Specification reloaded',
+  'modo': 'mode', 'Especificación SDD': 'SDD specification', 'Vigilancia': 'Watch', 'Lista para poner en cola': 'Ready to queue',
+  'Reintento a las': 'Retry at', 'Siguiente sesión': 'Next session', 'sesión nueva': 'new session',
+  'Continuará la sesión': 'Will continue session', 'rondas de recuperación': 'recovery rounds', 'compactaciones': 'compactions',
+  'reintentos técnicos': 'technical retries', 'fallos de comprobación': 'check failures', 'Escalado': 'Escalation',
+  'Por defecto hay una sesión local. Cada turno se asigna al primer proyecto de la cola que tenga trabajo disponible.':
+    'One local session by default. Each turn goes to the first queued project with work ready to run.',
+  'Modelos': 'Models', 'La detección automática usa el perfil de OpenCode. Pulsa Detectar modelos para buscar otros servidores locales.':
+    'Automatic detection uses the OpenCode profile. Click Detect models to look for other local servers.',
+  'Personalizado': 'Custom', 'Origen': 'Source', 'Recursos con imágenes generadas': 'Generated image assets',
+  'Claude Code y Codex conservan el acceso a la nube aunque desactives esta opción.':
+    'Claude Code and Codex retain cloud access even when you turn this option off.',
+  'Si una tarea se atasca, el supervisor elegido puede consultar el proyecto y recomendar una solución. Esta consulta consume cuota de tu cuenta.':
+    'If a task stalls, the selected supervisor can inspect the project and suggest a solution. This uses your account quota.',
+  'Usa la nube y puede generar imágenes.': 'Uses the cloud and can generate images.',
+  'Usa la nube y puede crear recursos SVG.': 'Uses the cloud and can create SVG assets.',
+  'Usa el modelo local para documentar.': 'Uses the local model for documentation.',
+  'Usa una ruta sin enlaces simbólicos ni carpetas ocultas.': 'Use a path without symlinks or hidden folders.',
+  'Se crea un repositorio Git con un README.': 'Creates a Git repository with a README.',
+  'Para importar un spec/custodia.json válido, elige Carpeta existente y OpenCode y deja vacía la descripción.':
+    'To import a valid spec/custodia.json, choose Existing folder and OpenCode and leave the description blank.',
+  'Pasos': 'Steps', 'Tiempo': 'Time', 'Estado del agente': 'Agent state',
+};
+const t = (s) => (lang === 'en' && EN[s]) || s;
+function applyTheme() {
+  const dark =
+    theme === 'dark' ||
+    (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.lang = lang;
+}
+applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+const paths = {
+  home: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  folder:
+    'M2 7V5a1 1 0 0 1 1-1h6l2 3h10a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z M2 10h20',
+  queue: 'M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3',
+  pulse: 'M2 12h5l3-9 4 18 3-9h5',
+  gauge: 'M3 16a9 9 0 1 1 18 0M12 16l4-6M7 16h.01M17 16h.01',
+  arrow: 'M4 12h16m-6-6 6 6-6 6',
+  up: 'M12 19V5m-6 6 6-6 6 6',
+  down: 'M12 5v14m6-6-6 6-6-6',
+  right: 'm9 6 6 6-6 6',
+  plus: 'M5 12h14M12 5v14',
+  play: 'M6 4v16l14-8z',
+  pause: 'M8 5v14M16 5v14',
+  stop: 'M6 6h12v12H6z',
+  check: 'm4 12 5 5L20 6',
+  close: 'm5 5 14 14M5 19 19 5',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+  machine: 'M4 4h16a1 1 0 0 1 1 1v11H3V5a1 1 0 0 1 1-1m8 12v4M8 20h8',
+  chip: 'M5 5h14v14H5zM9 9h6v6H9zM8 2v3m8-3v3m-8 14v3m8-3v3M2 8h3m-3 8h3m14-8h3m-3 8h3',
+  terminal: 'M2 4h20v16H2zM6 9l3 3-3 3m6 0h5',
+  refresh: 'M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5',
+  shield: 'M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6',
+  git: 'M6 3a3 3 0 1 1 0 6 3 3 0 1 1 0-6m0 6v6m0 0a3 3 0 1 1 0 6 3 3 0 1 1 0-6m3 3q9 0 9-9m0 0a3 3 0 1 1 0-6 3 3 0 1 1 0 6',
+  gear: 'm10 2-.6 2.7-2.6 1.5L4 5.5 2 9l2 2v2l-2 2 2 3.5 2.8-.7 2.6 1.5L10 22h4l.6-2.7 2.6-1.5 2.8.7 2-3.5-2-2v-2l2-2-2-3.5-2.8.7-2.6-1.5L14 2zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  help: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4.5 2.6L12 13v1m0 3h.01',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  layers: 'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
+  error: 'M12 8v5m0 3h.01M2 20 12 3l10 17Z',
+  book: 'M12 6C9 4 6 4 2 4v14q7 0 10 2 3-2 10-2V4q-7 0-10 2v14',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12m10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  pen: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2m0 18v2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M1 12h2m18 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
+  moon: 'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10',
+  globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20',
+};
+const icon = (k, s = 18) =>
+  '<svg width="' + s + '" height="' + s +
+  '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+  paths[k] + '"/></svg>';
+const btn = (a, label, ic = '', style = '', id = '', extra = '') =>
+  '<button type="button" class="' + style + '" data-do="' + a + '" data-id="' + esc(id) + '"' + extra + '>' +
+  (ic ? icon(ic, 17) : '') + esc(t(label)) + '</button>';
+const link = (a, label, id = '') =>
+  '<button class="link" data-do="' + a + '" data-id="' + esc(id) + '">' + esc(t(label)) + icon('arrow', 15) + '</button>';
+const locale = () => (lang === 'en' ? 'en-GB' : 'es-ES');
+const num = (n) => (+n || 0).toLocaleString(locale(), { maximumFractionDigits: 0 }),
+  time = (x) =>
+    x ? new Date(x).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+const date = (x) => new Date(x).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+const hhmm = (x) => new Date(x).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+function span(ms) {
+  if (!ms || ms < 0) return '—';
+  if (ms < 60000) return Math.floor(ms / 1000) + ' s';
+  const m = Math.round(ms / 60000);
+  if (m < 60) return m + ' min';
+  const h = Math.floor(m / 60);
+  return h < 48 ? h + ' h ' + (m % 60) + ' min' : Math.floor(h / 24) + ' d ' + (h % 24) + ' h';
+}
+const status = {
+  running: 'En ejecución', paused: 'En pausa', queued: 'En cola', blocked: 'Bloqueado', done: 'Completado',
+  pending: 'Pendiente',
+};
+const docStatus = {
+  draft: 'Borrador', queued: 'En cola', running: 'Documentando', invalid: 'En corrección', valid: 'Validada',
+  failed: 'Fallida', stopping: 'Deteniendo…',
+};
+const phase = { DEV: 'Desarrollo', QA: 'Revisión', FIX: 'Corrección', DOCS: 'Documentación', ESCALADO: 'Escalado' };
+function shown(p) {
+  if (p.pause) return ['paused', 'Pausando…'];
+  const d = p.doc || {};
+  if (p.stage === 'docs' && d.agent) {
+    if (d.status === 'stopping') return ['paused', docStatus.stopping];
+    if (d.status === 'running') return ['running', 'Documentando'];
+    if (['queued', 'invalid'].includes(d.status)) return ['queued', d.retry > Date.now() ? t('Reintento a las') + ' ' + hhmm(d.retry) : 'Documentación'];
+    if (d.status === 'failed') return ['blocked', 'Fallida'];
+    if (d.status === 'draft') return ['paused', 'Borrador'];
+  }
+  if (p.stage !== 'docs' && p.mode === 'spec' && p.status === 'paused' && !p.tasks.some((x) => x.status === 'done'))
+    return ['paused', 'Lista para poner en cola'];
+  return [p.status];
+}
+const ppill = (p) => pill(...shown(p));
+const pill = (s, label) => '<span class="pill ' + esc(s) + '"><i></i>' + esc(t(label || status[s] || s)) + '</span>';
+const agentName = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
+let S = null, T = null, focusId = '', view = 'home', filter = '', lastToast = 0, reqId = 0, pulseId = 0, sessionId = '', pin = true;
+const pages = {
+  home: 'Resumen', folder: 'Proyectos', queue: 'Cola de trabajo', gauge: 'Telemetría', pulse: 'Actividad',
+  gear: 'Configuración', help: 'Guía de uso',
+};
+const project = (id) => S.projects.find((p) => p.id === id);
+const next = (p) => p.tasks.find((x) => x.id === p.active) || p.tasks.find((x) => x.status !== 'done');
+function stats(p) {
+  const g = p.progress || {};
+  if (p.external) {
+    const n = p.tasks.filter((x) => x.status === 'done').length;
+    return [n, p.tasks.length, p.tasks.length ? 100 * n / p.tasks.length : null];
+  }
+  if (g.file) return [g.file.done, g.file.total, g.percent];
+  return [g.done || 0, g.total || 0, g.percent];
+}
+const percentage = (pc) => Number.isFinite(pc) ? pc.toLocaleString(locale(), { maximumFractionDigits: 2 }) + ' %' : '—';
+const later = (p) => {
+  const retry = p.stage === 'docs' ? p.doc?.retry : p.status === 'queued' ? p.retry ?? next(p)?.retry : 0;
+  return retry > Date.now() ? retry : 0;
+};
+function toast(s) {
+  const el = $('#toast');
+  el.textContent = t(s);
+  el.classList.add('show');
+  clearTimeout(lastToast);
+  lastToast = setTimeout(() => el.classList.remove('show'), 3800);
+}
+function empty(ic, title, hint, extra = '') {
+  return '<div class="empty"><span class="ico">' + icon(ic, 25) + '</span><h3>' + esc(t(title)) + '</h3><p>' +
+    esc(t(hint)) + '</p>' + extra + '</div>';
+}
+async function request(path, data) {
+  const r = await fetch(
+    '/api/' + path,
+    data
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Custodia': S.token }, body: JSON.stringify(data) }
+      : {},
+  );
+  const obj = await r.json();
+  if (!r.ok) throw Error(obj.error || t('Solicitud rechazada. Actualiza la página.'));
+  return obj;
+}
+async function refresh(force = false) {
+  const id = ++reqId;
+  try {
+    const fresh = await request('state');
+    if (id !== reqId) return;
+    $('#offline').hidden = true;
+    S = fresh;
+    if (
+      !force &&
+      ((view === 'gear' && $('#settings')) ||
+        ($('#page').contains(document.activeElement) && document.activeElement?.matches('input,textarea,select')))
+    )
+      return;
+    render();
+  } catch (e) {
+    if (id === reqId) $('#offline').hidden = false;
+    console.error(e);
+  }
+}
+async function pulse() {
+  const id = ++pulseId;
+  try {
+    const fresh = await request('telemetry');
+    if (id !== pulseId) return;
+    T = fresh;
+  } catch (e) {
+    if (id !== pulseId) return;
+    T = null;
+    console.error(e);
+  }
+  paintGauges();
+}
+function route() {
+  const [v, id] = location.hash.slice(1).split('/');
+  view = Object.hasOwn(pages, v) || v === 'detail' ? v : 'home';
+  try {
+    focusId = decodeURIComponent(id || '');
+  } catch {
+    focusId = '';
+  }
+  filter = '';
+  if (dialog.open) dialog.close();
+  if (S) render();
+  document.body.classList.remove('navopen');
+  scrollTo(0, 0);
+}
+function nav(k, id = '') {
+  location.hash = k + (id ? '/' + encodeURIComponent(id) : '');
+}
+
+/* Estructura ------------------------------------------------------------ */
+function side() {
+  const active = view === 'detail' ? 'folder' : view;
+  const navlink = (k) =>
+    '<a class="' + (k === active ? 'selected' : '') + '" href="#' + k + '">' + icon(k, 19) + esc(t(pages[k])) +
+    (k === 'queue' ? '<b>' + S.projects.filter((p) => p.status === 'queued' || p.status === 'running').length + '</b>' : '') +
+    '</a>';
+  const sidebar =
+    '<a href="#home" class="brand"><img src="/logo.svg" alt="">Custodia</a><div class="section">' + esc(t('Espacio de trabajo')) +
+    '</div>' + ['home', 'folder', 'queue', 'gauge', 'pulse'].map(navlink).join('') + '<div class="section">' +
+    esc(t('Sistema')) + '</div>' + ['gear', 'help'].map(navlink).join('') +
+    '<div class="prefs"><button class="pref" data-do="theme" title="' + esc(t('Tema')) + '" aria-label="' + esc(t('Tema')) + '">' +
+    icon(theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'eye', 16) + esc(t({ auto: 'Automático', light: 'Claro', dark: 'Oscuro' }[theme])) + '</button><button class="pref lang" data-do="lang" title="' +
+    esc(t('Idioma')) + '" aria-label="' + esc(t('Idioma')) + '">' + icon('globe', 16) + (lang === 'en' ? 'English' : 'Español') + '</button></div>' +
+    '<div class="local"><span class="ico">' + icon('machine', 20) + '</span><div><strong>' + esc(t('Entorno local')) +
+    '</strong><small>Custodia v' + esc(S.version) + '</small></div><i class="lamp ' + (S.engine.ok ? '' : 'off') + '"></i></div>';
+  if ($('#side')._html !== sidebar) {
+    $('#side').innerHTML = sidebar;
+    $('#side')._html = sidebar;
+  }
+}
+function liveChip(p) {
+  if (!p.live || p.pause) return '';
+  return '<span class="chip live">' + icon('pulse', 14) + esc(t(phase[p.live.phase] || p.live.phase)) + (p.live.task && p.live.task !== p.live.phase ? ' · ' + esc(p.live.task) : '') +
+    ' · ' + esc(t(p.live.state)) + '</span>';
+}
+function bar(pc) {
+  if (!Number.isFinite(pc)) return '';
+  return `<div class="track" role="progressbar" aria-label="${esc(t('Progreso'))}" aria-valuenow="${pc}"><div style="width:${pc}%"></div></div>`;
+}
+function hero(p) {
+  if (!p)
+    return '<section class="hero"><div class="over">' + esc(t('Estudio local')) + '</div><h2>' + esc(t('Tu primer proyecto')) +
+      '</h2><p>' + esc(t('Describe lo que quieres construir, elige quién lo documenta y deja que el modelo local lo implemente.')) +
+      '</p>' + btn('new', 'Crear proyecto', 'plus', 'light') + '</section>';
+  const [n, total, pc] = stats(p), task = next(p);
+  const g = p.progress || {};
+  const docs = p.stage === 'docs';
+  const weighted = !g.file && g.weight_total > total;
+  const progress = pc == null ? esc(t('Sin porcentaje disponible')) :
+    num(n) + ' ' + esc(t('de')) + ' ' + num(total) + ' ' + esc(t(g.file ? 'casillas' : 'tareas')) +
+    (weighted ? ' · <span class="weight">' + esc(t('Peso')) + ' ' + num(g.weight_done) + '/' + num(g.weight_total) + '</span>' : '');
+  const meters = p.external ? '' : `<a class="minigauges" href="#gauge">${gaugesHTML(true)}</a>`;
+  const pause = !p.external && !p.pause && !docs && ['running', 'queued'].includes(p.status)
+    ? btn('pause', 'Pausar', 'pause', 'ghost quick-pause', p.id) : '';
+  const title = task?.title?.startsWith(task.id + ' · ') ? task.title.slice(task.id.length + 3) : task?.title;
+  return '<section class="hero" data-project="' + esc(p.id) + '"><header>' + ppill(p) + '<span class="eyebrow">' +
+    esc(t(p.external ? 'Supervisor externo' : docs ? 'Fase de documentación' : 'Proyecto gestionado')) + '</span>' + liveChip(p) +
+    pause + '</header><div class="project-summary"><div class="project-heading"><h2>' + esc(p.name) +
+    '</h2><p class="taskline" title="' + esc(title || '') + '">' +
+    (docs ? esc(agentName[p.doc.agent]) + ' · ' + esc(t(docStatus[p.doc.status] || p.doc.status))
+      : task ? '<b>' + esc(task.id) + '</b> ' + esc(title) : esc(t('Plan completado'))) +
+    '</p></div><div class="project-progress"><div class="progresstext"><strong>' + percentage(pc) +
+    '</strong><span>' + progress + '</span></div>' + bar(pc) +
+    '<div class="project-meta"><span id="generated" hidden></span>' +
+    (g.eta_ms ? '<span>' + esc(t('Restante estimado')) + ' ' + span(g.eta_ms) + '</span>' : '') +
+    '</div></div><div class="buttons">' + btn('detail', 'Ver proyecto', 'folder', 'light', p.id) +
+    btn('session', 'Ver sesión', 'terminal', 'ghost', p.id) + '</div>' + meters + '</div></section>';
+}
+const efforts = { auto: 'Predeterminado del motor', off: 'Desactivado', none: 'Desactivado', minimal: 'Mínimo',
+  low: 'Bajo', medium: 'Medio', high: 'Alto', xhigh: 'Muy alto' };
+function engine() {
+  const [prov, ...parts] = S.config.model.split('/');
+  const model = parts.join('/');
+  const on = S.engine.ok;
+  return '<section class="card engine"><div class="heading"><h2>' + esc(t('Motor local')) +
+    '</h2><button class="round" title="' + esc(t('Comprobar')) + '" aria-label="' + esc(t('Comprobar')) + '" data-do="refresh">' +
+    icon('refresh', 16) + '</button></div><div class="model"><span class="ico">' + icon('chip', 24) + '</span><div><strong>' +
+    esc(model) + '</strong><small class="' + (on ? 'green' : 'amber') + '"><i></i>' + esc(t(on ? 'Conectado' : 'Sin conexión')) +
+    '</small></div></div><dl><div><dt>' + esc(t('Proveedor')) +
+    '</dt><dd>' + esc(prov) + '</dd></div><div><dt>' + esc(t('Razonamiento')) + '</dt><dd>' +
+    esc(t(efforts[S.config.reasoning_effort] || 'Automático')) + '</dd></div><div><dt>' + esc(t('Contexto total')) + '</dt><dd>' + num(S.config.window) + ' ' +
+    esc(t('tokens')) + '</dd></div><div><dt>' + esc(t('Salida máxima')) + '</dt><dd>' + num(S.config.output) + ' ' +
+    esc(t('tokens')) + '</dd></div><div><dt>' + esc(t('Entrada de imágenes')) + '</dt><dd>' +
+    esc(t(S.config.vision ? 'Sí' : 'No')) + '</dd></div><div><dt>' + esc(t('Sesiones en curso')) + '</dt><dd>' +
+    S.projects.filter((p) => p.live && p.live.lane === 'local').length + ' / ' + S.config.parallel + '</dd></div></dl>' +
+    (on ? '' : '<div class="warn">' + esc(S.engine.detail) + '</div>') + '</section>';
+}
+function rows(items) {
+  return items
+    .map((p) => {
+      const [, , pc] = stats(p), task = next(p);
+      const sub = p.stage === 'docs'
+        ? t('Documentación') + ' · ' + agentName[p.doc.agent] + ' · ' + t(docStatus[p.doc.status] || p.doc.status)
+        : task?.title || t('Plan completado');
+      return '<button class="prow" data-do="detail" data-id="' + esc(p.id) + '"><span class="ico">' +
+        icon(p.external ? 'layers' : p.mode === 'watch' ? 'eye' : p.mode === 'spec' ? 'book' : 'folder', 21) +
+        '</span><span class="pname"><strong>' + esc(p.name) + '</strong><small>' + esc(p.path) + '</small></span><span class="pstate">' +
+        ppill(p) + '</span><span class="preview">' + esc(sub) + '</span><span class="fraction"><strong>' +
+        percentage(pc) + '</strong>' + bar(pc) + '</span>' + icon('right', 17) + projectRates(p) + '</button>';
+    })
+    .join('');
+}
+function timeline(projects, n, kind = '') {
+  const entries = projects
+    .flatMap((p) => (p.events || []).filter((e) => !kind || e.kind === kind).map((e) => ({ ...e, p })))
+    .sort((a, b) => b.at - a.at)
+    .slice(0, n);
+  const ic = { run: 'play', rotate: 'refresh', git: 'git', qa: 'shield', done: 'check', error: 'error', pause: 'pause', queue: 'queue', create: 'folder' };
+  return entries.length
+    ? '<div class="timeline">' + entries.map((e) =>
+        '<button class="event" data-do="detail" data-id="' + esc(e.p.id) + '"><span class="ico ' + esc(e.kind) + '">' +
+        icon(ic[e.kind] || 'pulse', 15) + '</span><span><strong>' + esc(e.text) + '</strong><small>' + esc(e.p.name) + ' · ' +
+        date(e.at) + (kind === 'error' ? ' · #' + esc(e.p.id) : '') + '</small></span><time>' + time(e.at) + '</time></button>').join('') + '</div>'
+    : kind === 'error' ? empty('check', 'Sin errores recientes', 'No hay fallos en los eventos conservados.')
+      : empty('pulse', 'Sin actividad', 'Aquí quedarán los eventos de ejecución.');
+}
+function taskRows(p, tasks, mini = false) {
+  return tasks
+    .map((x) =>
+      '<button class="job" data-do="task" data-id="' + esc(p.id) + '" data-task="' + esc(x.id) + '"><span class="dot ' + esc(x.status) +
+      '">' + icon(x.status === 'done' ? 'check' : x.status === 'running' ? 'play' : x.status === 'blocked' ? 'error' : 'clock', 16) +
+      '</span><span><small>' + esc(x.id) + ' · ' + esc(t(phase[x.phase] || x.phase)) + (x.weight > 1 ? ' · ' + esc(t('Peso')) + ' ' + x.weight : '') +
+      (x.retry > Date.now() ? ' · ' + esc(t('Reintento a las')) + ' ' + hhmm(x.retry) : '') + '</small><strong>' + esc(x.title) +
+      '</strong></span>' + (mini ? '' : pill(x.status)) + icon('right', 16) + '</button>')
+    .join('');
+}
+const heading = (title, a = '') => '<div class="heading"><h2>' + esc(t(title)) + '</h2>' + a + '</div>';
+function home() {
+  const list = S.projects;
+  const current = list.find((p) => p.live?.lane === 'local') || list.find((p) => p.status === 'running') || list.find((p) => p.live) ||
+    list.find((p) => p.status === 'queued') || [...list].sort((a, b) => b.updated - a.updated)[0];
+  const pending = current?.tasks.filter((x) => x.status !== 'done').slice(0, 3) || [];
+  return '<div class="twocol">' + hero(current) + engine() + '</div><section class="card projects">' +
+    heading('Proyectos', link('folder', 'Ver todos')) + (list.length ? rows(list.slice(0, 5)) : empty('folder', 'No hay proyectos', 'El primer proyecto aparecerá aquí.')) +
+    '</section><div class="twocol equal"><section class="card">' + heading('Actividad reciente', link('pulse', 'Ver actividad')) +
+    timeline(list, 5) + '</section><section class="card">' + heading('Próximas tareas', current ? link('detail', 'Ver plan', current.id) : '') +
+    (pending.length ? taskRows(current, pending, true) : empty('check', 'Sin pendientes', 'La cola está libre.')) + '</section></div>';
+}
+
+/* Proyecto ------------------------------------------------------------ */
+function controls(p) {
+  if (p.external)
+    return p.status === 'running' ? btn('halt', 'Detener supervisor', 'stop', '', p.id) : btn('launch', 'Lanzar supervisor', 'play', 'primary', p.id);
+  if (p.stage === 'docs') {
+    const d = p.doc;
+    if (d.status === 'stopping') return '';
+    const waiting = ['queued', 'invalid'].includes(d.status) && d.retry > Date.now();
+    return (['queued', 'running', 'invalid'].includes(d.status)
+      ? btn('stopdocs', 'Detener', 'stop', '', p.id)
+      : btn('document', d.status === 'draft' ? 'Documentar' : 'Volver a documentar', 'pen', 'primary', p.id)) +
+      (waiting ? btn('document', 'Cambiar de agente', 'pen', '', p.id) + btn('now', 'Reintentar ahora', 'refresh', '', p.id) : '');
+  }
+  const running = p.status === 'running' || p.status === 'queued';
+  let html = p.pause || (p.status === 'done' && !p.tasks.some((x) => x.status !== 'done'))
+      ? ''
+      : btn(running ? 'pause' : 'resume', running ? 'Pausar' : p.status === 'blocked' ? 'Reintentar' : 'Poner en cola',
+          running ? 'pause' : 'play', running ? '' : 'primary', p.id);
+  if (later(p)) html += pill('paused', t('Reintento a las') + ' ' + hhmm(later(p))) + btn('now', 'Reintentar ahora', 'refresh', '', p.id);
+  if (p.mode === 'plan') html += btn('append', 'Añadir tarea', 'plus', '', p.id);
+  if (p.mode === 'spec' && !p.live && p.status !== 'running') html += btn('reload', 'Releer especificación', 'book', '', p.id);
+  if (!p.live && p.status !== 'running')
+    html += btn('display', p.display ? 'Pantalla virtual activada' : 'Sin pantalla virtual', 'machine', '', p.id);
+  return html;
+}
+function docCard(p) {
+  const d = p.doc || {};
+  if (!d.agent) return '';
+  const badge = { valid: 'done', failed: 'blocked', running: 'running', stopping: 'paused', draft: 'paused' };
+  return '<section class="card">' + heading('Fase de documentación', pill(badge[d.status] || 'queued', docStatus[d.status] || d.status)) +
+    '<dl><div><dt>' + esc(t('Agente')) + '</dt><dd>' + esc(agentName[d.agent]) + '</dd></div><div><dt>' + esc(t('Intentos')) + '</dt><dd>' +
+    num(d.attempts) + '</dd></div><div><dt>' + esc(t('Tokens de entrada')) + '</dt><dd>' + num(d.tokens_in) + '</dd></div><div><dt>' +
+    esc(t('Tokens de salida')) + '</dt><dd>' + num(d.tokens_out) + '</dd></div></dl>' +
+    (d.errors?.length ? '<div class="subtitle">' + esc(t('Problemas de validación')) + '</div><ul class="issues">' +
+      d.errors.slice(0, 12).map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul>' : '') +
+    (d.warnings?.length ? '<details><summary>' + d.warnings.length + ' avisos</summary><ul class="issues soft">' +
+      d.warnings.map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul></details>' : '') +
+    '<details><summary>' + esc(t('Describe el proyecto')) + '</summary><pre>' + esc(d.prompt) + (d.extra ? '\n\n' + esc(d.extra) : '') + '</pre></details>' +
+    (d.note ? '<details><summary>' + esc(t('Último resultado')) + '</summary><pre>' + esc(d.note) + '</pre></details>' : '') + '</section>';
+}
+function statsCard(p) {
+  const st = p.stats || {}, g = p.progress || {};
+  const cell = (k, v) => '<div><dt>' + esc(t(k)) + '</dt><dd>' + v + '</dd></div>';
+  return '<section class="card">' + heading('Seguimiento') + '<dl class="grid">' +
+    (g.file ? cell('Casillas marcadas', num(g.file.done) + ' / ' + num(g.file.total)) :
+      cell('Progreso ponderado', g.weight_total ? num(g.weight_done) + ' / ' + num(g.weight_total) : '—')) +
+    cell('Restante estimado', g.eta_ms ? span(g.eta_ms) : '—') + cell('Tiempo activo', span(st.active_ms)) +
+    cell('Tiempo en espera', span(st.wait_ms)) + cell('Sesiones', num(st.sessions)) + cell('Errores', num(st.errors)) +
+    cell('Tokens de entrada', num(tokenCount(p, 'tokens_in'))) + cell('Tokens de salida', num(tokenCount(p, 'tokens_out'))) + '</dl>' +
+    '</section>';
+}
+function detail(p) {
+  if (!p) return empty('folder', 'Proyecto no encontrado', 'Vuelve a la lista para seleccionar un proyecto.', btn('folder', 'Volver'));
+  const [n, total, pc] = stats(p);
+  const modeLabel = { spec: 'Especificación SDD', watch: 'Vigilancia', plan: 'Plan manual' }[p.mode] || '';
+  const tasks = p.tasks.filter((x) => !filter || x.status === filter || (filter === 'pending' && x.status === 'running'));
+  return '<div class="detailhead">' + ppill(p) + (modeLabel ? '<span class="chip">' + esc(t(modeLabel)) + '</span>' : '') + liveChip(p) +
+    '<code>' + esc(p.path) + '</code></div><div class="buttons">' + controls(p) + btn('session', 'Ver sesión', 'terminal', '', p.id) +
+    (!p.external && p.mode === 'plan' && next(p) && ['paused', 'blocked'].includes(p.status) ? btn('edit', 'Editar criterio', 'gear', '', p.id) : '') +
+    (!p.external && !p.live && !['queued', 'running'].includes(p.status) && p.doc?.status !== 'stopping' ? btn('forget', 'Retirar', '', 'muted', p.id) : '') +
+    '</div>' + (p.external
+      ? '<div class="note">' + icon('lock') + esc(t('El supervisor propio del repositorio decide tareas, revisiones y commits. Custodia lo lanza y lo detiene, y muestra su estado en solo lectura.')) + '</div>'
+      : '<p class="goal">' + esc(p.goal) + '</p>') +
+    '<div class="twocol detail"><div>' + (p.stage === 'docs' ? docCard(p) : '') + '<section class="card"><div class="heading"><h2>' +
+    esc(t('Plan de trabajo')) + '</h2><b>' + n + ' / ' + total + (pc != null ? ' · ' + percentage(pc) : '') + '</b></div>' + bar(pc) + projectRates(p) +
+    '<div class="tabs">' + ['', 'pending', 'done', 'blocked'].map((k, i) =>
+      btn('filter', ['Todas', 'Pendientes', 'Aprobadas', 'Bloqueadas'][i], '', filter === k ? 'isactive' : '', k)).join('') + '</div>' +
+    (taskRows(p, tasks) || empty('check', 'Sin tareas', p.stage === 'docs' ? 'Las tareas aparecerán al validar la documentación.' : 'No hay resultados para este filtro.')) +
+    '</section></div><div>' + (p.external ? '' : statsCard(p)) + (p.stage !== 'docs' && p.doc?.agent ? docCard(p) : '') +
+    '<section class="card">' + heading('Último checkpoint') + '<p class="mono">' + icon('git') + ' ' + esc(p.head?.slice(0, 12) || t('Sin guardar')) + '</p>' +
+    (p.check ? '<details><summary>' + esc(t('Comando de validación')) + '</summary><pre>' + esc(p.check) + '</pre></details>' : '') +
+    '</section><section class="card">' + heading('Historial') + timeline([p], 12) + '</section></div></div>';
+}
+
+/* Cola ------------------------------------------------------------------- */
+function queue() {
+  const active = S.projects.filter((p) => p.live),
+    waiting = S.projects.filter((p) => !p.live && (p.status === 'queued' || ['queued', 'invalid'].includes(p.doc?.status)));
+  return '<div class="note">' + icon('layers') + esc(S.waiting || t('Por defecto hay una sesión local. Cada turno se asigna al primer proyecto de la cola que tenga trabajo disponible.')) +
+    '</div><section class="card">' + heading('En ejecución') +
+    (rows(active) || empty('chip', S.engine.ok ? 'Motor disponible' : 'Motor desconectado', 'No hay sesiones en ejecución.')) +
+    '</section><section class="card">' + heading('En espera') +
+    (waiting.map((p, i) => {
+      const r = later(p);
+      return '<div class="queueitem"><span class="count">' + (i + 1) + '</span><div><strong>' + esc(p.name) + '</strong><small>' +
+        esc(p.stage === 'docs' ? t('Documentación') + ' · ' + agentName[p.doc.agent] : next(p)?.title || '') +
+        (r ? ' · ' + esc(t('Reintento a las')) + ' ' + hhmm(r) : '') + '</small></div><div class="buttons">' +
+        (r ? btn('now', 'Reintentar ahora', 'refresh', '', p.id) : '') +
+        (i ? btn('up', 'Subir', 'up', 'round', p.id, ' title="' + esc(t('Subir')) + '"') : '') +
+        (i < waiting.length - 1 ? btn('down', 'Bajar', 'down', 'round', p.id, ' title="' + esc(t('Bajar')) + '"') : '') +
+        (i ? btn('first', 'Dar prioridad', 'up', '', p.id) : '') +
+        (p.stage === 'docs' ? btn('stopdocs', 'Detener', 'stop', '', p.id) : btn('pause', 'Pausar', 'pause', '', p.id)) + '</div></div>';
+    }).join('') || empty('queue', 'Cola vacía', 'Abre un proyecto para ponerlo en cola.', btn('folder', 'Proyectos', 'folder'))) +
+    '</section>';
+}
+
+/* Telemetría ------------------------------------------------------------- */
+const limits = { prefill: 10000, decode: 600 };
+const hotThreshold = 0.8;
+const measured = (value) => Number.isFinite(value) && value >= 0;
+const reading = (value) => measured(value) ? num(value) : '—';
+const fraction = (kind, value) => measured(value) ? Math.min(1, value / limits[kind]) : 0;
+
+// Las brasas nacen a distintas alturas y se dispersan mientras se apagan.
+function sparks() {
+  return Array.from({ length: 10 }, (_, i) => {
+    const x = i * 11 % 19 - 9;
+    const style = `--drift:${i * 7 % 23 - 9}px;--rise:-${19 + i * 7 % 21}px;--delay:-${i * 270}ms;--life:${860 + i % 4 * 200}ms`;
+    return `<circle class="ember" cx="${x}" r="${1 + (i % 3) * .45}" style="${style}"/>`;
+  }).join('');
+}
+
+function gauge(kind, mini) {
+  const id = 'g-' + kind + (mini ? '-m' : '');
+  const name = t(kind === 'prefill' ? 'Prefill' : 'Decode');
+  // Arco de 240° con centro (140, 126) y radio 108. El indicador gira sobre el mismo centro.
+  const arc = 'M46.47 180 A108 108 0 1 1 233.53 180';
+  const ticks = Array.from({ length: mini ? 11 : 41 }, (_, i) => {
+    const major = i % (mini ? 2 : 4) === 0;
+    const angle = -120 + i * (mini ? 24 : 6);
+    return `<path class="${major ? 'major' : ''}" transform="rotate(${angle} 140 126)" d="M140 ${mini ? 38 : 32}v${major ? 8 : 4}"/>`;
+  }).join('');
+  return `<figure class="gauge ${kind}${mini ? ' mini' : ''}" id="${id}">
+    <svg viewBox="0 0 280 218" role="img" aria-label="${esc(name)}">
+      <defs>
+        <linearGradient id="${id}-color">
+          <stop stop-color="var(--start)"/><stop offset="1" stop-color="var(--end)"/>
+        </linearGradient>
+        <linearGradient id="${id}-fire">
+          <stop stop-color="#ff5932" stop-opacity="0"/><stop offset=".58" stop-color="#ff6931" stop-opacity=".85"/>
+          <stop offset="1" stop-color="#ffb135"/>
+        </linearGradient>
+      </defs>
+      <path class="arc" d="${arc}"/>
+      <path class="fill" stroke="url(#${id}-color)" pathLength="100" d="${arc}"/>
+      <g class="ticks">${ticks}</g>
+      <g class="pointer">
+        <path class="heat" stroke="url(#${id}-fire)" d="M92.65 28.93 A108 108 0 0 1 140 18"/>
+        <circle class="bead" cx="140" cy="18" r="6.5"/>
+        <g transform="translate(140 18)">
+          <g class="fire">
+            <path class="flame" fill="#ff6824" d="M-6 0 Q-10-9-5-17 Q-6-9 2 0Z"/>
+            <path class="flame" fill="#ffaa37" d="M0 0 Q8-7 4-23 Q14-7 6 0Z"/>
+            <path class="flame" fill="#ffdb72" d="M-4 0 Q3-6 0-14 Q7-7 3 0Z"/>
+            ${sparks()}
+          </g>
+        </g>
+      </g>
+      <text class="metric" x="140" y="87">${esc(name)}</text>
+      <text class="val" x="140" y="137">—</text>
+      <text class="unit" x="140" y="${mini ? 166 : 161}">tok/s</text>
+      <text class="lo" x="46.47" y="${mini ? 213 : 207}">0</text>
+      <text class="hi" x="233.53" y="${mini ? 213 : 207}">${num(limits[kind])}</text>
+    </svg>
+    ${mini ? '' : `<figcaption>
+      <span>${esc(t('Media'))} <strong class="avg">—</strong> tok/s</span>
+      <span>${esc(t('Pico'))} <strong class="peak">—</strong> tok/s</span>
+    </figcaption>`}
+  </figure>`;
+}
+function gaugesHTML(mini) {
+  return gauge('prefill', mini) + gauge('decode', mini);
+}
+function projectRates(p) {
+  if (p.live?.lane !== 'local' || p.pause) return '';
+  const meter = (kind, name) => `<span class="rate ${kind}" data-kind="${kind}">
+    <b>${name}</b><span><strong>—</strong> tok/s</span>
+    <span class="rail"><span><svg aria-hidden="true" viewBox="-12 -12 24 24">${sparks()}</svg></span></span>
+  </span>`;
+  return `<span class="project-rates" data-project="${esc(p.id)}">
+    ${meter('prefill', 'Prefill')}${meter('decode', 'Decode')}<small></small>
+  </span>`;
+}
+function liveFor(p) {
+  // El estado y las velocidades llegan en consultas independientes. Exige la misma sesión.
+  return p?.live?.lane === 'local' && T?.live?.find(
+    (l) => l.project === p.id && l.lane === 'local' && l.since === p.live.since,
+  );
+}
+function speedLabel(speed, fallback) {
+  if (!measured(speed?.prefill) && !measured(speed?.decode)) return t(fallback);
+  return t(speed.streaming ? 'Tiempo real' : 'Última petición');
+}
+function tokenCount(p, key) {
+  return (p.stats?.[key] || 0) + (p.doc?.[key] || 0) + (liveFor(p)?.[key] ?? p.live?.[key] ?? 0);
+}
+function projectSpeed() {
+  const p = project($('.hero').dataset.project);
+  if (!p) return null;
+  const live = liveFor(p);
+  const speed = p.pause ? null : live?.speed;
+  $('.minigauges').title = t('Telemetría') + ' · ' + speedLabel(speed, 'Sin lecturas recientes');
+  const count = tokenCount(p, 'tokens_out');
+  $('#generated').hidden = !count;
+  $('#generated').textContent = num(count) + ' ' + t('tokens generados');
+  return speed;
+}
+function paintGauges() {
+  for (const row of $$('.project-rates')) {
+    const speed = liveFor(project(row.dataset.project))?.speed;
+    row.querySelector('small').textContent = speedLabel(speed, 'Sin lecturas recientes');
+    for (const el of row.querySelectorAll('.rate')) {
+      const kind = el.dataset.kind;
+      const value = speed?.[kind], frac = fraction(kind, value);
+      el.querySelector('strong').textContent = reading(value);
+      el.style.setProperty('--level', frac * 100 + '%');
+      el.classList.toggle('hot', frac >= hotThreshold);
+    }
+  }
+  const source = T?.source;
+  const rates = $('.minigauges') ? projectSpeed() : source ? T.now : null;
+  for (const el of $$('.gauge')) {
+    const kind = el.classList.contains('prefill') ? 'prefill' : 'decode';
+    const value = rates?.[kind];
+    const frac = fraction(kind, value);
+    const svg = el.querySelector('svg');
+    el.style.setProperty('--angle', (frac * 240 - 120) + 'deg');
+    el.style.setProperty('--offset', 100 * (1 - frac));
+    el.classList.toggle('idle', !frac);
+    el.classList.toggle('hot', frac >= hotThreshold && (el.classList.contains('mini') || T?.recent !== false));
+    el.querySelector('.val').textContent = reading(value);
+    const label = el.querySelector('.metric').textContent;
+    const detail = measured(value) ? reading(value) + ' tok/s' : t('Sin métricas del servidor');
+    svg.setAttribute('aria-label', label + ' · ' + detail + ' · 0 – ' + num(limits[kind]) + ' tok/s');
+    if (!el.classList.contains('mini')) {
+      el.querySelector('.avg').textContent = reading(source ? T.avg?.[kind] : null);
+      el.querySelector('.peak').textContent = reading(source ? T.peak?.[kind] : null);
+    }
+  }
+  if (!$('#telemetrylive')) return;
+  $('#meter-source').hidden = !source;
+  $('#meter-source').textContent = source === 'metrics' ? t('Tiempo real') + ' · /metrics' : t('Última petición');
+  $('#no-metrics').hidden = !T || !!source;
+  $('#meter-summary').innerHTML = engineStats();
+  $('#telemetrylive').innerHTML = liveTable();
+  $('#spark').innerHTML = sparkline(T?.history || []);
+}
+function sparkline(h) {
+  if (h.length < 2) return '';
+  const first = h[0][0], last = h.at(-1)[0];
+  if (last <= first) return '';
+  const series = (kind, k) => {
+    const line = h.map((r, i) => {
+      const x = 600 * (r[0] - first) / (last - first);
+      const y = 100 * (1 - Math.min(1, Math.max(0, r[k]) / limits[kind]));
+      return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }).join(' ');
+    return `<path class="${kind}" d="${line}"/>`;
+  };
+  const axis = (kind) => `<div class="axis ${kind}"><span>${num(limits[kind])}</span>
+    <span>${num(limits[kind] / 2)}</span><span>0</span></div>`;
+  return `<div class="legend"><span class="prefill">Prefill</span><span class="decode">Decode</span></div>
+    <div class="history">${axis('prefill')}
+      <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+        ${series('prefill', 1)}${series('decode', 2)}
+      </svg>${axis('decode')}
+    </div>
+    <div class="times"><time>${time(first * 1000)}</time><time>${time(last * 1000)}</time></div>`;
+}
+function engineStats() {
+  const tokens = T?.tokens || {}, metrics = T?.source === 'metrics';
+  const total = measured(tokens.input) && measured(tokens.output) ? tokens.input + tokens.output : null;
+  const seconds = (s) => !measured(s) ? '—' : s < 60 ? s.toLocaleString(locale()) + ' s' : span(s * 1000);
+  const fields = [
+    ['Tokens de entrada', reading(tokens.input)], ['Tokens de salida', reading(tokens.output)],
+    ['Tokens totales', reading(total)], ['En curso en Custodia', reading(T?.flight)],
+  ];
+  if (metrics) fields.push(
+    ['Tiempo de Prefill', seconds(T.busy_s?.prefill)], ['Tiempo de Decode', seconds(T.busy_s?.decode)],
+    ['Tiempo de medición', seconds(T.elapsed_s)], ['En curso en el motor', reading(T.busy)],
+  );
+  else if (T?.request_count) fields.push(['Peticiones recientes', reading(T.request_count)]);
+  return fields.map(([k, v]) => `<div><dt>${esc(t(k))}</dt><dd>${v}</dd></div>`).join('');
+}
+function liveTable() {
+  const live = T?.live || [];
+  if (!live.length) return empty('chip', 'No hay sesiones en ejecución.', S?.waiting || '');
+  return '<div class="table">' + live.map((l) => {
+    const local = l.lane === 'local';
+    const speed = l.speed;
+    const rates = local ? `<span class="session-speeds">
+      <span class="prefill">Prefill <b>${reading(speed?.prefill)}</b> tok/s</span>
+      <span class="decode">Decode <b>${reading(speed?.decode)}</b> tok/s</span>
+      <small>${esc(speedLabel(speed, 'Sin lecturas recientes'))}</small>
+    </span>` : '';
+    const counts = local ? `<small>${esc(t('Tokens de entrada'))} ${reading(l.tokens_in)} ·
+      ${esc(t('Tokens de salida'))} ${reading(l.tokens_out)} · ${esc(t('Peticiones completadas'))} ${reading(l.requests)}</small>` : '';
+    return `<button class="queueitem" data-do="detail" data-id="${esc(l.project)}">
+      <span class="ico">${icon(local ? 'chip' : 'globe', 18)}</span>
+      <div><strong>${esc(l.name)}</strong>
+        <small>${esc(t(phase[l.phase] || l.phase))} · ${esc(l.task || '')} · ${span(Date.now() - l.since)}</small>
+        ${rates}${counts}
+      </div><span class="chip live">${esc(t(l.state))}</span>
+    </button>`;
+  }).join('') + '</div>';
+}
+function projectReport(p) {
+  const st = p.stats || {}, g = p.progress || {}, speeds = st.inference || {};
+  const pair = (kind, label) => {
+    const s = speeds[kind];
+    const avg = s?.count ? s.total / s.count : null;
+    return `<span class="summary-pair ${kind}"><b>${label}</b>
+      <span>${esc(t('Media'))} <strong>${reading(avg)}</strong> tok/s</span>
+      <span>${esc(t('Pico'))} <strong>${reading(s?.peak)}</strong> tok/s</span>
+    </span>`;
+  };
+  const fields = [
+    ['Tokens de entrada', num(tokenCount(p, 'tokens_in'))], ['Tokens de salida', num(tokenCount(p, 'tokens_out'))],
+    ['Tokens en caché', reading(speeds.cached)], ['Peticiones locales', reading(speeds.requests)],
+    ['Tiempo activo', span(st.active_ms)], ['Tiempo en espera', span(st.wait_ms)],
+    ['Sesiones', num(st.sessions)], ['Errores', num(st.errors)],
+  ];
+  return `<button class="project-report" data-do="detail" data-id="${esc(p.id)}">
+    <span class="report-head"><strong>${esc(p.name)}</strong>${ppill(p)}
+      <b>${percentage(g.percent)}</b></span>${bar(g.percent)}
+    <span class="pairs">${pair('prefill', 'Prefill')}${pair('decode', 'Decode')}</span>
+    <span class="report-data">${fields.map(([k, v]) => `<span>${esc(t(k))} <b>${v}</b></span>`).join('')}</span>
+    ${g.eta_ms ? `<small>${esc(t('Restante estimado'))} ${span(g.eta_ms)}</small>` : ''}
+  </button>`;
+}
+function telemetryPage() {
+  const projects = S.projects.filter((p) => !p.external);
+  const total = (key) => projects.reduce((sum, p) => sum + (p.stats?.[key] || 0), 0);
+  const totals = [
+    ['Tiempo activo', span(total('active_ms'))], ['Tiempo en espera', span(total('wait_ms'))],
+    ['Sesiones', num(total('sessions'))], ['Errores', num(total('errors'))],
+  ];
+  return `<section class="card telemetry">
+    ${heading('Velocidad del motor', '<span id="meter-source" class="chip" hidden></span>')}
+    <div class="note" id="no-metrics" hidden>${icon('error')}${esc(t('El servidor no publica /metrics ni tiempos por petición: no se muestran cifras estimadas.'))}</div>
+    <div class="gauges">${gaugesHTML(false)}</div><div id="spark"></div><dl class="counters" id="meter-summary"></dl>
+  </section>
+  <section class="card">${heading('Sesiones activas')}<div id="telemetrylive"></div></section>
+  <section class="card reports">${heading('Por proyecto', '<span class="chip">' + esc(t('Media y pico por petición local')) + '</span>')}
+    <dl class="counters">${totals.map(([k, v]) => `<div><dt>${esc(t(k))}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    <div class="table">${projects.map(projectReport).join('') || empty('folder', 'No hay proyectos', 'El primer proyecto aparecerá aquí.')}</div>
+  </section>`;
+}
+
+/* Configuración ------------------------------------------------------------- */
+function reasoningOptions(levels, selected) {
+  const choices = levels?.length ? levels : S.reasoning_levels || [];
+  return ['auto', ...choices].map((level) => {
+    const label = t(efforts[level]) + (level === 'auto' ? '' : ' (' + level + ')');
+    return '<option value="' + esc(level) + '"' + (level === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
+  }).join('');
+}
+function syncReasoning(f) {
+  const model = f.elements.model.value.trim(), url = f.elements.endpoint.value.trim();
+  const current = S.config.model === model && S.config.endpoint === url;
+  const profile = current ? S.config : S.models.find((m) => m.model === model && m.endpoint === url);
+  const levels = profile?.reasoning_levels;
+  f.elements.reasoning_effort.innerHTML = reasoningOptions(levels, current ? S.config.reasoning_effort : 'auto');
+  $('#effort-warning').hidden = !!levels?.length;
+}
+function settings() {
+  const c = S.config;
+  const select = (label, key, opts, value) =>
+    '<label>' + esc(t(label)) + '<select name="' + key + '">' + opts.map(([v, l]) =>
+      '<option value="' + esc(v) + '"' + (String(v) === String(value) ? ' selected' : '') + '>' + esc(t(l)) + '</option>').join('') + '</select></label>';
+  const models = (S.models || []).map((m, i) =>
+    '<div class="queueitem"><span class="ico">' + icon('chip', 17) + '</span><div><strong>' + esc(m.model) + '</strong><small>' +
+    esc(m.source) + ' · ' + esc(m.endpoint) + (m.window ? ' · ' + num(m.window) + ' tokens' : '') + (m.online ? ' · ' + esc(t('Conectado')) : '') +
+    '</small></div>' + btn('usemodel', 'Usar', '', '', i) + '</div>').join('');
+  return '<div class="twocol"><form class="card" id="settings">' + heading('Inferencia local', '<span class="chip">' + esc(t('Origen')) + ': ' + esc(c.source || '') + '</span>') +
+    toggle('Detección automática', 'auto', c.auto) +
+    '<p class="hint">' + esc(t('La detección automática usa el perfil de OpenCode. Pulsa Detectar modelos para buscar otros servidores locales.')) + '</p>' +
+    '<fieldset class="engine-fields"' + (c.auto ? ' disabled' : '') + '>' +
+    field('Identificador de OpenCode', 'model', c.model) + field('Servidor compatible con OpenAI', 'endpoint', c.endpoint) +
+    '<div class="formrow">' + field('Ventana de contexto en tokens', 'window', c.window, 'number') + field('Salida máxima en tokens', 'output', c.output, 'number') +
+    '</div>' + toggle('El modelo acepta imágenes', 'vision', c.vision) + '</fieldset>' +
+    '<label>' + esc(t('Razonamiento')) + '<select name="reasoning_effort">' +
+    reasoningOptions(c.reasoning_levels, c.reasoning_effort) + '</select></label>' +
+    '<p class="hint">' + esc(t('Se aplica al iniciar o retomar una sesión local. Un nivel bajo puede reducir el tiempo de generación.')) +
+    ' <span id="effort-warning"' + (c.reasoning_levels?.length ? ' hidden' : '') + '>' +
+    esc(t('El perfil no indica niveles. Elige solo los que admita tu servidor.')) + '</span></p>' +
+    btn('discover', 'Detectar modelos', 'refresh') + (models ? '<div class="subtitle">' + esc(t('Modelos locales encontrados')) + '</div>' + models : '') +
+    '<h3 class="sub">' + esc(t('Cola y autonomía')) + '</h3>' + toggle('Internet y Context7 para OpenCode', 'internet', c.internet) +
+    '<p class="hint">' + esc(t('Claude Code y Codex conservan el acceso a la nube aunque desactives esta opción.')) + '</p>' +
+    '<div class="formrow">' + select('Proyectos locales simultáneos', 'parallel', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], c.parallel) +
+    select('Si un proyecto se bloquea', 'after_block', [['next', 'Seguir con el siguiente de la cola'], ['stop', 'Detener la cola']], c.after_block) + '</div>' +
+    select('Supervisor de escalado', 'escalate', [['', 'Desactivado (sin escalado)'], ['claude', 'Claude Code'], ['codex', 'Codex']], c.escalate) +
+    '<p class="hint">' + esc(t('Si una tarea se atasca, el supervisor elegido puede consultar el proyecto y recomendar una solución. Esta consulta consume cuota de tu cuenta.')) +
+    '</p><button class="primary">' + esc(t('Guardar configuración')) + '</button><div class="err"></div></form><section class="card">' + heading('Diagnóstico') + '<dl>' +
+    Object.entries(S.deps).map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd class="' + (v ? 'green' : 'amber') + '">' + esc(t(v ? 'Detectado' : 'Ausente')) + '</dd></div>').join('') +
+    '<div><dt>Context7</dt><dd class="' + (c.internet ? 'green' : 'amber') + '">' + esc(t(!c.internet ? 'Desactivado' : S.context7 ? 'Con clave' : 'Anónimo')) +
+    '</dd></div><div><dt>' + esc(t('Pantalla virtual')) + '</dt><dd class="' + (S.display ? 'green' : 'amber') + '">' + esc(t(S.display ? 'Preparada' : 'Ejecuta ./custodia display')) +
+    '</dd></div></dl><div class="subtitle">' + esc(t('Agentes de documentación')) + '</div><dl>' +
+    ['claude', 'codex'].map((a) => '<div><dt>' + agentName[a] + '</dt><dd class="' + (S.agents[a] ? 'green' : 'amber') + '">' + esc(t(S.agents[a] ? 'Disponible' : 'No instalado')) + '</dd></div>').join('') +
+    '</dl><p class="hint">' + esc(S.engine.detail) + ' · ' + time(S.engine.checked) + '</p>' + btn('refresh', 'Comprobar', 'refresh') +
+    '</section></div><section class="card">' + heading('Directorio de proyectos') + '<code>' + esc(S.root) + '</code></section>';
+}
+function help() {
+  const items = lang === 'en'
+    ? [
+        ['pen', 'Choose a plan', 'In New project, choose Document with an agent to create a specification or Manual plan to enter tasks yourself. Documentation can start when you create the project. Implementation starts paused.'],
+        ['eye', 'Follow an existing plan', 'Watch a project follows the instructions in the repository. OpenCode can update tracking documents. Select a Markdown checklist to show progress and supply a command for independent checks.'],
+        ['queue', 'Start and pause', 'Use Add to queue to start implementation. Before shutting down the local engine, click Pause and wait for Paused. Queued work can resume automatically when the engine reconnects. Use Stop for documentation.'],
+        ['shield', 'Check progress', 'For manual and SDD plans, Custodia runs checks offline on temporary copies. A separate session reviews each delivery. Progress counts the weight of approved tasks, including the final audit in SDD.'],
+        ['gear', 'Adjust local reasoning', 'Choose a level in Settings → Local inference → Reasoning. It applies when a session starts or resumes. Pause and requeue an active project to apply the change.'],
+        ['refresh', 'Investigate a delay', 'Open Activity → Errors and check the project history for retries or QA rejections. Custodia can resume a saved session or open a new one. Independent SDD tasks can proceed while another task waits.'],
+        ['lock', 'Control network access', 'Agents run in Bubblewrap. The Internet setting applies to OpenCode. Claude Code and Codex can send project content to cloud services and renew account credentials. For local inference only, choose OpenCode and keep escalation off.'],
+      ]
+    : [
+        ['pen', 'Elegir un plan', 'En Nuevo proyecto, elige Documentar con un agente para crear una especificación o Plan manual para escribir las tareas. La documentación puede arrancar al crear el proyecto. La implementación empieza en pausa.'],
+        ['eye', 'Seguir un plan existente', 'Vigilar un proyecto sigue las instrucciones del repositorio. OpenCode puede actualizar los documentos de seguimiento. Indica un Markdown con casillas para medir el avance y un comando para las comprobaciones independientes.'],
+        ['queue', 'Iniciar y pausar', 'Pulsa Poner en cola para iniciar la implementación. Antes de apagar el motor local, pulsa Pausar y espera a que aparezca En pausa. El trabajo en cola puede reanudarse solo cuando vuelva el motor. Para la documentación usa Detener.'],
+        ['shield', 'Comprobar el avance', 'En planes manuales y SDD, Custodia ejecuta las pruebas sin red en copias temporales. Otra sesión revisa cada entrega. El porcentaje cuenta el peso de las tareas aprobadas, incluida la auditoría final de SDD.'],
+        ['gear', 'Ajustar el razonamiento local', 'Elige el nivel en Configuración → Inferencia local → Razonamiento. Se aplica al iniciar o retomar una sesión. Si el proyecto está activo, páusalo y vuelve a ponerlo en cola para aplicar el cambio.'],
+        ['refresh', 'Investigar una demora', 'Abre Actividad → Errores y busca reintentos o rechazos de QA en el historial del proyecto. Custodia puede retomar una sesión guardada o abrir otra. En SDD, las tareas independientes pueden avanzar mientras otra espera.'],
+        ['lock', 'Controlar el acceso a la red', 'Los agentes trabajan en Bubblewrap. La opción de Internet se aplica a OpenCode. Claude Code y Codex pueden enviar contenido a la nube y renovar credenciales. Para usar solo el modelo local, elige OpenCode y deja desactivado el escalado.'],
+      ];
+  return '<section class="card guide">' + items.map(([i, title, v]) =>
+    '<article><span class="ico">' + icon(i, 20) + '</span><div><h3>' + esc(title) + '</h3><p>' + esc(v) + '</p></div></article>').join('') + '</section>';
+}
+function render() {
+  side();
+  const title = t(pages[view]) || project(focusId)?.name || 'Proyecto';
+  document.title = title + ' · Custodia';
+  const day = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const bar0 = '<div class="title"><button class="round menu" aria-label="Menu" data-do="menu">' + icon('menu') + '</button><div>' +
+    (view === 'detail' ? link('folder', 'Proyectos') : '') + '<h1>' + esc(title) + '</h1>' +
+    (view === 'home' ? '<p>' + esc(day[0].toUpperCase() + day.slice(1)) + '</p>' : '') + '</div></div>' +
+    (view === 'home' || view === 'folder' ? btn('new', 'Nuevo proyecto', 'plus', 'primary') : '');
+  if ($('#bar')._html !== bar0) {
+    $('#bar').innerHTML = bar0;
+    $('#bar')._html = bar0;
+  }
+  let html = '';
+  if (view === 'home') html = home();
+  if (view === 'folder')
+    html = '<section class="card">' + heading('Todos los proyectos', pill('queued', S.projects.length + ' ' + t('en total'))) +
+      (rows(S.projects) || empty('folder', 'Crea tu primer proyecto', 'Prepara un plan de trabajo para iniciar el desarrollo.', btn('new', 'Nuevo proyecto', 'plus', 'primary'))) + '</section>';
+  if (view === 'detail') html = detail(project(focusId));
+  if (view === 'pulse') html = '<section class="card">' + heading('Registro de eventos') +
+    '<div class="tabs">' + ['', 'error'].map((k) =>
+      btn('filter', k ? 'Errores' : 'Todos', '', filter === k ? 'isactive' : '', k, ' aria-pressed="' + (filter === k) + '"')).join('') +
+    '</div>' + timeline(S.projects, 200, filter) + '</section>';
+  if (view === 'queue') html = queue();
+  if (view === 'gauge') html = telemetryPage();
+  if (view === 'gear') html = settings();
+  if (view === 'help') html = help();
+  if ($('#page')._html !== html) {
+    const previous = $('.hero');
+    $('#page').innerHTML = html;
+    $('#page')._html = html;
+    const hero = $('.hero');
+    const before = previous?.querySelector('.track div')?.style.width;
+    const fill = hero?.querySelector('.track div');
+    if (fill && before && previous.dataset.project === hero.dataset.project && before !== fill.style.width) {
+      fill.style.setProperty('--previous', before);
+      fill.classList.add('advanced');
+    }
+    paintGauges();
+  }
+}
+
+/* Formularios ------------------------------------------------------------ */
+function toggle(label, key, on) {
+  return '<label class="check"><input type="hidden" name="' + key + '" value="0"><input type="checkbox" name="' + key + '" value="1"' +
+    (on ? ' checked' : '') + '> ' + esc(t(label)) + '</label>';
+}
+function field(label, key, value = '', type = 'text', ph = '', required = true) {
+  return '<label data-field="' + key + '">' + esc(t(label)) +
+    (type === 'area'
+      ? '<textarea ' + (required ? 'required ' : '') + 'rows="4" name="' + key + '" placeholder="' + esc(t(ph)) + '">' + esc(value) + '</textarea>'
+      : '<input ' + (required ? 'required ' : '') + 'name="' + key + '" type="' + type + '" placeholder="' + esc(t(ph)) + '" value="' + esc(value) + '">') +
+    '</label>';
+}
+const dialog = $('#modal');
+function openModal(title, content, wide = false) {
+  dialog.className = wide ? 'wide' : '';
+  dialog.innerHTML = '<header><h2>' + esc(t(title)) + '</h2><button class="round" data-do="close" aria-label="' + esc(t('Cerrar')) + '">' +
+    icon('close', 19) + '</button></header><div class="modalbody">' + content + '</div>';
+  if (!dialog.open) dialog.showModal();
+}
+dialog.addEventListener('close', () => {
+  sessionId = '';
+  dialog.innerHTML = '';
+});
+function entry(x = {}) {
+  return '<fieldset><legend>' + esc(t('Tarea')) + '</legend>' + field('Entrega', 'title', x.title, 'text', 'Qué debe implementar el agente') +
+    field('Criterio de aceptación', 'accept', x.accept, 'area', 'Qué resultado concreto debe comprobar el revisor') +
+    '<details' + (x.check ? ' open' : '') + '><summary>' + esc(t('Prueba específica de esta tarea')) +
+    '</summary><input name="checkTask" placeholder="Opcional · sustituye al comando general" value="' + esc(x.check || '') + '"></details>' +
+    btn('remove', 'Quitar tarea', '', 'muted') + '</fieldset>';
+}
+function plan() {
+  return '<div id="entries">' + entry() + '</div><div class="buttons">' + btn('more', 'Otra tarea', 'plus') +
+    '<label class="file">' + esc(t('Importar JSON')) + '<input type="file" id="import" accept=".json,application/json"></label></div><details><summary>' +
+    esc(t('Formato del plan')) + '</summary><pre>[{"title":"Entrega","accept":"Criterio verificable"}]</pre></details>';
+}
+function choice(name, value, title, hint, ic, checked, disabled = false) {
+  return '<label class="choice' + (disabled ? ' off' : '') + '"><input type="radio" name="' + name + '" value="' + esc(value) + '"' +
+    (checked ? ' checked' : '') + (disabled ? ' disabled' : '') + '><span class="ico">' + icon(ic, 19) + '</span><span><strong>' +
+    esc(t(title)) + '</strong><small>' + esc(t(hint)) + '</small></span></label>';
+}
+function wizard() {
+  const agents = [
+    ['codex', 'Codex', S.agents.codex ? 'Usa la nube y puede generar imágenes.' : 'No instalado', 'globe', !S.agents.codex],
+    ['claude', 'Claude Code', S.agents.claude ? 'Usa la nube y puede crear recursos SVG.' : 'No instalado', 'globe', !S.agents.claude],
+    ['opencode', 'OpenCode', 'Usa el modelo local para documentar.', 'chip', false],
+  ];
+  const first = agents.find((a) => !a[4])?.[0] || 'opencode';
+  return '<div class="subtitle">' + esc(t('¿Cómo quieres trabajar?')) + '</div><div class="choices">' +
+    choice('mode', 'spec', 'Documentar con un agente', 'Un agente escribe la especificación SDD completa y Custodia crea las tareas.', 'pen', true) +
+    choice('mode', 'watch', 'Vigilar un proyecto', 'El agente sigue el plan existente y puede actualizar el seguimiento.', 'eye', false) +
+    choice('mode', 'plan', 'Plan manual', 'Escribes tú las tareas y sus criterios.', 'queue', false) + '</div>' +
+    '<div class="subtitle">' + esc(t('Ubicación')) + '</div><div class="choices two">' +
+    choice('location', 'new', 'Carpeta nueva', 'Se crea un repositorio Git con un README.', 'plus', true) +
+    choice('location', 'existing', 'Carpeta existente', 'Usa una ruta sin enlaces simbólicos ni carpetas ocultas.', 'folder', false) + '</div>' +
+    '<div class="formrow" data-when="location=new">' + field('Carpeta superior', 'parent', S.root, 'text', S.root) +
+    field('Nombre de la carpeta', 'folder', '', 'text', 'mi-proyecto') + '</div>' +
+    '<div data-when="location=existing"><div class="inline">' + field('Ruta absoluta', 'path', '', 'text', S.home + '/proyectos/mi-juego') +
+    btn('inspect', 'Examinar', 'eye') + '</div>' + (S.sources.length ? '<datalist id="siblings">' + S.sources.map((s) => '<option value="' + esc(S.root + '/' + s) + '">').join('') + '</datalist>' : '') +
+    '<div id="inspection" class="hint"></div>' + toggle('Inicializar Git si la carpeta no lo tiene', 'init', false) +
+    toggle('Guardar los cambios actuales en un commit de partida', 'baseline', false) + '</div>' +
+    field('Nombre', 'name', '', 'text', 'Mi proyecto') +
+    '<div data-when="mode=spec"><div class="subtitle">' + esc(t('¿Quién documenta?')) + '</div><div class="choices">' +
+    agents.map(([v, title, hint, ic, off]) => choice('agent', v, title, hint, ic, v === first, off)).join('') + '</div>' +
+    field('Describe el proyecto', 'prompt', '', 'area', 'Qué quieres construir: juego, aplicación, público, estilo, plataformas, tecnologías preferidas…', false) +
+    toggle('Empezar a documentar al crear', 'start', true) +
+    '<p class="hint">' + esc(t('Para importar un spec/custodia.json válido, elige Carpeta existente y OpenCode y deja vacía la descripción.')) + '</p></div>' +
+    '<div data-when="mode=watch">' + field('Instrucciones para el agente', 'goal', 'Sigue AGENTS.md y la documentación del proyecto. Completa el siguiente trabajo pendiente de su plan.', 'area', '', false) +
+    '<div class="formrow">' + field('Archivo de progreso (opcional)', 'progress', '', 'text', 'docs/TODO.md', false) +
+    field('Comando de validación (opcional)', 'check', '', 'text', 'npm test', false) + '</div></div>' +
+    '<div data-when="mode=plan">' + field('Objetivo del proyecto', 'goal', '', 'area', 'Qué quieres construir y con qué tecnologías', false) +
+    field('Comando de validación', 'check', '', 'text', 'python3 -m unittest discover -v', false) + plan() + '</div>' +
+    toggle('Pantalla virtual y GPU para navegadores con WebGL', 'display', false);
+}
+function syncWizard() {
+  const f = $('#editor');
+  if (!f || f.dataset.action !== 'new') return;
+  const mode = f.querySelector('[name=mode]:checked')?.value, loc = f.querySelector('[name=location]:checked')?.value;
+  for (const el of f.querySelectorAll('[data-when]')) {
+    const [k, v] = el.dataset.when.split('=');
+    const show = (k === 'mode' ? mode : loc) === v;
+    el.hidden = !show;
+    el.querySelectorAll('input,textarea,select').forEach((i) => (i.disabled = !show));
+  }
+  const pathInput = f.querySelector('[name=path]');
+  if (pathInput) pathInput.setAttribute('list', 'siblings');
+  const agent = f.querySelector('[name=agent]:checked')?.value;
+  const prompt = f.querySelector('[name=prompt]');
+  if (prompt) prompt.required = mode === 'spec' && !(agent === 'opencode' && loc === 'existing');
+  f.querySelector('button.primary').textContent = t(mode === 'spec' && f.querySelector('[name=start][type=checkbox]')?.checked ? 'Crear y documentar' : 'Crear en pausa');
+}
+function editor(action, p) {
+  let title, body, save;
+  if (action === 'new') {
+    title = 'Nuevo proyecto';
+    save = 'Crear y documentar';
+    body = wizard();
+  } else if (action === 'edit') {
+    title = 'Editar próxima tarea';
+    save = 'Guardar cambios';
+    const task = next(p);
+    body = '<input type="hidden" name="task" value="' + esc(task.id) + '">' +
+      '<input type="hidden" name="revision" value="' + esc(task.revision ?? 0) + '">' +
+      '<h3>' + esc(task.title) + '</h3>' + field('Criterio de aceptación', 'accept', task.accept, 'area') +
+      field('Comando de validación', 'check', task.check || p.check, 'area');
+  } else if (action === 'document') {
+    title = 'Documentar';
+    save = 'Documentar';
+    const available = { ...S.agents, opencode: S.deps.opencode };
+    const current = p.doc.agent;
+    body = '<label>' + esc(t('Agente')) + '<select required name="agent">' +
+      (available[current] ? '' : '<option value="" selected disabled>' + esc(t('Elige un agente')) + '</option>') +
+      Object.entries(agentName).map(([id, name]) => '<option value="' + esc(id) + '"' +
+        (!available[id] ? ' disabled' : current === id ? ' selected' : '') + '>' + esc(name) +
+        (available[id] ? '' : ' · ' + esc(t('No instalado'))) + '</option>').join('') + '</select></label>' +
+      '<p class="hint">' + esc(t('Al cambiar de agente se abre una sesión nueva con el encargo y las instrucciones anteriores.')) + '</p>' +
+      field('Instrucciones adicionales (opcional)', 'extra', '', 'area', '', false);
+  } else {
+    title = 'Ampliar el plan';
+    save = 'Añadir al plan';
+    body = plan();
+  }
+  openModal(title, '<form id="editor" data-action="' + action + '" data-id="' + esc(p?.id) + '">' + body + '<div class="err"></div><footer>' +
+    btn('close', 'Cancelar') + '<button class="primary">' + esc(t(save)) + '</button></footer></form>', action === 'new');
+  syncWizard();
+  dialog.querySelector('input:not([type=file]):not([type=radio]):not([type=hidden]):not([disabled]),textarea')?.focus();
+}
+function inspect(p, id) {
+  const x = p.tasks.find((k) => k.id === id);
+  openModal(x.id + ' · ' + t(phase[x.phase] || x.phase),
+    pill(x.status) + '<h3>' + esc(x.title) + '</h3><div class="subtitle">' + esc(t('Criterio de aceptación')) + '</div><pre class="soft">' + esc(x.accept) + '</pre>' +
+    ((x.deps || []).length ? '<p class="hint">' + esc(t('Depende de')) + ': ' + x.deps.map(esc).join(', ') + '</p>' : '') +
+    ((x.refs || []).length ? '<p class="hint">' + esc(t('Requisitos')) + ': ' + x.refs.map(esc).join(', ') + ' · ' + esc(t('Peso')) + ' ' + x.weight + '</p>' : '') +
+    (x.check ? '<pre>' + esc(x.check) + '</pre>' : '') +
+    (x.note ? '<div class="subtitle">' + esc(t('Último resultado')) + '</div><pre>' + esc(x.note) + '</pre>' : '') +
+    (x.commit ? '<code>' + esc(x.commit) + '</code>' : '') +
+    (x.status !== 'done' ? '<div class="subtitle">' + esc(t('Seguimiento')) + '</div><p class="hint">' + [
+      x.resume ? t('Continuará la sesión') + ' ' + esc(x.session) : t('Siguiente sesión') + ': ' + t('sesión nueva'),
+      (x.rounds || 0) + ' ' + t('rondas de recuperación'), (x.compactions || 0) + ' ' + t('compactaciones'),
+      (x.retries || 0) + ' ' + t('reintentos técnicos'), (x.failures || 0) + ' ' + t('fallos de comprobación'),
+      x.retry > Date.now() ? t('Reintento a las') + ' ' + hhmm(x.retry) : '',
+    ].filter(Boolean).join(' · ') + '</p>' : '') +
+    (x.status === 'blocked' ? '<footer>' + btn('unblock', 'Desbloquear', 'refresh', 'primary', p.id, ' data-task="' + esc(x.id) + '"') + '</footer>' : ''));
+}
+async function live() {
+  if (!sessionId) return;
+  const target = sessionId;
+  try {
+    const log = await request('session?id=' + encodeURIComponent(target));
+    if (!sessionId || target !== sessionId) return;
+    $('#logmeta').textContent = (log.session || t('Sin sesión registrada')) + (log.context ? ' · ' + num(log.context) + ' tokens' : '') +
+      (log.updated ? ' · ' + time(log.updated) : '');
+    const stream = $('#stream');
+    const html = log.lines.map((l) => '<div class="line"><small>' + time(l.at) + ' · ' + esc(l.type === 'tool_use' ? 'Herramienta' : 'Agente') +
+      '</small><pre>' + esc(l.text) + '</pre></div>').join('') || '<p>' + esc(t('La sesión todavía no tiene mensajes registrados.')) + '</p>';
+    if (stream._html !== html) {
+      const scroll = stream.scrollTop;
+      stream.innerHTML = html;
+      stream._html = html;
+      stream.scrollTop = pin ? stream.scrollHeight : scroll;
+    }
+  } catch (e) {
+    if ($('#logmeta')) $('#logmeta').textContent = e.message;
+  }
+}
+function session(p) {
+  sessionId = p.id;
+  pin = true;
+  openModal(t('Ver sesión') + ' · ' + p.name, '<div class="meta"><span id="logmeta">' + esc(t('Leyendo sesión…')) + '</span>' +
+    btn('pin', 'Pausar seguimiento', 'pause') + '</div><div id="stream"></div><small>Solo lectura</small>', true);
+  live();
+}
+async function action(data) {
+  const res = await request('action', data);
+  await refresh(true);
+  return res.result;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-do]');
+  if (!b) return;
+  const { do: a, id, task } = b.dataset,
+    p = S && project(id);
+  try {
+    if (a === 'menu') document.body.classList.toggle('navopen');
+    else if (a === 'close') dialog.close();
+    else if (a === 'theme') {
+      theme = { auto: 'light', light: 'dark', dark: 'auto' }[theme];
+      localStorage.setItem('custodia.theme', theme);
+      applyTheme();
+      render();
+    } else if (a === 'lang') {
+      lang = lang === 'es' ? 'en' : 'es';
+      localStorage.setItem('custodia.lang', lang);
+      applyTheme();
+      $('#page')._html = '';
+      render();
+    } else if (a === 'filter') {
+      filter = id;
+      render();
+    } else if (a in pages || a === 'detail') nav(a, id);
+    else if (['new', 'append', 'edit'].includes(a)) editor(a, p);
+    else if (a === 'document') editor('document', p);
+    else if (a === 'task') inspect(p, task);
+    else if (a === 'more') {
+      $('#entries').insertAdjacentHTML('beforeend', entry());
+      $$('#entries fieldset').at(-1).querySelector('input').focus();
+    } else if (a === 'remove') {
+      if ($$('#entries fieldset').length > 1) b.closest('fieldset').remove();
+    } else if (a === 'session') session(p);
+    else if (a === 'pin') {
+      pin = !pin;
+      b.innerHTML = icon(pin ? 'pause' : 'play', 16) + esc(t(pin ? 'Pausar seguimiento' : 'Seguir sesión'));
+      if (pin) $('#stream').scrollTop = $('#stream').scrollHeight;
+    } else if (a === 'inspect') {
+      const out = $('#inspection');
+      try {
+        const r = await request('action', { action: 'inspect', path: $('[name=path]').value });
+        const parts = [r.exists ? (r.git ? 'Git ✓' + (r.head ? ' · ' + r.head : ' · sin commits') : 'Sin Git') : 'No existe: se creará'];
+        if (r.dirty) parts.push('cambios sin confirmar');
+        if (r.docs?.length) parts.push('docs: ' + r.docs.join(', '));
+        if (r.spec) parts.push('spec/custodia.json ' + (r.spec.valid ? '✓ ' + r.spec.tasks + ' tareas' : '✗ ' + r.spec.errors[0]));
+        out.textContent = parts.join(' · ');
+        if (!$('[name=name]').value) $('[name=name]').value = r.path.split('/').pop();
+      } catch (err) {
+        out.textContent = err.message;
+      }
+    } else if (a === 'usemodel') {
+      const m = S.models[id];
+      const f = $('#settings');
+      f.querySelector('[name=auto][type=checkbox]').checked = false;
+      f.querySelector('.engine-fields').disabled = false;
+      f.querySelector('[name=model]').value = m.model;
+      f.querySelector('[name=endpoint]').value = m.endpoint;
+      if (m.window) f.querySelector('[name=window]').value = m.window;
+      f.querySelector('[name=vision][type=checkbox]').checked = !!m.vision;
+      syncReasoning(f);
+    } else if (a === 'discover') {
+      b.disabled = true;
+      try {
+        await action({ action: 'discover' });
+        $('#page')._html = '';
+        render();
+      } finally {
+        b.disabled = false;
+      }
+    } else if (a === 'forget') {
+      openModal('Retirar de Custodia', '<p>' + esc(t('Se quitará')) + ' <strong>' + esc(p.name) + '</strong> ' +
+        esc(t('del panel. Su carpeta y su historial Git se conservarán.')) + '</p><footer>' + btn('close', 'Cancelar') +
+        btn('removeProject', 'Retirar', '', 'danger', p.id) + '</footer>');
+    } else if (a === 'halt') {
+      openModal('Detener supervisor', '<p><strong>' + esc(p.name) + '</strong></p><footer>' + btn('close', 'Cancelar') +
+        btn('haltProject', 'Detener', 'stop', 'danger', p.id) + '</footer>');
+    } else if (a === 'haltProject' || a === 'launch') {
+      b.disabled = true;
+      try {
+        await action({ action: a === 'launch' ? 'launch' : 'halt', id });
+        if (a === 'haltProject') dialog.close();
+      } finally {
+        b.disabled = false;
+      }
+    } else if (a === 'removeProject') {
+      await action({ action: 'forget', id });
+      dialog.close();
+      nav('folder');
+    } else if (a === 'unblock') {
+      await action({ action: 'unblock', id, task });
+      dialog.close();
+      toast('Tarea desbloqueada');
+    } else if (['resume', 'pause', 'first', 'up', 'down', 'refresh', 'now', 'display', 'stopdocs', 'reload'].includes(a)) {
+      b.disabled = true;
+      try {
+        await action({ action: a, id });
+        toast({ resume: 'Proyecto en cola', pause: project(id)?.pause ? 'Pausa solicitada' : 'En pausa', first: 'Prioridad actualizada', up: 'Prioridad actualizada',
+          down: 'Prioridad actualizada', now: 'Se reintentará en la próxima sesión', display: 'Pantalla virtual actualizada',
+          refresh: 'Comprobando motor local…', stopdocs: project(id)?.doc?.status === 'stopping' ? 'Deteniendo…' : 'Sesión detenida',
+          reload: 'Especificación recargada' }[a]);
+        if (a === 'pause' && project(id)?.pause) setTimeout(async () => {
+          await refresh();
+          if (project(id)?.status === 'paused' && $('#toast').textContent === t('Pausa solicitada')) toast('En pausa');
+        }, 650);
+        if (a === 'refresh') setTimeout(() => refresh(true), 2400);
+      } finally {
+        b.disabled = false;
+      }
+    }
+  } catch (err) {
+    toast(err.message);
+  }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.name === 'folder') e.target.dataset.manual = '1';
+  if (e.target.name === 'name' && $('#editor')?.dataset.action === 'new') {
+    const dest = $('[name=folder]');
+    if (dest && !dest.dataset.manual)
+      dest.value = e.target.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+});
+document.addEventListener('change', async (e) => {
+  if (e.target.closest('#editor')) syncWizard();
+  if (e.target.closest('#settings') && ['model', 'endpoint'].includes(e.target.name)) syncReasoning(e.target.form);
+  if (e.target.name === 'auto' && e.target.type === 'checkbox') {
+    const fs = $('#settings .engine-fields');
+    if (fs) {
+      fs.disabled = e.target.checked;
+      if (fs.disabled && S.config.auto) {
+        fs.querySelector('[name=model]').value = S.config.model;
+        fs.querySelector('[name=endpoint]').value = S.config.endpoint;
+        syncReasoning(e.target.form);
+      }
+    }
+  }
+  if (e.target.id !== 'import' || !e.target.files[0]) return;
+  try {
+    const file = e.target.files[0];
+    if (file.size > 1500000) throw Error();
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data) || !data.length || data.length > 400 || !data.every((x) => typeof x.title === 'string' && typeof x.accept === 'string'))
+      throw Error();
+    $('#entries').innerHTML = data.map(entry).join('');
+    $('.err').textContent = '';
+  } catch {
+    $('.err').textContent = t('El plan debe contener entre 1 y 400 tareas con title y accept.');
+  }
+});
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target,
+    data = Object.fromEntries(new FormData(f)),
+    submit = f.querySelector('button.primary');
+  const change = f.dataset.action;
+  submit.disabled = true;
+  try {
+    if (f.id === 'settings') {
+      await action({ ...data, action: 'configure' });
+      toast('Configuración guardada');
+      setTimeout(() => refresh(true), 850);
+      return;
+    }
+    if (change === 'document') {
+      await action({ action: 'document', id: f.dataset.id, agent: data.agent, extra: data.extra || '' });
+      dialog.close();
+      toast('Documentación en cola');
+      return;
+    }
+    const tasks = $$('#entries fieldset').filter((s) => !s.closest('[hidden]')).map((s) => ({
+      title: s.querySelector('input').value,
+      accept: s.querySelector('textarea').value,
+      check: s.querySelector('[name=checkTask]').value,
+    }));
+    if (change === 'new' && data.mode === 'spec' && data.agent === 'opencode' && data.location === 'existing' && !data.prompt) data.agent = '';
+    const pid = await action({ ...data, action: change === 'new' ? 'create' : change, id: f.dataset.id, tasks });
+    dialog.close();
+    nav('detail', pid);
+    const queued = change === 'new' && data.mode === 'spec' && data.agent && data.start === '1';
+    toast(change !== 'new' ? 'Plan actualizado' : queued ? 'Documentación en cola' : 'Proyecto creado en pausa');
+  } catch (err) {
+    f.querySelector('.err').textContent = err.message;
+  } finally {
+    submit.disabled = false;
+  }
+});
+$('#veil').onclick = () => document.body.classList.remove('navopen');
+addEventListener('hashchange', route);
+route();
+refresh().then(pulse);
+setInterval(() => {
+  if (!document.hidden && !dialog.open) refresh();
+}, 3500);
+setInterval(() => {
+  if (!document.hidden && (view === 'gauge' || $('.minigauges, .project-rates'))) pulse();
+}, 1000);
+setInterval(() => {
+  if (!document.hidden && sessionId) live();
+}, 1100);

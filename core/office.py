@@ -1,0 +1,1649 @@
+"""Registro persistente, planificación y cambios de estado.
+
+Custodia es la fuente de verdad: proyectos, tareas, sesiones, errores y checkpoints viven en
+.local/projects.json y en Git. Los agentes son reemplazables: una sesión puede morir en
+cualquier momento y el trabajo continúa desde el último estado persistido.
+"""
+
+import copy
+import datetime
+import os
+import re
+import shutil
+import tempfile
+import threading
+import time
+import traceback
+import uuid
+from contextlib import ExitStack, contextmanager
+from pathlib import Path
+
+from . import agents, legacy, sandbox, spec, stream
+from .common import (
+    BASE,
+    DATA,
+    ROOT,
+    Fault,
+    Occupied,
+    configured,
+    context7_secret,
+    dependencies,
+    flag,
+    git,
+    health,
+    lock,
+    now,
+    read,
+    save,
+    settings,
+    validate,
+)
+from .providers import EFFORTS, Watcher
+from .telemetry import Meter
+
+IGNORE = """node_modules/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+dist/
+coverage/
+test-results/
+.custodia/
+"""
+NOTES = ".custodia/notas"
+TASK_ID = re.compile(r"[A-Z][A-Z0-9]{0,7}(?:\.[0-9]{1,3})?")
+LIMITS = dict(stalls=3, failures=4, qa=4, retries=10, same=4)
+ROUNDS = (600, 1800, 7200)  # esperas de las rondas de recuperación; después, bloqueo
+DOC_ATTEMPTS = 8
+RISK = re.compile(r"(^|/)(\.env(\..*)?|id_(rsa|ed25519)|credentials\.json|\.npmrc|.*\.(key|pem))$", re.I)
+MODES = ("spec", "watch", "plan")
+ALLOWED = (Path.home(), Path("/mnt"), Path("/media"), Path("/srv"), Path("/data"))
+
+
+def text(value, name, limit):
+    if not isinstance(value, str) or not 1 <= len(value.strip()) <= limit or "\0" in value:
+        raise Fault(f"{name} debe tener entre 1 y {limit} caracteres.")
+    return value.strip()
+
+
+def optional(value, name, limit):
+    return text(value, name, limit) if isinstance(value, str) and value.strip() else ""
+
+
+class Halt(Fault):
+    """Situación que exige una persona: Custodia no la reintenta sola."""
+
+
+class Either:
+    """Parada global o cancelación de un proyecto concreto."""
+
+    def __init__(self, *events):
+        self.events = events
+
+    def is_set(self):
+        return any(e.is_set() for e in self.events)
+
+    def wait(self, seconds):
+        deadline = time.monotonic() + seconds
+        while not self.is_set():
+            left = deadline - time.monotonic()
+            if left <= 0:
+                return False
+            self.events[-1].wait(min(left, 0.1))
+        return True
+
+
+def blank_task(key, title, accept, check="", **extra):
+    t = dict(
+        id=key,
+        title=title,
+        accept=accept,
+        status="pending",
+        phase="DEV",
+        failures=0,
+        stalls=0,
+        retries=0,
+        rounds=0,
+        same=0,
+        note="",
+        qa=0,
+        check=check,
+        weight=1,
+        deps=[],
+        refs=[],
+        files=[],
+        visual=False,
+        retry=0,
+    )
+    t.update(extra)
+    return t
+
+
+def make_tasks(rows, start=0, taken=(), *, from_spec=False):
+    # La especificación validada incluye una auditoría generada aparte del límite del plan.
+    if not isinstance(rows, list) or not 1 <= len(rows) <= spec.LIMIT + int(from_spec):
+        raise Fault("Incluye entre 1 y 400 tareas.")
+    tasks = []
+    used = set(taken)
+    for i, r in enumerate(rows, start + 1):
+        if not isinstance(r, dict):
+            raise Fault("Formato de tarea incorrecto.")
+        key = r.get("id") or f"T{i:03}"
+        if not isinstance(key, str) or not TASK_ID.fullmatch(key) or key in used:
+            raise Fault("Identificador de tarea no válido o repetido: " + str(key)[:20])
+        used.add(key)
+        # Una adopción puede traer trabajo ya aceptado por el proceso anterior.
+        done = r.get("done") is True
+        weight = r.get("weight", 1)
+        t = blank_task(
+            key,
+            text(r.get("title"), "Tarea", 280),
+            text(r.get("accept"), "Criterio", 2800),
+            text(r.get("check"), "Prueba de tarea", 1000) if r.get("check") else "",
+            weight=weight if from_spec or (type(weight) is int and 1 <= weight <= 8) else 1,
+            deps=list(dict.fromkeys(d for d in r.get("deps") or [] if isinstance(d, str)))[:spec.LIMIT],
+            refs=[d for d in r.get("refs") or [] if isinstance(d, str)][:60],
+            files=[d for d in r.get("files") or [] if isinstance(d, str)][:30],
+            visual=r.get("visual") is True,
+            audit=r.get("audit") is True,
+        )
+        if done:
+            t.update(status="done", phase="QA", note="Completada antes de la adopción.")
+        elif t["audit"]:
+            t["phase"] = "QA"
+        tasks.append(t)
+    return tasks
+
+
+def migrate_task(t):
+    for k, v in dict(weight=1, deps=[], refs=[], files=[], visual=False, retry=0, same=0, rounds=0, retries=0).items():
+        t.setdefault(k, copy.copy(v))
+    return t
+
+
+def exclude(work):
+    """Añade las exclusiones de Custodia a .git/info/exclude sin tocar archivos versionados."""
+    file = work / ".git/info/exclude"
+    if file.is_symlink():
+        raise Halt("Exclusiones de Git enlazadas")
+    file.parent.mkdir(exist_ok=True)
+    current = file.read_text() if file.is_file() else ""
+    missing = [r for r in IGNORE.splitlines() if r and r not in current.splitlines()]
+    if missing:
+        with file.open("a") as out:
+            out.write(("\n" if current and not current.endswith("\n") else "") + "\n".join(missing) + "\n")
+
+
+def notes(work, key, limit=3500):
+    """Final de las notas del agente, sin seguir enlaces que lleven fuera de la copia."""
+    path = work / NOTES / (key + ".md")
+    for part in (work / ".custodia", work / NOTES, path):
+        if part.is_symlink():
+            return ""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        return ""
+    with os.fdopen(fd, "rb") as f:
+        size = os.fstat(f.fileno()).st_size
+        f.seek(max(0, size - limit))
+        return stream.clean(f.read().decode(errors="replace"), limit)
+
+
+def verify_files(path):
+    names = git(path, "ls-files", "-z").split("\0")
+    for s in names:
+        if s and RISK.search(s) and not s.endswith(".env.example"):
+            raise Fault("Archivo privado detectado en el índice: " + s[:80] + ". Retíralo antes de continuar.")
+
+
+def checkpoint(folder, label):
+    git(folder, "add", "-A", "--", ".")
+    verify_files(folder)
+    if git(folder, "diff", "--cached", "--name-only"):
+        git(folder, "commit", "-qm", label)
+    return git(folder, "rev-parse", "HEAD")
+
+
+def record(p, kind, note):
+    p["updated"] = now()
+    p["events"] = (p["events"] + [dict(kind=kind, text=stream.clean(note, 420), at=p["updated"])])[-200:]
+
+
+def safe_folder(raw, managed=(), roots=()):
+    """Carpeta de proyecto permitida: real, sin enlaces, fuera de configuraciones y de Custodia."""
+    if not isinstance(raw, str) or not raw.strip() or "\0" in raw:
+        raise Fault("Indica una ruta absoluta.")
+    path = Path(os.path.expanduser(raw.strip()))
+    if not path.is_absolute():
+        raise Fault("La ruta debe ser absoluta, por ejemplo /home/usuario/proyectos/mi-juego.")
+    path = Path(os.path.abspath(path))
+    if os.path.realpath(path) != str(path):
+        raise Fault("La ruta no puede contener enlaces simbólicos.")
+    if not any(path != r and r in path.parents for r in (*ALLOWED, *roots)):
+        raise Fault("Usa una carpeta dentro de tu carpeta personal o de /mnt.")
+    if any(part.startswith(".") for part in path.parts[1:]):
+        raise Fault("Las carpetas ocultas de configuración no se pueden gestionar.")
+    if path == BASE or BASE in path.parents or path in BASE.parents:
+        raise Fault("La carpeta no puede contener ni estar dentro de Custodia.")
+    for other in managed:
+        o = Path(other)
+        if path == o or o in path.parents or path in o.parents:
+            raise Fault("La carpeta ya está gestionada o se solapa con otro proyecto.")
+    return path
+
+
+def weight(tasks, done=True):
+    return sum(t.get("weight", 1) for t in tasks if (t["status"] == "done") == done or done is None)
+
+
+def receipt(key, outcomes=("OK", "FAIL", "YIELD")):
+    rows = dict(
+        OK="resultado y pruebas verificables",
+        DONE="todo el proyecto terminado y verificado",
+        FAIL="defecto reproducible y solución propuesta",
+        YIELD="avance guardado y próximo paso",
+    )
+    lines = "\n".join(f"CUS|{key}|{o}|{rows[o]}" for o in outcomes)
+    return f"""Tras ejecutar las pruebas, responde solo con el recibo. Elige UNA línea y sustituye la descripción
+por un resumen breve en español (máximo 900 caracteres). Empieza la línea con CUS|, sin prefijo ni markdown.
+{lines}
+No emitas OK si no has comprobado el resultado. No hay más llamadas tras el recibo."""
+
+
+RECOVERY = """RECUPERACIÓN. Varias sesiones no consiguieron avanzar en esta tarea. Cambia de estrategia:
+1. Parte de tus notas y del resumen. No repitas lecturas ni investigación.
+2. Escribe primero la versión mínima que cumpla una parte del criterio, pruébala y guárdala.
+3. Avanza en pasos pequeños y registra cada uno en las notas.
+4. Ante dudas de API consulta la documentación (Context7) en lugar de leer el código de las dependencias."""
+
+
+def outcomes(p):
+    return ("OK", "DONE", "FAIL", "YIELD") if p.get("mode") == "watch" else ("OK", "FAIL", "YIELD")
+
+
+def brief(p, t, online, memory="", context="", display=False, vision=False):
+    phase = t["phase"]
+    watch = p.get("mode") == "watch"
+    if t.get("audit") and phase == "QA":
+        role = (
+            "Auditor final independiente. Trabajas en una copia que se descartará. Verifica el producto COMPLETO "
+            "contra la definición de terminado y los requisitos obligatorios: ejecuta todas las pruebas, la "
+            "compilación y el producto real. Busca defectos, regresiones y huecos. Si algo falla devuelve FAIL "
+            "con una lista precisa de defectos reproducibles."
+        )
+    elif phase == "QA":
+        role = (
+            "Revisor independiente. Trabajas en una copia que se descartará. No edites el producto. "
+            "Contrasta el criterio con el código, ejecuta las pruebas e intenta reproducir defectos. "
+            "Si algo falla devuelve FAIL con una reproducción precisa."
+        )
+    elif phase == "FIX":
+        role = (
+            "Desarrollador en corrección. La revisión independiente encontró el defecto indicado abajo. "
+            "Corrígelo, añade una prueba de regresión y verifica el criterio completo."
+        )
+    elif watch:
+        role = (
+            "Desarrollador autónomo. Sigue la documentación e instrucciones del propio proyecto (AGENTS.md, "
+            "CLAUDE.md, README, docs, planes y listas de tareas). Elige el siguiente trabajo pendiente según "
+            "ese plan, complétalo y verifícalo. Marca el avance en los documentos de seguimiento del proyecto "
+            "si existen. Emite OK al terminar una unidad verificable y DONE solo cuando TODO el proyecto esté "
+            "terminado."
+        )
+    else:
+        role = (
+            "Desarrollador. Implementa únicamente la tarea indicada en /work, comprueba los resultados, "
+            "corrige fallos y deja los archivos listos para revisión."
+        )
+    network = (
+        "Tienes Internet mediante un proxy HTTP y HTTPS hacia destinos públicos, y la herramienta Context7 "
+        "con documentación actual de bibliotecas: consúltala antes de usar una API que no domines. "
+        "No hay acceso al equipo anfitrión ni a su red local. La comprobación de Custodia se ejecuta sin "
+        "Internet: deja en /work las dependencias que necesiten las pruebas."
+        if online
+        else "No hay acceso a Internet."
+    )
+    visual = ""
+    if t.get("visual") and phase == "QA":
+        visual = (
+            "\nTarea visual: además de las pruebas, abre el producto en el navegador de la pantalla virtual "
+            "(Playwright), toma capturas en /tmp y examínalas con la herramienta de lectura de imágenes. "
+            "Comprueba que lo visible cumple el criterio y el diseño."
+            if display and vision
+            else "\nTarea visual: valida el resultado con pruebas de navegador si el proyecto las tiene."
+        )
+    memo = (
+        ""
+        if phase == "QA"
+        else f"""Mantén /work/{NOTES}/{t["id"]}.md (fuera de Git) con hallazgos, decisiones, archivos clave y
+siguiente paso. Actualízalo cada vez que avances: sobrevive a compactaciones, cortes y relevos.
+"""
+    )
+    specs = ""
+    if p.get("mode") == "spec":
+        specs = (
+            "Especificación del proyecto en spec/ (contrato custodia-sdd/1) e instrucciones en AGENTS.md. "
+            "Abajo tienes solo las secciones que cita esta tarea; abre otras partes de spec/ solo si las necesitas.\n"
+        )
+        if t.get("files"):
+            specs += "Archivos previstos: " + ", ".join(t["files"]) + "\n"
+        if context:
+            specs += "\n--- Especificación relevante ---\n" + context + "\n--- Fin ---\n"
+    check = t.get("check") or p.get("check") or "(sin comando: verifica con las pruebas del proyecto)"
+    return f"""Custodia · {phase} · {t["id"]} · {p["name"]}
+{role}{visual}
+Proyecto: {p["goal"]}
+Tarea: {t["title"]}
+Criterio obligatorio:
+{t["accept"]}
+Comando de comprobación: {check}
+Base Git: {p["head"]}. Fase: {phase}.
+Continuidad o defecto anterior: {t.get("note") or "Primer intento"}.
+{specs}{network}
+Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
+secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
+No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
+grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.
+{memo}{memory + chr(10) if memory else ""}{receipt(t["id"], outcomes(p))}"""
+
+
+NUDGE = dict(
+    SILENT="La sesión terminó sin un recibo válido. {note} "
+    "Ejecuta la comprobación en esta continuación antes de emitir OK o DONE. "
+    "Si ya terminaste, verifica y emite el recibo. "
+    "Si no, continúa trabajando hasta cumplir el criterio.",
+    RETRY="La sesión se interrumpió por un fallo técnico ({note}). Retoma el trabajo donde lo dejaste.",
+    GATE="Emitiste OK, pero la comprobación independiente de Custodia falló:\n{note}\nCorrige el producto y "
+    "vuelve a verificar.",
+    NOCHANGE="Emitiste OK, pero no hay cambios en el repositorio. Implementa la tarea en /work.",
+    FAIL="Declaraste FAIL ({note}). Custodia necesita que la tarea avance: busca otra vía, consulta la "
+    "documentación y continúa. Si de verdad falta algo externo, detalla qué con YIELD.",
+    STOP="La sesión se pausó. Retoma el trabajo donde lo dejaste.",
+)
+
+
+def nudge(p, t, kind, note):
+    """Mensaje para continuar la misma sesión de OpenCode, con su contexto intacto."""
+    repeat = ""
+    if t.get("same", 0) >= 2:
+        repeat = f"\nEste mismo error se ha repetido {t['same']} veces: no insistas en el mismo enfoque."
+    return f"""Custodia · {t["phase"]} · {t["id"]}
+{NUDGE.get(kind, NUDGE["SILENT"]).format(note=stream.clean(note, 1800))}{repeat}
+{receipt(t["id"], outcomes(p))}"""
+
+
+def signature(note):
+    return re.sub(r"[0-9]+", "#", re.sub(r"\s+", " ", str(note or "")))[:160]
+
+
+def quota_retry(reset):
+    current = now()
+    if isinstance(reset, (int, float)) and current < reset < current + 7 * 86_400_000:
+        return reset + 60_000
+    return current + 30 * 60 * 1000
+
+
+def supervisor_guide(body):
+    """Contenido de la última guía, sin contar títulos ni secciones ajenas."""
+    guide = None
+    for line in body.splitlines():
+        if line.strip() == "## Guía del supervisor":
+            guide = []
+        elif guide is not None:
+            if re.match(r"^#{1,2}\s", line):
+                break
+            guide.append(line)
+    return "\n".join(guide or []).strip()
+
+
+class Office:
+    def __init__(self, root=ROOT, data=DATA, config=None):
+        self.root = root.resolve()
+        self.data = data
+        self.data.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.file = data / "projects.json"
+        self.items = read(self.file, [])
+        self.fixed = config is not None
+        self.conf = config or settings()
+        self.stop = threading.Event()
+        self.wake = threading.Event()
+        self.mu = threading.RLock()
+        self.workers = []
+        self.engine = dict(ok=False, detail="Comprobando")
+        self.deps = dependencies()
+        self.clouds = agents.available()
+        self.busy = {}
+        self.cancel = {}
+        self.wait = ""
+        self.next_health = 0
+        self.offline = 0
+        self.meter = Meter()
+        self.meter.target(self.conf["endpoint"], self.conf["model"])
+        self.watcher = Watcher()
+        self.models = []
+        self.discovery = 0
+        self.saved = time.monotonic()
+
+        for p in self.items:
+            self.migrate(p)
+            doc = p.get("doc") or {}
+            if doc.get("status") == "stopping":
+                doc["status"] = "draft"
+            if doc.get("status") == "running":
+                doc["status"] = "queued"
+                record(p, "rotate", "Documentación interrumpida. Se retomará la misma sesión.")
+            assist = p.get("assist") or {}
+            if assist.get("status") == "running":
+                assist["status"] = "stopped"
+                for task in p["tasks"]:
+                    if task["id"] == assist["task"]:
+                        task.update(retry=0, escalated=True)
+                record(p, "rotate", "Escalado interrumpido. Se continuará con el agente local.")
+                if p.pop("pause", False):
+                    p["status"] = "paused"
+            if p["status"] == "running":
+                p["status"] = "paused" if p.pop("pause", False) else "queued"
+                for t in p["tasks"]:
+                    if t["status"] == "running":
+                        t["status"] = "pending"
+                record(p, "rotate", "Se recuperó la cola tras una interrupción.")
+                self.recover(p)
+        self.persist()
+
+    # Registro
+    def migrate(self, p):
+        if not Path(p["path"]).is_absolute():
+            p["path"] = str(self.root / p["path"])
+        p.setdefault("mode", "plan")
+        p.setdefault("stage", "build")
+        p.setdefault("stats", {})
+        for k in ("active_ms", "build_ms", "wait_ms", "sessions", "tokens_in", "tokens_out", "errors", "done_weight"):
+            p["stats"].setdefault(k, 0)
+        for t in p["tasks"]:
+            migrate_task(t)
+        return p
+
+    def recover(self, p):
+        """Tras un corte, adopta el commit de la última sesión si es suyo y desciende de la base."""
+        t = next((x for x in p["tasks"] if x.get("id") == p.get("active")), None)
+        try:
+            current = self.path(p)
+        except Fault:
+            return
+        if not t or not current.is_dir() or not (current / ".git").is_dir():
+            return
+        head = git(current, "rev-parse", "HEAD")
+        if head != p["head"] and t["phase"] != "QA":
+            label = git(current, "log", "-1", "--format=%s")
+            if label.startswith(f"Custodia · {t['id']} · {t['phase']} · ") and git(
+                current, "log", "-1", "--format=%P"
+            ) == p["head"]:
+                p["head"] = head
+                t.update(wip=True, note="Checkpoint recuperado. Vuelve a verificar la entrega.")
+                record(p, "git", "Recuperado · " + head[:8])
+
+    def persist(self):
+        save(self.file, self.items)
+        self.saved = time.monotonic()
+
+    def start(self):
+        lanes = [("local", i) for i in range(4)] + [("cloud", 0)]
+        for lane, i in lanes:
+            w = threading.Thread(target=self.loop, args=(lane, i), daemon=True, name=f"custodia-{lane}-{i}")
+            w.start()
+            self.workers.append(w)
+        w = threading.Thread(target=self.monitor, daemon=True, name="custodia-monitor")
+        w.start()
+        self.workers.append(w)
+
+    def close(self):
+        self.stop.set()
+        self.wake.set()
+        for w in self.workers:
+            w.join(timeout=15)
+
+    def managed(self, skip=None):
+        return [p["path"] for p in self.items if p is not skip]
+
+    def allowed_sources(self):
+        managed = set(self.managed())
+        return sorted(
+            [
+                f.name
+                for f in self.root.iterdir()
+                if str(f) not in managed
+                and not f.is_symlink()
+                and f != BASE
+                and not f.name.startswith(".")
+                and (f / ".git").is_dir()
+                and not (f / ".git").is_symlink()
+                and not (f / ".watch").exists()
+            ]
+        )
+
+    def progress(self, p):
+        def percent(done, total):
+            if not total:
+                return None
+            return 100 if done == total else min(99.99, round(100 * done / total, 2))
+
+        tasks = p["tasks"]
+        total = weight(tasks, None)
+        done = weight(tasks, True)
+        out = dict(
+            done=sum(t["status"] == "done" for t in tasks),
+            total=len(tasks),
+            blocked=sum(t["status"] == "blocked" for t in tasks),
+            weight_done=done,
+            weight_total=total,
+            percent=percent(done, total),
+        )
+        if p.get("mode") == "watch":
+            out["percent"] = 100 if p["status"] == "done" else None
+            if p.get("progress") and p["status"] != "done":
+                try:
+                    found = spec.progress_file(self.path(p), p["progress"])
+                except Fault:
+                    found = None
+                if found:
+                    out.update(file=found, percent=percent(found["done"], found["total"]))
+        st = p.get("stats") or {}
+        if st.get("done_weight") and done < total and st.get("done_count", 0) >= 2:
+            out["eta_ms"] = round(st.get("build_ms", st["active_ms"]) / st["done_weight"] * (total - done))
+        return out
+
+    def session_state(self, pid):
+        if pid in self.cancel and self.cancel[pid].is_set():
+            return "pausando"
+        activity = self.busy[pid].get("activity")
+        return activity.state if activity else "trabajando"
+
+    def snapshot(self):
+        with self.mu:
+            projects = copy.deepcopy(self.items)
+            for p in projects:
+                p["progress"] = self.progress(next(q for q in self.items if q["id"] == p["id"]))
+                if p["status"] == "queued":
+                    # Una dependencia pendiente no adelanta el turno de la tarea que la necesita.
+                    p["retry"] = min((t["retry"] for t in self.eligible(p)), default=0)
+                live = self.busy.get(p["id"])
+                if live:
+                    a = live.get("activity")
+                    if a:
+                        a.add_totals(p["stats"])
+                    p["live"] = dict(
+                        lane=live["lane"],
+                        kind=live["kind"],
+                        task=live.get("task"),
+                        phase=live.get("phase"),
+                        since=live["since"],
+                        state=self.session_state(p["id"]),
+                        tokens_in=a.tokens_in if a else 0,
+                        tokens_out=a.tokens_out if a else 0,
+                    )
+            data = dict(
+                projects=projects,
+                busy=list(self.busy),
+                waiting=self.wait,
+                engine=dict(self.engine),
+                config=self.conf.copy(),
+                reasoning_levels=EFFORTS,
+                root=str(self.root),
+                home=str(Path.home()),
+                deps=self.deps,
+                agents=self.clouds,
+                sources=self.allowed_sources(),
+                context7=bool(context7_secret()),
+                display=sandbox.display_ready(),
+                models=self.models,
+                at=now(),
+            )
+        for folder in legacy.find(self.root):
+            try:
+                data["projects"].append(legacy.snapshot(folder, reserved=bool(data["busy"])))
+            except (OSError, ValueError, TypeError, KeyError, AttributeError, Fault):
+                data["waiting"] = "No se pudo leer el estado de " + folder.name
+        return data
+
+    def telemetry(self):
+        data = self.meter.snapshot()
+        with self.mu:
+            data["live"] = [
+                dict(
+                    project=pid,
+                    name=next((p["name"] for p in self.items if p["id"] == pid), ""),
+                    lane=b["lane"],
+                    kind=b["kind"],
+                    task=b.get("task"),
+                    phase=b.get("phase"),
+                    since=b["since"],
+                    state=self.session_state(pid),
+                    **(b["activity"].telemetry() if b.get("activity") else {}),
+                )
+                for pid, b in self.busy.items()
+            ]
+        return data
+
+    def path(self, p):
+        file = Path(p["path"])
+        if not file.is_absolute() or file.is_symlink() or os.path.realpath(file) != str(file) or file == BASE:
+            raise Fault("Ruta de proyecto no válida")
+        return file
+
+    def feed(self, pid):
+        with self.mu:
+            p = next((x for x in self.items if x["id"] == pid), None)
+            if p:
+                path = self.data / "runs" / p["id"] / p["log"] if p.get("log") else None
+            else:
+                folder = next((f for f in legacy.find(self.root) if "ext-" + f.name == pid), None)
+                if not folder:
+                    raise Fault("Proyecto desconocido")
+                path = legacy.current(folder)
+        out = stream.last(path)
+        if p and p.get("log_kind") == "cloud" and path:
+            out = stream.cloud(path)
+        return out
+
+    def agent(self, p, role):
+        return self.data / "agents" / p["id"] / role
+
+    # Alta de proyectos
+    def inspect(self, raw):
+        """Vista previa de una carpeta antes de añadirla. Solo lee."""
+        path = safe_folder(raw, self.managed(), (self.root,))
+        out = dict(path=str(path), exists=path.is_dir())
+        if not out["exists"]:
+            out["parent"] = path.parent.is_dir()
+            return out
+        out["git"] = (path / ".git").is_dir() and not (path / ".git").is_symlink()
+        if out["git"]:
+            try:
+                out["head"] = git(path, "rev-parse", "--verify", "HEAD")[:12]
+            except Fault:
+                out["head"] = None
+            out["dirty"] = bool(git(path, "status", "--porcelain")) if out["head"] else None
+        out["docs"] = [n for n in ("AGENTS.md", "CLAUDE.md", "README.md", "docs", "spec") if (path / n).exists()]
+        if spec.present(path):
+            errors, warnings, m = spec.validate(path)
+            tasks = (m or {}).get("tasks")
+            out["spec"] = dict(valid=not errors, errors=errors[:8], tasks=len(tasks) if isinstance(tasks, list) else 0)
+        return out
+
+    def prepare(self, path, d, name):
+        """Repositorio listo para gestionar: Git inicializado y árbol limpio, sin perder trabajo ajeno.
+
+        Si algo falla, se retira solo lo que Custodia acaba de crear.
+        """
+        new = not path.exists()
+        if new:
+            path.mkdir()
+        if not path.is_dir():
+            raise Fault("La ruta no es una carpeta.")
+        with lock(path, False):
+            return self._prepare_locked(path, d, name, new)
+
+    def _prepare_locked(self, path, d, name, new):
+        made_git = False
+        try:
+            if new:
+                (path / "README.md").write_text("# " + name + "\n")
+            if not (path / ".git").exists():
+                if not new and not flag(d.get("init"), False) and any(path.iterdir()):
+                    raise Fault("La carpeta no es un repositorio Git. Marca «Inicializar Git» para crearlo.")
+                git(path, "init", "-q", "-b", "main")
+                made_git = True
+                if not (path / ".gitignore").exists():
+                    (path / ".gitignore").write_text(IGNORE)
+            if (path / ".git").is_symlink():
+                raise Fault("El directorio .git no puede ser un enlace.")
+            exclude(path)
+            try:
+                git(path, "rev-parse", "--verify", "HEAD")
+                has_head = True
+            except Fault:
+                has_head = False
+            dirty = bool(git(path, "status", "--porcelain"))
+            if has_head and dirty and not flag(d.get("baseline"), False):
+                raise Fault(
+                    "El repositorio tiene cambios sin confirmar. Confírmalos o marca «Guardar los cambios actuales "
+                    "en un commit de partida»."
+                )
+            if dirty or not has_head:
+                git(path, "add", "-A", "--", ".")
+                verify_files(path)
+                git(path, "commit", "-qm", "Custodia · punto de partida", "--allow-empty")
+            verify_files(path)
+            return git(path, "rev-parse", "HEAD")
+        except Exception:
+            if new:
+                shutil.rmtree(path, ignore_errors=True)
+            elif made_git:
+                shutil.rmtree(path / ".git", ignore_errors=True)
+                if (path / ".gitignore").read_text() == IGNORE:
+                    (path / ".gitignore").unlink()
+            raise
+
+    def blank(self, d, name, path, mode):
+        if any(p["name"].casefold() == name.casefold() for p in self.items):
+            raise Fault("El nombre ya existe.")
+        p = dict(
+            id=uuid.uuid4().hex[:12],
+            name=name,
+            path=str(path),
+            mode=mode,
+            stage="build",
+            goal="",
+            check=optional(d.get("check"), "Prueba", 1000),
+            tasks=[],
+            status="paused",
+            active=None,
+            created=now(),
+            updated=now(),
+            events=[],
+            external=False,
+            display=flag(d.get("display"), False),
+            stats={},
+        )
+        return self.migrate(p)
+
+    def create(self, d):
+        name = text(d.get("name"), "Nombre", 70)
+        mode = d.get("mode") or "plan"
+        if mode not in MODES:
+            raise Fault("Modo de trabajo no válido.")
+        src = d.get("from") or ""
+        if src.startswith("adopt:"):
+            if src[6:] not in self.allowed_sources():
+                raise Fault("Repositorio no disponible para adoptar.")
+            d = dict(d, path=str(self.root / src[6:]), location="existing")
+            src = ""
+        if src and src not in self.allowed_sources():
+            raise Fault("Origen no disponible.")
+        if d.get("location") == "existing":
+            path = safe_folder(d.get("path"), self.managed(), (self.root,))
+            if not path.is_dir():
+                raise Fault("La carpeta no existe.")
+        else:
+            folder = text(d.get("folder") or d.get("path"), "Carpeta", 72)
+            if not re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9_.-]*", folder):
+                raise Fault("Carpeta no válida. Usa letras, números, puntos, guiones y guiones bajos.")
+            parent = Path(d.get("parent") or self.root)
+            if not parent.is_dir():
+                raise Fault("La carpeta superior no existe.")
+            path = safe_folder(str(parent / folder), self.managed(), (self.root,))
+            if path.exists():
+                raise Fault("La carpeta de destino ya existe. Elige otro nombre o añádela como existente.")
+        p = self.blank(d, name, path, mode)
+        if mode == "spec":
+            agent = d.get("agent") or ""
+            if agent and agent not in ("claude", "codex", "opencode"):
+                raise Fault("Agente de documentación no válido.")
+            request = optional(d.get("prompt") or d.get("goal"), "Descripción", 20000)
+            if agent and not request:
+                raise Fault("Describe el proyecto que debe documentar el agente.")
+            if not agent:
+                if not (path.is_dir() and spec.present(path)):
+                    raise Fault("Elige un agente para documentar o añade una carpeta con spec/custodia.json.")
+                errors = spec.validate(path)[0]
+                if errors:
+                    raise Fault("La especificación no es válida: " + " ".join(errors[:4]))
+        elif mode == "watch":
+            p["goal"] = text(d.get("goal") or d.get("prompt"), "Instrucciones", 4000)
+            p["progress"] = optional(d.get("progress"), "Archivo de progreso", 300)
+            if p["progress"] and spec.inside(path, p["progress"]) is None:
+                raise Fault("Archivo de progreso no válido.")
+            p["tasks"] = [
+                blank_task(
+                    "W", "Trabajo continuo según la documentación del proyecto", p["goal"], weight=1
+                )
+            ]
+        else:
+            p["goal"] = text(d.get("goal"), "Objetivo", 4000)
+            p["check"] = text(d.get("check"), "Prueba", 1000)
+            p["tasks"] = make_tasks(d.get("tasks"))
+        if mode == "spec" and agent:
+            p.update(stage="docs", goal=request[:4000])
+            p["doc"] = dict(
+                agent=agent, prompt=request, status="draft", attempts=0, errors=[], warnings=[], session=None
+            )
+            record(p, "create", f"Proyecto creado. Documentación con {agents.LABEL[agent]} pendiente de autorizar.")
+            if flag(d.get("start"), False):
+                self.queue_docs(p)
+        if src:
+            with lock(self.root / src, False):
+                self.copy_from(p, src, path, name)
+        else:
+            p["head"] = self.prepare(path, d, name)
+        if mode == "spec" and not agent:
+            with lock(path, False):
+                self.import_spec(p, path, adopt=True)
+        elif mode != "spec":
+            record(p, "create", "Proyecto añadido en pausa")
+        self.items.append(p)
+        return p["id"]
+
+    def copy_from(self, p, src, dest, name):
+        with tempfile.TemporaryDirectory(prefix=".custodia-import-", dir=dest.parent) as tmp:
+            work = Path(tmp) / "repo"
+            git(
+                Path(tmp), "clone", "--quiet", "--no-local", "--depth=1", "--single-branch", "--no-tags", "--",
+                str(self.root / src), str(work),
+            )
+            git(work, "remote", "remove", "origin")
+            verify_files(work)
+            exclude(work)
+            p["head"] = checkpoint(work, "Custodia · punto de partida")
+            if dest.exists():
+                raise Fault("Destino ocupado")
+            work.rename(dest)
+
+    def import_spec(self, p, work, *, adopt=False):
+        errors, warnings, m = spec.validate(work)
+        if errors:
+            raise Fault("La especificación no es válida: " + " ".join(errors[:4]))
+        rows = spec.tasks(m, adopt=adopt)
+        fingerprints = spec.fingerprints(work, m)
+        old = {t["id"]: t for t in p["tasks"]}
+        tasks = make_tasks([dict(r, accept=r["accept"] or "-") for r in rows], from_spec=True)
+        for t in tasks:
+            prev = old.get(t["id"])
+            t["fingerprint"] = fingerprints[t["id"]]
+            if prev and prev.get("fingerprint") == t["fingerprint"]:
+                # Una relectura sin cambios conserva también QA, sesiones y esperas pendientes.
+                t.update(prev, check=t["check"], weight=t["weight"], refs=t["refs"], deps=t["deps"], files=t["files"])
+            elif prev and prev.get("escalated"):
+                t.update(escalated=True, rounds=prev.get("rounds", 0))
+        if p["status"] == "done" and any(t["status"] != "done" for t in tasks):
+            p["status"] = "paused"
+            p["stats"].pop("finished", None)
+        assist = p.get("assist") or {}
+        if assist.get("status") == "queued":
+            tid = assist["task"]
+            if tid not in fingerprints or old.get(tid, {}).get("fingerprint") != fingerprints[tid]:
+                p.pop("assist")
+        p.update(
+            tasks=tasks,
+            goal=m["project"]["goal"][:4000],
+            check=m["project"]["check"][:1000],
+            stage="build",
+            display=p.get("display") or bool(m["project"].get("display")),
+        )
+        p.setdefault("doc", {})["warnings"] = warnings[:20]
+        record(
+            p,
+            "done",
+            f"Especificación válida: {len(tasks)} tareas, peso total {weight(tasks, None)}.",
+        )
+
+    def queue_docs(self, p, extra="", agent=None):
+        doc = p["doc"]
+        if agent is None:
+            agent = doc["agent"]
+        if agent not in ("claude", "codex", "opencode"):
+            raise Fault("Agente de documentación desconocido.")
+        available = self.clouds if agent in agents.CLOUD else self.deps
+        if not available.get(agent):
+            raise Fault(f"{agents.LABEL[agent]} no está disponible en este equipo.")
+        if agent != doc["agent"]:
+            doc.update(agent=agent, session=None)
+        if doc["status"] == "failed":
+            doc["attempts"] = 0
+        if extra:
+            doc["extra"] = (doc.get("extra", "") + "\n" + extra).strip()[-6000:]
+            doc["pending_extra"] = (doc.get("pending_extra", "") + "\n" + extra).strip()[-6000:]
+        doc.update(status="queued", retry=0)
+        p["stage"] = "docs"
+        record(p, "queue", f"Documentación en cola con {agents.LABEL[doc['agent']]}")
+
+    # Acciones del panel
+    def external(self, d):
+        pid = d.get("id")
+        folder = next((f for f in legacy.find(self.root) if "ext-" + f.name == pid), None)
+        if not folder:
+            raise Fault("Supervisor externo desconocido.")
+        if d["action"] == "halt":
+            return legacy.halt(folder)
+        with self.mu:
+            if self.busy:
+                raise Fault("Espera al cierre de la sesión de Custodia en curso.")
+            legacy.launch(folder)
+        self.wake.set()
+        return pid
+
+    def change(self, d):
+        action = d.get("action")
+        if action in ("launch", "halt"):
+            return self.external(d)
+        # Las consultas a los motores no deben impedir una pausa en otro hilo.
+        if action == "discover":
+            from .providers import discover
+
+            with self.mu:
+                self.discovery += 1
+                ticket = self.discovery
+            found = discover()
+            with self.mu:
+                if ticket == self.discovery:
+                    self.models = found
+                return len(self.models)
+        if action == "configure":
+            with self.mu:
+                prior = self.conf
+                data = dict(prior, **d)
+            conf = validate(data) if self.fixed else configured(data)
+        with self.mu:
+            if action == "create":
+                ans = self.create(d)
+            elif action == "configure":
+                if self.conf is not prior:
+                    raise Fault("La configuración cambió. Actualiza la página y vuelve a intentarlo.")
+                save(self.data / "motor.json", {
+                    k: v for k, v in conf.items() if k not in ("rotate", "source", "reasoning_levels")
+                })
+                self.conf = conf
+                self.discovery += 1
+                self.meter.target(self.conf["endpoint"], self.conf["model"])
+                self.engine = dict(ok=False, detail="Comprobando")
+                self.next_health = 0
+                ans = True
+            elif action == "refresh":
+                self.next_health = 0
+                self.clouds = agents.available()
+                self.deps = dependencies()
+                ans = True
+            elif action == "inspect":
+                return self.inspect(d.get("path"))
+            else:
+                ans = self.project_action(action, d)
+            self.persist()
+            self.wake.set()
+            return ans
+
+    def project_action(self, action, d):
+        p = next((p for p in self.items if p["id"] == d.get("id")), None)
+        if not p:
+            raise Fault("Este proyecto no admite cambios desde este panel.")
+        status = p["status"]
+        doc = p.get("doc") or {}
+        if p["id"] in self.busy and action in ("forget", "reload", "document", "edit", "display"):
+            raise Fault("Espera al cierre de la sesión de este proyecto.")
+        if action == "document" and p["stage"] == "docs" and doc.get("agent"):
+            self.queue_docs(p, optional(d.get("extra"), "Instrucciones", 6000), d.get("agent"))
+        elif action == "stopdocs" and doc.get("status") in ("queued", "running", "invalid", "limit"):
+            if doc["status"] == "running":
+                self.cancel.setdefault(p["id"], threading.Event()).set()
+                doc["status"] = "stopping"
+                record(p, "pause", "Deteniendo la documentación")
+            else:
+                doc["status"] = "draft"
+                record(p, "pause", "Documentación detenida")
+        elif action == "reload" and p["mode"] == "spec" and p["stage"] == "build" and status != "running":
+            work = self.path(p)
+            with lock(work, False):
+                head = git(work, "rev-parse", "HEAD")
+                self.import_spec(p, work)
+                p["head"] = head
+        elif action == "resume" and status in ("paused", "blocked", "done") and p["stage"] == "build":
+            if not any(t["status"] != "done" for t in p["tasks"]):
+                raise Fault("No quedan tareas. Añade otra para continuar.")
+            for t in p["tasks"]:
+                if t["status"] == "blocked" or (status == "blocked" and t["status"] == "pending"):
+                    t.update(status="pending", failures=0, stalls=0, retries=0, same=0, rounds=0, retry=0, qa=0)
+            p.update(status="queued", pause=False)
+            record(p, "queue", "Proyecto en cola")
+        elif (action == "pause" and status in ("queued", "running")) or (action == "abort" and status == "running"):
+            if p["id"] in self.busy:
+                p["pause"] = True
+                self.cancel.setdefault(p["id"], threading.Event()).set()
+                record(p, "pause", "Pausa solicitada. Deteniendo la sesión y guardando el avance.")
+            else:
+                p["status"] = "paused"
+                record(p, "pause", "Proyecto en pausa")
+        elif action == "display" and status != "running":
+            p["display"] = not p.get("display", False)
+            record(p, "create", "Pantalla virtual " + ("activada" if p["display"] else "desactivada"))
+        elif action == "now":
+            for t in p["tasks"]:
+                t["retry"] = 0
+            if doc:
+                doc["retry"] = 0
+            record(p, "queue", "Reintento adelantado")
+        elif action in ("first", "up", "down", "last"):
+            slots = [
+                i for i, item in enumerate(self.items)
+                if item["id"] not in self.busy
+                and (item["status"] == "queued" or (item.get("doc") or {}).get("status") in ("queued", "invalid"))
+            ]
+            waiting = [self.items[i] for i in slots]
+            if p not in waiting:
+                raise Fault("El proyecto ya no está en espera.")
+            i = waiting.index(p)
+            j = dict(first=0, up=max(0, i - 1), down=i + 1, last=len(waiting) - 1)[action]
+            waiting.insert(j, waiting.pop(i))
+            for slot, item in zip(slots, waiting):
+                self.items[slot] = item
+        elif action == "unblock":
+            t = next((t for t in p["tasks"] if t["id"] == d.get("task")), None)
+            if not t or t["status"] != "blocked":
+                raise Fault("La tarea no está bloqueada.")
+            t.update(status="pending", failures=0, stalls=0, retries=0, same=0, rounds=0, retry=0, qa=0, session=None, resume=False)
+            if status == "blocked":
+                p["status"] = "paused"
+            record(p, "queue", t["id"] + " · Desbloqueada a mano")
+        elif action == "append" and p["mode"] == "plan":
+            p["tasks"].extend(make_tasks(d["tasks"], len(p["tasks"]), {t["id"] for t in p["tasks"]}))
+            if status == "done":
+                p["status"] = "paused"
+            record(p, "create", "Plan ampliado")
+        elif action == "edit" and p["mode"] == "plan" and status in ("paused", "blocked"):
+            task = next((t for t in p["tasks"] if t["status"] != "done"), None)
+            if not task or task["id"] != d.get("task") or task["status"] not in ("pending", "blocked"):
+                raise Fault("La tarea indicada ya no es la próxima tarea editable.")
+            revision = task.get("revision", 0)
+            if str(d.get("revision", 0)) != str(revision):
+                raise Fault("El criterio ha cambiado. Vuelve a abrir la tarea.")
+            check = text(d.get("check"), "Prueba", 1000)
+            accept = text(d.get("accept"), "Criterio", 2800)
+            task.update(check=check, accept=accept, revision=revision + 1, phase="QA" if task.get("audit") else "DEV",
+                        note="", qa=0, session=None, resume=False)
+            if task["status"] == "blocked":
+                task["status"] = "pending"
+            record(p, "create", "Se actualizó el criterio de " + task["id"])
+        elif action == "forget" and status in ("paused", "done", "blocked") and doc.get("status") != "running":
+            self.items.remove(p)
+        else:
+            raise Fault("Acción no disponible para el estado actual.")
+        return p["id"]
+
+    # Planificación
+    def eligible(self, p):
+        tasks = p["tasks"]
+        if p["mode"] != "spec":
+            t = next((t for t in tasks if t["status"] != "done"), None)
+            return [t] if t and t["status"] != "blocked" else []
+        done = {t["id"] for t in tasks if t["status"] == "done"}
+        return [t for t in tasks if t["status"] in ("pending", "running") and all(x in done for x in t["deps"])]
+
+    def pick(self, p):
+        assist = p.get("assist") or {}
+        waiting = assist.get("task") if assist.get("status") == "queued" else None
+        ready = [t for t in self.eligible(p) if t["id"] != waiting and t.get("retry", 0) <= now()]
+        # Primero la tarea con una sesión a medias, para no dispersar el trabajo.
+        return next((t for t in ready if t.get("resume") or t.get("wip")), ready[0] if ready else None)
+
+    def claim(self, lane):
+        """Asigna un turno solo después de reservar el repositorio para toda la operación."""
+        with self.mu:
+            if self.stop.is_set() or (lane == "local" and not self.engine["ok"]):
+                return None
+            for p in self.items:
+                pid = p["id"]
+                if pid in self.busy:
+                    continue
+                doc = p.get("doc") or {}
+                assist = p.get("assist") or {}
+                if p["stage"] == "docs":
+                    if doc.get("status") not in ("queued", "invalid") or doc.get("retry", 0) > now():
+                        continue
+                    if (doc["agent"] == "opencode") != (lane == "local"):
+                        continue
+                    kind, task, phase = "docs", "DOCS", "DOCS"
+                elif p["status"] != "queued":
+                    continue
+                elif lane == "cloud" and assist.get("status") == "queued":
+                    kind, task, phase = "assist", assist["task"], "ESCALADO"
+                elif lane == "local" and (t := self.pick(p)):
+                    kind, task, phase = "build", t["id"], t["phase"]
+                else:
+                    continue
+
+                with ExitStack() as lease:
+                    try:
+                        lease.enter_context(lock(self.path(p), False))
+                    except Occupied:
+                        self.wait = "Otro proceso está usando el repositorio"
+                        continue
+                    except (Fault, OSError):
+                        if kind == "docs":
+                            doc["status"] = "failed"
+                        else:
+                            p["status"] = "blocked"
+                        record(p, "error", "No se puede reservar el repositorio. Revisa la carpeta y los permisos.")
+                        self.persist()
+                        continue
+
+                    if kind == "docs":
+                        doc["status"] = "running"
+                        label = f"Documentando con {agents.LABEL[doc['agent']]} · intento {doc.get('attempts', 0) + 1}"
+                        suffix = "DOCS"
+                    elif kind == "assist":
+                        assist["status"] = "running"
+                        label = f"{task} · Escalado a {agents.LABEL[assist['agent']]}"
+                        suffix = "ASSIST"
+                    else:
+                        t["status"] = "running"
+                        p.update(status="running", active=task)
+                        label = phase + " · " + task + " · " + t["title"]
+                        suffix = task + "-" + phase
+                        self.wait = ""
+                    p.update(log=f"{time.time_ns()}-{suffix}.jsonl", log_kind="cloud" if lane == "cloud" else "opencode")
+                    record(p, "run", label)
+                    self.persist()
+                    snapshot = copy.deepcopy(p)
+                    self.busy[pid] = dict(
+                        lane=lane, kind=kind, task=task, phase=phase, since=now(), log=p["log"],
+                        conf=self.conf, activity=sandbox.Activity(self.meter.period) if lane == "local" else None,
+                        lease=lease.pop_all(),
+                    )
+                    return kind, snapshot
+            return None
+
+    @contextmanager
+    def _finishing(self, snapshot):
+        """Un resultado tardío nunca debe cerrar el turno de una sesión posterior."""
+        pid = snapshot["id"]
+        with self.mu:
+            running = self.busy.get(pid)
+            if not running or running["log"] != snapshot["log"]:
+                yield None
+                return
+            try:
+                yield next((p for p in self.items if p["id"] == pid), None)
+                self.persist()
+            finally:
+                self.busy.pop(pid, None)
+                self.cancel.pop(pid, None)
+                running["lease"].close()
+
+    def memory(self, p, t, work):
+        """Contexto para una sesión nueva: recuperación, notas propias y resumen de la anterior."""
+        rows = [RECOVERY] if t.get("recovery") else []
+        if t["phase"] != "QA":
+            own = notes(work, t["id"])
+            if own:
+                rows.append(f"Tus notas de sesiones anteriores ({NOTES}/{t['id']}.md):\n{own}")
+            if t.get("last_log"):
+                summary = stream.digest(self.data / "runs" / p["id"] / t["last_log"])
+                if summary:
+                    rows.append("Resumen automático de tu sesión anterior:\n" + summary)
+        return "\n\n".join(rows)
+
+    def stopper(self, p):
+        return Either(self.stop, self.cancel.setdefault(p["id"], threading.Event()))
+
+    def execute(self, p):
+        work = self.path(p)
+        conf = self.busy[p["id"]]["conf"]
+        t = next(x for x in p["tasks"] if x["id"] == p["active"])
+        if not work.is_dir() or (work / ".git").is_symlink() or not (work / ".git").is_dir():
+            raise Halt("No se encuentra el repositorio gestionado.")
+        if git(work, "rev-parse", "HEAD") != p["head"]:
+            raise Halt("El HEAD cambió fuera de Custodia. Revisa el repositorio y pulsa Reintentar.")
+        exclude(work)
+        path = self.data / "runs" / p["id"] / p["log"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        phase = t["phase"]
+        session = t.get("session") if t.get("resume") else None
+        context = spec.context(work, t) if p["mode"] == "spec" and not session else ""
+        prompt = (
+            nudge(p, t, t.get("reason", "SILENT"), t.get("note", ""))
+            if session
+            else brief(p, t, conf.get("internet"), self.memory(p, t, work), context, p.get("display"), conf.get("vision"))
+        )
+        skip = shutil.ignore_patterns(".custodia")
+        activity = self.busy[p["id"]]["activity"]
+        with tempfile.TemporaryDirectory(prefix="cus-review-") as tmp:
+            target = work
+            if phase == "QA":
+                if git(work, "status", "--porcelain"):
+                    raise Halt("Hay cambios externos antes de QA. Revisa el repositorio.")
+                target = Path(tmp) / "review"
+                shutil.copytree(work, target, symlinks=True, ignore=skip)
+            role = "qa" if phase == "QA" else "dev"
+            out = sandbox.invoke(
+                target, path, conf, prompt, t["id"], self.stopper(p),
+                self.agent(p, role), self.agent(p, "cache"), session, p.get("display", False),
+                self.meter, activity, outcomes(p),
+            )
+            if out["result"] in ("OK", "DONE"):
+                activity.state = "comprobando"
+                command = t.get("check") or p.get("check")
+                if phase != "QA" and not git(work, "status", "--porcelain") and not t.get("wip") and out["result"] == "OK":
+                    out.update(result="NOCHANGE", note="No hay cambios de producto para verificar.")
+                elif command:
+                    gate = Path(tmp) / "gate"
+                    shutil.copytree(work, gate, symlinks=True, ignore=skip)
+                    try:
+                        sandbox.check(
+                            gate, path.with_suffix(".check.log"), command, self.stopper(p),
+                            self.agent(p, "cache"), p.get("display", False),
+                        )
+                    except sandbox.Stop:
+                        # Mantener el identificador de sesión y sus contadores aunque se corte la prueba.
+                        out.update(result="STOP", note="Comprobación interrumpida. Vuelve a verificar.")
+                    except Fault as e:
+                        out.update(result="GATE", note=str(e))
+                if phase == "QA" and (
+                    git(work, "status", "--porcelain") or git(work, "rev-parse", "HEAD") != p["head"]
+                ):
+                    raise Halt("El producto cambió durante QA.")
+        activity.state = "guardando"
+        out["head"] = (
+            p["head"] if phase == "QA" else checkpoint(work, f"Custodia · {t['id']} · {phase} · {out['result']}")
+        )
+        return out
+
+    def finish(self, snapshot, out):
+        """Aplica el resultado de una sesión de implementación o revisión."""
+        offline = False
+        if out["result"] == "RETRY":
+            with self.mu:
+                running = self.busy.get(snapshot["id"])
+                if not running or running["log"] != snapshot["log"]:
+                    return
+                conf = running["conf"]
+            offline = not health(conf)["ok"]
+        with self._finishing(snapshot) as p:
+            if p is None:
+                return
+            t = next(x for x in p["tasks"] if x["id"] == snapshot["active"])
+            result, note = out["result"], out.get("note", "")
+            head = out.get("head") or p["head"]
+            changed = head != p["head"]
+            for k in ("failures", "stalls", "retries", "rounds", "qa", "compactions", "same"):
+                t.setdefault(k, 0)
+            busy = self.busy.get(p["id"]) or {}
+            st = p["stats"]
+            if busy.get("activity"):
+                busy["activity"].add_totals(st)
+            st["sessions"] += 1
+            st["active_ms"] += now() - busy.get("since", now())
+            st["build_ms"] = st.get("build_ms", 0) + now() - busy.get("since", now())
+            st["tokens_in"] += out.get("tokens_in") or 0
+            st["tokens_out"] += out.get("tokens_out") or 0
+            p.update(head=head, status="queued", active=None)
+            t.update(status="pending", note=note, wip=changed or t.get("wip", False))
+            if t["phase"] != "QA":
+                t["last_log"] = snapshot["log"]
+            if changed:
+                p["progressed"] = now()
+                record(p, "git", "Checkpoint · " + head[:8])
+            if out.get("compactions"):
+                t["compactions"] += out["compactions"]
+                record(p, "rotate", f"{t['id']} · {out['compactions']} compactaciones de contexto")
+            session = out.get("session")
+
+            def fresh(reason=""):
+                t.update(session=None, resume=False, nudges=0, reason=reason)
+
+            def follow(reason):
+                # Continuar la misma sesión conserva lo que el agente ya sabe. Si el error se repite, se cambia.
+                if session and t.get("nudges", 0) < 3 and t["same"] < 3:
+                    t.update(session=session, resume=True, reason=reason, nudges=t.get("nudges", 0) + 1)
+                else:
+                    fresh(reason)
+
+            if result not in ("OK", "DONE", "STOP", "YIELD", "ROTATE"):
+                sig = signature(note)
+                t["same"] = t["same"] + 1 if sig == t.get("errsig") else 1
+                t["errsig"] = sig
+                st["errors"] += 1
+            elif result != "STOP":
+                t["same"] = 0
+                t["errsig"] = ""
+
+            if result in ("OK", "DONE"):
+                # Una corrección que vuelve a QA todavía no ha superado la tarea.
+                t.update(stalls=0, failures=0, retries=0, wip=False, recovery=False)
+                fresh()
+                if p["mode"] == "watch" and t["phase"] == "DEV" and result == "OK":
+                    t["rounds"] = 0
+                    record(p, "done", "Unidad de trabajo verificada · " + stream.clean(note, 200))
+                elif t["phase"] == "QA":
+                    t.update(status="done", commit=head, finished=now(), rounds=0)
+                    st["done_weight"] += t.get("weight", 1)
+                    st["done_count"] = st.get("done_count", 0) + 1
+                    record(p, "done", t["id"] + (" · Auditoría final superada" if t.get("audit") else " · Aprobada en QA independiente"))
+                else:
+                    t["phase"] = "QA"
+                    if result == "DONE":
+                        t["audit"] = True
+                    record(p, "qa", t["id"] + " · Pruebas superadas. Pendiente de revisión.")
+            elif result == "HALT":
+                t["status"] = "blocked"
+                fresh()
+                record(p, "error", "Requiere revisión · " + note)
+            elif result == "STOP":
+                if session:
+                    t.update(session=session, resume=True, reason="STOP")
+                record(p, "rotate", "Sesión interrumpida. Se retomará la misma sesión.")
+            elif result in ("YIELD", "ROTATE"):
+                t["stalls"] = 0 if changed else t["stalls"] + 1
+                fresh()
+                record(p, "rotate", f"{t['id']} · Sesión nueva con notas · {note}")
+            elif result == "FAIL" and t["phase"] == "QA":
+                t.update(qa=t["qa"] + 1, phase="FIX", wip=False)
+                fresh()
+                record(p, "error", t["id"] + " · QA rechazó la entrega · " + note)
+            else:
+                # SILENT, RETRY, GATE, NOCHANGE o FAIL de desarrollo: se insiste en la misma sesión.
+                if result in ("SILENT", "RETRY"):
+                    if offline:
+                        # Corte del servidor de inferencia: no es culpa de la tarea.
+                        self.next_health = 0
+                        t["same"] = 0
+                    else:
+                        t["retries"] += 1
+                    if result == "RETRY":
+                        t["retry"] = now() + min(300, 10 * 2 ** min(5, t["retries"])) * 1000
+                else:
+                    t["failures"] += 1
+                follow(result)
+                label = dict(
+                    SILENT="Sin recibo, se pide continuar",
+                    RETRY="Fallo técnico, se reintenta",
+                    GATE="Comprobación fallida, se pide corregir",
+                    NOCHANGE="OK sin cambios, se pide implementar",
+                    FAIL="El agente declaró FAIL, se pide otra vía",
+                ).get(result, result)
+                record(p, "error", f"{t['id']} · {label} · {note}")
+            if t["status"] != "blocked" and any(t.get(k, 0) >= v for k, v in LIMITS.items()):
+                self.escalate(p, t)
+            self.settle(p)
+
+    def escalate(self, p, t):
+        """Escalera de recuperación: espera y estrategia nueva, supervisor opcional y, al final, bloqueo."""
+        t.update(stalls=0, failures=0, retries=0, qa=0, same=0, session=None, resume=False, nudges=0)
+        if t["rounds"] >= len(ROUNDS):
+            t.update(status="blocked", recovery=False, reason="", retry=0)
+            record(p, "error", f"{t['id']} · Bloqueada tras {len(ROUNDS)} rondas de recuperación. Requiere revisión; se continúa con las tareas independientes.")
+            return
+        t.update(rounds=t["rounds"] + 1, recovery=True, reason="RECOVERY")
+        helper = self.conf.get("escalate")
+        if helper and not t.get("escalated") and self.clouds.get(helper):
+            t["escalated"] = True
+            t["retry"] = now() + 24 * 3600 * 1000
+            p["assist"] = dict(task=t["id"], agent=helper, status="queued", note=t.get("note", ""))
+            record(p, "error", f"{t['id']} · Sin avance. Se consulta a {agents.LABEL[helper]} como supervisor.")
+            return
+        wait = ROUNDS[t["rounds"] - 1]
+        t["retry"] = now() + wait * 1000
+        at = datetime.datetime.fromtimestamp(t["retry"] / 1000).strftime("%H:%M")
+        record(p, "error", f"{t['id']} · Sin avance. Ronda de recuperación {t['rounds']} a las {at}.")
+
+    def settle(self, p):
+        """Estado del proyecto tras un cambio: terminado, bloqueado o en cola."""
+        tasks = p["tasks"]
+        if tasks and all(t["status"] == "done" for t in tasks):
+            p["status"] = "done"
+            p["stats"]["finished"] = now()
+            record(p, "done", "Proyecto terminado: todas las tareas verificadas")
+        elif not self.eligible(p):
+            p["status"] = "blocked"
+            record(p, "error", "Sin tareas ejecutables: las restantes están bloqueadas o dependen de una bloqueada.")
+            if self.conf.get("after_block") == "stop":
+                for q in self.items:
+                    if q is not p and q["status"] == "queued":
+                        q["status"] = "paused"
+                        record(q, "pause", f"Cola detenida porque {p['name']} se bloqueó")
+        if p.pop("pause", False) and p["status"] == "queued":
+            p["status"] = "paused"
+            record(p, "pause", "Proyecto en pausa")
+
+    def document(self, p):
+        """Una sesión del agente de documentación y la validación del contrato."""
+        work = self.path(p)
+        doc = p["doc"]
+        path = self.data / "runs" / p["id"] / p["log"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not (work / ".git").is_dir():
+            raise Halt("No se encuentra el repositorio gestionado.")
+        exclude(work)
+        request = doc["prompt"] + ("\n\nInstrucciones adicionales del usuario:\n" + doc["extra"] if doc.get("extra") else "")
+        errors = doc.get("errors") or []
+        agent = doc["agent"]
+        session = doc.get("session") if errors and doc.get("session") else None
+        if session:
+            prompt = (
+                "Custodia validó la documentación y encontró estos problemas. Corrígelos todos:\n"
+                + "\n".join("- " + e for e in errors[:60])
+            )
+            if doc.get("pending_extra"):
+                prompt += "\n\nInstrucciones adicionales del usuario:\n" + doc["pending_extra"]
+        else:
+            prompt = spec.authoring_prompt(p, request, agents.LABEL[agent], errors, images=agent == "codex")
+        if agent in agents.CLOUD:
+            out = agents.run(agent, work, path, prompt, self.stopper(p), self.agent(p, agent), session, images=agent == "codex")
+        else:
+            running = self.busy[p["id"]]
+            out = sandbox.invoke(
+                work, path, running["conf"], prompt + "\n\n" + receipt("DOCS"), "DOCS", self.stopper(p),
+                self.agent(p, "docs"), self.agent(p, "cache"), session, False,
+                self.meter, running["activity"],
+            )
+        if out["result"] != "STOP":
+            errs, warns, m = spec.validate(work)
+            out.update(errors=errs, warnings=warns)
+            if not errs:
+                out["head"] = checkpoint(work, f"Custodia · documentación SDD · {agents.LABEL[agent]}")
+        return out
+
+    def finish_docs(self, snapshot, out):
+        with self._finishing(snapshot) as p:
+            if p is None:
+                return
+            doc = p["doc"]
+            busy = self.busy.get(p["id"]) or {}
+            if busy.get("activity"):
+                busy["activity"].add_totals(p["stats"])
+            p["stats"]["active_ms"] += now() - busy.get("since", now())
+            doc["tokens_in"] = doc.get("tokens_in", 0) + (out.get("tokens_in") or 0)
+            doc["tokens_out"] = doc.get("tokens_out", 0) + (out.get("tokens_out") or 0)
+            doc["session"] = out.get("session") or doc.get("session")
+            doc["note"] = out.get("note", "")
+            result = out["result"]
+            if result == "OK":
+                doc.pop("pending_extra", None)
+            if doc["status"] == "stopping":
+                doc["status"] = "draft"
+                if out.get("head"):
+                    p["head"] = out["head"]
+                record(p, "pause", "Documentación detenida")
+            elif result == "STOP":
+                if doc["status"] == "running":
+                    doc["status"] = "queued"
+                record(p, "rotate", "Documentación interrumpida. Se retomará la misma sesión.")
+            elif result == "HALT":
+                doc["status"] = "failed"
+                record(p, "error", "Documentación detenida · " + out.get("note", ""))
+            elif "errors" in out and not out["errors"]:
+                p["head"] = out["head"]
+                try:
+                    self.import_spec(p, self.path(p))
+                    doc.update(status="valid", errors=[], warnings=out["warnings"][:20], finished=now())
+                except Fault as e:
+                    doc.update(status="invalid", errors=[str(e)])
+            else:
+                doc["attempts"] = doc.get("attempts", 0) + 1
+                doc["errors"] = (out.get("errors") or [out.get("note", "Sin resultado")])[:60]
+                if result == "LIMIT":
+                    doc["attempts"] -= 1
+                    wait = quota_retry(out.get("reset"))
+                    doc.update(status="queued", retry=wait)
+                    record(p, "error", "Límite de uso de " + agents.LABEL.get(doc["agent"], "") + ". Se retomará a las "
+                           + time.strftime("%H:%M", time.localtime(wait / 1000)) + " o antes si cambias de agente.")
+                elif doc["attempts"] >= DOC_ATTEMPTS:
+                    doc["status"] = "failed"
+                    record(p, "error", f"La documentación no superó la validación tras {DOC_ATTEMPTS} intentos.")
+                else:
+                    doc["status"] = "invalid"
+                    if result == "RETRY":
+                        doc["retry"] = now() + min(600, 30 * 2 ** doc["attempts"]) * 1000
+                    record(p, "error", f"Validación: {len(doc['errors'])} problemas. Se pide corregirlos · " + doc["errors"][0])
+
+    def assist(self, p):
+        a = p["assist"]
+        t = next(x for x in p["tasks"] if x["id"] == a["task"])
+        work = self.path(p)
+        if git(work, "rev-parse", "HEAD") != p["head"] or git(work, "status", "--porcelain"):
+            raise Halt("El repositorio cambió antes del escalado. Revisa los cambios.")
+        path = self.data / "runs" / p["id"] / p["log"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        before = notes(work, t["id"], 6000)
+        prompt = agents.escalation_prompt(p, t, before, a.get("note", ""))
+        out = agents.run(a["agent"], work, path, prompt, self.stopper(p), self.agent(p, a["agent"]))
+        if out["result"] == "OK":
+            guide = supervisor_guide(notes(work, t["id"], 6000))
+            out["guide"] = bool(guide) and guide != supervisor_guide(before)
+            if p["mode"] == "spec":
+                errors = spec.validate(work)[0]
+                if errors:
+                    raise Halt("El supervisor dejó una especificación no válida · " + errors[0])
+            out["head"] = checkpoint(work, f"Custodia · {t['id']} · supervisor · {agents.LABEL[a['agent']]}")
+        elif git(work, "status", "--porcelain"):
+            raise Halt("El escalado se interrumpió con cambios pendientes. Revisa el repositorio.")
+        return out
+
+    def finish_assist(self, snapshot, out):
+        with self._finishing(snapshot) as p:
+            if p is None:
+                return
+            a = p["assist"]
+            tid = a["task"]
+            result = out["result"]
+            note = stream.clean(out.get("note", ""), 200)
+            if result == "OK" and out.get("head") and out["head"] != p["head"]:
+                p["head"] = out["head"]
+                if p["mode"] == "spec":
+                    try:
+                        self.import_spec(p, self.path(p))
+                    except Fault as e:
+                        result, note = "HALT", str(e)
+            t = next((x for x in p["tasks"] if x["id"] == tid), None)
+            if t:
+                t.update(retry=0, escalated=True)
+            if result == "STOP":
+                a["status"] = "stopped"
+                record(p, "rotate", f"{tid} · Escalado interrumpido. Se continuará con el agente local.")
+            elif result == "HALT":
+                a["status"] = "blocked"
+                if t:
+                    t["status"] = "blocked"
+                record(p, "error", f"{tid} · Escalado detenido. Requiere revisión · {note}")
+            elif result == "OK" and out.get("guide"):
+                a["status"] = "done"
+                record(p, "rotate", f"{tid} · Guía del supervisor lista · {note}")
+            else:
+                if result == "LIMIT":
+                    a["status"] = "limit"
+                    retry = quota_retry(out.get("reset"))
+                    reason = "Cuota del supervisor agotada"
+                else:
+                    a["status"] = "failed"
+                    retry = now() + ROUNDS[0] * 1000
+                    reason = "Sin guía nueva" if result == "OK" else "Fallo técnico del supervisor"
+                if t:
+                    t["retry"] = retry
+                at = datetime.datetime.fromtimestamp(retry / 1000).strftime("%d/%m %H:%M")
+                record(p, "error", f"{tid} · {reason}. Reintento local a partir del {at} · {note}")
+            self.settle(p)
+
+    # Bucles
+    def monitor(self):
+        last = time.monotonic()
+        while not self.stop.is_set():
+            try:
+                self.watch_settings()
+                if time.monotonic() >= self.next_health:
+                    conf = self.conf
+                    status = health(conf)
+                    with self.mu:
+                        if self.conf == conf:
+                            self.engine = status
+                            self.offline = 0 if status["ok"] else min(self.offline + 1, 6)
+                            self.next_health = time.monotonic() + (12 if status["ok"] else min(120, 3 * 2**self.offline))
+                            if status["ok"]:
+                                self.wake.set()
+                self.meter.sample()
+                with self.mu:
+                    dt = round((time.monotonic() - last) * 1000)
+                    last = time.monotonic()
+                    for p in self.items:
+                        if p["status"] == "queued" and p["id"] not in self.busy:
+                            p["stats"]["wait_ms"] += dt
+                    if time.monotonic() - self.saved > 60:
+                        self.persist()
+                    external = any(legacy.running(x) for x in legacy.find(self.root))
+                    self.wait = (
+                        "El supervisor externo tiene prioridad"
+                        if external
+                        else ""
+                        if self.engine["ok"]
+                        else self.engine["detail"]
+                    )
+            except Exception as e:
+                self.wait = "Supervisión en espera · " + stream.clean(e, 150)
+                traceback.print_exc()
+            self.stop.wait(1 if self.busy else 3)
+
+    def watch_settings(self):
+        if self.fixed or not self.watcher.changed():
+            return
+        prior = self.conf
+        fresh = settings()
+        with self.mu:
+            if self.conf is prior and fresh != prior and not any(b["lane"] == "local" for b in self.busy.values()):
+                self.conf = fresh
+                self.discovery += 1
+                self.meter.target(fresh["endpoint"], fresh["model"])
+                self.next_health = 0
+
+    def cycle(self, lane="local", index=0):
+        if lane == "local" and index >= self.conf.get("parallel", 1):
+            return False
+        external = legacy.find(self.root) if lane == "local" else []
+        if any(legacy.running(x) for x in external):
+            return False
+        with ExitStack() as locks:
+            for path in external:
+                locks.enter_context(lock(path / ".watch/lock", False))
+            job = self.claim(lane)
+            if not job:
+                return False
+            kind, p = job
+            run = dict(build=self.execute, docs=self.document, assist=self.assist)[kind]
+            done = dict(build=self.finish, docs=self.finish_docs, assist=self.finish_assist)[kind]
+            try:
+                out = run(p)
+            except sandbox.Stop:
+                out = dict(result="STOP")
+            except Halt as e:
+                out = dict(result="HALT", note=str(e))
+            except Exception as e:
+                traceback.print_exc()
+                out = dict(result="RETRY", note=stream.clean(e))
+            # Si Custodia se está deteniendo, el agente pudo recibir la señal antes: es una interrupción, no un fallo.
+            if out.get("result") in ("RETRY", "SILENT") and self.stopper(p).wait(2):
+                out.update(result="STOP", note="Sesión interrumpida")
+            done(p, out)
+            self.wake.set()
+            return True
+
+    def loop(self, lane="local", index=0):
+        while not self.stop.is_set():
+            try:
+                worked = self.cycle(lane, index)
+            except Exception as e:
+                self.wait = "Ejecución en espera · " + stream.clean(e, 150)
+                traceback.print_exc()
+                worked = False
+            if not worked:
+                self.wake.wait(2)
+                self.wake.clear()
