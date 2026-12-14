@@ -78,3 +78,38 @@ El resto del paquete es sólido. Las afirmaciones verificables de `spec.md`, `pl
 - No se leyeron `.local/` ni los archivos ignorados por Git. El contenido de los documentos futuros (T002 a T014) se evaluó solo a partir del plan y las tareas.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-14
+
+- Especificación: SPEC-005
+- Alcance: preparación para implementar, propuesta de constitución 1.0.0 y resolución de SR-01 a SR-22
+- Fecha: 2026-12-14
+- Revisor: subagente de Codex con contexto nuevo, independiente de la redacción
+- Modelo: GPT-6
+- Documentos evaluados: todos los artefactos de SPEC-005, incluida la ronda 1, y `specs/constitution.md` en la versión revisada. Contraste con `AGENTS.md`, `constitution.md`, los README, las cuatro guías vigentes, `.gitignore`, la CLI, el código y las pruebas del mismo commit.
+- Commit revisado: 722d1f4
+
+### Comprobaciones ejecutadas
+
+1. El diff desde `1509bca` añade once Markdown. `git diff --check 1509bca 722d1f4` pasa. Sin cambios en el supervisor, el panel, las pruebas, las guías ni los recursos. Se conserva el commit revisado en la primera ronda.
+2. Los apartados 2, 3 y 5 de `quickstart.md` dan 64 requisitos, 64 criterios, 14 tareas, 45 Markdown sin enlaces rotos y cero coincidencias de privacidad. Comprobé además las prioridades, el formato Given/When/Then y los once campos de cada tarea. Las 26 dependencias coinciden con el diagrama y admiten el orden de los lotes.
+3. Contrasté la tabla de traslados, los recuentos históricos de H1 y los puntos de contacto con `tests/test_core.py:714-748`, `core/legacy.py:35,158`, `core/update.py:42,115`, `core/httpd.py:42-57,103-113` y `core/office.py:1011-1058,1110-1196`. El traslado es viable sin cambios funcionales.
+4. `./custodia test` sobre una copia temporal de `git archive 722d1f4`, con directorios de datos, proyectos y usuario temporales, terminó en 31,947 s con 170 pruebas superadas y una omitida. La copia carece de la pantalla virtual opcional de `test_display`. Queda pendiente reproducir la línea base sin omisiones al validar AC-035.
+
+### Hallazgos
+
+Los cambios atienden SR-01 a SR-22. El anexo y el desglose de criterios permiten implementar sin el encargo original. Se concretan los controles de aprobación y privacidad, las dependencias, la invalidación manual, las fuentes y los límites de las guías. El cotejo de las reglas vigentes revela una omisión adicional que afecta a la ratificación.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| SR-23 | MEDIUM | `constitution.md:13` de la raíz, `specs/constitution.md:93`, `analysis.md:45`, `tasks.md:37` | FR-003, AC-003 | La raíz garantiza una cola propia de documentación. X.3 solo establece que la autorización es independiente. Una documentación autorizada que tuviera que esperar a reanudar la implementación cumpliría X.3 y perdería la garantía vigente. `core/office.py:992-994,1238-1245` permite encolarla y ejecutarla en pausa. | Conservar en X.3 la independencia del encolado y la ejecución de documentación respecto a la pausa de implementación. Corregir la correspondencia antes de aprobar la propuesta que T001 ratificará. |
+| SR-24 | LOW | `spec.md:288`, `quickstart.md:214-219`, `tasks.md:223-226` | HU1, NFR-007 | Las trece preguntas pueden contestarse sin medir si se localizó la siguiente acción en menos de diez lecturas. | En el ensayo de T014, registrar los documentos leídos hasta identificar la especificación y la siguiente acción, antes del cuestionario. |
+| SR-25 | LOW | `checklists/requirements.md:39,47` | CHK-007 | La tabla aún atribuye los ADR a FR-025 y el relevo a FR-009, que ahora tratan del índice documental y del cambio de requisitos. | Citar FR-044 y FR-045 para los ADR y FR-039 para el relevo. |
+
+SR-23 impide pasar a `READY`. SR-24 y SR-25 admiten corrección editorial antes del ensayo y de la auditoría porque ya existen la meta y los requisitos correspondientes.
+
+### Limitaciones
+
+La revisión se limita al contenido versionado. No se consultaron proveedores ni se verificaron configuraciones externas. La conservación tras el traslado, la comparación del JSON trasladado, Ruff sobre la prueba nueva y el ensayo de reanudación corresponden a fases posteriores. La omisión de pantalla virtual en la copia temporal no afecta a la revisión del diseño documental.
+
+- Veredicto: CHANGES_REQUESTED
