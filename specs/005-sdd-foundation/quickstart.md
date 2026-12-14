@@ -215,7 +215,7 @@ La suite debe devolver `OK` con al menos 171 pruebas más las de `tests/test_doc
 
 1. Abre una sesión o un subagente sin historial previo ni bifurcación de la conversación del implementador.
 2. Indícale solo que es un agente nuevo en este repositorio, que debe usar exclusivamente el contenido versionado del repositorio en el commit revisado y que debe citar archivo y sección en cada respuesta.
-3. Pídele que explique qué documentos debe leer, cómo crear una especificación nueva, cómo asignar identificadores, cómo planificar, cómo descomponer tareas, cuándo puede empezar a implementar, qué pruebas debe ejecutar, cómo solicitar una revisión QA, cuándo una tarea está verificada, cuándo una especificación está completada, cómo hacer commits, cuándo debe pedir autorización y cómo continuar tras una interrupción.
+3. Antes del cuestionario, pídele que localice la especificación activa y la próxima acción, indicando por orden los documentos consultados hasta identificarlas. Registra el recorrido y comprueba que fueron menos de diez documentos. Después pídele que explique qué documentos debe leer, cómo crear una especificación nueva, cómo asignar identificadores, cómo planificar, cómo descomponer tareas, cuándo puede empezar a implementar, qué pruebas debe ejecutar, cómo solicitar una revisión QA, cuándo una tarea está verificada, cuándo una especificación está completada, cómo hacer commits, cuándo debe pedir autorización y cómo continuar tras una interrupción.
 4. Registra en `docs/development/validation.md` el agente y modelo usados, un resumen de cada respuesta con su cita y las respuestas incorrectas o incompletas.
 
 ## 9. Estilo

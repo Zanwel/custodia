@@ -90,7 +90,7 @@ Ningún documento puede contradecir a otro de nivel superior. Ante una contradic
 
 - **X.1** Los agentes pueden avanzar sin pedir autorización dentro del alcance de una especificación aprobada, incluidos los commits locales y las peticiones de revisión.
 - **X.2** Deben pedir autorización al responsable ante una decisión de producto no prevista, un cambio de seguridad, una operación destructiva, una ampliación de permisos, un cambio funcional fuera de alcance, una publicación remota o un bloqueo que no puedan resolver con seguridad.
-- **X.3** Custodia debe mantener en pausa la implementación de los proyectos nuevos hasta que el usuario la autorice. La autorización para documentar es independiente.
+- **X.3** Custodia debe mantener en pausa la implementación de los proyectos nuevos hasta que el usuario la autorice. La documentación debe conservar su propia cola y autorización. Debe poder encolarse y ejecutarse mientras la implementación está en pausa.
 
 ### XI. Git y publicación
 

@@ -42,7 +42,7 @@ Reglas vigentes en el commit `1509bca` y su destino en la propuesta de constituc
 | `constitution.md` | Autorización antes de cada push con commits, remoto y rama. Una petición explícita autoriza ese envío y no los siguientes | XI.2 |
 | `constitution.md` | Repositorio público sin credenciales, perfiles personales, registros privados ni datos gestionados | III.5 |
 | `constitution.md` | Panel en loopback | III.1 |
-| `constitution.md` | La implementación empieza en pausa y la documentación tiene su propia cola | X.3 |
+| `constitution.md` | La implementación empieza en pausa y la documentación tiene su propia cola | X.3, incluido el trabajo de documentación durante la pausa de implementación |
 | `constitution.md` | Agentes y comprobaciones en Bubblewrap | IV.1 |
 | `constitution.md` | Bloqueos y una petición de inferencia por pasarela | V.1 y V.3 |
 | `constitution.md` | Verificación independiente. Un checkpoint conserva el trabajo, pero la aprobación requiere revisión | VI.4 |
@@ -87,6 +87,12 @@ El grafo de [tasks.md](tasks.md#orden-y-paralelismo) es acíclico. Pueden avanza
 | SR-08 a SR-10, SR-13 y SR-18 | Grafo, archivos compartidos, excepción de lotes, Git y reglas modificadas explícitas. Base fija y suite para todos los lotes |
 | SR-14, SR-16 y SR-17 | Anclas locales independientes, referencia CLI completa y fuentes versionadas de Codex con límites de Desktop |
 | SR-22 | Enlace provisional en T001 y arranque automático en T013 |
+
+## Correcciones tras la segunda revisión
+
+- SR-23. X.3 conserva expresamente la cola propia y la posibilidad de documentar en pausa, contrastadas con `Office.queue_docs` y `Office.claim`.
+- SR-24. El ensayo mide el recorrido previo a las trece respuestas.
+- SR-25. Se corrigen las referencias de CHK-007 para ADR y relevo. La cobertura se vuelve a comprobar sobre los 64 requisitos.
 
 ## Resultado
 

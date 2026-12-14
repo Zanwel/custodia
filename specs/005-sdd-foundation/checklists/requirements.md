@@ -36,7 +36,7 @@ Comprobación de la fase 4 sobre `spec.md` y `plan.md`. No sustituye las pruebas
 | 16 y 17. Definition of Ready y Definition of Done | FR-013 y FR-014 |
 | 18. Pruebas | NFR-003 y regla VIII de la constitución |
 | 19. Git | Regla XI y FR-037 a FR-038 |
-| 20. ADR y diagramas | FR-025 y NFR-011 |
+| 20. ADR y diagramas | FR-044, FR-045 y NFR-011 |
 | 21. Seguridad de la documentación | NFR-004 y reglas III.5 y III.6 |
 | 22. Adopción | Esta especificación y sus [limitaciones del arranque](../spec.md#limitaciones-del-arranque) |
 | 23. Cambios posteriores | FR-009 |
@@ -44,7 +44,7 @@ Comprobación de la fase 4 sobre `spec.md` y `plan.md`. No sustituye las pruebas
 | 25. Validación final | T014 y auditoría final |
 | 26. Entrega | Fase de publicación del plan. El resumen de entrega no es un artefacto versionado |
 | 27. Claude Code | FR-027 |
-| 28. Codex | FR-028, FR-029 y, para el relevo por cuota, FR-009 |
+| 28. Codex | FR-028, FR-029 y, para el relevo por cuota, FR-039 |
 | 29. Aplicación efectiva | FR-019, FR-032 y NFR-007. Perfiles versionados aplazados por el responsable |
 
 ## Viabilidad
