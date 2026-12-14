@@ -143,7 +143,7 @@ Before updating, wait for all sessions to finish and make sure your official Cus
 
 Run `./custodia test` with OpenCode and Bubblewrap available. Tests use temporary repositories and a simulated model. The local engine can stay offline. On Ubuntu, `./custodia display` prepares Xvfb for the optional virtual display test.
 
-Read [AGENTS.md](AGENTS.md) and the [project constitution](constitution.md) before proposing a change. For bug reports, include the version, steps to reproduce and expected behavior. Leave out `.local/`, personal configuration, credentials and full logs.
+Read [AGENTS.md](AGENTS.md) and the [project constitution](specs/constitution.md) before proposing a change. For bug reports, include the version, steps to reproduce and expected behavior. Leave out `.local/`, personal configuration, credentials and full logs.
 
 ## Documentation
 

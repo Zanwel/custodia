@@ -1,6 +1,8 @@
 # Desarrollo de Custodia
 
-Antes de trabajar, lee la [constitución](constitution.md), el [README](README.md) y la [guía de operación](docs/operacion.md). Este repositorio contiene el supervisor genérico. No edites las aplicaciones gestionadas, los datos privados de `.local/` ni los supervisores anteriores al desarrollar Custodia.
+Durante la adopción de SDD, continúa [SPEC-005](specs/005-sdd-foundation/spec.md) siguiendo su [procedimiento de recuperación](specs/005-sdd-foundation/plan.md#recuperación).
+
+Antes de trabajar, lee la [constitución](specs/constitution.md), el [README](README.md) y la [guía de operación](docs/operacion.md). Este repositorio contiene el supervisor genérico. No edites las aplicaciones gestionadas, los datos privados de `.local/` ni los supervisores anteriores al desarrollar Custodia.
 
 ## Garantías del supervisor
 
@@ -12,4 +14,4 @@ Antes de trabajar, lee la [constitución](constitution.md), el [README](README.m
 
 - Usa repositorios temporales y ejecuta `./custodia test` antes de cerrar cambios. Las pruebas con inferencia real son optativas y requieren el motor libre. Consulta el [registro de validación](docs/validacion.md) para reproducir los recorridos.
 - Si modificas `web/`, comprueba los flujos afectados en navegador, incluido un ancho móvil. Registra los resultados y los límites de lo verificado.
-- Puedes hacer commits locales sin pedir permiso. Antes de cada push aplica la [regla de autorización](constitution.md#commits-y-publicación).
+- Puedes hacer commits locales sin pedir permiso. Antes de cada push aplica la [regla de autorización](specs/constitution.md#xi-git-y-publicación).

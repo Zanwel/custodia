@@ -1,8 +1,8 @@
 # Constitución de Custodia
 
 - Versión: 1.0.0
-- Estado: PROPUESTA. Entrará en vigor con el commit de SPEC-005-T001 tras la aprobación de SPEC-005 en revisión de especificación. Hasta entonces rige la [constitución de la raíz](../constitution.md).
-- Ratificada: pendiente
+- Estado: RATIFICADA
+- Ratificada: 2026-12-14
 
 ## Ámbito
 
@@ -126,4 +126,4 @@ Una excepción temporal debe contar con la autorización expresa del responsable
 
 | Versión | Fecha | Cambio | Especificación |
 | --- | --- | --- | --- |
-| 1.0.0 | Pendiente | Traslado desde la raíz y ampliación con los principios I a XI | SPEC-005 |
+| 1.0.0 | 2026-12-14 | Traslado desde la raíz y ampliación con los principios I a XI | SPEC-005 |

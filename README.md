@@ -143,7 +143,7 @@ Para actualizar, espera a que terminen las sesiones y deja limpio el clon oficia
 
 Ejecuta `./custodia test` con OpenCode y Bubblewrap disponibles. Las pruebas utilizan repositorios temporales y un modelo simulado. Puedes ejecutarlas con el motor local apagado. En Ubuntu, `./custodia display` prepara Xvfb para la prueba opcional de pantalla virtual.
 
-Antes de proponer un cambio, lee [AGENTS.md](AGENTS.md) y la [constitución del proyecto](constitution.md). Si informas de un error, incluye la versión, los pasos para reproducirlo y el resultado esperado. Evita adjuntar archivos de `.local/`, configuraciones personales, claves o registros completos.
+Antes de proponer un cambio, lee [AGENTS.md](AGENTS.md) y la [constitución del proyecto](specs/constitution.md). Si informas de un error, incluye la versión, los pasos para reproducirlo y el resultado esperado. Evita adjuntar archivos de `.local/`, configuraciones personales, claves o registros completos.
 
 ## Documentación
 
