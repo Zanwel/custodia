@@ -41,3 +41,48 @@
 - El revisor usa la misma familia de modelos que la coautoría declarada en los commits. La independencia es de sesión, contexto y responsabilidad, como admite `qa-policy.md:21`.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-14
+
+- Especificación: SPEC-005
+- Alcance: SPEC-005-T004, corrección de R1-01 a R1-03 en `92d5acbcc086` sobre `a750ba47c723`. FR-013, FR-014, AC-013 y AC-014.
+- Fecha: 2026-12-14
+- Revisor: subagente de Claude Code con contexto nuevo, independiente de la implementación
+- Modelo: Claude Opus 5.5
+- Documentos evaluados: `specs/definition-of-ready.md`, `specs/definition-of-done.md`, `AGENTS.md`, `specs/{constitution,workflow,qa-policy}.md`, `specs/005-sdd-foundation/{spec,criteria,plan,tasks,quickstart}.md`, la ronda 1 de este informe y `core/update.py`, en la versión del commit revisado.
+- Commit revisado: 33d96f491778
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es `33d96f4`. Solo hay dos archivos del usuario sin seguimiento, ajenos al alcance. No hizo falta un worktree |
+| `git merge-base --is-ancestor` de `a750ba4` y `92d5acb`, `git show 92d5acb` y `git diff --stat 92d5acb HEAD -- specs/definition-of-ready.md specs/definition-of-done.md` | Ambos commits son ancestros del revisado. La corrección solo cambia tres filas de los dos documentos. No hay cambios posteriores |
+| R1-01: fila 13 de la DoR frente a `constitution.md:40,45,46,59,92,108,123` | Remite a la constitución y enumera X.2, III.1, III.6, III.7, V.3, las enmiendas y las excepciones. De X.2 solo omite la publicación remota y los bloqueos, que no son condiciones de preparación: la publicación queda fuera de la DoD y la regula XI |
+| R1-02: fila 6 de la DoD | Cita los principios III y IV, la seguridad y el aislamiento, y la lista de seguridad si existe |
+| R1-03: nivel «Versión publicada» frente a `core/update.py:13-14,42,123-126` y `workflow.md:352` | Exige los commits en `origin/main` del remoto oficial y aclara que publicar otra rama no publica una versión. `custodia update` solo acepta un `origin` que apunte al repositorio oficial y avanza desde `refs/remotes/origin/main` |
+| Recuento y cotejo con `criteria.md:42-62` | 13 criterios en la DoR y 12 en la DoD, en el orden del anexo y con evidencia y fase. Se mantienen la declaración de que los archivos no bastan (`definition-of-ready.md:3`), la exclusión del push (`definition-of-done.md:20`) y los cuatro niveles (`definition-of-done.md:22-31`) |
+| Coherencia con las correcciones de T002 y T003 (`git diff 0cdf1a6 HEAD -- specs/workflow.md specs/qa-policy.md`) | Las fases y anclas citadas no cambian. La DoR asigna el cambio de estado al coordinador, como `workflow.md:177`. La DoD exige los requisitos MUST, de acuerdo con `APPROVED` en `qa-policy.md:88` y con la deuda de SHOULD de `qa-policy.md:100` |
+| Apartados 2, 3 y 5 de `quickstart.md` | 64 requisitos, 64 criterios y 14 tareas sin incidencias. 66 archivos y 0 enlaces rotos. 0 coincidencias de privacidad |
+| `git diff --check a750ba4^ 33d96f4` sobre los dos documentos | Sin errores |
+| `git diff --stat 1509bca HEAD -- core web custodia pyproject.toml .gitignore tests` | Sin salida |
+| `./custodia test` | 171 pruebas superadas en 33,365 s, sin omisiones |
+
+### Hallazgos
+
+Estado de los hallazgos anteriores:
+
+- R1-01 corregido. `definition-of-ready.md:19` cubre todas las autorizaciones que la constitución reserva al responsable y que afectan a la preparación.
+- R1-02 corregido. `definition-of-done.md:12` cita los principios III y IV.
+- R1-03 corregido. `definition-of-done.md:29` acredita la publicación con `origin/main` y la distingue de la publicación de otra rama.
+
+No hay hallazgos nuevos.
+
+### Limitaciones
+
+- Las filas 3, 7 y 8 de la DoR y la fila 2 de la DoD atribuyen a `./custodia test` comprobaciones que implementará T008. `tests/test_docs.py` no existe en el commit revisado. Se contrastaron con el diseño de `plan.md:243-259`. Siguen pendientes `CHANGELOG.md`, que creará T012, y la reescritura del enlace a `docs/validacion.md` de `definition-of-done.md:18`, que hará T007.
+- T004 depende de T002 y T003, que siguen en `IN_QA` y se revisan aparte. Según `workflow.md:251` y la excepción de lote de `plan.md:212`, no puede pasar a `VERIFIED` hasta que ambas lo estén. Si su revisión cambia fases, estados o anclas, habrá que volver a cotejar estas referencias.
+- No se consultaron servicios externos. Ruff no aplica porque la tarea no cambia Python, y no hay cambios en `web/`.
+- El revisor usa la misma familia de modelos que la coautoría declarada en los commits. La independencia es de sesión, contexto y responsabilidad (`qa-policy.md:21`).
+
+- Veredicto: APPROVED

@@ -49,3 +49,62 @@ Se cumplen todos los requisitos y criterios del alcance. Hay que corregir R1-01 
 - La independencia procede de un contexto nuevo. El revisor usa el mismo proveedor que la coautoría declarada en los commits, algo que permite `qa-policy.md:21`. No bloquea la aceptación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-14
+
+- Especificación: SPEC-005
+- Alcance: SPEC-005-T002, flujo de trabajo en `specs/workflow.md`, creado en `9dbda67ee6e0` y corregido en `ed8ad526f4e9` tras la ronda 1. Abarca FR-005 a FR-009, FR-033 a FR-040 y NFR-011, y sus criterios AC-005 a AC-009, AC-043 y AC-044 a AC-051.
+- Fecha: 2026-12-14
+- Revisor: subagente de Claude Code con contexto nuevo, sin participación en la implementación ni en las correcciones
+- Modelo: Claude Opus 5.5
+- Documentos evaluados: `specs/workflow.md`, `AGENTS.md`, `specs/constitution.md` y `specs/qa-policy.md`. Para contrastar: `specs/definition-of-ready.md`, `specs/definition-of-done.md`, `specs/templates/review-template.md`, `specs/005-sdd-foundation/{spec,criteria,plan,tasks,quickstart}.md` y la ronda 1 de este informe. Todos en la versión del commit revisado.
+- Commit revisado: 33d96f491778
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git diff` y `git diff --cached` | HEAD es `33d96f4`. No hay cambios sin confirmar en archivos versionados. Solo hay dos archivos sin seguimiento ajenos al alcance, que no se leyeron. Se revisó el árbol de trabajo. |
+| `git show --stat ed8ad52 33d96f4`, `git log -- specs/workflow.md` y `git merge-base --is-ancestor` | La corrección solo modifica `specs/workflow.md` (24 inserciones y 14 eliminaciones) y el archivo no cambia después. El commit revisado contiene `9dbda67` y `ed8ad52`. `33d96f4` solo cambia `tasks.md`: T002 pasa a `IN_QA` y su campo `Commit` cita los dos SHA. No hay cambios fuera de alcance. |
+| Dependencia T001 | Sigue `VERIFIED` con su ronda 1 `APPROVED`. |
+| `./custodia test` | 171 pruebas superadas en 33,386 s, sin omisiones ni fallos. |
+| `quickstart.md`, apartado 2 (cobertura) | 64 requisitos, 64 criterios y 14 tareas. `Sin incidencias`. |
+| `quickstart.md`, apartado 3 (enlaces) | 66 archivos y 0 enlaces rotos, incluido el ancla nueva `#gestión-de-cambios` de `:70`. |
+| `quickstart.md`, apartado 5 (privacidad) | 0 coincidencias que revisar. |
+| Orden de numeración de `:45-51` | Devuelve `005`, igual que `specs/index.md`. |
+| Transiciones frente a diagramas, con un script temporal externo al repositorio que expande los orígenes múltiples, «Cualquiera salvo» y los retornos desde `BLOCKED` | Especificación: 32 transiciones y 6 retornos en la tabla, y las mismas 38 aristas en el diagrama. Tarea: 15 y 6 frente a las mismas 21 aristas. No hay diferencias en ningún sentido ni estados ajenos al anexo. Las tablas ya no asignan ninguna transición al revisor QA. |
+| Diff de `ed8ad52` frente a los hallazgos de la ronda 1 | Detalle en la tabla de estado de los hallazgos anteriores. |
+| AC-005 a AC-009, AC-043 y AC-044 a AC-051 sobre el texto corregido | Fases (`:140-171`), estados y diagramas (`:173-283`), progreso (`:287`), numeración e identificadores (`:41-76`), clasificación de cambios (`:7-39`), gestión de cambios (`:303-316`), discrepancias, bloqueos, trabajo en paralelo, Git, reanudación y relevo (`:318-375`). La corrección no elimina contenido exigido y se siguen cumpliendo todos los criterios. |
+| Lectura cruzada con la constitución y la política de QA | Sin contradicciones con la constitución, aunque el procedimiento editorial omite VIII.3 en un caso nuevo (R2-03). Hay una contradicción con `qa-policy.md:65` introducida por la corrección de R1-03 (R2-01). |
+| Mensajes de `ed8ad52` y `33d96f4` | El de la tarea solo registra la comprobación de enlaces, y el de envío no registra resultados (R2-05). |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 1:
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | `:177` establece que el revisor QA nunca registra transiciones y que el coordinador registra los estados y `- Bloqueo:`. Las filas `:183`, `:189`, `:191`, `:252` y `:255` pasan al coordinador, y los pasos 1 y 2 de los bloqueos (`:330-331`) también. Queda una incoherencia menor en la definición de la columna, recogida en R2-02. |
+| R1-02 | Corregido | La condición 1 (`:13`) admite comentarios de código sin líneas ejecutables, la 3 (`:15`) incluye aclarar y reordenar, `:17` limita los cambios significativos al código ejecutable, los estilos y las pruebas, y `:26` añade el ejemplo del comentario. Queda un caso límite en `web/`, recogido en R2-03. |
+| R1-03 | Corregido en parte | `:55` exige la correspondencia entre números antiguos y nuevos y declara administrativa la renumeración. A cambio, permite reescribir rondas emitidas, en contra de la política de QA (R2-01). |
+| R1-04 | Corregido | `:70-74` extienden la retirada a NFR y AC, retiran los criterios que solo cubren el requisito retirado y regulan las tareas con y sin historial. |
+| R1-05 | Corregido | La fase 9 (`:150`) distingue `CHANGES_REQUESTED` de la espera de dependencias. El diagrama (`:161-163`) vuelve a S8 mientras quedan tareas y solo pasa a S10 con todas las obligatorias verificadas. |
+
+Se siguen cumpliendo todos los requisitos y criterios del alcance. Hay que corregir R2-01 antes de aprobar: la regla contradice otra de un documento del mismo rango, así que no se resuelve con la jerarquía, y su corrección posterior cambiaría el significado de una regla normativa e invalidaría la aprobación. Los hallazgos LOW pueden corregirse en la misma ronda o aceptarse como deuda justificada. R2-05 no exige cambiar el historial.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `specs/workflow.md:55`, `specs/qa-policy.md:65` | SPEC-005-FR-007, SPEC-005-FR-011 | La corrección de R1-03 dispone que el commit de renumeración sustituya los identificadores «incluidos los de las rondas de revisión existentes» y lo declara «la única modificación permitida de una ronda ya emitida». `qa-policy.md:65` establece que las rondas anteriores «nunca se borran ni reescriben», y la plantilla (`review-template.md:5`) y el encargo (`qa-policy.md:151`) repiten que no se modifican. Ambos documentos tienen el mismo rango en la jerarquía de la constitución, de modo que un coordinador ante una colisión no puede resolver la contradicción aplicando el superior. Afecta a la conservación de los registros de QA. | Preferiblemente, corregir `workflow.md:55` para que las rondas emitidas se conserven sin cambios y la correspondencia entre identificadores antiguos y nuevos quede en el mensaje del commit de renumeración, como proponía la ronda 1. La afirmación de que la renumeración no invalida las aprobaciones es compatible con `qa-policy.md:109`, porque no es un cambio sustancial. Si se mantiene la excepción, hay que recogerla en `qa-policy.md:65`, en la plantilla y en el encargo, lo que exige una ronda nueva de T003. |
+| R2-02 | LOW | `specs/workflow.md:177`, `:193`, `:339`, `:349` | SPEC-005-FR-006, SPEC-005-FR-037 | `:177` define la columna Papel como quién registra la transición en los artefactos. Con esa definición, el arquitecto y el implementador registran sus transiciones en `spec.md` y `tasks.md` (`:181-186`, `:246-253`), pero en el trabajo en paralelo solo el coordinador edita esos archivos (`:339`). SPEC-005 aplica esa regla a sus subagentes delegados (`tasks.md:25`, `plan.md:213`). Además, el responsable del proyecto tendría que registrar él mismo `- Cancelación:` (`:193`). Por último, `:177` sitúa `- Bloqueo:` en el commit de registro, pero `:349` limita ese commit a estados, casillas y campos `Commit` y `QA`, y omite la fila del índice que exigen `:175` y `qa-policy.md:118`. | Precisar que la columna indica quién decide o ejecuta la transición y que el coordinador la registra cuando trabaja con agentes delegados o cuando decide el responsable. Otra opción es añadir la excepción en `:339`. Alinear la lista de `:349` con `:175`, `:177` y `qa-policy.md:118`. |
+| R2-03 | LOW | `specs/workflow.md:13`, `:30`, `:36-39` | SPEC-005-FR-008 | Tras la corrección, cambiar un comentario de cualquier código es editorial, también en `web/app.js` y `web/style.css`, que tienen comentarios. Sin embargo, el ejemplo de `:30` justifica la clase con «porque `web/` cambia», criterio que ya no es general. Además, la constitución (VIII.3) exige comprobar en navegador cualquier cambio en `web/`, y el procedimiento editorial no lo menciona. Un agente que lo siga podría omitir esa comprobación. | Cambiar el motivo de `:30` a «porque cambia un estilo de `web/`». Excluir de la clase editorial los comentarios de `web/` o indicar en el procedimiento que esos cambios siguen requiriendo la comprobación de VIII.3. |
+| R2-04 | LOW | `specs/workflow.md:76` | SPEC-005-FR-007 | El párrafo sobre `RF` y `RNF` empieza con un espacio sobrante introducido por la corrección. No altera la presentación. | Eliminar el espacio. |
+| R2-05 | LOW | Mensajes de `ed8ad52` y `33d96f4` | Proceso (`workflow.md:347`, `plan.md:210`) | El cuerpo del commit de la tarea debe indicar el resultado de sus validaciones (`:347`), y el commit de envío, los resultados del lote (`plan.md:210`). `ed8ad52` solo registra la comprobación de enlaces y `33d96f4` no registra ningún resultado, aunque la validación de T002 incluye `./custodia test` y la lectura cruzada. No se declara ningún resultado falso, y esta ronda reproduce la suite con resultado satisfactorio. | Ninguna sobre el historial. En las correcciones y los envíos siguientes, registrar el resultado de cada validación de la tarea. |
+
+### Limitaciones
+
+- Los diagramas Mermaid no se renderizaron porque no hay un renderizador local y no se descargaron herramientas. Su correspondencia con las tablas se comprobó sobre el texto. No bloquea la aceptación.
+- `tests/test_docs.py` todavía no existe porque corresponde a T008. Las afirmaciones de `:100` y `:297` sobre lo que comprueba no pueden verificarse en esta ronda. Deben contrastarse en la revisión de T008 y en la auditoría final. Es una limitación del arranque declarada en `spec.md` y en `tasks.md`. No bloquea la aceptación.
+- La orden de numeración solo considera las ramas que conoce este clon. No bloquea la aceptación.
+- La independencia procede de un contexto nuevo. El revisor usa el mismo proveedor que la coautoría declarada en los commits, algo que permite `qa-policy.md:21`. No bloquea la aceptación.
+
+- Veredicto: CHANGES_REQUESTED
