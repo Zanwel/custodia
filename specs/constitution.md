@@ -1,7 +1,7 @@
 # Constitución de Custodia
 
 - Versión: 1.0.0
-- Estado: PROPUESTA. Se ratifica con la aprobación de la revisión de SPEC-005. Hasta entonces rige la [constitución de la raíz](../constitution.md).
+- Estado: PROPUESTA. Entrará en vigor con el commit de SPEC-005-T001 tras la aprobación de SPEC-005 en revisión de especificación. Hasta entonces rige la [constitución de la raíz](../constitution.md).
 - Ratificada: pendiente
 
 ## Ámbito
@@ -37,13 +37,13 @@ Ningún documento puede contradecir a otro de nivel superior. Ante una contradic
 
 ### III. Seguridad y privacidad
 
-- **III.1** El panel debe escuchar solo en loopback. Cambiarlo requiere una especificación de tipo Seguridad y la autorización del responsable.
-- **III.2** Cada acción del panel debe validar su origen (host, origen y token), su objeto (proyecto, tarea y versión de los datos) y su destino (rutas y procesos afectados).
+- **III.1** El panel debe escuchar solo en loopback. Para cambiarlo se debe obtener una especificación de tipo Seguridad y la autorización del responsable.
+- **III.2** Cada acción del panel debe validar el host, los indicadores de origen presentes y el token de escritura. Debe validar el objeto y el destino según la operación, incluidos los datos de entrada y las rutas o procesos afectados. Si actúa sobre un proyecto debe comprobar su identidad y las condiciones de la acción. Si modifica un objeto versionado debe comprobar su versión, como ocurre con el criterio de una tarea.
 - **III.3** El contenido dinámico, incluidas las respuestas de los modelos, debe escaparse antes de mostrarse. El HTML no debe contener secretos.
 - **III.4** Las entradas externas, los repositorios gestionados y las respuestas de los modelos deben tratarse como contenido no confiable.
 - **III.5** El repositorio es público. No deben versionarse credenciales, tokens, claves privadas, configuraciones personales, registros privados, datos de proyectos gestionados, contenido de `.local/`, identificadores de cuentas o sesiones ni rutas privadas innecesarias.
 - **III.6** Las exclusiones de `.gitignore` no deben retirarse sin justificación y sin autorización del responsable.
-- **III.7** Los permisos de los agentes no deben ampliarse (montajes, red, credenciales o herramientas) sin una especificación de tipo Seguridad y la autorización del responsable.
+- **III.7** Los permisos de los agentes gestionados no deben ampliarse (montajes, red, credenciales o herramientas) sin una especificación de tipo Seguridad y la autorización del responsable. Quien desarrolla Custodia debe respetar los permisos efectivos del entorno y no debe desactivar el aislamiento ni ampliar permisos para eludir autorizaciones.
 
 ### IV. Aislamiento de proyectos
 
@@ -62,23 +62,23 @@ Ningún documento puede contradecir a otro de nivel superior. Ante una contradic
 
 - **VI.1** Toda implementación significativa debe aprobarla un revisor QA independiente según la política de QA.
 - **VI.2** El implementador no debe aprobar su propio trabajo. Cambiar de rol dentro de la misma conversación no proporciona independencia.
-- **VI.3** Una tarea implementada no está verificada y un commit no constituye una aprobación.
+- **VI.3** No se debe dar una tarea por verificada solo por implementarla o guardar un commit.
 - **VI.4** Custodia debe conservar la verificación independiente de las entregas de los proyectos gestionados: un checkpoint guarda el trabajo, pero solo la revisión correspondiente lo aprueba.
 
 ### VII. Compatibilidad
 
 - **VII.1** Deben conservarse los contratos de la CLI, la API del panel, la configuración, los archivos de estado y el contrato `custodia-sdd/1`, incluidas su importación y su validación.
 - **VII.2** Un cambio incompatible debe declararse en la especificación con su estrategia de migración y aprobarse en la revisión.
-- **VII.3** Un cambio de `custodia-sdd/1` requiere su propia especificación, un análisis de compatibilidad y la aprobación de QA.
+- **VII.3** Un cambio de `custodia-sdd/1` debe contar con su propia especificación, un análisis de compatibilidad y la aprobación de QA.
 
 ### VIII. Calidad y pruebas
 
-- **VIII.1** Cada cambio debe incluir pruebas proporcionales a su alcance. Cada defecto corregido debe tener una prueba de regresión cuando sea viable.
+- **VIII.1** Cada cambio debe incluir pruebas reproducibles y proporcionales a su alcance. Cada defecto corregido debe tener una prueba de regresión cuando sea viable.
 - **VIII.2** `./custodia test` debe pasar antes de cerrar un cambio significativo.
-- **VIII.3** Un cambio en `web/` debe comprobarse en navegador en escritorio y en al menos un ancho móvil, incluidos los errores de consola, los estados de carga y error y las interacciones modificadas. Se registran las evidencias y los límites.
+- **VIII.3** Un cambio en `web/` debe comprobarse en navegador en escritorio y en al menos un ancho móvil, incluidos los errores de consola, los estados de carga y error y las interacciones modificadas. Se deben registrar las evidencias y los límites.
 - **VIII.4** No deben rebajarse las exigencias de una prueba para que pase, ocultarse errores con excepciones genéricas o silenciamientos, ni eliminarse comprobaciones sin justificación.
 - **VIII.5** Las pruebas con inferencia real son optativas. No deben interrumpir ejecuciones reales ni consumir cuotas externas sin autorización.
-- **VIII.6** No deben declararse resultados de órdenes que no se hayan ejecutado. Una prueba que no pueda ejecutarse se registra con su motivo, su impacto y si bloquea la aceptación.
+- **VIII.6** No deben declararse resultados de órdenes que no se hayan ejecutado. Una prueba que no pueda ejecutarse debe registrarse con su motivo, su impacto y si bloquea la aceptación.
 
 ### IX. Trazabilidad
 
@@ -94,10 +94,10 @@ Ningún documento puede contradecir a otro de nivel superior. Ante una contradic
 
 ### XI. Git y publicación
 
-- **XI.1** Los commits locales están permitidos sin autorización individual, también en ramas, checkpoints y worktrees. Antes de cada commit hay que revisar `git status`, el diff y los archivos preparados, comprobar que pertenecen a la tarea y no contienen datos privados, y ejecutar las validaciones pertinentes. No debe usarse `git add` sin revisar lo que se añade.
-- **XI.2** Cada `git push` requiere la autorización expresa del responsable para ese envío. Antes de pedirla hay que indicar el repositorio, el remoto, la rama, los commits, un resumen de los cambios, el estado de las pruebas y de las revisiones, y los riesgos. Una petición explícita de publicar esos cambios cuenta como autorización para ese envío. La autorización no se extiende a envíos posteriores ni a un conjunto de commits, remoto o rama diferente.
+- **XI.1** Los commits locales están permitidos sin autorización individual, también en ramas, checkpoints y worktrees. Antes de cada commit se debe revisar `git status`, el diff y los archivos preparados, comprobar que pertenecen a la tarea y no contienen datos privados, y ejecutar las validaciones pertinentes. No debe usarse `git add` sin revisar lo que se añade.
+- **XI.2** Cada `git push` debe contar con la autorización expresa del responsable para ese envío. Antes de pedirla se debe indicar el repositorio, el remoto, la rama, los commits, un resumen de los cambios, el estado de las pruebas y de las revisiones, y los riesgos. Una petición explícita de publicar esos cambios cuenta como autorización para ese envío. La autorización no se extiende a envíos posteriores ni a un conjunto de commits, remoto o rama diferente.
 - **XI.3** Ni la aprobación de QA ni los modos de aprobación automática de las herramientas autorizan una publicación. No deben usarse APIs, la CLI de GitHub ni otros medios para publicar sin esa autorización.
-- **XI.4** Requieren autorización expresa el force push, el reset destructivo, la reescritura de historial compartido, la eliminación de ramas remotas, la eliminación de cambios ajenos o de archivos no relacionados, la limpieza destructiva del árbol de trabajo y la publicación de releases o etiquetas remotas.
+- **XI.4** Se debe obtener autorización expresa para el force push, el reset destructivo, la reescritura de historial compartido, la eliminación de ramas remotas, la eliminación de cambios ajenos o de archivos no relacionados, la limpieza destructiva del árbol de trabajo y la publicación de releases o etiquetas remotas.
 - **XI.5** Deben conservarse las modificaciones preexistentes del usuario.
 
 ## Gobierno
@@ -105,7 +105,7 @@ Ningún documento puede contradecir a otro de nivel superior. Ante una contradic
 ### Enmiendas
 
 1. La enmienda se propone en una especificación de tipo Proceso que cita los principios afectados y justifica el cambio.
-2. Requiere la aprobación de un revisor independiente y la autorización expresa del responsable del proyecto.
+2. Debe obtener la aprobación de un revisor independiente y la autorización expresa del responsable del proyecto.
 3. Al ratificarla se actualizan la versión, la fecha y el historial. En la misma especificación se corrigen los documentos inferiores afectados.
 
 ### Versionado
@@ -120,7 +120,7 @@ Un cambio PATCH puede seguir el procedimiento de cambios editoriales del flujo d
 
 ### Excepciones
 
-Una excepción temporal requiere la autorización expresa del responsable. Se registra en la especificación activa con la regla afectada, su alcance, el motivo, la fecha de expiración y las medidas compensatorias. No se admiten excepciones a III.5, IV.1, VI.2 ni XI.2.
+Una excepción temporal debe contar con la autorización expresa del responsable. Se registra en la especificación activa con la regla afectada, su alcance, el motivo, la fecha de expiración y las medidas compensatorias. No se deben admitir excepciones a III.5, IV.1, VI.2 ni XI.2.
 
 ## Historial de versiones
 

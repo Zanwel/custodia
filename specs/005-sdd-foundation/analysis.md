@@ -12,10 +12,10 @@ La cobertura se calculó con un analizador de los formatos de [plan.md](plan.md#
 
 | Medida | Resultado |
 | --- | --- |
-| Requisitos | 43: 32 funcionales y 11 no funcionales |
-| Requisitos con criterio de aceptación | 43 de 43 |
-| Requisitos con tarea | 43 de 43 |
-| Criterios con tarea | 43 de 43 |
+| Requisitos | 64 (52 funcionales y 12 no funcionales) |
+| Requisitos con criterio de aceptación | 64 de 64 |
+| Requisitos con tarea | 64 de 64 |
+| Criterios con tarea | 64 de 64 |
 | Referencias de tareas a identificadores inexistentes | 0 |
 | Tareas sin requisitos o sin criterios | 0 |
 | Campos obligatorios ausentes en las tareas | 0 |
@@ -27,7 +27,7 @@ La cobertura se calculó con un analizador de los formatos de [plan.md](plan.md#
 | --- | --- |
 | Cada fase del encargo tiene requisito y tarea | Sí. Las fases 1 a 7 se aplican a esta misma especificación y las 8 a 12 se formalizan en T002 |
 | Alcance de `spec.md`, componentes de `plan.md` y archivos de `tasks.md` | Coinciden. Ninguna tarea toca `core/`, `web/`, `custodia`, `pyproject.toml` ni `.gitignore` |
-| Tabla de traslados y tareas | Todas las secciones de los cuatro documentos antiguos tienen destino. T007 las traslada y T009 a T011 solo añaden documentos nuevos |
+| Tabla de traslados y tareas | Todas las secciones de los cuatro documentos antiguos tienen destino. T007 las traslada y T009 a T011 añaden documentos, filas y diagramas |
 | Formatos de `plan.md`, plantillas y prueba | T002 los convierte en norma, T005 los reproduce y T008 los comprueba, también sobre las plantillas |
 | Constitución propuesta y encargo | Los principios I a XI y la política de Git del apartado 19 tienen reglas numeradas. El trabajo paralelo y las convenciones de commit quedan en el flujo de trabajo (T002) |
 | Contrato `custodia-sdd/1` | Ningún requisito lo modifica. NFR-002 y AC-034 lo protegen |
@@ -57,7 +57,7 @@ Reglas vigentes en el commit `1509bca` y su destino en la propuesta de constituc
 | `AGENTS.md` | Cambios en `web/` comprobados en navegador con un ancho móvil, registrando resultados y límites | VIII.3 |
 | `AGENTS.md` | Commits locales sin permiso y regla de autorización antes de cada push | XI.1 y XI.2 |
 
-Ninguna regla se pierde. Las reglas nuevas de la propuesta proceden del apartado 5 del encargo.
+Hay dos ajustes de procedimiento. T013 sustituye la lectura inicial indiscriminada del README y de la antigua guía por la ruta del [anexo](criteria.md#entrada-común) y la documentación pertinente para reducir el contexto. VIII.2 exige la suite completa en cambios significativos, con revisión y pruebas proporcionales para erratas. En esta adopción se ejecuta la suite completa para cada lote integrado y al cierre.
 
 ## Dependencias
 
@@ -75,6 +75,18 @@ El grafo de [tasks.md](tasks.md#orden-y-paralelismo) es acíclico. Pueden avanza
 | AN-06 | MEDIUM | La independencia de las revisiones es de contexto, no de proveedor, y el implementador lanza a los revisores | `spec.md` | Registrada como limitación del arranque. Se mitiga con un encargo neutral y la verificación directa del diff y de las órdenes |
 | AN-07 | LOW | AC-039 depende del juicio del auditor final | `spec.md` | Las respuestas deben citar archivo y sección, de modo que el auditor las contrasta con los documentos |
 | AN-08 | LOW | Ruff no está instalado | `plan.md` | Se intenta con `uvx`. Si no es posible, se registra como limitación sin bloquear |
+
+## Correcciones tras la primera revisión
+
+| Hallazgos de [la ronda 1](reviews/spec-review.md) | Resolución propuesta a revisión |
+| --- | --- |
+| SR-01, SR-06 y SR-07 | Anexo versionado, desglose FR-033 a FR-052 y NFR-012, criterios y tareas enlazados. Las listas de campos se evalúan elemento por elemento |
+| SR-02, SR-03, SR-19 a SR-21 | Selección versionada, tabla de pruebas, excepciones de contenido, filas añadidas al final y control de mensajes. Exclusiones nuevas aplazadas |
+| SR-04 y SR-15 | Invalidación manual en QA, canales y automatización en T006, sin divulgar detalles públicos |
+| SR-05, SR-11 y SR-12 | III.2 contrastada con Handler.valid y Office.change/project_action. Se distinguen las operaciones de proyecto, la edición con revisión y la configuración. Se ajustan obligaciones y vigencia en T001 |
+| SR-08 a SR-10, SR-13 y SR-18 | Grafo, archivos compartidos, excepción de lotes, Git y reglas modificadas explícitas. Base fija y suite para todos los lotes |
+| SR-14, SR-16 y SR-17 | Anclas locales independientes, referencia CLI completa y fuentes versionadas de Codex con límites de Desktop |
+| SR-22 | Enlace provisional en T001 y arranque automático en T013 |
 
 ## Resultado
 

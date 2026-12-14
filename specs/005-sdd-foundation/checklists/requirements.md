@@ -6,7 +6,7 @@ Comprobación de la fase 4 sobre `spec.md` y `plan.md`. No sustituye las pruebas
 
 ## Claridad
 
-- [x] CHK-001 Cada requisito expresa una sola obligación con MUST, SHOULD o MAY. Dónde: [requisitos](../spec.md#requisitos-funcionales).
+- [x] CHK-001 Cada requisito indica su prioridad. Las obligaciones desglosadas y los campos agrupados se evalúan individualmente según el [plan](../plan.md#diseño-de-la-prueba-documental). Dónde: [requisitos](../spec.md#requisitos-funcionales).
 - [x] CHK-002 Los términos propios (especificación, tarea, revisión, coordinador, `LEGACY`) se definen en la especificación, el plan o la constitución. Dónde: [aclaraciones](../spec.md#aclaraciones) y [formatos](../plan.md#formatos-legibles-por-la-prueba).
 - [x] CHK-003 Ningún requisito usa calificativos sin criterio observable, como «rápido» o «claro». Dónde: [criterios](../spec.md#criterios-de-aceptación).
 
@@ -18,7 +18,7 @@ Comprobación de la fase 4 sobre `spec.md` y `plan.md`. No sustituye las pruebas
 
 ## Completitud
 
-- [x] CHK-007 Cada apartado del encargo tiene requisitos, una decisión registrada o una exclusión justificada. Dónde: tabla siguiente.
+- [x] CHK-007 Los apartados tienen requisitos, decisiones o exclusiones. El [anexo](../criteria.md) concreta las listas y FR-033 a FR-052 desglosan las reglas. Dónde: tabla siguiente.
 - [x] CHK-008 La especificación incluye casos límite, escenarios de error, compatibilidad, suposiciones y limitaciones. Dónde: [spec.md](../spec.md#casos-límite).
 - [x] CHK-009 Cada requisito tiene al menos un criterio y una tarea. Dónde: [análisis](../analysis.md#cobertura).
 
@@ -27,15 +27,15 @@ Comprobación de la fase 4 sobre `spec.md` y `plan.md`. No sustituye las pruebas
 | 1. Auditoría | [research.md](../research.md#hallazgos-de-la-auditoría) |
 | 2. Separación de ámbitos | FR-018, FR-021 con R2 y NFR-002 |
 | 3. Estructura documental | FR-015 a FR-031 y las [diferencias justificadas](../plan.md#diferencias-con-la-estructura-de-referencia) |
-| 4. Numeración | FR-007, FR-016 y FR-017 |
+| 4. Numeración | FR-007, FR-016, FR-017 y FR-034 |
 | 5. Constitución | FR-001 a FR-004 |
 | 6. AGENTS.md y CLAUDE.md | FR-019 y FR-020 |
-| 7 y 8. Fases y estados | FR-005 y FR-006 |
+| 7 y 8. Fases y estados | FR-005, FR-006, FR-033, FR-035 y FR-036 |
 | 9 a 13. Contenido de los artefactos | FR-015 |
 | 14 y 15. QA y revisiones | FR-010 a FR-012 |
 | 16 y 17. Definition of Ready y Definition of Done | FR-013 y FR-014 |
 | 18. Pruebas | NFR-003 y regla VIII de la constitución |
-| 19. Git | Regla XI de la constitución y FR-009 |
+| 19. Git | Regla XI y FR-037 a FR-038 |
 | 20. ADR y diagramas | FR-025 y NFR-011 |
 | 21. Seguridad de la documentación | NFR-004 y reglas III.5 y III.6 |
 | 22. Adopción | Esta especificación y sus [limitaciones del arranque](../spec.md#limitaciones-del-arranque) |

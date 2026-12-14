@@ -29,7 +29,7 @@ Se comprueba contra la vigente (`constitution.md` en la raíz) y contra la propu
 | V. Resiliencia | Sin cambios en recuperación, bloqueos ni pasarelas. El progreso se guarda con un commit por tarea |
 | VI. Verificación independiente | Revisores con contexto nuevo para la especificación, cada tarea y la auditoría final |
 | VII. Compatibilidad | CLI, API, configuración y `custodia-sdd/1` intactos. Cambian solo rutas de documentación, con la tabla de traslados |
-| VIII. Calidad y pruebas | `./custodia test` en cada commit de tarea. `tests/test_docs.py` incluye pruebas negativas |
+| VIII. Calidad y pruebas | `./custodia test` al cerrar cada tarea, sobre el árbol integrado de su lote. `tests/test_docs.py` incluye pruebas negativas |
 | IX. Trazabilidad | Formatos de identificadores y comprobaciones automáticas de cobertura y aprobaciones |
 | X. Autonomía controlada | Alcance cerrado. Las decisiones de producto pendientes quedan en el roadmap |
 | XI. Git y publicación | Rama local, commits por tarea y ningún push sin autorización |
@@ -143,7 +143,7 @@ Los manifiestos `spec/custodia.json` de 001 y 004 citan `docs/operacion.md` y `d
 | Requisito | `- **SPEC-NNN-FR-NNN** (MUST) Texto` o con `NFR`. Prioridad `MUST`, `SHOULD` o `MAY` |
 | Criterio | `- **SPEC-NNN-AC-NNN** (SPEC-NNN-FR-NNN, …) Given … When … Then …` |
 | Tarea | Encabezado `### [ ] TNNN — Título` o `### [x] TNNN — Título`, seguido de los campos de la tabla siguiente |
-| Revisión | Rondas `## Ronda N · AAAA-MM-DD`. Cada ronda incluye `- Commit revisado: SHA` y termina con `- Veredicto: APPROVED`, `CHANGES_REQUESTED` o `BLOCKED`. Cuentan la última aparición de cada campo |
+| Revisión | Rondas `## Ronda N · AAAA-MM-DD`. Cada ronda incluye `- Commit revisado: SHA` y termina con `- Veredicto: APPROVED`, `CHANGES_REQUESTED` o `BLOCKED`. Cuenta la última ronda completa |
 | Índice | Filas `\| SPEC-NNN \| Nombre \| ESTADO \| Tipo \| Dependencias \| [spec.md](…) \| Revisión final \|` |
 | ADR | `docs/adr/NNNN-nombre.md` con `- Identificador: ADR-NNNN` y `- Estado: PROPOSED`, `ACCEPTED`, `SUPERSEDED` o `DEPRECATED` |
 
@@ -165,7 +165,7 @@ Campos de cada tarea, en este orden:
 | `- Obligatoria: no` | Opcional. Por defecto todas las tareas son obligatorias |
 | `- Bloqueo:` | Obligatorio si el estado es `BLOCKED` |
 
-Las carpetas `specs/NNN-*` sin `spec.md` y con `spec/custodia.json` se tratan como formato legado. Solo se comprueban sus enlaces y su fila del índice, cuyo estado puede ser `LEGACY`. `LEGACY` no es un estado del ciclo: marca trabajo anterior a la adopción.
+Las carpetas históricas 001 a 004 sin `spec.md` y con `spec/custodia.json` se tratan como formato legado. Solo se comprueban sus enlaces y su fila del índice, cuyo estado puede ser `LEGACY`. `LEGACY` no es un estado del ciclo: marca trabajo anterior a la adopción.
 
 ## Flujo de datos
 
@@ -190,7 +190,7 @@ Las rutas de cada tarea figuran en [tasks.md](tasks.md). Los scripts de traslado
 
 ## Dependencias
 
-No se añaden dependencias. `tests/test_docs.py` usa `re`, `subprocess`, `tempfile`, `unicodedata`, `unittest`, `pathlib` y `urllib.parse`. Las comprobaciones que leen el historial usan el ejecutable `git`, ya imprescindible para Custodia.
+No se añaden dependencias. `tests/test_docs.py` usa la biblioteca estándar. Las comprobaciones que leen el historial usan el ejecutable `git`, ya imprescindible para Custodia.
 
 ## Alternativas consideradas
 
@@ -206,13 +206,17 @@ No se añaden dependencias. `tests/test_docs.py` usa `re`, `subprocess`, `tempfi
 ## Estrategia de implementación
 
 1. **Arranque.** Redactar los artefactos de SPEC-005 y la propuesta de `specs/constitution.md`. Calcular la cobertura y registrar `analysis.md`. Commit y paso a `IN_SPEC_REVIEW`.
-2. **Revisión de especificación.** Un revisor con contexto nuevo examina este paquete junto con el encargo. Se corrige hasta obtener `APPROVED` y la especificación pasa a `READY`.
-3. **Implementación.** Orden: T001 a T006, después T007, T008, T009 a T011, T012, T013 y T014. Cada tarea termina con `./custodia test` y un commit propio en estado `IMPLEMENTED`. Una tarea puede empezar cuando sus dependencias están implementadas, pero solo se verifica cuando están verificadas.
-4. **Paralelismo.** T009, T010 y T011 no comparten archivos y pueden delegarse a la vez. `docs/README.md`, `tasks.md`, `spec.md` y `specs/index.md` solo los edita el coordinador, de uno en uno.
-5. **QA por lotes.** Lote A (T001 a T006) y lote D (T012 a T014) con un revisor de mayor capacidad. Lotes B (T007 y T008) y C (T009 a T011) con un revisor ordinario. Cada sesión puede revisar varias tareas, pero emite un `TNNN-review.md` por tarea, ligado al commit revisado.
-6. **Convergencia y auditoría final.** Se comparan todos los requisitos con el resultado. Después, un agente nuevo responde las preguntas de reanudación y un auditor independiente emite `reviews/final-review.md`.
+2. **Revisión de especificación.** Un revisor con contexto nuevo examina este paquete, incluido el [anexo](criteria.md). Se corrige hasta obtener `APPROVED` y la especificación pasa a `READY`.
+3. **Implementación.** Orden: T001 a T006, después T007, T008, T009 a T011, T012, T013 y T014. Cada tarea tiene su propio commit y validación específica. Antes de enviar el lote a QA se ejecuta `./custodia test` sobre el conjunto. El commit de envío registra resultados y SHA por tarea en `tasks.md`. El dictamen se registra después. La comprobación de enlaces se hace con los archivos del lote preparados porque hay enlaces cruzados entre documentos que se crean juntos.
+
+   La regla general exige dependencias verificadas. Solo durante la adopción documental, dentro del mismo lote, se admite avanzar tras implementar la dependencia para verificar juntos los enlaces cruzados. Se revisa y verifica en orden de dependencias. Un rechazo detiene la verificación dependiente, obliga a revisar el impacto, corregir y repetir pruebas y revisiones afectadas. Entre lotes se espera la verificación.
+4. **Paralelismo.** T009, T010 y T011 pueden delegarse a la vez salvo la edición de índices compartidos. `docs/README.md`, `tasks.md`, `spec.md` y `specs/index.md` solo los edita el coordinador, de uno en uno.
+5. **QA por lotes.** Lote A (T001 a T006) y lote D (T012 y T013) con un revisor de mayor capacidad. Lotes B (T007 y T008) y C (T009 a T011) con un revisor ordinario. Cada sesión puede revisar varias tareas, pero emite un `TNNN-review.md` por tarea, ligado al commit revisado.
+6. **Convergencia y auditoría final.** Se comparan todos los requisitos con el resultado. En T014 un agente nuevo responde las preguntas de reanudación. Tras su revisión de tarea por separado, un auditor independiente emite `reviews/final-review.md`.
 
 ### Distribución orientativa de agentes
+
+La tabla recoge la planificación en Claude Code. Tras el relevo, Codex asume la coordinación y distribuye el trabajo entre subagentes disponibles en esta sesión. Cada QA recibe contexto nuevo, sin bifurcar la conversación, y solo el repositorio y el alcance.
 
 | Trabajo | Ejecutor |
 | --- | --- |
@@ -230,15 +234,33 @@ No se añaden dependencias. `tests/test_docs.py` usa `re`, `subprocess`, `tempfi
 | Documental | `tests/test_docs.py`: enlaces y anclas, rutas retiradas, índice, identificadores únicos, cobertura de requisitos y criterios, estados, casillas, aprobaciones, dependencias, índice de `docs/`, sincronía de los README, archivos vacíos y formatos de las plantillas. Cada comprobación tiene una prueba negativa sobre un árbol temporal |
 | Contrato | `test_documented_manifest_matches_agent_and_imports` con la ruta nueva y el mismo bloque JSON |
 | Conservación | Comprobación única de [quickstart.md](quickstart.md#4-conservación-del-contenido) |
-| No regresión | `git diff --stat main -- core web custodia pyproject.toml .gitignore tests` |
+| No regresión | `git diff --stat 1509bca -- core web custodia pyproject.toml .gitignore tests` |
 | Estilo | `uvx ruff check tests/test_docs.py tests/test_core.py` si `uvx` puede ejecutar Ruff. Si no, se registra como limitación |
 | Reanudación | Prueba con un agente nuevo (NFR-007) |
 
 No hay cambios en `web/`, así que no se requiere recorrido en navegador.
 
+### Diseño de la prueba documental
+
+Los requisitos de formato se agrupan por artefacto. Cada campo o regla de los criterios, tablas del anexo y casos siguientes es una comprobación independiente. Un solo incumplimiento impide la aceptación. Los casos negativos usan árboles sintéticos temporales. Las comprobaciones de contenido leen el árbol de trabajo sobre la lista versionada de `git ls-files -z`, incluidos los archivos preparados. Excluir privados y enlaces simbólicos antes de leer. No recorrer archivos no versionados, informes `docs/auditoria-*.md`, carpetas ocultas ni `CLAUDE.local.md`. Sin índice Git se omiten con aviso las pruebas del repositorio para evitar leer material privado. En un clon superficial solo se omite la comprobación histórica. Los casos sintéticos siguen disponibles.
+
+| Entrada | Regla | Ejemplo negativo |
+| --- | --- | --- |
+| Markdown versionado | Enlaces en línea, imágenes, href y src locales resuelven dentro del árbol. Comprobar anclas de encabezados fuera de bloques de código | Archivo ausente, ancla rota o salida del árbol |
+| Rutas retiradas | No deben existir las cuatro guías antiguas ni la constitución de raíz. Detectar también menciones textuales de sus nombres de archivo y de `docs/propuestas` salvo en SPEC-005 y CHANGELOG. Admitir la constitución bajo specs/ y su nombre relativo allí. JSON legado fuera de alcance | Mención de la guía retirada |
+| Contenido | Tres líneas no vacías como mínimo, excepto CLAUDE.md que solo importa AGENTS.md | Documento vacío |
+| Índices y ADR | El índice de docs enlaza todos sus documentos, el de ADR sus decisiones. Comprobar plantilla, identificador y estado de ADR desde T012 | Guía omitida o ADR incompleto |
+| README bilingüe | Comparar número de H2 y destinos según AC-031 | Referencia que falta en inglés |
+| Plantillas | Nueve archivos, secciones y formatos de línea de este plan | Sección ausente |
+| Índice SDD | Biyectivo con las carpetas. ID, enlace, tipo, dependencias, estado y enlace final coherentes. Legados según la excepción anterior | Número repetido, fila ausente, estado distinto |
+| Especificación y tareas | Validar cabecera y estados. Exigir artefactos y cobertura completa al enviar a revisión, sin impedir la reserva DRAFT. Identificadores únicos y referencias válidas. Comprobar ciclos y dependencias, bloqueo con motivo | Requisito huérfano, ciclo o tarea sin criterio |
+| Informes | Rondas consecutivas, SHA y un veredicto por ronda. Rechazar informe de especificación en DRAFT inicial, de tarea desconocida o PENDING/READY inicial, o final antes de implementación. Conservar históricos tras reapertura. QA comprueba la cronología real | Informe prematuro o ronda sin fallo ni aprobación |
+| Aprobaciones | AC-016 y AC-058 sobre el último veredicto. Verificar casilla, enlace al informe de la tarea, commit y dependencias verificadas | Casilla sin aprobación, READY sin dictamen o VERIFIED sin auditoría |
+| Historial completo | Comprobar existencia de los commits revisados y que el commit de cada tarea verificada sea ancestro del revisado o el mismo. Los cambios sustanciales posteriores se evalúan manualmente | SHA inexistente o posterior a QA |
+
 ## Seguridad
 
-No cambia el código ni los permisos. Los riesgos están en el contenido publicado: datos privados en documentos, revisiones o commits, y canales de contacto inventados. Se mitigan con la lista de [seguridad](checklists/security.md), el escaneo de privacidad y la revisión final. `SECURITY.md` declara que el aviso privado de vulnerabilidades está desactivado en GitHub y deja la activación como decisión del responsable.
+No cambia el código ni los permisos. Los riesgos están en el contenido publicado: datos privados en documentos, revisiones o commits, y canales de contacto inventados. Se mitigan con la lista de [seguridad](checklists/security.md), el escaneo de privacidad y la revisión final. `SECURITY.md` declara que el aviso privado de vulnerabilidades está desactivado en GitHub y deja la activación como decisión del responsable según H8. Mientras falte un canal privado, no se deben divulgar detalles en público ni para seguridad ni para conducta.
 
 ## Privacidad
 
@@ -258,7 +280,7 @@ El estado vive en Git: un commit por tarea, estados en `tasks.md` y veredictos e
 
 ## Recuperación
 
-Si se interrumpe la sesión, el siguiente agente sigue el procedimiento de reanudación de `AGENTS.md`. Hasta que exista, sigue estos pasos: comprobar `git status`, leer el estado de esta especificación y de `tasks.md`, revisar la última revisión y continuar con la primera tarea no verificada cuyas dependencias estén implementadas.
+Si se interrumpe la sesión, el siguiente agente sigue el procedimiento de reanudación de `AGENTS.md`. Hasta que exista, sigue estos pasos: comprobar `git status`, leer el estado de esta especificación y de `tasks.md`, revisar la última revisión y continuar con la primera tarea no verificada cuyas dependencias cumplan la regla del lote. Un lote implementado sin dictamen pasa a QA antes de avanzar.
 
 ## Compatibilidad
 
