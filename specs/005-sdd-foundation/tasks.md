@@ -199,7 +199,7 @@ flowchart LR
 
 ### [ ] T013 — Reescribir AGENTS.md y crear CLAUDE.md
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-005-FR-019, SPEC-005-FR-020, SPEC-005-NFR-006
 - Criterios asociados: SPEC-005-AC-019, SPEC-005-AC-020, SPEC-005-AC-038
 - Dependencias: T004, T008, T012
