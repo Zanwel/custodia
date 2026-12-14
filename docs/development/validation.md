@@ -43,3 +43,46 @@ En Chromium se recorrieron el panel en español e inglés, la pausa y reanudaci�
 Se revisaron los enlaces internos, las imágenes referenciadas y los identificadores de sección de los documentos Markdown. Los ejemplos de alta de los README en español e inglés se ejecutaron contra un panel temporal sin trabajadores. Ambos crearon el plan de dos tareas con igual peso y la implementación en pausa.
 
 El validador aceptó el ejemplo JSON del contrato SDD acompañado de documentos de prueba y la especificación completa del razonamiento adaptativo. Estas comprobaciones cubren el alta y la estructura de los planes. La revisión documental no ejecutó la implementación de los ejemplos ni las pruebas opcionales con inferencia real.
+
+## Adopción de SDD (SPEC-005)
+
+Las 202 pruebas de `./custodia test` pasaron en 31,5 s sin omisiones y todas las comprobaciones del [quickstart](../../specs/005-sdd-foundation/quickstart.md) se ejecutaron en la rama `005-sdd-foundation` desde la base `1509bca`, con 45 commits en el registro en el momento del registro. Los recuentos corresponden a ese momento.
+
+| Comprobación | Resultado |
+| --- | --- |
+| §1 Preparación | Árbol e índice limpios, sin cambios sin preparar en archivos versionados |
+| §2 Cobertura | 64 requisitos, 64 criterios y 14 tareas, sin incidencias |
+| §3 Enlaces | 110 archivos Markdown versionados, 0 enlaces rotos |
+| §4 Conservación | 0 bloques sin trasladar de los cuatro documentos antiguos |
+| §5 Privacidad | 23 coincidencias que revisar, todas justificadas: el dato sintético `/home/x` de las revisiones de T002, T005 y T007 y de las aclaraciones de SPEC-005, y la dirección de coautoría autorizada `noreply@qwen.ai` |
+| §6 No regresión | `core/`, `web/`, `custodia`, `pyproject.toml` y `.gitignore` intactos; `tests/` solo modifica `test_core.py` (1 línea) y añade `test_docs.py`; el manifiesto documentado es idéntico al de la base |
+| §7 Suite | 202 pruebas OK en 31,5 s, sin omisiones (línea base 171 más las 31 de `tests/test_docs.py`) |
+| §9 Estilo | Ruff sin incidence en `tests/test_docs.py` y `tests/test_core.py` |
+
+### Prueba de reanudación con un agente nuevo
+
+Subagente de OpenCode sin historial previo, modelo nemotron-3.5-super-vl-free, usando solo el contenido versionado del repositorio. Identificó la especificación activa en 4 lecturas (AGENTS.md, constitución, flujo de trabajo e índice) y usó 9 lecturas de archivo en total, dentro del límite de diez. Señaló como próxima acción T014, pendiente, con la dependencia T013 ya verificada.
+
+| # | Respuesta, con su cita |
+| --- | --- |
+| 1 | Orden de lectura de diez pasos, de AGENTS.md al código y las pruebas afectados (AGENTS.md, «Lectura obligatoria y orden») |
+| 2 | Numeración con el máximo de números históricos, mínimo tres cifras, y reserva con un `spec.md` en `DRAFT` y su fila en el índice (workflow.md, «Numeración») |
+| 3 | `SPEC-NNN`, `FR`, `NFR`, `AC`, `TNNN` y `ADR-NNNN`, secuenciales y sin reutilizar (workflow.md, «Identificadores») |
+| 4 | La fase 3 crea `plan.md` con research, data-model, contracts y quickstart, y nada se implementa hasta `READY` (workflow.md, «Fases») |
+| 5 | `tasks.md` con cada tarea citando requisitos y criterios, con dependencias y un resultado revisable por separado (workflow.md, «Fases» fase 5 y «Formatos») |
+| 6 | Cuando la especificación está en `READY` o `IN_PROGRESS` y cumple los 13 criterios de la Definition of Ready (definition-of-ready.md) |
+| 7 | `./custodia test` antes de cerrar, comprobación en navegador si se modifica `web/`, validaciones de la tarea y quickstart (AGENTS.md, «Validación») |
+| 8 | Encargo neutral con marcadores, revisor con contexto nuevo y preferiblemente modelo distinto, e informe con la plantilla de revisión (qa-policy.md, «Encargo de revisión») |
+| 9 | Estado `VERIFIED` con casilla `[x]` y una revisión independiente `APPROVED`; `IN_QA → VERIFIED` exige que el commit revisado contenga el de la tarea (workflow.md, «Estados de una tarea») |
+| 10 | `VERIFIED` al cumplir los 12 criterios de la Definition of Done y la auditoría final `APPROVED`; el push no forma parte del DoD (definition-of-done.md) |
+| 11 | Conventional Commits en español, con commits de tarea, checkpoint y registro de QA, y coautoría solo con `Co-Authored-By` (workflow.md, «Commits e integración») |
+| 12 | Cada push, el force push, la reescritura de historial, la escucha fuera de loopback y los casos reservados al responsable (constitución, X y XI) |
+| 13 | Reanudación en siete pasos desde `git status` hasta la primera tarea no verificada, y relevo con checkpoint antes de detenerse (workflow.md, «Reanudación» y «Relevo entre agentes y proveedores») |
+
+Ninguna respuesta incorrecta o incompleta: cada una cita archivo y sección, y coincide con el contenido del repositorio.
+
+### Limitaciones
+
+- La prueba de reanudación usó un subagente del mismo entorno que la coordinación, con un modelo distinto del coordinador. La independencia es de sesión y contexto (qa-policy.md).
+- Las pruebas con inferencia real (`./custodia live`) no se ejecutaron: son optativas y requieren el motor libre.
+- Los diagramas Mermaid no se renderizaron localmente: se comprobaron estructuralmente.

@@ -9,8 +9,8 @@ Campos opcionales, al final de la tarea y en este orden:
 - `- Bloqueo: motivo y quién puede resolverlo` solo existe mientras el estado es BLOCKED.
   Lo registra el coordinador y lo retira al resolverse.
 Cada tarea cita al menos un requisito y un criterio. Vincula o elimina antes del análisis la que no lo haga.
-Cada requisito MUST necesita al menos una tarea obligatoria. Solo puede ser opcional una tarea que cubra
-requisitos SHOULD o MAY.
+Cada requisito MUST no retirado necesita al menos una tarea obligatoria. Solo puede ser opcional una tarea
+que no sea la única que cubra un requisito MUST.
 -->
 
 ## Orden y paralelismo

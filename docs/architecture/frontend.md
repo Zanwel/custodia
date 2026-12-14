@@ -29,7 +29,7 @@ El cliente consulta tres rutas por sondeo y se detiene mientras la pestaña est�
 
 | Intervalo | Ruta | Para qué |
 | --- | --- | --- |
-| 3,5 s | `GET /api/state` | Estado completo. No se aplica mientras hay un diálogo abierto o un campo de formulario con el foco |
+| 3,5 s | `GET /api/state` | Estado completo. Con un diálogo abierto el sondeo se pausa; con un campo de formulario enfocado la petición se hace y actualiza el estado, pero el renderizado se pospone hasta perder el foco |
 | 1 s | `GET /api/telemetry` | Medidores, solo si hay medidores en pantalla |
 | 1,1 s | `GET /api/session?id=<proyecto>` | Visor de sesión abierto |
 

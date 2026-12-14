@@ -119,7 +119,7 @@ flowchart LR
 - Requisitos: SPEC-005-FR-021, SPEC-005-FR-022, SPEC-005-FR-025, SPEC-005-FR-026, SPEC-005-FR-031, SPEC-005-NFR-001, SPEC-005-NFR-012, SPEC-005-NFR-002, SPEC-005-NFR-010
 - Criterios asociados: SPEC-005-AC-021, SPEC-005-AC-022, SPEC-005-AC-025, SPEC-005-AC-026, SPEC-005-AC-031, SPEC-005-AC-033, SPEC-005-AC-064, SPEC-005-AC-034, SPEC-005-AC-042
 - Dependencias: T001, T002, T006
-- Archivos: `docs/operacion.md`, `docs/entorno.md`, `docs/sdd.md`, `docs/validacion.md` y sus destinos según la [tabla de traslados](plan.md#tabla-de-traslados), `docs/README.md`, `README.md`, `README.en.md`, `AGENTS.md`, el Markdown de `specs/001` a `specs/004` y `tests/test_core.py`
+- Archivos: `docs/operacion.md`, `docs/entorno.md`, `docs/sdd.md`, `docs/validacion.md` y sus destinos según la [tabla de traslados](plan.md#tabla-de-traslados), `docs/README.md`, `README.md`, `README.en.md`, `AGENTS.md`, el Markdown de `specs/001` a `specs/004`, los scripts y borradores de `borradores/`, `specs/README.md`, `specs/index.md`, `specs/workflow.md`, `specs/definition-of-done.md`, `tasks.md` y `tests/test_core.py`
 - Implementación: ejecutar el script de traslado y de enlaces, aplicar R1, R2, R4 y R5, crear `docs/README.md` con los documentos trasladados y cambiar la ruta de `tests/test_core.py:714`.
 - Aceptación: la conservación da cero pérdidas tras excluir R1 a R3, no hay enlaces rotos y los recursos no cambian.
 - Validación: `./custodia test` y las comprobaciones de enlaces, conservación, contrato y no regresión de [quickstart.md](quickstart.md).
@@ -134,7 +134,7 @@ flowchart LR
 - Criterios asociados: SPEC-005-AC-032, SPEC-005-AC-004, SPEC-005-AC-015, SPEC-005-AC-016, SPEC-005-AC-025, SPEC-005-AC-031, SPEC-005-AC-035, SPEC-005-AC-037, SPEC-005-AC-040, SPEC-005-AC-042, SPEC-005-AC-057, SPEC-005-AC-058, SPEC-005-AC-059
 - Dependencias: T005, T006, T007
 - Archivos: `tests/test_docs.py`
-- Implementación: escribir las comprobaciones de la [estrategia de pruebas](plan.md#estrategia-de-pruebas) como funciones que devuelven incidencias, probarlas sobre el repositorio y, en negativo, sobre árboles temporales con un defecto cada uno. Las comprobaciones que necesitan el historial se omiten sin repositorio Git o en un clon superficial.
+- Implementación: escribir las comprobaciones de la [estrategia de pruebas](plan.md#estrategia-de-pruebas) como funciones que devuelven incidencias, probarlas sobre el repositorio y, en negativo, sobre árboles temporales; cada defecto se comprueba por separado con sus aserciones. Las comprobaciones que necesitan el historial se omiten sin repositorio Git o en un clon superficial.
 - Aceptación: todas pasan sobre el repositorio, cada caso negativo detecta su defecto y el tiempo añadido es inferior a 5 s.
 - Validación: `./custodia test`, `python3 -m unittest -v tests.test_docs` y `uvx ruff check tests/test_docs.py tests/test_core.py` si Ruff está disponible.
 - Evidencias: recuento de pruebas, tiempo y resultado de Ruff en el registro del lote.
@@ -215,7 +215,7 @@ flowchart LR
 
 ### [ ] T014 — Validar la adopción y registrar el resultado
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-005-NFR-001, SPEC-005-NFR-012, SPEC-005-NFR-003, SPEC-005-NFR-004, SPEC-005-NFR-007, SPEC-005-NFR-008
 - Criterios asociados: SPEC-005-AC-033, SPEC-005-AC-064, SPEC-005-AC-035, SPEC-005-AC-036, SPEC-005-AC-039, SPEC-005-AC-040
 - Dependencias: T013

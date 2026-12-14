@@ -278,6 +278,11 @@ Decisiones de diseño de esta especificación:
 9. La regla XI fija los permisos y controles de Git. Las convenciones de commit y la coordinación en paralelo se concretan en el flujo para poder ajustar los procedimientos sin modificar los principios.
 10. El responsable pidió continuar en Codex al agotarse la cuota de Claude Code. La continuación usa subagentes de este entorno con contexto independiente para QA. Los commits que incorporan material de Opus conservan su coautoría pública, sin identificadores privados.
 
+Decisiones de la convergencia (2026-12-15):
+
+11. La convergencia aplica `borradores/qs5_patch.py` al §5 del quickstart: en un archivo que ya existía en la base solo cuentan las coincidencias nuevas. Resuelve T007-R1-01. Las coincidencias que quedan son el dato sintético `/home/x` de las revisiones de T002, T005 y T007 y la dirección de coautoría autorizada `noreply@qwen.ai`, todas justificadas.
+12. Los hallazgos LOW de los lotes A a D se resuelven o aceptan así: T005-R3-01 alinea la plantilla de tareas con el flujo; T007-R1-02 y R1-03 actualizan el plan y el campo Archivos de T007; T008-R1-01 extiende la excepción de rutas retiradas a `borradores/` y T008-R1-02 alinea su redacción; T010-R1-01 distingue en `frontend.md` el sondeo pausado del renderizado posponido; T011-R1-01 queda resuelto porque T013 creó `CLAUDE.md` con la línea `@AGENTS.md`.
+
 ## Suposiciones
 
 - Claude Code, Codex y OpenCode siguen leyendo `AGENTS.md` como en las versiones consultadas en [research.md](research.md).

@@ -186,7 +186,7 @@ flowchart LR
 
 ## Archivos relevantes
 
-Las rutas de cada tarea figuran en [tasks.md](tasks.md). Los scripts de traslado y reescritura son herramientas de un solo uso. No se versionan, porque los documentos antiguos dejan de existir tras el traslado. Sus efectos quedan comprobados por la conservación de contenido y por `tests/test_docs.py`.
+Las rutas de cada tarea figuran en [tasks.md](tasks.md). Los scripts de traslado y reescritura son herramientas de un solo uso y viven en `borradores/`, versionadas con T007 junto con los borradores de los archivos de comunidad. Sus efectos quedan comprobados por la conservación de contenido y por `tests/test_docs.py`.
 
 ## Dependencias
 
@@ -247,7 +247,7 @@ Los requisitos de formato se agrupan por artefacto. Cada campo o regla de los cr
 | Entrada | Regla | Ejemplo negativo |
 | --- | --- | --- |
 | Markdown versionado | Enlaces en línea, imágenes, href y src locales resuelven dentro del árbol. Comprobar anclas de encabezados fuera de bloques de código | Archivo ausente, ancla rota o salida del árbol |
-| Rutas retiradas | No deben existir las cuatro guías antiguas ni la constitución de raíz. Detectar también menciones textuales de sus nombres de archivo y de `docs/propuestas` salvo en SPEC-005 y CHANGELOG. Admitir la constitución bajo specs/ y su nombre relativo allí. JSON legado fuera de alcance | Mención de la guía retirada |
+| Rutas retiradas | No deben existir las cuatro guías antiguas ni la constitución de raíz. Detectar también menciones textuales de sus nombres de archivo y de `docs/propuestas` salvo en SPEC-005, CHANGELOG y `borradores/`. Admitir la constitución bajo specs/ y su nombre relativo allí. JSON legado fuera de alcance | Mención de la guía retirada |
 | Contenido | Tres líneas no vacías como mínimo, excepto CLAUDE.md que solo importa AGENTS.md | Documento vacío |
 | Índices y ADR | El índice de docs enlaza todos sus documentos, el de ADR sus decisiones. Comprobar plantilla, identificador y estado de ADR desde T012 | Guía omitida o ADR incompleto |
 | README bilingüe | Comparar número de H2 y destinos según AC-031 | Referencia que falta en inglés |

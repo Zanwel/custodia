@@ -152,14 +152,20 @@ El resultado debe indicar `0 bloques sin trasladar`. Las adiciones R4 y R5 se re
 
 ## 5. Privacidad
 
-Revisa los nombres de los archivos preparados antes de ejecutar el control. Se comparan los archivos del índice con la base y se comprueba el cuerpo completo de cada mensaje, incluido el del traslado previo. El patrón solo admite el directorio sintético `/home/local` y la dirección pública de coautoría autorizada en su línea exacta. La búsqueda es orientativa. Revisa también los diffs de cada commit y las evidencias antes de publicarlas.
+Revisa los nombres de los archivos preparados antes de ejecutar el control. Se comparan los archivos del índice con la base y se comprueba el cuerpo completo de cada mensaje, incluido el del traslado previo. En un archivo que ya existía en la base solo cuentan las coincidencias nuevas: las demás ya estaban publicadas antes de SPEC-005, como los datos sintéticos de `tests/test_core.py`. El patrón solo admite el directorio sintético `/home/local` y la dirección pública de coautoría autorizada en su línea exacta. La búsqueda es orientativa. Revisa también los diffs de cada commit y las evidencias antes de publicarlas.
 
 ```bash
 python3 - <<'EOF'
 import re, subprocess
+from collections import Counter
 from pathlib import PurePosixPath
 def git(*args):
-    return subprocess.check_output(["git", *args]).decode()
+    return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL).decode()
+def base(name):
+    try:
+        return git("show", f"1509bca:{name}")
+    except subprocess.CalledProcessError:
+        return ""
 sensitive = re.compile(
     r"/home/(?!local(?![\w.-]))[\w.-]+|/Users/[\w.-]+|[\w.%+-]+@[\w.-]+\.[a-z]{2,}|"
     r"claude\.ai/code|^claude[-]session:|session_[\w-]{20,}|sk-[\w-]{16,}|"
@@ -172,7 +178,8 @@ for name in filter(None, paths):
     if (p.name == "CLAUDE.local.md" or p.match("docs/auditoria-*.md")
             or any(part.startswith(".") for part in p.parts)):
         raise SystemExit("Ruta posiblemente privada en el índice")
-    if sensitive.search(name) or sensitive.search(git("show", f":{name}")):
+    new = Counter(sensitive.findall(git("show", f":{name}"))) - Counter(sensitive.findall(base(name)))
+    if sensitive.search(name) or new:
         print("Revisar el archivo número", paths.index(name) + 1, "del diff")
         findings += 1
 messages = git("log", "--format=%B", "1509bca^..HEAD")
