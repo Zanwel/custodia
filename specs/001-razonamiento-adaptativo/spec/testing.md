@@ -1,6 +1,6 @@
 # Pruebas de aceptación
 
-El [registro de validación](../../../validacion.md#razonamiento-adaptativo) vincula los casos con las pruebas automatizadas y el recorrido en navegador.
+El [registro de validación](../../../docs/validacion.md#razonamiento-adaptativo) vincula los casos con las pruebas automatizadas y el recorrido en navegador.
 
 ## Casos funcionales
 
@@ -26,7 +26,7 @@ Usar repositorios y directorios de datos temporales, un perfil sintético y un s
 | C16 | Métricas parciales, finales y duplicadas. Incluir texto y credenciales ficticias en la entrada | Conservar el total existente del proyecto. Distinguir cero, dato parcial y ausencia. No exponer contenido ni credenciales en campos o eventos nuevos |
 | C17 | Chromium en español e inglés, escritorio y móvil. Cambiar la política con una sesión abierta | Se conserva el nivel del intento activo. Tras pausar y reanudar se refleja la selección nueva. El motivo se lee sin desbordamiento y la pausa permanece accesible |
 
-Consultar las pruebas de [política y medición](../../../../tests/test_reasoning.py), [transporte](../../../../tests/test_transport.py), [recuperación y perfiles](../../../../tests/test_core.py) y [concurrencia](../../../../tests/test_audit.py). Ejecutar `./custodia test` y, si se modifica el panel, comprobar además `node --check web/app.js` y los recorridos de C17.
+Consultar las pruebas de [política y medición](../../../tests/test_reasoning.py), [transporte](../../../tests/test_transport.py), [recuperación y perfiles](../../../tests/test_core.py) y [concurrencia](../../../tests/test_audit.py). Ejecutar `./custodia test` y, si se modifica el panel, comprobar además `node --check web/app.js` y los recorridos de C17.
 
 ## Ensayo de rendimiento
 

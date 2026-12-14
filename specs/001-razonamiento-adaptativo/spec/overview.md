@@ -1,6 +1,6 @@
 # Razonamiento adaptativo en Custodia
 
-**Versión 1 · Implementada con activación explícita.** Consulta la [guía de uso](../../../operacion.md#razonamiento-del-modelo-local) y la [validación](../../../validacion.md#razonamiento-adaptativo). La comparación de rendimiento con inferencia real queda pendiente.
+**Versión 1 · Implementada con activación explícita.** Consulta la [guía de uso](../../../docs/operacion.md#razonamiento-del-modelo-local) y la [validación](../../../docs/validacion.md#razonamiento-adaptativo). La comparación de rendimiento con inferencia real queda pendiente.
 
 [Requisitos](requirements.md) · [Decisiones técnicas](architecture.md) · [Panel](design.md) · [Pruebas](testing.md) · [Plan de trabajo](tasks.md) · [Manifiesto SDD](custodia.json)
 

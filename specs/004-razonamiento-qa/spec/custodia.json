@@ -1,0 +1,81 @@
+{
+  "contract": "custodia-sdd/1",
+  "project": {
+    "name": "Custodia · Razonamiento de QA en Adaptativo",
+    "goal": "Evaluar el esfuerzo del revisor y preparar una política candidata que solicite Alto desde la primera revisión de tarea en perfiles compatibles.",
+    "stack": ["Python 3.11", "unittest", "Bubblewrap", "OpenCode", "JavaScript", "Playwright"],
+    "check": "./custodia test",
+    "display": true
+  },
+  "requirements": [
+    {"id": "RF-001", "kind": "functional", "title": "Elegir el esfuerzo por fase", "priority": "must"},
+    {"id": "RF-002", "kind": "functional", "title": "Respetar capacidades y selección del usuario", "priority": "must"},
+    {"id": "RF-003", "kind": "functional", "title": "Separar el dictamen de la recuperación", "priority": "must"},
+    {"id": "RF-004", "kind": "functional", "title": "Explicar la decisión", "priority": "must"},
+    {"id": "RF-005", "kind": "functional", "title": "Comparar niveles sobre entregas equivalentes", "priority": "must"},
+    {"id": "RNF-001", "kind": "non-functional", "title": "Conservar las garantías del supervisor", "priority": "must"}
+  ],
+  "decisions": [
+    {"id": "DEC-001", "title": "Resolver el nivel al reservar el intento"},
+    {"id": "DEC-002", "title": "Mantener independientes los motivos para pedir Alto"},
+    {"id": "DEC-003", "title": "Aislar el efecto del esfuerzo del revisor"}
+  ],
+  "milestones": [
+    {"id": "M1", "title": "Comparación reproducible"},
+    {"id": "M2", "title": "Política candidata"}
+  ],
+  "assets": [],
+  "tasks": [
+    {
+      "id": "T001",
+      "title": "Preparar las entregas de referencia y evaluar los dictámenes",
+      "milestone": "M1",
+      "requirements": ["RF-005", "RNF-001"],
+      "decisions": ["DEC-003"],
+      "depends": [],
+      "weight": 4,
+      "files": ["tests/live_qa_reasoning.py", "tests/test_qa_reasoning.py", "docs/validacion.md"],
+      "accept": [
+        "Los seis pares pasan sus comprobaciones públicas. La prueba reservada de cada par detecta solo la variante defectuosa. QA recibe el mismo criterio en ambas entregas.",
+        "El ensayo optativo permite comparar niveles compatibles sobre copias independientes. La suite simulada reproduce C09, distingue el dictamen de la decisión final e incluye las revisiones inconclusas y el consumo sin medir.",
+        "La guía de validación describe la reproducción, las métricas y sus límites. Las pruebas ordinarias funcionan con el motor apagado."
+      ],
+      "visual": false
+    },
+    {
+      "id": "T002",
+      "title": "Solicitar Alto en la revisión ordinaria",
+      "milestone": "M2",
+      "requirements": ["RF-001", "RF-002", "RF-003", "RNF-001"],
+      "decisions": ["DEC-001", "DEC-002"],
+      "depends": ["T001"],
+      "weight": 3,
+      "files": ["core/reasoning.py", "tests/test_reasoning.py", "tests/test_transport.py", "tests/test_qa_recovery.py"],
+      "accept": [
+        "C01 a C04 verifican el esfuerzo solicitado por fase y perfil, incluidos QA tras FIX, auditoría, selección manual y delegación. Alto se solicita desde la primera revisión compatible. Muy alto queda fuera de la elección automática.",
+        "C05 a C07 verifican la separación de contadores, las comprobaciones posteriores, la recuperación por longitud, la pausa y el aislamiento de cada intento. El segundo rechazo directo eleva FIX y cada revisión vuelve a solicitar Alto.",
+        "Los niveles enviados al servidor simulado coinciden con las decisiones. La selección de esfuerzo respeta los turnos, las comprobaciones independientes y las autorizaciones vigentes."
+      ],
+      "visual": false
+    },
+    {
+      "id": "T003",
+      "title": "Explicar la política y verificar el recorrido del panel",
+      "milestone": "M2",
+      "requirements": ["RF-001", "RF-002", "RF-004", "RF-005", "RNF-001"],
+      "decisions": ["DEC-001", "DEC-003"],
+      "depends": ["T002"],
+      "weight": 2,
+      "files": ["web/app.js", "tests/panel_reasoning.py", "tests/panel_reasoning.cjs", "README.md", "README.en.md", "docs/operacion.md", "docs/validacion.md"],
+      "accept": [
+        "C08 comprueba en Chromium, en español e inglés y a 320, 390 y 1280 píxeles, que las ayudas reflejan la política, los registros históricos conservan su nivel y los controles siguen accesibles.",
+        "El panel distingue el esfuerzo por revisión de la subida temporal por fallos. Las guías y el registro de validación identifican la evidencia simulada y el estado de las mediciones reales."
+      ],
+      "visual": true
+    }
+  ],
+  "done": {
+    "definition": "La política candidata supera C01 a C09 con pruebas simuladas y el recorrido de navegador. Solicita Alto en QA y auditoría con perfiles compatibles. Conserva la política de DEV y FIX, los ajustes convencionales, la recuperación de QA y el aislamiento. El ensayo por perfil es reproducible, optativo y cuenta por separado los defectos omitidos, rechazos injustificados y dictámenes inconclusos. La documentación identifica las mediciones pendientes.",
+    "check": "./custodia test"
+  }
+}

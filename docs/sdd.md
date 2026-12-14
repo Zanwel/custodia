@@ -20,7 +20,9 @@ Los archivos se guardan en la raíz del proyecto gestionado. El Markdown explica
 
 Usa un encabezado por identificador. Al abrir una sesión de implementación, Custodia incluye en el encargo la sección de la tarea y las secciones que esta cita, hasta 9.000 caracteres en total. El agente puede abrir los documentos completos en el proyecto.
 
-La [especificación del razonamiento adaptativo](propuestas/razonamiento-adaptativo/spec/overview.md) es un ejemplo completo del contrato. Sus rutas de código y pruebas se resuelven desde la raíz de Custodia. El archivo [constitution.md](../constitution.md) recoge las reglas de desarrollo del supervisor y queda fuera de los archivos exigidos a los proyectos gestionados.
+Las propuestas del propio supervisor se guardan en [specs/](../specs/) con el formato `NNN-nombre-en-minusculas`. Para cada propuesta nueva usa el siguiente número de tres cifras. Cada carpeta contiene su propio `AGENTS.md` y el directorio `spec/` del contrato.
+
+La [especificación del razonamiento adaptativo](../specs/001-razonamiento-adaptativo/spec/overview.md) es un ejemplo completo del contrato. Sus rutas de código y pruebas se resuelven desde la raíz de Custodia. El archivo [constitution.md](../constitution.md) recoge las reglas de desarrollo del supervisor y queda fuera de los archivos exigidos a los proyectos gestionados.
 
 ## Manifiesto
 

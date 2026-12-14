@@ -1,6 +1,6 @@
 # Plan de desarrollo
 
-Los cambios T001 a T006 están implementados. El [registro de validación](../../../validacion.md#razonamiento-adaptativo) recoge la evidencia y sus límites. Los identificadores corresponden al [manifiesto](custodia.json). Las rutas de código y pruebas se resuelven desde la raíz de Custodia.
+Los cambios T001 a T006 están implementados. El [registro de validación](../../../docs/validacion.md#razonamiento-adaptativo) recoge la evidencia y sus límites. Los identificadores corresponden al [manifiesto](custodia.json). Las rutas de código y pruebas se resuelven desde la raíz de Custodia.
 
 ## M1 · Selección del esfuerzo
 

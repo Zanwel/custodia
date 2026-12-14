@@ -206,7 +206,7 @@ Los tokens del proyecto incluyen la documentación y la implementación con sus 
 
 **Razonamiento** muestra los tokens informados, los pasos medidos y la fuente. Por ejemplo, «4/5 pasos medidos» deja un paso sin cuantificar. Se prioriza el dato final de OpenCode y se usa la pasarela cuando hay una correspondencia inequívoca. Los parciales se indican aparte. Un cero es una medición válida. Un guion indica que falta el dato. Evita sumar el razonamiento a los tokens de salida, porque sus recuentos pueden solaparse.
 
-**Por proyecto** divide el tiempo activo y los tokens generados en intentos cerrados de desarrollo, corrección y QA entre el peso nuevo aprobado durante el mismo período. Incluye intentos fallidos y excluye la documentación y el peso previo a la medición. Sin aprobaciones se muestra un guion. El coste en tokens también requiere datos de todas las peticiones. Los acumulados mezclan los ajustes usados en el proyecto. Para comparar políticas, utiliza [copias independientes](propuestas/razonamiento-adaptativo/spec/testing.md#ensayo-de-rendimiento).
+**Por proyecto** divide el tiempo activo y los tokens generados en intentos cerrados de desarrollo, corrección y QA entre el peso nuevo aprobado durante el mismo período. Incluye intentos fallidos y excluye la documentación y el peso previo a la medición. Sin aprobaciones se muestra un guion. El coste en tokens también requiere datos de todas las peticiones. Los acumulados mezclan los ajustes usados en el proyecto. Para comparar políticas, utiliza [copias independientes](../specs/001-razonamiento-adaptativo/spec/testing.md#ensayo-de-rendimiento).
 
 ## Datos
 
