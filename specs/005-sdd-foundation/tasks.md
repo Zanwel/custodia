@@ -143,7 +143,7 @@ flowchart LR
 
 ### [ ] T009 — Escribir la referencia de CLI, API, configuración y glosario
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-005-FR-023
 - Criterios asociados: SPEC-005-AC-023
 - Dependencias: T007

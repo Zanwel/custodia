@@ -30,6 +30,10 @@ Cada documento tiene una única responsabilidad. Cuando un dato aparece en vario
 | --- | --- |
 | [Contrato `custodia-sdd/1`](reference/managed-sdd-contract.md) | Estructura, manifiesto y validación de las especificaciones de los proyectos gestionados |
 | [Entorno de los agentes](reference/agent-environment.md) | Qué ve y qué puede hacer cada agente: aislamiento, credenciales, red, pantalla virtual y sesiones |
+| [API local](reference/api.md) | Rutas, validaciones, campos del estado y acciones JSON del panel |
+| [Orden `custodia`](reference/cli.md) | Órdenes, opciones generales y de `add`, y códigos de salida |
+| [Configuración](reference/configuration.md) | Variables de entorno, `motor.json`, archivos ajenos y límites |
+| [Glosario](reference/glossary.md) | Términos propios de Custodia y el documento que los explica |
 
 ## Operación
 
