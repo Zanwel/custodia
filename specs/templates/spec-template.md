@@ -15,6 +15,8 @@ Campos condicionales, al final de la cabecera y solo en su estado:
 - `- Bloqueo: motivo y quién puede resolverlo` si el estado es BLOCKED.
 - `- Sustituida por: SPEC-NNN` si es SUPERSEDED.
 - `- Cancelación: AAAA-MM-DD, motivo` si es CANCELLED.
+Un requisito o criterio retirado conserva su identificador con la línea
+`- ~~SPEC-NNN-FR-NNN~~ Retirado el AAAA-MM-DD: motivo.`, como explica specs/workflow.md.
 -->
 
 ## Contexto
@@ -52,6 +54,7 @@ Comportamiento actual que el cambio debe conservar o modificar, con referencias 
 ## Requisitos funcionales
 
 - **SPEC-NNN-FR-001** (MUST) El sistema hace algo concreto y verificable.
+- **SPEC-NNN-FR-002** (SHOULD) El sistema ofrece una mejora deseable que puede aplazarse con justificación.
 
 ## Requisitos no funcionales
 
@@ -73,6 +76,7 @@ Comportamiento actual que el cambio debe conservar o modificar, con referencias 
 
 - **SPEC-NNN-AC-001** (SPEC-NNN-FR-001) Given un estado inicial, When ocurre una acción, Then se observa un resultado concreto.
 - **SPEC-NNN-AC-002** (SPEC-NNN-NFR-001) Given un estado inicial, When se mide algo, Then cumple el umbral.
+- **SPEC-NNN-AC-003** (SPEC-NNN-FR-002) Given un estado inicial, When ocurre una acción, Then se observa la mejora.
 
 ## Compatibilidad
 

@@ -85,7 +85,7 @@ flowchart LR
 
 ### [ ] T005 — Crear las plantillas
 
-- Estado: IN_QA
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-005-FR-015
 - Criterios asociados: SPEC-005-AC-015
 - Dependencias: T002, T003
