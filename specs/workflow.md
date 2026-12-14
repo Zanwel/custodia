@@ -127,7 +127,7 @@ Campos de una tarea, en este orden:
 | `- Evidencias:` | Lo que debe quedar registrado |
 | `- Commit:` | `pendiente` o uno o varios SHA |
 | `- QA:` | `pendiente` o enlace a `reviews/TNNN-review.md` |
-| `- Obligatoria: no` | Opcional. Por defecto, todas las tareas son obligatorias |
+| `- Obligatoria: no` | Opcional. Por defecto, todas las tareas son obligatorias. Cada requisito MUST no retirado necesita al menos una tarea obligatoria, así que solo puede ser opcional una tarea que no sea la única que cubre un requisito MUST |
 | `- Bloqueo:` | Motivo y quién puede resolverlo. Obligatorio si el estado es `BLOCKED` |
 
 ### Carpetas anteriores a la adopción
