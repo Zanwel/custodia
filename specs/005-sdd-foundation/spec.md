@@ -1,7 +1,7 @@
 # SPEC-005 · Adopción de SDD para el desarrollo de Custodia
 
 - Identificador: SPEC-005
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-14
 - Dependencias: ninguna

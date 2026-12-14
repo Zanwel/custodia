@@ -213,9 +213,9 @@ flowchart LR
 
 ## Verificación final
 
-### [ ] T014 — Validar la adopción y registrar el resultado
+### [x] T014 — Validar la adopción y registrar el resultado
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-NFR-001, SPEC-005-NFR-012, SPEC-005-NFR-003, SPEC-005-NFR-004, SPEC-005-NFR-007, SPEC-005-NFR-008
 - Criterios asociados: SPEC-005-AC-033, SPEC-005-AC-064, SPEC-005-AC-035, SPEC-005-AC-036, SPEC-005-AC-039, SPEC-005-AC-040
 - Dependencias: T013
@@ -225,4 +225,4 @@ flowchart LR
 - Validación: las órdenes de [quickstart.md](quickstart.md).
 - Evidencias: el propio registro y la salida de las órdenes en el registro del lote.
 - Commit: 48ba30627cf4
-- QA: pendiente
+- QA: [revisión](reviews/T014-review.md)
