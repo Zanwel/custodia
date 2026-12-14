@@ -183,9 +183,9 @@ flowchart LR
 - Commit: af2a50a3793d
 - QA: [revisión](reviews/T011-review.md)
 
-### [ ] T012 — Completar el índice de docs/, los ADR, los archivos de comunidad y los README
+### [x] T012 — Completar el índice de docs/, los ADR, los archivos de comunidad y los README
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-025, SPEC-005-FR-030, SPEC-005-FR-031, SPEC-005-NFR-009, SPEC-005-FR-044, SPEC-005-FR-045
 - Criterios asociados: SPEC-005-AC-025, SPEC-005-AC-030, SPEC-005-AC-031, SPEC-005-AC-041, SPEC-005-AC-055, SPEC-005-AC-056
 - Dependencias: T007, T009, T010, T011
@@ -195,11 +195,11 @@ flowchart LR
 - Validación: `./custodia test` y `git log --format='%h %ad %s' --date=short`.
 - Evidencias: comparación de `CHANGELOG.md` con el historial en la revisión.
 - Commit: f72a99c6a2f3
-- QA: pendiente
+- QA: [revisión](reviews/T012-review.md)
 
-### [ ] T013 — Reescribir AGENTS.md y crear CLAUDE.md
+### [x] T013 — Reescribir AGENTS.md y crear CLAUDE.md
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-019, SPEC-005-FR-020, SPEC-005-NFR-006
 - Criterios asociados: SPEC-005-AC-019, SPEC-005-AC-020, SPEC-005-AC-038
 - Dependencias: T004, T008, T012
@@ -209,7 +209,7 @@ flowchart LR
 - Validación: `./custodia test` y `wc -l AGENTS.md`.
 - Evidencias: correspondencia entre los 15 contenidos y las secciones de `AGENTS.md` en la revisión.
 - Commit: d92649db4f49
-- QA: pendiente
+- QA: [revisión](reviews/T013-review.md)
 
 ## Verificación final
 
