@@ -2,14 +2,14 @@
 
 Este registro resume el historial de Git de Custodia y solo recoge commits existentes. Para ver el detalle, ejecuta `git log --format='%h %ad %s' --date=short`.
 
-Custodia no publica etiquetas ni paquetes. Una versión es un commit de `main`, y `custodia update` distribuye lo que llega a `origin/main`. La constante `VERSION` de `core/common.py` sigue en `2.0.0`. La política de versiones es una [decisión pendiente](../specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto).
+Custodia no publica etiquetas ni paquetes. Una versión es un commit de `main`, y `custodia update` distribuye lo que llega a `origin/main`. La constante `VERSION` de `core/common.py` sigue en `2.0.0`. La política de versiones es una [decisión pendiente](specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto).
 
 ## Sin integrar en main
 
 Rama `005-sdd-foundation`, a partir de `b15dae7`.
 
 - `1509bca` Traslada las propuestas de `docs/propuestas/` a `specs/`, que pasan a ser SPEC-001 a SPEC-004.
-- [SPEC-005](../specs/005-sdd-foundation/spec.md): adopción del desarrollo dirigido por especificaciones para el propio Custodia.
+- [SPEC-005](specs/005-sdd-foundation/spec.md): adopción del desarrollo dirigido por especificaciones para el propio Custodia.
   - `4ad0447` La constitución 1.0.0 pasa a `specs/constitution.md`.
   - Flujo de trabajo, política de QA, Definition of Ready, Definition of Done, plantillas, índice de especificaciones y roadmap en `specs/`.
   - `docs/` se reorganiza por responsabilidades, con referencia, arquitectura, integraciones, guías de desarrollo, ADR y este registro.

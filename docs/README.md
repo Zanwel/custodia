@@ -64,6 +64,12 @@ Cada documento tiene una única responsabilidad. Cuando un dato aparece en vario
 | [Codex](development/codex.md) | El flujo de trabajo con Codex CLI y de escritorio: AGENTS.md, modelos y sandbox |
 | [OpenCode](development/opencode.md) | El flujo de trabajo con OpenCode: modelos locales, subagentes y permisos |
 
+## Decisiones de arquitectura
+
+| Documento | Responsabilidad |
+| --- | --- |
+| [ADR](adr/README.md) | Procedimiento, estados y registro de las decisiones de arquitectura, con su plantilla |
+
 ## Recursos
 
 | Archivo | Uso |

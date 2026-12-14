@@ -143,12 +143,13 @@ Para actualizar, espera a que terminen las sesiones y deja limpio el clon oficia
 
 Ejecuta `./custodia test` con OpenCode y Bubblewrap disponibles. Las pruebas utilizan repositorios temporales y un modelo simulado. Puedes ejecutarlas con el motor local apagado. En Ubuntu, `./custodia display` prepara Xvfb para la prueba opcional de pantalla virtual.
 
-Antes de proponer un cambio, lee [AGENTS.md](AGENTS.md) y la [constitución del proyecto](specs/constitution.md). Si informas de un error, incluye la versión, los pasos para reproducirlo y el resultado esperado. Evita adjuntar archivos de `.local/`, configuraciones personales, claves o registros completos.
+Antes de proponer un cambio, lee [Cómo contribuir](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) y la [constitución del proyecto](specs/constitution.md). Si informas de un error, incluye la versión, los pasos para reproducirlo y el resultado esperado. Evita adjuntar archivos de `.local/`, configuraciones personales, claves o registros completos. Para una vulnerabilidad, sigue la [política de seguridad](SECURITY.md). Quien participe acepta el [código de conducta](CODE_OF_CONDUCT.md).
 
 ## Documentación
 
-- [Operación](docs/README.md) explica la cola, la recuperación, la telemetría y el diagnóstico.
+- [Índice de docs/](docs/README.md) organiza la documentación por responsabilidades: arquitectura, guías, referencia, operación, integraciones, desarrollo y decisiones de arquitectura.
 - [Copias de seguridad y traslado](docs/operations/backup-and-restore.md#copias-de-seguridad-y-traslado) describe qué guardar y cómo comprobar la restauración.
 - [Contrato SDD](docs/reference/managed-sdd-contract.md) contiene el ejemplo de manifiesto y las reglas de validación.
 - [Entorno](docs/reference/agent-environment.md) detalla qué ve y qué puede hacer cada agente.
 - [Registro de validación](docs/development/validation.md) recoge las pruebas y sus límites.
+- [Registro de cambios](CHANGELOG.md) resume el historial de Git de Custodia.

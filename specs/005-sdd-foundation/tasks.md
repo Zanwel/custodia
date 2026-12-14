@@ -185,7 +185,7 @@ flowchart LR
 
 ### [ ] T012 — Completar el índice de docs/, los ADR, los archivos de comunidad y los README
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-005-FR-025, SPEC-005-FR-030, SPEC-005-FR-031, SPEC-005-NFR-009, SPEC-005-FR-044, SPEC-005-FR-045
 - Criterios asociados: SPEC-005-AC-025, SPEC-005-AC-030, SPEC-005-AC-031, SPEC-005-AC-041, SPEC-005-AC-055, SPEC-005-AC-056
 - Dependencias: T007, T009, T010, T011

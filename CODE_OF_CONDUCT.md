@@ -20,4 +20,4 @@ Custodia es un proyecto abierto. Este código se aplica a quien participa en sus
 
 El responsable del proyecto aplica este código. Puede editar o borrar contribuciones, y limitar o retirar la participación de quien lo incumpla.
 
-Este repositorio no tiene ahora un canal privado para comunicar incidentes de conducta. Habilitarlo es una [decisión pendiente](../specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto) del responsable. Mientras tanto, no describas el incidente ni identifiques a las personas implicadas en público. Abre un issue titulado «Solicitud de canal privado de conducta», sin detalles, y espera a que el responsable te indique un canal privado.
+Este repositorio no tiene ahora un canal privado para comunicar incidentes de conducta. Habilitarlo es una [decisión pendiente](specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto) del responsable. Mientras tanto, no describas el incidente ni identifiques a las personas implicadas en público. Abre un issue titulado «Solicitud de canal privado de conducta», sin detalles, y espera a que el responsable te indique un canal privado.
