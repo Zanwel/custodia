@@ -113,9 +113,9 @@ flowchart LR
 
 ## Documentación
 
-### [ ] T007 — Trasladar docs/ y reescribir los enlaces
+### [x] T007 — Trasladar docs/ y reescribir los enlaces
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-021, SPEC-005-FR-022, SPEC-005-FR-025, SPEC-005-FR-026, SPEC-005-FR-031, SPEC-005-NFR-001, SPEC-005-NFR-012, SPEC-005-NFR-002, SPEC-005-NFR-010
 - Criterios asociados: SPEC-005-AC-021, SPEC-005-AC-022, SPEC-005-AC-025, SPEC-005-AC-026, SPEC-005-AC-031, SPEC-005-AC-033, SPEC-005-AC-064, SPEC-005-AC-034, SPEC-005-AC-042
 - Dependencias: T001, T002, T006
@@ -125,11 +125,11 @@ flowchart LR
 - Validación: `./custodia test` y las comprobaciones de enlaces, conservación, contrato y no regresión de [quickstart.md](quickstart.md).
 - Evidencias: salida de cada comprobación en el registro del lote.
 - Commit: 48aae396f616
-- QA: pendiente
+- QA: [revisión](reviews/T007-review.md)
 
-### [ ] T008 — Añadir la prueba documental
+### [x] T008 — Añadir la prueba documental
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-032, SPEC-005-FR-004, SPEC-005-FR-015, SPEC-005-FR-016, SPEC-005-FR-025, SPEC-005-FR-031, SPEC-005-NFR-003, SPEC-005-NFR-005, SPEC-005-NFR-008, SPEC-005-NFR-010, SPEC-005-FR-046, SPEC-005-FR-047, SPEC-005-FR-048
 - Criterios asociados: SPEC-005-AC-032, SPEC-005-AC-004, SPEC-005-AC-015, SPEC-005-AC-016, SPEC-005-AC-025, SPEC-005-AC-031, SPEC-005-AC-035, SPEC-005-AC-037, SPEC-005-AC-040, SPEC-005-AC-042, SPEC-005-AC-057, SPEC-005-AC-058, SPEC-005-AC-059
 - Dependencias: T005, T006, T007
@@ -139,7 +139,7 @@ flowchart LR
 - Validación: `./custodia test`, `python3 -m unittest -v tests.test_docs` y `uvx ruff check tests/test_docs.py tests/test_core.py` si Ruff está disponible.
 - Evidencias: recuento de pruebas, tiempo y resultado de Ruff en el registro del lote.
 - Commit: d44f5fc1e580
-- QA: pendiente
+- QA: [revisión](reviews/T008-review.md)
 
 ### [ ] T009 — Escribir la referencia de CLI, API, configuración y glosario
 
