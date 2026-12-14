@@ -143,7 +143,7 @@ flowchart LR
 
 ### [ ] T009 — Escribir la referencia de CLI, API, configuración y glosario
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-023
 - Criterios asociados: SPEC-005-AC-023
 - Dependencias: T007
@@ -152,12 +152,12 @@ flowchart LR
 - Aceptación: cada orden, opción, ruta, acción, campo y variable coincide con el código y ninguno es inventado.
 - Validación: `./custodia test`, `./custodia --help` y contraste con el código.
 - Evidencias: lista de elementos contrastados en la revisión.
-- Commit: pendiente
+- Commit: 66a348cf9155
 - QA: pendiente
 
 ### [ ] T010 — Completar la arquitectura y las integraciones
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-024, SPEC-005-NFR-011, SPEC-005-FR-041, SPEC-005-FR-042, SPEC-005-FR-043
 - Criterios asociados: SPEC-005-AC-024, SPEC-005-AC-043, SPEC-005-AC-052, SPEC-005-AC-053, SPEC-005-AC-054
 - Dependencias: T007
@@ -166,12 +166,12 @@ flowchart LR
 - Aceptación: los diagramas corresponden al código. `docs/integrations/` describe la supervisión de agentes y enlaza `agent-environment.md` en lugar de repetirlo.
 - Validación: `./custodia test` y contraste con el código.
 - Evidencias: correspondencia entre diagramas y módulos en la revisión.
-- Commit: pendiente
+- Commit: e3bd3a4e16d0
 - QA: pendiente
 
 ### [ ] T011 — Escribir la documentación de desarrollo
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-026, SPEC-005-FR-027, SPEC-005-FR-028, SPEC-005-FR-029, SPEC-005-NFR-006
 - Criterios asociados: SPEC-005-AC-026, SPEC-005-AC-027, SPEC-005-AC-028, SPEC-005-AC-029, SPEC-005-AC-038
 - Dependencias: T002, T003, T007
@@ -180,7 +180,7 @@ flowchart LR
 - Aceptación: las guías de proveedor enlazan las reglas comunes sin redefinirlas, presentan los modelos como orientativos e indican la versión consultada.
 - Validación: `./custodia test` y contraste con la documentación oficial.
 - Evidencias: fuentes y versiones citadas en cada guía.
-- Commit: pendiente
+- Commit: af2a50a3793d
 - QA: pendiente
 
 ### [ ] T012 — Completar el índice de docs/, los ADR, los archivos de comunidad y los README
