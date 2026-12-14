@@ -171,7 +171,7 @@ flowchart LR
 
 ### [ ] T011 — Escribir la documentación de desarrollo
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-005-FR-026, SPEC-005-FR-027, SPEC-005-FR-028, SPEC-005-FR-029, SPEC-005-NFR-006
 - Criterios asociados: SPEC-005-AC-026, SPEC-005-AC-027, SPEC-005-AC-028, SPEC-005-AC-029, SPEC-005-AC-038
 - Dependencias: T002, T003, T007

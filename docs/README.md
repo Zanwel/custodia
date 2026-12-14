@@ -57,6 +57,12 @@ Cada documento tiene una única responsabilidad. Cuando un dato aparece en vario
 | --- | --- |
 | [Pruebas](development/testing.md) | Cómo ejecutar la suite, qué cubre, pruebas con inferencia real y límites |
 | [Registro de validación](development/validation.md) | Validaciones registradas de cada cambio y sus resultados |
+| [Entorno de desarrollo](development/setup.md) | Requisitos, datos y raíz temporales, pruebas y datos privados |
+| [Convenciones de código](development/coding-standards.md) | Estructura, estilo de Python, idioma, errores, seguridad, pruebas y commits |
+| [Proceso de publicación](development/release-process.md) | Qué distribuye una versión, autorización, pasos y versión |
+| [Claude Code](development/claude-code.md) | El flujo de trabajo con Claude Code: CLAUDE.md, modelos, subagentes y revisor |
+| [Codex](development/codex.md) | El flujo de trabajo con Codex CLI y de escritorio: AGENTS.md, modelos y sandbox |
+| [OpenCode](development/opencode.md) | El flujo de trabajo con OpenCode: modelos locales, subagentes y permisos |
 
 ## Recursos
 
