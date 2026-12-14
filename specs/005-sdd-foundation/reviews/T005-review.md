@@ -97,3 +97,54 @@ Ninguno de los dos afecta a AC-015 ni a un requisito MUST. Pueden corregirse má
 - El revisor usa la misma familia de modelos que la coautoría declarada en los commits. La independencia es de sesión, contexto y responsabilidad (`qa-policy.md:21`).
 
 - Veredicto: APPROVED
+
+## Ronda 3 · 2026-12-14
+
+- Especificación: SPEC-005
+- Alcance: SPEC-005-T005, las nueve plantillas de `specs/templates/` en los commits `3c4706aa4421`, `0d37680d56aa` y `1de5dcf50448`. FR-015 y AC-015. Ronda repetida porque `1de5dcf50448` es posterior al commit de la ronda 2 e invalida su APPROVED; T005 volvió a `IN_QA`.
+- Fecha: 2026-12-14
+- Revisor: subagente de OpenCode con contexto nuevo, sin participación en la implementación ni en las correcciones
+- Modelo: Qwen4 con OpenCode
+- Documentos evaluados: `specs/templates/{spec,plan,tasks,research,data-model,quickstart,checklist,analysis,review}-template.md`, `AGENTS.md`, `specs/{constitution,workflow,qa-policy}.md`, `specs/005-sdd-foundation/{spec,criteria,plan,tasks,analysis,quickstart}.md`, `core/common.py` y las rondas 1 y 2 de este informe, en la versión del commit revisado.
+- Commit revisado: 414b2a832d84
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git branch --show-current` | HEAD es `414b2a8`, árbol limpio, rama `005-sdd-foundation`. Revisión directa sobre HEAD, sin worktree. |
+| `git merge-base --is-ancestor` de `3c4706a`, `0d37680`, `1de5dcf` y `33d96f4` | Los cuatro son ancestros de HEAD. `1de5dcf` es posterior a `33d96f4` (commit de la ronda 2), que invalida su APPROVED; T005 está `IN_QA` (`tasks.md:88`). |
+| `git diff --stat 33d96f4 HEAD` y `git show --stat` de cada commit | Desde la ronda 2: registro de la ronda 2 (c181d9a), estados y campos `Commit` de tasks.md (97b98ae), workflow.md de T002 (85c0c71, 69a4fbc) y de T005 spec-template (+4) y tasks-template (18 cambios), más el estado de T005 en tasks.md (1de5dcf). `e352a84` y `414b2a8` son commits vacíos, solo mensaje de checkpoint. `qa-policy.md` sin cambios. |
+| Cotejo de las nueve plantillas con `criteria.md:66-78` | spec cubre los 25 elementos del anexo (cabecera de seis campos, contexto a criterios de éxito). plan cubre los 22 apartados, con la tabla de los once principios y nombres exactos. tasks cubre los 13 campos, bloqueos, trabajo opcional, paralelismo y recursos compartidos. research 7, data-model 8, quickstart 4, checklist 5 con evidencia y listas especializadas, analysis 8 más las búsquedas del anexo, review con todos los campos del registro de QA y los tres nombres de archivo. Las nueve existen con el sufijo `-template.md` y usan marcadores o ejemplos sintéticos. |
+| Cotejo de formatos con `workflow.md:98-131` y `plan.md:135-166` | Coinciden la cabecera, los siete tipos, el requisito con MUST/SHOULD/MAY, el criterio Given/When/Then, la línea de retirada (nueva en 1de5dcf, según el aviso de la ronda 2), el encabezado de tarea, los trece campos en orden con `Obligatoria` en duodécimo lugar y la ronda que termina en `- Veredicto:`. |
+| Instanciación sintética en `/tmp/opencode/t005-r3` con `SPEC-006` y comentarios eliminados | Se reconocen la cabecera (Estado DRAFT, Tipo Funcionalidad, fecha válida), 3 requisitos (FR-001 y NFR-001 MUST, FR-002 SHOULD), 3 criterios que referencian requisitos existentes, T001 con 11 campos en orden y T002 con 12 que termina en `Obligatoria: no`, y la ronda con sus 7 campos, 3 secciones y `- Veredicto:` como última línea. Cobertura con la orden del apartado 2 de quickstart.md: 3 requisitos, 3 criterios, 2 tareas, «Sin incidencias». |
+| `./custodia test` | 171 pruebas superadas en 33,054 s, OK, sin omisiones. |
+| Apartado 3 de quickstart.md | 66 archivos, 0 enlaces rotos. |
+| Apartado 2 de quickstart.md | 64 requisitos, 64 criterios, 14 tareas, «Sin incidencias». |
+| Apartado 5 de quickstart.md | 1 coincidencia que revisar: `/home/x` en el cuerpo del checkpoint `e352a84`, dato sintético de `tests/test_core.py:1034` (commit del coordinador, ajeno al alcance de T005). Ninguna coincidencia en los archivos de las plantillas. |
+| `git diff --stat 1509bca HEAD -- core web custodia pyproject.toml .gitignore tests` | Sin salida: código intacto (NFR-001). |
+| `CUSTODIA_DATA` y `CUSTODIA_ROOT` | Existem en `core/common.py:17-18`. La preparación de quickstart-template.md se ejecutó con `mktemp -d` y creó los directorios sin error. |
+| Dependencias | T003 está VERIFIED (`tasks.md:58-60`); T002 está IN_QA en esta ronda (`tasks.md:44-46`). Con APPROVED y alguna dependencia pendiente, T005 sigue en IN_QA hasta que T002 se verifique (`workflow.md:151`, fase 9). |
+
+### Hallazgos
+
+Estado de los hallazgos anteriores:
+
+- R2-01 corregido. La tarea de ejemplo T002 (`tasks-template.md:36-49`) cubre SPEC-NNN-FR-002 (SHOULD, `spec-template.md:57`) con AC-003 y se marca `Obligatoria: no`; T001 cubre los requisitos MUST (FR-001, NFR-001) y es obligatoria. El comentario añade que cada requisito MUST necesita al menos una tarea obligatoria (`tasks-template.md:12-13`).
+- R2-02 corregido. `tasks-template.md:11` exige que cada tarea cite al menos un requisito y un criterio, y vincula o elimina antes del análisis la que no lo haga, en línea con la condición de salida de la fase 5 (`workflow.md:147`) y con la medida de `analysis-template.md:18`.
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `specs/templates/tasks-template.md:11-13` y `specs/workflow.md:130` | SPEC-005-FR-015 | La plantilla dice «Cada requisito MUST necesita al menos una tarea obligatoria. Solo puede ser opcional una tarea que cubra requisitos SHOULD o MAY», omite «no retirado» y enuncia una condición distinta de la del flujo («solo puede ser opcional una tarea que no sea la única que cubra un requisito MUST»). Una tarea que cubra solo requisitos MUST, con otra obligatoria redundante, puede ser opcional según `workflow.md` pero no según la plantilla; un requisito MUST retirado no necesita cobertura (`workflow.md:109`) pero la plantilla lo exigiría. | Alinear la plantilla con el flujo, por ejemplo: «Cada requisito MUST no retirado necesita al menos una tarea obligatoria. Solo puede ser opcional una tarea que no sea la única que cubra un requisito MUST». |
+
+### Limitaciones
+
+- `tests/test_docs.py` todavía no existe (corresponde a T008), así que la parte de AC-015 «la prueba documental reconoce sus formatos» solo puede evaluarse como corresponderá. Se sustituyó por la instanciación sintética con analizadores que reproducen la tabla de formatos de `workflow.md`. No bloquea la aceptación: las validaciones de T005 son `./custodia test` y la comprobación de enlaces del apartado 3 de quickstart.md, y ambas se ejecutaron.
+- T002 está IN_QA en esta ronda y sus correcciones modifyaron `workflow.md` después del commit de la ronda 2 (85c0c71, 69a4fbc). Las plantillas se cotejaron contra el `workflow.md` vigente; si la ronda 3 de T002 cambia de nuevo los formatos, habrá que repetir el cotejo. T005 no puede pasar a VERIFIED hasta que T002 lo esté.
+- El apartado 5 de quickstart.md devolvió 1 coincidencia: el dato sintético `/home/x` en el cuerpo del checkpoint `e352a84`, ajeno al alcance de T005. No es un dato personal ni bloquea.
+- No hay cambios en `web/`, así que no se requiere comprobación en navegador (VIII.3). Ruff corresponde al apartado 9 de quickstart.md, que apunta a `tests/test_docs.py` (T008); no aplica a esta tarea.
+- No se consultaron servicios externos. El revisor es un subagente de OpenCode con contexto nuevo (Qwen4); la independencia es de sesión, contexto y responsabilidad (`qa-policy.md:19-22`). Las rondas 1 y 2 las emitió otro revisor; el informe conserva todas.
+
+- Veredicto: APPROVED

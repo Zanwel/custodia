@@ -83,9 +83,9 @@ flowchart LR
 - Commit: a750ba47c723, 92d5acbcc086
 - QA: [revisión](reviews/T004-review.md)
 
-### [ ] T005 — Crear las plantillas
+### [x] T005 — Crear las plantillas
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-015
 - Criterios asociados: SPEC-005-AC-015
 - Dependencias: T002, T003
