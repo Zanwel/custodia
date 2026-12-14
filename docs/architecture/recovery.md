@@ -52,3 +52,65 @@ Para apagar NInfer sin dejar trabajo autorizado para el siguiente arranque, sigu
 Una pausa solicitada no suma un fallo. Si se corta una prueba, la entrega queda pendiente de verificación. Custodia intenta continuar la sesión de OpenCode si conserva el identificador de reanudación. Si falta, abre otra sesión con el estado disponible.
 
 Al reiniciar el servicio o el equipo, Custodia respeta las pausas guardadas y devuelve a la cola el trabajo interrumpido que seguía autorizado. Puede reconocer un checkpoint de desarrollo guardado justo antes del corte por su padre y su etiqueta. Tras una caída abrupta revisa el último checkpoint y el historial antes de asumir que se guardó toda la sesión.
+
+## Flujo de recuperación
+
+Los diagramas reflejan `Office.finish`, `Office.escalate`, `Office.settle` y `Office.recover` en `core/office.py`. Los umbrales proceden de `LIMITS` y `ROUNDS`. Los números de las tablas anteriores son la referencia. Si el código cambia, el código prevalece.
+
+### Después de cada sesión
+
+```mermaid
+flowchart TD
+    fin["Office.finish<br/>resultado de la sesión"] --> tipo{"Resultado"}
+    tipo -->|"OK o DONE"| ok["Reinicia contadores<br/>DEV pasa a QA o QA aprueba"]
+    tipo -->|"STOP"| stop["Conserva la sesión<br/>no suma fallo"]
+    tipo -->|"YIELD, ROTATE o REFOCUS"| nueva["Sesión nueva con notas<br/>stalls aumenta si no hubo cambios"]
+    tipo -->|"FAIL o QA_GATE en QA"| corr["qa aumenta<br/>pasa a FIX con sesión nueva"]
+    tipo -->|"HALT"| halt["Tarea bloqueada<br/>requiere revisión"]
+    tipo -->|"SILENT, RETRY, GATE, NOCHANGE o FAIL de desarrollo"| fallo["Suma retries o failures<br/>follow: continuar la sesión"]
+    fallo --> same{"nudges menor que 3<br/>y same menor que 3"}
+    same -->|"sí"| cont["Misma sesión con corrección"]
+    same -->|"no"| nueva
+    nueva --> lim
+    corr --> lim
+    cont --> lim
+    lim{"stalls 3, failures 4, qa 4,<br/>retries 10 o same 4"} -->|"alcanzado"| esc["Office.escalate"]
+    lim -->|"no"| set["Office.settle"]
+    esc --> set
+```
+
+### Rondas de recuperación
+
+```mermaid
+flowchart TD
+    esc["Office.escalate<br/>reinicia contadores y sesión"] --> r{"rounds al menos 3"}
+    r -->|"sí"| bloq["Tarea bloqueada<br/>continúan las independientes"]
+    r -->|"no"| sub["rounds aumenta<br/>reason RECOVERY"]
+    sub --> h{"Supervisor activo, disponible<br/>y sin consulta previa"}
+    h -->|"sí"| asis["assist en cola<br/>Office.assist en el carril de nube"]
+    h -->|"no"| espera["Espera ROUNDS<br/>10 min, 30 min o 2 h"]
+    asis --> fin["finish_assist<br/>guía, cuota agotada o fallo técnico"]
+    fin -->|"guía lista"| local["Reintento local"]
+    fin -->|"LIMIT"| cuota["Espera hasta la hora de reinicio<br/>quota_retry"]
+    fin -->|"fallo o sin guía"| e10["Espera de 10 min"]
+    cuota --> local
+    e10 --> local
+    espera --> local
+```
+
+### Tras un corte
+
+```mermaid
+flowchart TD
+    ini["Office.__init__<br/>lee projects.json"] --> d["Documentación en ejecución<br/>vuelve a la cola"]
+    ini --> a["Escalado en ejecución<br/>queda detenido"]
+    ini --> p{"Proyecto en ejecución"}
+    p -->|"pausa solicitada"| pausa["Estado paused"]
+    p -->|"sin pausa"| cola["Estado queued<br/>tareas running pasan a pending"]
+    cola --> rec["Office.recover"]
+    rec --> h{"HEAD distinto y fase no QA"}
+    h -->|"etiqueta Custodia · tarea · fase y padre igual a la base"| adopt["Adopta el checkpoint<br/>wip y nota de nueva verificación"]
+    h -->|"en otro caso"| nada["No cambia el HEAD registrado"]
+```
+
+El vigilante de sesión de la primera tabla es `sandbox.Watchdog` y se ejecuta dentro de `sandbox.run`. El detector de compactación y el relevo por tiempo (`SESSION_CAP`) están en `core/sandbox.py`.

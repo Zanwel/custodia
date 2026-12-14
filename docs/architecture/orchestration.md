@@ -12,3 +12,54 @@ En un plan manual o SDD, una entrega habitual pasa por los siguientes pasos.
 El porcentaje divide el peso de las tareas terminadas entre el peso total. Incluye las tareas [adoptadas como terminadas](../guides/spec-driven-development.md#importar-una-especificación-existente) y, en SDD, cuenta la auditoría en el peso total. Si las dos tareas pesan 2 y 1 y QA aprueba la primera, la barra marca 66,67 %. Los tokens pueden seguir aumentando mientras se trabaja en la siguiente entrega. Una vez que QA ha aprobado dos tareas, Custodia estima el tiempo restante con el tiempo de desarrollo y revisión por unidad de peso aprobada durante la ejecución.
 
 En **modo vigilancia**, el agente puede actualizar los documentos de seguimiento. Cada `OK` guarda una unidad de trabajo y `DONE` abre la auditoría de QA. La comprobación automática independiente se ejecuta solo si has indicado un comando. Con un archivo de casillas `- [ ]` y `- [x]`, el porcentaje y el recuento reflejan las marcas de ese documento. Sin casillas el porcentaje queda pendiente hasta completar el proyecto.
+
+## Secuencia de una entrega
+
+El diagrama sigue una tarea de implementación hasta su aprobación, tal como la ejecutan `Office.loop` y `Office.cycle` en `core/office.py`. Cada participante es un método o módulo real. Las ramas de error y las rondas de recuperación están en [Vigilancia y recuperación](recovery.md#flujo-de-recuperación).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant L as Carril local<br/>Office.loop y cycle
+    participant O as Office<br/>claim, execute, finish
+    participant S as sandbox.invoke<br/>OpenCode en Bubblewrap
+    participant C as check_delivery<br/>sandbox.check
+    participant G as Git del proyecto
+
+    L->>O: claim(lane)
+    Note over O: Reserva el repositorio con lock y fija el esfuerzo con reasoning.decide
+    O-->>L: kind build, instantánea del proyecto
+    L->>O: execute(p)
+    O->>G: HEAD igual a p.head y exclude(work)
+    O->>S: invoke(brief, spec.context, sesión previa)
+    Note over S: Pasarela con turno único, vigilante de sesión y recibo OK, FAIL o YIELD
+    S-->>O: result, sesión, tokens, comandos
+    O->>C: check_delivery(command)
+    C->>C: copytree sin .custodia y sandbox.check sin red
+    C-->>O: Pruebas superadas, GATE o RETRY
+    O->>G: checkpoint(Custodia · T · fase · resultado)
+    O-->>L: out con result y head
+    L->>O: finish(snapshot, out)
+    Note over O: Fase DEV o FIX pasa a QA. Un fallo se trata como recuperación
+    L->>O: claim y execute en fase QA
+    O->>O: copytree a una copia de revisión y verify_qa_base
+    O->>S: invoke en la copia, HOME propio y sin notas
+    S-->>O: dictamen OK, FAIL o DONE
+    O->>O: changed_review_file compara los archivos versionados
+    O->>C: check_delivery, con segunda copia si falla
+    C-->>O: dos ejecuciones registradas
+    L->>O: finish(snapshot, out)
+    Note over O: QA aprueba, suma el peso y settle cierra el proyecto si no quedan tareas
+```
+
+| Paso | Función | Qué hace |
+| --- | --- | --- |
+| 1 | `Office.claim` | Reserva el repositorio, elige la tarea con `Office.pick` y registra el turno en `busy` |
+| 2 | `Office.execute` | Comprueba el HEAD, prepara el encargo y abre la sesión. En QA trabaja sobre una copia |
+| 3 | `sandbox.invoke` | Lanza `opencode run` dentro de Bubblewrap y devuelve el recibo o un fallo técnico |
+| 4 | `Office.check_delivery` | Ejecuta el comando en una copia sin red. En QA repite una vez tras un fallo |
+| 5 | `checkpoint` | Guarda el commit local con la etiqueta de la tarea, la fase y el resultado |
+| 6 | `Office.finish` | Aplica el resultado: avanza de fase, aprueba, reintenta o escala |
+| 7 | `Office.settle` | Marca el proyecto como terminado, bloqueado, en pausa o en cola |
+
+Las sesiones de documentación y de escalado siguen el mismo patrón con `Office.document` y `Office.assist` en lugar de `Office.execute`, y se ejecutan en el carril de nube cuando el agente es Claude Code o Codex. `Office.cycle` elige la función de cada turno con el tipo `build`, `docs` o `assist`.

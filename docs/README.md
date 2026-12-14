@@ -9,12 +9,14 @@ Cada documento tiene una única responsabilidad. Cuando un dato aparece en vario
 | Documento | Responsabilidad |
 | --- | --- |
 | [Arquitectura](architecture/overview.md) | Módulos del supervisor y función de cada uno |
+| [Panel](architecture/frontend.md) | Archivos del panel, vistas, sondeos, flujo de una acción y validaciones |
 | [Cola](architecture/scheduling-and-concurrency.md) | Orden de la cola, carriles, proyectos simultáneos y elección de la siguiente tarea |
 | [Ciclo de una tarea](architecture/orchestration.md) | Pasos de una entrega: sesión, recibo, comprobación aislada, checkpoint y revisión independiente |
 | [Vigilancia y recuperación](architecture/recovery.md) | Vigilante de sesión, rondas de recuperación, contexto, interrupciones y reinicios |
 | [Razonamiento del modelo local](architecture/reasoning.md) | Niveles de razonamiento, modo adaptativo y generación prolongada |
 | [Telemetría](architecture/telemetry.md) | Medidores de Prefill y Decode, historial del motor y consumo por proyecto |
 | [Datos](architecture/state-and-persistence.md) | Archivos de estado, su ubicación y las variables que la cambian |
+| [Sandbox y seguridad](architecture/sandbox-and-security.md) | Límites de confianza, aislamiento con Bubblewrap, pasarela, proxy y secretos |
 
 ## Guías
 
@@ -41,6 +43,13 @@ Cada documento tiene una única responsabilidad. Cuando un dato aparece en vario
 | --- | --- |
 | [Gestión del servicio](operations/service-management.md) | Instalación, servicio de usuario de systemd y actualización desde `main` |
 | [Copias de seguridad y traslado](operations/backup-and-restore.md) | Qué guardar, cómo detener el trabajo y cómo comprobar la restauración |
+
+## Integraciones
+
+| Documento | Responsabilidad |
+| --- | --- |
+| [Agentes de programación](integrations/coding-agents.md) | Cómo Custodia lanza OpenCode, Claude Code y Codex, qué eventos lee y cómo reacciona a sus fallos |
+| [Motores de inferencia](integrations/inference-engines.md) | Detección de motores y modelos, pasarela de inferencia y medición de velocidades |
 
 ## Desarrollo
 
