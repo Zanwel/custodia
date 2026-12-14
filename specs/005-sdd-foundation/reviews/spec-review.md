@@ -113,3 +113,25 @@ SR-23 impide pasar a `READY`. SR-24 y SR-25 admiten corrección editorial antes 
 La revisión se limita al contenido versionado. No se consultaron proveedores ni se verificaron configuraciones externas. La conservación tras el traslado, la comparación del JSON trasladado, Ruff sobre la prueba nueva y el ensayo de reanudación corresponden a fases posteriores. La omisión de pantalla virtual en la copia temporal no afecta a la revisión del diseño documental.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-14
+
+- Especificación: SPEC-005
+- Alcance: correcciones de SR-23 a SR-25 desde `722d1f4` y preparación para implementar
+- Fecha: 2026-12-14
+- Revisor: subagente de Codex independiente de la redacción, en continuidad con la ronda 2
+- Modelo: GPT-6
+- Documentos evaluados: propuesta constitucional 1.0.0, `analysis.md`, `quickstart.md`, `checklists/requirements.md` y rondas anteriores. Contraste con la constitución vigente, `spec.md`, `criteria.md`, `plan.md`, `tasks.md` y `core/office.py` del mismo commit.
+- Commit revisado: af46631
+
+### Comprobaciones y hallazgos
+
+- SR-23 resuelto. X.3 y `analysis.md:45` conservan la cola y autorización propias de documentación y su ejecución en pausa, de acuerdo con `core/office.py:992-994,1238-1245` y FR-003.
+- SR-24 y SR-25 resueltos. `quickstart.md:218` mide las lecturas antes del cuestionario de T014. `checklists/requirements.md:39,47` cita FR-044, FR-045 y FR-039 correctamente.
+- El diff afecta solo a cinco documentos. `git diff --check 1509bca af46631` y los controles de los apartados 2, 3 y 5 pasan. Hay 64 requisitos, 64 criterios, 14 tareas, 45 Markdown sin enlaces rotos y cero coincidencias de privacidad.
+
+### Limitaciones
+
+`./custodia test` en una copia temporal del commit terminó en 32,793 s con 170 pruebas superadas y `test_display` omitida por falta de pantalla virtual. Se mantiene el límite de la ronda 2 para AC-035. Sin consultas externas. No quedan hallazgos abiertos de diseño y SPEC-005 puede pasar a `READY`.
+
+- Veredicto: APPROVED
