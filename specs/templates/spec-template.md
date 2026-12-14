@@ -11,6 +11,10 @@
 Sustituye NNN, los marcadores y los ejemplos. Elimina este comentario.
 Tipo: Funcionalidad, Corrección, Refactorización, Arquitectura, Seguridad, Documentación o Proceso.
 Formatos y estados: specs/workflow.md. Las decisiones técnicas van en plan.md.
+Campos condicionales, al final de la cabecera y solo en su estado:
+- `- Bloqueo: motivo y quién puede resolverlo` si el estado es BLOCKED.
+- `- Sustituida por: SPEC-NNN` si es SUPERSEDED.
+- `- Cancelación: AAAA-MM-DD, motivo` si es CANCELLED.
 -->
 
 ## Contexto

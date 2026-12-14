@@ -1,5 +1,10 @@
 # Comprobación manual · SPEC-NNN
 
+<!--
+Solo si una comprobación manual aporta evidencia que las pruebas automáticas no cubren.
+Sustituye los marcadores y los ejemplos. Elimina este comentario.
+-->
+
 ## Preparación
 
 Indica dependencias, condiciones iniciales y recursos necesarios. Usa una terminal nueva y datos sintéticos.
