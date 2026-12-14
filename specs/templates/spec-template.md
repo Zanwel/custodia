@@ -1,0 +1,87 @@
+# SPEC-NNN · Título
+
+- Identificador: SPEC-NNN
+- Estado: DRAFT
+- Tipo: Funcionalidad
+- Creada: AAAA-MM-DD
+- Dependencias: ninguna
+- Relacionadas: ninguna
+
+<!--
+Sustituye NNN, los marcadores y los ejemplos. Elimina este comentario.
+Tipo: Funcionalidad, Corrección, Refactorización, Arquitectura, Seguridad, Documentación o Proceso.
+Formatos y estados: specs/workflow.md. Las decisiones técnicas van en plan.md.
+-->
+
+## Contexto
+
+Situación actual y documentos relacionados.
+
+## Problema
+
+Qué falla o qué falta, con evidencia: archivo y línea, orden ejecutada o registro.
+
+## Motivación
+
+Por qué conviene resolverlo ahora.
+
+## Objetivos
+
+- O1. Resultado observable.
+
+## Alcance
+
+- Lo que cambia.
+
+## Fuera de alcance
+
+- Lo que no cambia, aunque esté relacionado.
+
+## Comportamiento existente relevante
+
+Comportamiento actual que el cambio debe conservar o modificar, con referencias al código.
+
+## Historias de usuario
+
+- HU1. Como papel, quiero acción, para beneficio.
+
+## Requisitos funcionales
+
+- **SPEC-NNN-FR-001** (MUST) El sistema hace algo concreto y verificable.
+
+## Requisitos no funcionales
+
+- **SPEC-NNN-NFR-001** (MUST) Restricción medible de seguridad, rendimiento, compatibilidad o privacidad.
+
+## Invariantes
+
+- Propiedad que debe mantenerse antes, durante y después del cambio.
+
+## Casos límite
+
+- Entrada o situación extrema y resultado esperado.
+
+## Escenarios de error
+
+- Fallo y comportamiento esperado.
+
+## Criterios de aceptación
+
+- **SPEC-NNN-AC-001** (SPEC-NNN-FR-001) Given un estado inicial, When ocurre una acción, Then se observa un resultado concreto.
+- **SPEC-NNN-AC-002** (SPEC-NNN-NFR-001) Given un estado inicial, When se mide algo, Then cumple el umbral.
+
+## Compatibilidad
+
+Contratos afectados de la CLI, la API, la configuración, los archivos de estado o `custodia-sdd/1`, y su estrategia de migración. Si no hay ninguno, indícalo.
+
+## Aclaraciones
+
+Preguntas resueltas y decisiones, con su fecha. Incluye las autorizaciones del responsable del proyecto o la constancia de que no se necesita ninguna.
+
+## Suposiciones
+
+- Suposición y cómo se confirmará.
+
+## Criterios de éxito
+
+- Resultado medible que indica que el objetivo se ha cumplido.
