@@ -43,7 +43,7 @@ flowchart LR
 
 ### [ ] T002 — Escribir el flujo de trabajo
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-005-FR-005, SPEC-005-FR-006, SPEC-005-FR-007, SPEC-005-FR-008, SPEC-005-FR-009, SPEC-005-NFR-011, SPEC-005-FR-033, SPEC-005-FR-034, SPEC-005-FR-035, SPEC-005-FR-036, SPEC-005-FR-037, SPEC-005-FR-038, SPEC-005-FR-039, SPEC-005-FR-040
 - Criterios asociados: SPEC-005-AC-005, SPEC-005-AC-006, SPEC-005-AC-007, SPEC-005-AC-008, SPEC-005-AC-009, SPEC-005-AC-043, SPEC-005-AC-044, SPEC-005-AC-045, SPEC-005-AC-046, SPEC-005-AC-047, SPEC-005-AC-048, SPEC-005-AC-049, SPEC-005-AC-050, SPEC-005-AC-051
 - Dependencias: T001
@@ -53,11 +53,11 @@ flowchart LR
 - Validación: `./custodia test`, comprobación de enlaces y lectura cruzada con la constitución.
 - Evidencias: lista de transiciones comparada con los diagramas en la revisión.
 - Commit: 9dbda67ee6e0
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
 ### [ ] T003 — Escribir la política de QA
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-005-FR-010, SPEC-005-FR-011, SPEC-005-FR-012
 - Criterios asociados: SPEC-005-AC-010, SPEC-005-AC-011, SPEC-005-AC-012
 - Dependencias: T001
@@ -67,11 +67,11 @@ flowchart LR
 - Validación: `./custodia test`, comprobación de enlaces y lectura cruzada con la constitución y el flujo.
 - Evidencias: comparación de los campos del registro con el [registro del anexo](criteria.md#registro-de-qa) en la revisión.
 - Commit: 133a7744aaf4
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
 
 ### [ ] T004 — Escribir la Definition of Ready y la Definition of Done
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-005-FR-013, SPEC-005-FR-014
 - Criterios asociados: SPEC-005-AC-013, SPEC-005-AC-014
 - Dependencias: T002, T003
@@ -81,11 +81,11 @@ flowchart LR
 - Validación: `./custodia test`, comprobación de enlaces y recuento de criterios.
 - Evidencias: recuento de criterios en la revisión.
 - Commit: a750ba47c723
-- QA: pendiente
+- QA: [revisión](reviews/T004-review.md)
 
 ### [ ] T005 — Crear las plantillas
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-005-FR-015
 - Criterios asociados: SPEC-005-AC-015
 - Dependencias: T002, T003
@@ -95,7 +95,7 @@ flowchart LR
 - Validación: `./custodia test`, comprobación de enlaces. Desde T008, `./custodia test` comprueba los formatos.
 - Evidencias: correspondencia entre campos del anexo y secciones de cada plantilla en la revisión.
 - Commit: 3c4706aa4421
-- QA: pendiente
+- QA: [revisión](reviews/T005-review.md)
 
 ### [ ] T006 — Crear el índice, el roadmap y la guía de specs/
 
@@ -109,7 +109,7 @@ flowchart LR
 - Validación: `./custodia test`, comprobación de enlaces y comparación del índice con `ls specs`.
 - Evidencias: comparación en la revisión.
 - Commit: ac628dc30464
-- QA: pendiente
+- QA: [revisión](reviews/T006-review.md)
 
 ## Documentación
 
