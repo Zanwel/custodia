@@ -9,7 +9,7 @@ Una especificación pasa a `VERIFIED` solo cuando se cumplen los 12 criterios co
 | 3 | Las pruebas pertinentes pasan | Salida de `./custodia test` y de las validaciones de `quickstart.md` cuando exista registrada en la auditoría | 11. Final Audit |
 | 4 | No hay regresiones conocidas introducidas por el cambio | La suite completa pasa y el auditor revisa el diff completo de la especificación | 10. Convergence y 11. Final Audit |
 | 5 | Los hallazgos bloqueantes están resueltos | Ninguna revisión deja hallazgos CRITICAL ni HIGH abiertos | 9. Task QA y 11. Final Audit |
-| 6 | Se conservan las garantías de seguridad | Comprobación del principio III de la constitución y de la lista de seguridad, si existe, en la auditoría | 11. Final Audit |
+| 6 | Se conservan las garantías de seguridad | Comprobación de los principios III y IV de la constitución, seguridad y aislamiento, y de la lista de seguridad, si existe, en la auditoría | 11. Final Audit |
 | 7 | Los contratos son compatibles o están migrados | Sección de compatibilidad de `plan.md` y su comprobación en la auditoría | 3. Plan y 11. Final Audit |
 | 8 | La documentación afectada está actualizada | `docs/`, los README y `CHANGELOG.md` describen el comportamiento nuevo | 8. Implement y 11. Final Audit |
 | 9 | La auditoría final independiente está aprobada | Último veredicto `APPROVED` en `reviews/final-review.md` | 11. Final Audit |
@@ -26,6 +26,6 @@ El push no forma parte de esta definición. Una especificación puede estar veri
 | Tarea implementada | El implementador terminó la tarea y su commit existe | Estado `IMPLEMENTED` en `tasks.md` |
 | Tarea verificada | Un revisor independiente aprobó la tarea | Estado `VERIFIED`, casilla `[x]` y revisión `APPROVED` |
 | Especificación verificada | Se cumple esta definición | Estado `VERIFIED` en `spec.md` y en el índice, con auditoría final `APPROVED` |
-| Versión publicada | Los commits están en el remoto tras una autorización expresa | La rama remota contiene los commits. Lo regula el principio XI de la [constitución](constitution.md#xi-git-y-publicación) |
+| Versión publicada | Los commits están integrados en `main` y publicados en el remoto oficial tras una autorización expresa | `origin/main` contiene los commits. `custodia update` solo distribuye desde esa rama, así que publicar otra rama no publica una versión. Lo regula el principio XI de la [constitución](constitution.md#xi-git-y-publicación) |
 
 Cada nivel es independiente del siguiente: una tarea implementada no está verificada, y una especificación verificada no está publicada.
