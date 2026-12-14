@@ -7,7 +7,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-001 | Razonamiento adaptativo | LEGACY | Funcionalidad | ninguna | [overview.md](001-razonamiento-adaptativo/spec/overview.md) | — |
 | SPEC-002 | Recuperación de QA y diagnóstico de comprobaciones | LEGACY | Funcionalidad | ninguna | [overview.md](002-recuperacion-qa/spec/overview.md) | — |
 | SPEC-003 | Integridad y continuidad de las revisiones | LEGACY | Funcionalidad | SPEC-002 | [overview.md](003-integridad-y-continuidad/spec/overview.md) | — |
-| SPEC-004 | Razonamiento del revisor en modo Adaptativo | DRAFT | Funcionalidad | SPEC-001 | [overview.md](004-razonamiento-qa/spec/overview.md) | — |
+| SPEC-004 | Razonamiento del revisor en modo Adaptativo | DRAFT | Funcionalidad | SPEC-001, SPEC-002 | [overview.md](004-razonamiento-qa/spec/overview.md) | — |
 | SPEC-005 | Adopción de SDD para el desarrollo de Custodia | IN_PROGRESS | Proceso | ninguna | [spec.md](005-sdd-foundation/spec.md) | — |
 
 ## Notas
