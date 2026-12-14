@@ -108,3 +108,63 @@ Se siguen cumpliendo todos los requisitos y criterios del alcance. Hay que corre
 - La independencia procede de un contexto nuevo. El revisor usa el mismo proveedor que la coautoría declarada en los commits, algo que permite `qa-policy.md:21`. No bloquea la aceptación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-14
+
+- Especificación: SPEC-005
+- Alcance: SPEC-005-T002, flujo de trabajo en `specs/workflow.md`, creado en `9dbda67ee6e0` y corregido en `ed8ad526f4e9`, `85c0c7129b7e` y `69a4fbc2f633`. Abarca FR-005 a FR-009, FR-033 a FR-040 y NFR-011, y sus criterios AC-005 a AC-009, AC-043 y AC-044 a AC-051.
+- Fecha: 2026-12-14
+- Revisor: subagente de OpenCode con contexto nuevo, sin participación en la implementación ni en las correcciones
+- Modelo: Qwen4 con OpenCode
+- Documentos evaluados: `specs/workflow.md`, `AGENTS.md`, `specs/constitution.md` y `specs/qa-policy.md`. Para contrastar: `specs/definition-of-done.md`, `specs/index.md`, `specs/templates/review-template.md`, `specs/005-sdd-foundation/{spec,criteria,plan,tasks,analysis,quickstart}.md` y las rondas 1 y 2 de este informe. Todos en la versión del commit revisado.
+- Commit revisado: 414b2a832d84
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git diff` y `git diff --cached` | HEAD es `414b2a8`. Árbol limpio, sin cambios sin confirmar ni preparados. Se revisó el árbol de trabajo. |
+| `git show --stat` de los cuatro commits, `git log -- specs/workflow.md` y `git merge-base --is-ancestor` | `9dbda67` crea `specs/workflow.md` (365 líneas); `ed8ad52` lo corrige (24 inserciones y 14 eliminaciones); `85c0c71` lo corrige (11 inserciones y 8 eliminaciones) y pasa T002 a `IMPLEMENTED` en `tasks.md`; `69a4fbc` añade la regla de tarea obligatoria por requisito MUST (1 línea). Los cuatro son ancestros del commit revisado. `workflow.md` no cambia después de `69a4fbc`. |
+| Dependencia T001 | `VERIFIED` con su ronda 1 `APPROVED` sobre `015bf8d`, que contiene `4ad0447`, el commit de T001. |
+| T003 | `VERIFIED` con su ronda 2 `APPROVED`. `debbb9891cb4` es ancestro del commit revisado. |
+| `./custodia test` | 171 pruebas superadas en 32,849 s, sin omisiones ni fallos. |
+| `quickstart.md`, apartado 2 (cobertura) | 64 requisitos, 64 criterios y 14 tareas. `Sin incidencias`. Coincide con `analysis.md`. |
+| `quickstart.md`, apartado 3 (enlaces) | 66 archivos y 0 enlaces rotos. |
+| `quickstart.md`, apartado 5 (privacidad) | 1 coincidencia: `/home/x` en el cuerpo del checkpoint `e352a84`, que referencia el dato sintético de `tests/test_core.py:1014`. No es una ruta personal. |
+| Orden de numeración de `workflow.md:45-53` | Devuelve `005`. El historial contiene las carpetas 001 a 005, igual que `specs/index.md`. |
+| Transiciones frente a diagramas, con un script temporal externo al repositorio que expande los orígenes múltiples, «Cualquiera salvo» y los retornos desde `BLOCKED` | Especificación: 38 aristas en la tabla y las mismas 38 en el diagrama, sin diferencias en ningún sentido. Tarea: 22 y 22, sin diferencias. Papeles: Arquitecto, Coordinador, Implementador y Responsable del proyecto; ninguna transición asignada al Revisor QA. |
+| Fases frente a `criteria.md#ciclo-de-desarrollo` | Las 12 fases aparecen en orden con papel, entradas, salidas y condición de salida. El diagrama recorre el ciclo desde la constitución hasta el push autorizado. |
+| AC-005 a AC-009 | Fases (`:141-170`). Transiciones con origen, destino, papel y condición, diagramas, `IMPLEMENTED` distinto de `VERIFIED` (`:243`) y fórmula del progreso (`:290`). Numeración, colisiones e identificadores (`:41-76`). Clasificación de cambios con criterios, ejemplos, regla de la duda y revisión editorial (`:7-39`). Procedimiento numerado para reanudar, cambiar requisitos, bloquearse, trabajar en paralelo y hacer relevos (`:306-378`). Se cumplen todos. |
+| AC-044 a AC-051 | Progreso sin opcionales, con pesos previos y cierre condicionado a la auditoría (`:290`). Numeración permanente con la colisión como única excepción y orden según dependencias (`:53-57`). Convergencia con tareas trazables y gestión de cambios ante ampliaciones (`:152`, `:172`). Cancelaciones conservadas, sucesoras, sin verificación con comprobaciones pendientes y estados ajenos al supervisor (`:5`, `:239`, `:252`). Trabajo en paralelo (`:339-345`), Git (`:347-355`), reanudación y relevo (`:357-378`), bloqueos y discrepancias (`:321-337`). Se cumplen todos. |
+| AC-043 (NFR-011) | Los dos diagramas de estados coinciden con sus tablas, según la comprobación anterior. El diagrama del ciclo coincide con la tabla de fases. |
+| Lectura cruzada con la constitución | Sin contradicciones. La clasificación como PATCH coincide con el versionado. La integración sin squash ni rebase concuerda con XI.4. La conservación de cambios del usuario concuerda con XI.5. El revisor no registra transiciones y el coordinador sí, según `:178`. |
+| Diff de `ed8ad52`, `85c0c71` y `69a4fbc` frente a los hallazgos de la ronda 2 | Detalle en la tabla de estado de los hallazgos anteriores. |
+| Mensajes de `85c0c71`, `69a4fbc` y `97b98ae` | Las correcciones registran el resultado de sus validaciones; el envío registra SHA y estados por tarea, pero no los resultados del lote (R3-01). |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 2:
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R2-01 | Corregido | `:55` declara que las rondas emitidas no se modifican, conservan los identificadores antiguos y se interpretan con la correspondencia del commit de renumeración, y pide una ronda nueva antes de integrar. Concuerda con `qa-policy.md:65`, la plantilla y el encargo. Sin contradicción. |
+| R2-02 | Corregido | `:178` define la columna Papel como quién decide o ejecuta, y que el coordinador la registra siempre; el responsable decide cancelaciones y el coordinador las registra. `:352` incluye `- Bloqueo:` y la fila del índice en el commit de registro. `:342` asigna la edición de archivos compartidos al coordinador. |
+| R2-03 | Corregido | `:30` justifica la clase con «cambia el comportamiento visible de `web/`». `:37` exige la comprobación en navegador de VIII.3 si el cambio toca `web/`, aunque sea un comentario. `:13`, `:15` y `:26` cubren comentarios y reordenaciones. |
+| R2-04 | Corregido | `:76` empieza sin espacio sobrante (verificado con `cat -A`). |
+| R2-05 | Corregido en parte | `85c0c71` registra `./custodia test` y la comprobación de enlaces; `69a4fbc` registra la comprobación de enlaces y justifica por qué la suite no cambia (verificado: ninguna prueba lee `workflow.md`). El envío `97b98ae` registra SHA y estados por tarea, pero no los resultados del lote (R3-01). |
+
+Se cumplen todos los requisitos MUST y los criterios del alcance, y no quedan hallazgos CRITICAL, HIGH ni MEDIUM. R3-01 es LOW y puede corregirse en la misma ronda o aceptarse como deuda.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | Mensaje de `97b98ae`, `plan.md:210` | Proceso (`workflow.md:350`, `plan.md:210`) | El commit de envío registra el SHA y el estado de cada tarea, pero no los resultados de las validaciones del lote, que `plan.md:210` exige («El commit de envío registra resultados y SHA por tarea»). Las correcciones `85c0c71` y `69a4fbc` sí los registran. | En los envíos siguientes, registrar el resultado de cada validación del lote (p. ej., la suite y la comprobación de enlaces). Ninguna sobre el historial. |
+
+### Limitaciones
+
+- Los diagramas Mermaid no se renderizaron: no hay un renderizador local y no se descargaron herramientas. Su correspondencia con las tablas se comprobó sobre el texto. No bloquea la aceptación.
+- `workflow.md:300` y `:365` describen en presente comprobaciones de `tests/test_docs.py`, que todavía no existe porque corresponde a T008. Esas afirmaciones no pueden verificarse en esta ronda; deben contrastarse en la revisión de T008 y en la auditoría final. Es una limitación del arranque declarada en `spec.md` y `tasks.md`. No bloquea la aceptación.
+- La orden de numeración solo pudo considerar las ramas que conoce este clon. No bloquea la aceptación.
+- La comprobación de privacidad devuelve 1 coincidencia (`/home/x` en el checkpoint `e352a84`), que es el dato sintético de `tests/test_core.py:1014`, no una ruta personal. No bloquea la aceptación.
+- La independencia procede de un contexto nuevo. El revisor usa el mismo proveedor que la coautoría declarada en los commits, algo que permite `qa-policy.md:21`. No bloquea la aceptación.
+
+- Veredicto: APPROVED
