@@ -43,7 +43,7 @@ flowchart LR
 
 ### [ ] T002 — Escribir el flujo de trabajo
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-005, SPEC-005-FR-006, SPEC-005-FR-007, SPEC-005-FR-008, SPEC-005-FR-009, SPEC-005-NFR-011, SPEC-005-FR-033, SPEC-005-FR-034, SPEC-005-FR-035, SPEC-005-FR-036, SPEC-005-FR-037, SPEC-005-FR-038, SPEC-005-FR-039, SPEC-005-FR-040
 - Criterios asociados: SPEC-005-AC-005, SPEC-005-AC-006, SPEC-005-AC-007, SPEC-005-AC-008, SPEC-005-AC-009, SPEC-005-AC-043, SPEC-005-AC-044, SPEC-005-AC-045, SPEC-005-AC-046, SPEC-005-AC-047, SPEC-005-AC-048, SPEC-005-AC-049, SPEC-005-AC-050, SPEC-005-AC-051
 - Dependencias: T001
@@ -52,7 +52,7 @@ flowchart LR
 - Aceptación: cada transición de las tablas aparece en su diagrama y viceversa. Las reglas no contradicen la constitución.
 - Validación: `./custodia test`, comprobación de enlaces y lectura cruzada con la constitución.
 - Evidencias: lista de transiciones comparada con los diagramas en la revisión.
-- Commit: 9dbda67ee6e0, ed8ad526f4e9
+- Commit: 9dbda67ee6e0, ed8ad526f4e9, 85c0c7129b7e, 69a4fbc2f633
 - QA: [revisión](reviews/T002-review.md)
 
 ### [x] T003 — Escribir la política de QA
@@ -85,7 +85,7 @@ flowchart LR
 
 ### [ ] T005 — Crear las plantillas
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-015
 - Criterios asociados: SPEC-005-AC-015
 - Dependencias: T002, T003
@@ -94,7 +94,7 @@ flowchart LR
 - Aceptación: cada plantilla cubre los apartados que le corresponden. Los formatos de línea coinciden con `specs/workflow.md`.
 - Validación: `./custodia test`, comprobación de enlaces. Desde T008, `./custodia test` comprueba los formatos.
 - Evidencias: correspondencia entre campos del anexo y secciones de cada plantilla en la revisión.
-- Commit: 3c4706aa4421, 0d37680d56aa
+- Commit: 3c4706aa4421, 0d37680d56aa, 1de5dcf50448
 - QA: [revisión](reviews/T005-review.md)
 
 ### [ ] T006 — Crear el índice, el roadmap y la guía de specs/
