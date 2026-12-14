@@ -141,9 +141,9 @@ flowchart LR
 - Commit: d44f5fc1e580
 - QA: [revisión](reviews/T008-review.md)
 
-### [ ] T009 — Escribir la referencia de CLI, API, configuración y glosario
+### [x] T009 — Escribir la referencia de CLI, API, configuración y glosario
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-023
 - Criterios asociados: SPEC-005-AC-023
 - Dependencias: T007
@@ -153,11 +153,11 @@ flowchart LR
 - Validación: `./custodia test`, `./custodia --help` y contraste con el código.
 - Evidencias: lista de elementos contrastados en la revisión.
 - Commit: 66a348cf9155
-- QA: pendiente
+- QA: [revisión](reviews/T009-review.md)
 
-### [ ] T010 — Completar la arquitectura y las integraciones
+### [x] T010 — Completar la arquitectura y las integraciones
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-024, SPEC-005-NFR-011, SPEC-005-FR-041, SPEC-005-FR-042, SPEC-005-FR-043
 - Criterios asociados: SPEC-005-AC-024, SPEC-005-AC-043, SPEC-005-AC-052, SPEC-005-AC-053, SPEC-005-AC-054
 - Dependencias: T007
@@ -167,11 +167,11 @@ flowchart LR
 - Validación: `./custodia test` y contraste con el código.
 - Evidencias: correspondencia entre diagramas y módulos en la revisión.
 - Commit: e3bd3a4e16d0
-- QA: pendiente
+- QA: [revisión](reviews/T010-review.md)
 
-### [ ] T011 — Escribir la documentación de desarrollo
+### [x] T011 — Escribir la documentación de desarrollo
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-026, SPEC-005-FR-027, SPEC-005-FR-028, SPEC-005-FR-029, SPEC-005-NFR-006
 - Criterios asociados: SPEC-005-AC-026, SPEC-005-AC-027, SPEC-005-AC-028, SPEC-005-AC-029, SPEC-005-AC-038
 - Dependencias: T002, T003, T007
@@ -181,7 +181,7 @@ flowchart LR
 - Validación: `./custodia test` y contraste con la documentación oficial.
 - Evidencias: fuentes y versiones citadas en cada guía.
 - Commit: af2a50a3793d
-- QA: pendiente
+- QA: [revisión](reviews/T011-review.md)
 
 ### [ ] T012 — Completar el índice de docs/, los ADR, los archivos de comunidad y los README
 
