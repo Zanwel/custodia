@@ -27,14 +27,14 @@ Ante la duda, el cambio es significativo. Un cambio significativo pequeño requi
 | Añadir una opción a la CLI o un campo a la API | Significativo, Funcionalidad |
 | Corregir un fallo de recuperación de `core/office.py` | Significativo, Corrección |
 | Cambiar un límite de espera o un umbral | Significativo |
-| Ajustar el estilo del panel | Significativo, porque `web/` cambia |
+| Ajustar el estilo del panel | Significativo, porque cambia el comportamiento visible de `web/` |
 | Aclarar la redacción de una regla de la constitución sin cambiar su significado | Editorial, versión PATCH |
 | Añadir una regla al flujo de trabajo | Significativo, Proceso |
 
 ### Procedimiento editorial
 
 1. Comprueba que el cambio cumple las tres condiciones. Si no las cumple, crea una especificación.
-2. Ejecuta `./custodia test`.
+2. Ejecuta `./custodia test`. Si el cambio toca `web/`, aunque sea un comentario, haz también la comprobación en navegador del principio [VIII.3](constitution.md#viii-calidad-y-pruebas).
 3. Pide una revisión proporcional a un revisor distinto del autor: un subagente o una sesión con contexto nuevo, o el responsable del proyecto. El revisor comprueba en el diff que el cambio es editorial y que la suite pasa.
 4. El revisor examina el diff preparado (`git diff --cached`). Con su aprobación, haz el commit con una línea `Revisión editorial: APPROVED, <revisor>, <fecha>` en el mensaje. Una revisión puede cubrir varios cambios editoriales del mismo commit.
 
@@ -52,7 +52,7 @@ Cada especificación ocupa una carpeta `specs/NNN-nombre-en-kebab-case/`, con un
 
 2. Contrasta el resultado con el [índice](index.md) y el historial de carpetas (`git log --all --name-only --format= -- specs/`). Incluye los números retirados. Suma uno al máximo histórico y usa tres cifras como mínimo. Si no hay ninguno, empieza por 001.
 3. Reserva el número de inmediato: crea la carpeta con `spec.md` en estado `DRAFT`, añade su fila a [index.md](index.md) y haz un commit local. Desde ese momento, el número es visible para cualquier agente que trabaje en este clon.
-4. Si al integrar una rama en `main` su número ya existe allí, la rama que se integra después toma el siguiente número libre antes de integrarse. Renumera la carpeta y todos sus identificadores en un único commit que explique el motivo y la correspondencia entre los números antiguos y los nuevos. Es el único caso en que se renumera. Ese commit es una actualización administrativa: solo sustituye identificadores, incluidos los de las rondas de revisión existentes, sin cambiar ningún otro texto. Es la única modificación permitida de una ronda ya emitida y no invalida las aprobaciones.
+4. Si al integrar una rama en `main` su número ya existe allí, la rama que se integra después toma el siguiente número libre antes de integrarse. Renumera la carpeta y todos sus identificadores en un único commit que explique el motivo y la correspondencia entre los números antiguos y los nuevos. Es el único caso en que se renumera. Las rondas de revisión ya emitidas no se modifican: conservan los identificadores antiguos y se interpretan con esa correspondencia. La renumeración no cambia el contenido revisado, pero antes de integrar, el coordinador pide una ronda nueva de cada revisión vigente sobre el commit renumerado, para que su último veredicto cite el número nuevo.
 
 No cambies nombres salvo causa excepcional documentada. No reutilices números eliminados ni renumeres especificaciones existentes. Los números son permanentes en cuanto llegan a `main`. No se reutilizan los números de especificaciones canceladas, sustituidas o abandonadas. El orden numérico no implica orden de ejecución: las dependencias se declaran en la cabecera.
 
@@ -73,7 +73,7 @@ Los identificadores son secuenciales dentro de su especificación y no se reutil
 - Una tarea sin commits ni revisiones que solo cubría elementos retirados se elimina de `tasks.md`. Su identificador no se reutiliza.
 - Una tarea con commits o revisiones se conserva con sus referencias y su historial, y se marca `- Obligatoria: no` si solo cubría elementos retirados.
 
- Los identificadores `RF` y `RNF` pertenecen al contrato de los proyectos gestionados y no se usan aquí.
+Los identificadores `RF` y `RNF` pertenecen al contrato de los proyectos gestionados y no se usan aquí.
 
 ## Artefactos
 
@@ -106,6 +106,7 @@ Las plantillas están en [templates/](templates/). Ningún artefacto se crea vac
 | Tipo | `Funcionalidad`, `Corrección`, `Refactorización`, `Arquitectura`, `Seguridad`, `Documentación` o `Proceso` |
 | Requisito | `- **SPEC-NNN-FR-NNN** (MUST) Texto.` o con `NFR`. La prioridad es `MUST`, `SHOULD` o `MAY` |
 | Criterio | `- **SPEC-NNN-AC-NNN** (SPEC-NNN-FR-NNN, …) Given …, When …, Then ….` |
+| Requisito o criterio retirado | `- ~~SPEC-NNN-FR-NNN~~ Retirado el AAAA-MM-DD: motivo.`, con `NFR` o `AC` según corresponda. Se puede seguir citando, pero no necesita cobertura |
 | Tarea | Encabezado `### [ ] TNNN — Título`, o `### [x] TNNN — Título` si está verificada, seguido de los campos de la tabla siguiente |
 | Revisión | Rondas `## Ronda N · AAAA-MM-DD` con los campos de la [política de QA](qa-policy.md#registro). Cada ronda termina con `- Veredicto: APPROVED`, `CHANGES_REQUESTED` o `BLOCKED`, y cuenta la última |
 | Fila del índice | `\| SPEC-NNN \| Nombre \| ESTADO \| Tipo \| Dependencias \| [spec.md](NNN-nombre/spec.md) \| Revisión final \|` |
@@ -148,7 +149,7 @@ Los papeles se definen en la [política de QA](qa-policy.md#roles). El coordinad
 | 7. Spec Review | Revisor QA | Artefactos de las fases 1 a 6 en un commit | `reviews/spec-review.md` | Veredicto `APPROVED` y autorizaciones adicionales obtenidas. Se cumple la [Definition of Ready](definition-of-ready.md) y el estado pasa a `READY` |
 | 8. Implement | Implementador | Tareas `READY` | Cambios, pruebas y un commit por tarea. Tarea en `IMPLEMENTED` | Las validaciones de la tarea pasan y el commit cita la tarea. Anota el SHA en el siguiente commit antes de pedir QA |
 | 9. Task QA | Revisor QA | Tarea `IMPLEMENTED`, su commit y sus validaciones | `reviews/TNNN-review.md` | Con `APPROVED` y las dependencias verificadas, la tarea pasa a `VERIFIED`. Con `APPROVED` y alguna dependencia pendiente, sigue en `IN_QA` hasta que se verifique. Con `CHANGES_REQUESTED` vuelve a implementación con las observaciones |
-| 10. Convergence | Coordinador | Todos los requisitos y la implementación completa | Tareas nuevas para los hallazgos dentro del alcance | Se verifica la cobertura de cada requisito y se justifican las desviaciones opcionales. No quedan hallazgos bloqueantes |
+| 10. Convergence | Coordinador | Todos los requisitos y la implementación completa | Tareas nuevas para los hallazgos dentro del alcance. Las desviaciones justificadas de requisitos SHOULD o MAY, registradas en las aclaraciones de `spec.md` | Se verifica la cobertura de cada requisito y se justifican las desviaciones opcionales. No quedan hallazgos bloqueantes |
 | 11. Final Audit | Revisor QA | La especificación completa en un commit y las validaciones de `quickstart.md` cuando exista | `reviews/final-review.md` | `APPROVED`. Se cumple la [Definition of Done](definition-of-done.md) y el estado pasa a `VERIFIED` |
 | 12. Publication | Coordinador y responsable del proyecto | Commits locales verificados | Resumen de entrega y petición de autorización | El responsable autoriza ese push concreto. La publicación no forma parte de la Definition of Done |
 
@@ -174,7 +175,7 @@ Un rechazo en la fase 7 se corrige en la fase donde está el problema y el anál
 
 El estado vive en la cabecera de `spec.md`, y [index.md](index.md) lo replica. Ambos se actualizan en el mismo commit.
 
-La columna Papel indica quién registra la transición en los artefactos. El revisor QA nunca la registra: emite su veredicto en el informe, y el coordinador actualiza los estados y los campos `- Bloqueo:` en el commit de registro. Cualquier papel puede señalar un bloqueo, pero lo registra el coordinador. Las mismas reglas valen para las tareas.
+La columna Papel indica quién decide o ejecuta la transición. La registra siempre el coordinador en `spec.md`, `tasks.md` e [index.md](index.md). Cuando una sesión trabaja sin otros agentes, ella misma es el coordinador. El revisor QA nunca registra transiciones: emite su veredicto en el informe y el coordinador actualiza los estados y los campos `- Bloqueo:` en el commit de registro. El responsable del proyecto decide las cancelaciones y el coordinador las registra. Cualquier papel puede señalar un bloqueo, pero lo registra el coordinador. Las mismas reglas valen para las tareas.
 
 | Origen | Destino | Papel | Condición |
 | --- | --- | --- | --- |
@@ -251,6 +252,7 @@ El estado vive solo en `tasks.md`. La casilla `[x]` equivale a `VERIFIED` y exig
 | `IN_QA` | `VERIFIED` | Coordinador | El último veredicto de `reviews/TNNN-review.md` es `APPROVED`, el commit revisado contiene el de la tarea y todas sus dependencias están `VERIFIED`. No queda ninguna comprobación obligatoria pendiente |
 | `IN_QA` | `CHANGES_REQUESTED` | Coordinador | El último veredicto de `reviews/TNNN-review.md` es `CHANGES_REQUESTED` |
 | `CHANGES_REQUESTED` | `IN_PROGRESS` | Implementador | Empieza la corrección de los hallazgos |
+| `IN_QA` | `IN_PROGRESS` | Coordinador | Un cambio en el alcance de la tarea invalida una aprobación que esperaba a sus dependencias o una revisión en curso, según la [política de QA](qa-policy.md#invalidación) |
 | `VERIFIED` | `IN_PROGRESS` | Coordinador | Un cambio posterior invalida la aprobación según la [política de QA](qa-policy.md#invalidación). Se desmarca la casilla |
 | `PENDING`, `READY`, `IN_PROGRESS`, `IMPLEMENTED`, `IN_QA`, `CHANGES_REQUESTED` | `BLOCKED` | Coordinador | Un veredicto `BLOCKED` o un impedimento que la tarea no puede resolver. Se registra `- Bloqueo:` |
 | `BLOCKED` | Estado anterior al bloqueo | Coordinador | El bloqueo se ha resuelto y se retira `- Bloqueo:` |
@@ -264,6 +266,7 @@ stateDiagram-v2
     IMPLEMENTED --> IN_QA
     IN_QA --> CHANGES_REQUESTED
     CHANGES_REQUESTED --> IN_PROGRESS
+    IN_QA --> IN_PROGRESS: aprobación o revisión invalidada
     IN_QA --> VERIFIED: APPROVED y dependencias verificadas
     VERIFIED --> IN_PROGRESS: aprobación invalidada
     PENDING --> BLOCKED
@@ -346,7 +349,7 @@ Cuando la especificación, la documentación y el código no coinciden:
 - Haz commits pequeños y trazables. Los mensajes siguen Conventional Commits con la descripción en español: `tipo(ámbito): descripción`. Tipos: `feat`, `fix`, `docs`, `test`, `refactor` y `chore`. El ámbito es `spec-NNN` o el área afectada.
 - Commit de tarea: `feat(spec-006): T003 valida las transiciones`. El cuerpo indica la tarea, el estado `IMPLEMENTED` y el resultado de las validaciones.
 - Checkpoint: `chore(spec-006): checkpoint de T003`. Guarda trabajo incompleto, la tarea sigue en `IN_PROGRESS` y el cuerpo incluye `Siguiente paso:` y la acción concreta.
-- Registro de QA: `docs(spec-006): registra la revisión de T003`. Solo actualiza estados, casillas y los campos `Commit` y `QA`, e incorpora los informes.
+- Registro de QA: `docs(spec-006): registra la revisión de T003`. Solo actualiza estados, casillas, los campos `Commit`, `QA` y `- Bloqueo:` y la fila del índice, e incorpora los informes.
 - Un commit nunca equivale a una aprobación. Las reglas previas a cada commit, al push y a las operaciones destructivas están en la [constitución](constitution.md#xi-git-y-publicación).
 - Si se reconoce coautoría, utiliza únicamente `Co-Authored-By` con atribución pública veraz y autorizada. No se incluyen identificadores de sesión ni de cuenta.
 - La integración en `main` debe conservar los commits citados en las revisiones: avance rápido o commit de merge, nunca squash ni rebase de commits revisados. Integrar en `main` y publicar distribuye la versión a quien ejecute `custodia update`. La guía de publicación se mantiene en `docs/development/release-process.md`.
