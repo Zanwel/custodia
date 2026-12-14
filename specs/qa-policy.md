@@ -85,7 +85,7 @@ Los hallazgos se identifican como `RN-NN`, por ejemplo `R1-03`: ronda 1, hallazg
 
 | Veredicto | Significado |
 | --- | --- |
-| `APPROVED` | Se cumplen todos los requisitos y criterios del alcance y no quedan hallazgos CRITICAL ni HIGH |
+| `APPROVED` | Se cumplen los requisitos MUST y todos los criterios de aceptación del alcance, y no quedan hallazgos CRITICAL ni HIGH |
 | `CHANGES_REQUESTED` | Hay que corregir al menos un hallazgo antes de aprobar |
 | `BLOCKED` | No se puede evaluar: falta evidencia, el entorno no lo permite o se necesita una decisión del responsable del proyecto |
 
@@ -93,10 +93,11 @@ Los hallazgos se identifican como `RN-NN`, por ejemplo `R1-03`: ronda 1, hallazg
 | --- | --- |
 | CRITICAL | Compromete la seguridad, la privacidad, el aislamiento o la integridad de los datos, o rompe una garantía de la constitución |
 | HIGH | Incumple un requisito MUST o un criterio de aceptación, introduce una regresión o impide verificar el resultado |
-| MEDIUM | Incumple un requisito SHOULD o es un defecto de robustez, mantenibilidad, pruebas o documentación que se corrige antes del cierre salvo deuda justificada |
+| MEDIUM | Desviación justificada de un requisito SHOULD, o defecto de robustez, mantenibilidad, pruebas o documentación. Se corrige antes del cierre salvo deuda justificada |
 | LOW | Mejora o inconsistencia menor que no afecta a la aceptación |
 
 - Un requisito MUST o un criterio de aceptación incumplidos impiden aprobar, sea cual sea la severidad asignada.
+- Un requisito SHOULD o MAY puede quedar sin cumplir si la desviación está registrada, con su motivo y sus consecuencias, en las aclaraciones de `spec.md` o en la fase de convergencia. Con ese registro, el revisor da por satisfechos sus criterios si la justificación es suficiente, y la desviación queda como deuda. Sin él, sus criterios se evalúan como los de cualquier otro requisito.
 - Un hallazgo MEDIUM o LOW puede aceptarse como deuda técnica si el informe lo justifica. La deuda ajena al alcance se registra en el [roadmap](roadmap.md).
 
 ## Vinculación al commit
@@ -121,7 +122,7 @@ No la invalidan:
 
 Para comprobar la vigencia, compara el SHA de la última ronda con HEAD y con el árbol de trabajo mediante `git diff SHA HEAD` y `git diff HEAD`. Examina también las dependencias y las entradas de la revisión. Documenta qué aprobaciones se ven afectadas y por qué.
 
-Quien hace un cambio que invalida una aprobación devuelve en el mismo commit los elementos afectados a su estado de trabajo, como indica el [flujo de trabajo](workflow.md#estados-de-una-tarea), y pide una ronda nueva.
+El coordinador devuelve los elementos afectados a su estado de trabajo en el mismo commit que integra el cambio que invalida la aprobación, como indica el [flujo de trabajo](workflow.md#estados-de-una-tarea), y pide una ronda nueva. Si el cambio lo prepara otro agente, este lo señala al entregarlo.
 
 ## Encargo de revisión
 
