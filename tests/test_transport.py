@@ -62,11 +62,14 @@ class Model(BaseHTTPRequestHandler):
                 call("shell", command="mkdir -p .custodia/notas && echo pista > .custodia/notas/T001.md"),
                 say("He terminado."),
             ]
-        frame = dict(id="chatcmpl-demo", object="chat.completion.chunk", created=12345, model=data["model"])
+        self.respond(data["model"], script[min(done, len(script) - 1)])
+
+    def respond(self, model, script):
+        frame = dict(id="chatcmpl-demo", object="chat.completion.chunk", created=12345, model=model)
         self.send_response(200)
         self.send_header("Content-type", "text/event-stream")
         self.end_headers()
-        for delta, finish in script[min(done, len(script) - 1)]:
+        for delta, finish in script:
             frame["choices"] = [dict(index=0, delta=delta, finish_reason=finish)]
             self.wfile.write(("data: " + json.dumps(frame) + "\n\n").encode())
         usage = dict(prompt_tokens=1000, completion_tokens=20, prompt_tokens_details=dict(cached_tokens=400))
@@ -115,6 +118,48 @@ class HangingModel(Model):
         self.connection.settimeout(10)
         if not self.connection.recv(1):
             self.server.disconnected.set()
+
+
+class ReviewLengthModel(Model):
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.requests.append(body)
+        messages = body["messages"]
+        start = max(i for i, message in enumerate(messages) if message["role"] == "user")
+        if not any(message["role"] == "tool" for message in messages[start:]):
+            script = call("shell", command="true")
+        elif self.server.complete:
+            script = say("CUS|T001|OK|Revisión terminada")
+        else:
+            script = [(dict(reasoning_content="Reflexión sin acciones"), None), ({}, "length")]
+        frame = dict(id="chatcmpl-demo", object="chat.completion.chunk", created=12345, model=body["model"])
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        for delta, reason in script:
+            frame["choices"] = [dict(index=0, delta=delta, finish_reason=reason)]
+            self.wfile.write(("data: " + json.dumps(frame) + "\n\n").encode())
+        self.wfile.write(b'data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":8}}\n\n')
+        self.wfile.write(b"data: [DONE]\n\n")
+
+
+class ReceiptRepairModel(Model):
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        messages = data["messages"]
+        start = max(i for i, message in enumerate(messages) if message["role"] == "user")
+        prompt = text_of(messages[start])
+        tools = sum(message["role"] == "tool" for message in messages[start:])
+        self.server.requests.append((prompt, tools))
+        if "Corrige solo el formato" in prompt:
+            response = say("CUS|T001|OK|Prueba ya ejecutada")
+        elif "Custodia · QA" in prompt:
+            response = say("CUS|T001|OK|QA verificó el archivo") if tools else call("shell", command="test -s archivo")
+        elif tools:
+            response = say("Pruebas terminadas. CUS|T001|OK|El archivo fue comprobado")
+        else:
+            response = call("shell", command="printf listo > archivo && test -s archivo")
+        self.respond(data["model"], response)
 
 
 class EffortModel(Model):
@@ -184,6 +229,87 @@ class Docs(BaseHTTPRequestHandler):
 
 
 class Transport(unittest.TestCase):
+    def test_receipt_repair_without_reexecuting_commands(self):
+        with tempfile.TemporaryDirectory() as name, ThreadingHTTPServer(("127.0.0.1", 0), ReceiptRepairModel) as local:
+            local.requests = []
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            try:
+                root = Path(name)
+                conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False)
+                office = Office(root, root / ".state", conf)
+                office.engine = dict(ok=True)
+                pid = office.change(dict(action="create", name="Recibo", folder="demo", goal="Verificar",
+                                         tasks=[dict(title="Uno", accept="listo")], check="test -s archivo"))
+                office.change(dict(action="resume", id=pid))
+                self.assertTrue(office.cycle())
+                project = office.items[0]
+                task = project["tasks"][0]
+                self.assertEqual(task["phase"], "DEV")
+                self.assertEqual(task["receipt_repair"]["session"], task["session"])
+                self.assertEqual(task["receipt_repair"]["delivery"]["head"], project["head"])
+                self.assertEqual(len(local.requests), 2)
+
+                office = Office(root, root / ".state", conf)
+                office.engine = dict(ok=True)
+                task = office.items[0]["tasks"][0]
+                self.assertTrue(office.cycle())
+                self.assertEqual(len(local.requests), 3)
+                self.assertIn("Corrige solo el formato", local.requests[-1][0])
+                self.assertEqual(local.requests[-1][1], 0)
+                self.assertEqual(task["phase"], "QA")
+                self.assertNotIn("receipt_repair", task)
+                self.assertTrue(office.cycle())
+                self.assertEqual(office.items[0]["status"], "done")
+                logs = list((root / ".state" / "runs" / pid).glob("*.check.log"))
+                self.assertEqual(len(logs), 2)
+            finally:
+                local.shutdown()
+
+    def test_qa_output_limit_roundtrip(self):
+        with tempfile.TemporaryDirectory() as name, ThreadingHTTPServer(("127.0.0.1", 0), ReviewLengthModel) as local:
+            local.requests, local.complete = [], False
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            try:
+                root = Path(name)
+                conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False,
+                            reasoning_policy="configured", reasoning_effort="auto")
+                office = Office(root, root / ".state", conf)
+                office.engine = dict(ok=True)
+                pid = office.change(dict(action="create", name="Revisión", folder="demo", goal="Verificar",
+                                         tasks=[dict(title="Uno", accept="listo")], check="true"))
+                office.change(dict(action="resume", id=pid))
+                _, snapshot = office.claim("local")
+                office.finish(snapshot, dict(result="OK"))
+                task = office.items[0]["tasks"][0]
+                self.assertTrue(office.cycle())
+                self.assertEqual(len(local.requests), 2)
+                self.assertEqual(task["qa_output"]["count"], 1)
+                self.assertTrue(task["session"] and task["resume"])
+                self.assertEqual(task["stalls"], 0)
+                office = Office(root, root / ".state", conf)
+                office.engine = dict(ok=True)
+                task = office.items[0]["tasks"][0]
+                self.assertTrue(office.cycle())
+                self.assertEqual(len(local.requests), 4)
+                prompt = text_of(local.requests[2]["messages"][-1])
+                self.assertIn("una sola comprobación pendiente", prompt)
+                self.assertEqual(task["qa_output"]["count"], 2)
+                self.assertIsNone(task["session"])
+                with patch("core.office.health", return_value={"ok": True}):
+                    self.assertTrue(office.cycle())
+                self.assertEqual(len(local.requests), 6)
+                self.assertEqual((task["retries"], task["qa_output"]["count"]), (1, 2))
+                prompt = text_of(local.requests[4]["messages"][-1])
+                self.assertIn("Criterio obligatorio", prompt)
+                self.assertIn("Comandos ejecutados: 1.", prompt)
+                office.change(dict(action="now", id=pid))
+                local.complete = True
+                self.assertTrue(office.cycle())
+                self.assertEqual(office.items[0]["status"], "done")
+                self.assertNotIn("qa_output", task)
+            finally:
+                local.shutdown()
+
     def test_delivery_and_review_levels_on_wire(self):
         with (
             tempfile.TemporaryDirectory() as d,

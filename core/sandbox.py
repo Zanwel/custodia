@@ -14,6 +14,7 @@ import shutil
 import signal
 import socket
 import socketserver
+import stat
 import subprocess
 import tempfile
 import threading
@@ -23,7 +24,7 @@ from urllib.parse import urlparse
 
 from . import net, reasoning
 from .common import BASE, Fault, context7_secret, save
-from .stream import clean, parse
+from .stream import check_diagnostic, clean, command_exit, parse, review_evidence
 from .telemetry import Stream, valid_metric
 
 COMPACTIONS = 4
@@ -162,10 +163,13 @@ class Gateway(http.server.BaseHTTPRequestHandler):
                         self.server.activity.byte()
                         if check_error and len(error_body) < 65536:
                             error_body.extend(buf[:65536 - len(error_body)])
-                        if probe and probe.feed(buf):
+                        if probe and (probe.feed(buf) or probe.output_limit()):
                             self.server.interrupt()
                             return
                         self.wfile.write(buf)
+                    if probe and response.length in (None, 0) and probe.output_limit(end=True):
+                        self.server.interrupt()
+                        return
                     if check_error and reasoning.rejected_parameter(response.status, error_body):
                         self.server.activity.rejected_effort = True
         except (OSError, http.client.HTTPException):
@@ -577,6 +581,16 @@ class Incomplete(Fault):
     pass
 
 
+class ReceiptFormat(Incomplete):
+    def __init__(self, note, outcome):
+        super().__init__(note)
+        self.outcome = outcome
+
+
+class CheckFailed(Fault):
+    """El comando de comprobación terminó con un resultado negativo."""
+
+
 class Reply:
     def __init__(self, rotation, outcomes=("OK", "FAIL", "YIELD"), trace=None):
         self.trace = trace
@@ -587,6 +601,10 @@ class Reply:
         self.rotation = rotation
         self.finished = False
         self.commands = 0
+        self.command_sessions = set()
+        self.tools = 0
+        self.passed = 0
+        self.failed = 0
         self.streak = 0
         self.previous = None
         self.session = None
@@ -619,12 +637,18 @@ class Reply:
             event = json.loads(line)
             self.text = (self.text + str((event.get("part") or event).get("text", "")))[-4096:]
         if kind == "tool_use":
+            self.tools += 1
             self.finished = False
             part = json.loads(line).get("part") or {}
             state = part.get("state", {})
             tool = part.get("tool") or part.get("name")
             if tool in ("shell", "bash") and state.get("status") == "completed":
                 self.commands += 1
+                self.command_sessions.add(row["session"])
+                code = command_exit(state)
+                if code is not None:
+                    self.passed += code == 0
+                    self.failed += code != 0
             if tool in ("edit", "write", "patch", "apply_patch"):
                 self.edits += 1
             stamp = json.dumps(state.get("input") or row["text"], sort_keys=True)
@@ -659,6 +683,12 @@ class Reply:
             last,
         )
         if not self.finished or not match:
+            candidate = None
+            if self.finished and self.text.count("CUS|") == 1:
+                candidate = re.search(r"CUS\|" + re.escape(key) + r"\|(OK|DONE)\|\S", self.text)
+            if candidate and candidate[1] in self.outcomes:
+                raise ReceiptFormat("Emite el recibo favorable en una sola línea, sin prefijo y con evidencia breve.",
+                                    candidate[1])
             if self.finished and "CUS|" in last and not last.startswith("CUS|"):
                 raise Incomplete("El recibo debe empezar en una línea nueva, sin texto delante.")
             if self.finished and len(last) > 2048:
@@ -761,7 +791,8 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
             while True:
                 if stop.is_set():
                     raise Stop()
-                if activity and activity.reasoning and activity.reasoning.interrupted.is_set():
+                trace = activity.reasoning if activity else None
+                if trace and (trace.interrupted.is_set() or trace.output_interrupted.is_set()):
                     raise Stop()
                 dog.check(last)
                 if time.monotonic() - mark > stagnant:
@@ -788,12 +819,9 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
             code = p.wait(timeout=10)
             if stop.is_set():
                 raise Stop()
-            if code != 0:
-                if reply:
-                    raise Fault(failure or f"OpenCode terminó con código {code}. Consulta el registro de la sesión.")
-                with log.open("rb") as f:
-                    f.seek(max(0, log.stat().st_size - 900))
-                    raise Fault("Prueba fallida · " + clean(f.read().decode(errors="replace"), 850))
+            if code != 0 and reply:
+                raise Fault(failure or f"OpenCode terminó con código {code}. Consulta el registro de la sesión.")
+            return code
         finally:
             if p.poll() is None:
                 with contextlib.suppress(ProcessLookupError):
@@ -804,7 +832,7 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
 
 def invoke(
     work, log, conf, prompt, key, stop, home=None, cache=None, session=None, display=False,
-    meter=None, activity=None, outcomes=("OK", "FAIL", "YIELD"),
+    meter=None, activity=None, outcomes=("OK", "FAIL", "YIELD"), receipt_repair=None,
 ):
     """Una sesión de OpenCode. Devuelve el resultado y la sesión para poder continuarla.
 
@@ -819,6 +847,8 @@ def invoke(
     activity = activity or Activity()
     trace = activity.reasoning
     reply = Reply(conf["rotate"], outcomes, trace)
+    repaired = False
+    repair_kind = None
     with tempfile.TemporaryDirectory(prefix="cus-") as name, contextlib.ExitStack() as stack:
         temp = Path(name)
         relay = stack.enter_context(gateway(temp, conf, meter, activity, stop))
@@ -827,40 +857,57 @@ def invoke(
         try:
             run(isolated(work, temp, args, conf, home, cache, True, display), log, stop, reply, activity=activity)
             result, note = reply.result(key)
-            if result in ("OK", "DONE") and not reply.commands:
+            repaired = bool(result == receipt_repair and session and reply.session == session and not reply.tools)
+            if result in ("OK", "DONE") and not (reply.commands or repaired):
                 result, note = "SILENT", "Emitiste el recibo sin ejecutar comandos en la sesión. Ejecuta las pruebas."
         except Stop:
             result, note = "STOP", "Sesión pausada"
         except Rotate as e:
             result, note = "ROTATE", str(e)
+        except ReceiptFormat as e:
+            result, note = "SILENT", str(e)
+            if reply.session and (reply.session in reply.command_sessions or (
+                session == reply.session and e.outcome == receipt_repair and not reply.tools
+            )):
+                repair_kind = e.outcome
         except Incomplete as e:
             result, note = "SILENT", str(e)
         except Fault as e:
             result, note = "RETRY", str(e)
     if trace and trace.interrupted.is_set():
         result, note = "REFOCUS", "Relevo por generación prolongada"
+    if trace and trace.output_interrupted.is_set() and result not in ("OK", "DONE", "FAIL", "YIELD"):
+        result, note = trace.output_result, "Límite de salida sin acciones durante QA"
     if stop.is_set():
         result, note = "STOP", "Sesión pausada"
     return dict(
         result=result,
         note=note,
-        session=reply.session,
+        session=reply.session or session,
         compactions=reply.compactions,
         tokens_in=activity.tokens_in,
         tokens_out=activity.tokens_out,
         context=reply.size,
         edits=reply.edits,
+        repaired=repaired,
+        repair_kind=repair_kind,
+        evidence=review_evidence(reply.commands, reply.passed, reply.failed),
     )
 
 
 def check(work, log, command, stop, cache=None, display=False):
     with tempfile.TemporaryDirectory(prefix="cus-check-") as name:
-        run(
-            isolated(
-                work, Path(name), ["/bin/bash", "-euo", "pipefail", "-c", command], cache=cache, display=display
-            ),
-            log,
-            stop,
-            idle=900,
-            stagnant=3600,
-        )
+        temp = Path(name)
+        # El marcador distingue la salida del comando de un error al preparar Bubblewrap o Xvfb.
+        script = '/bin/bash -euo pipefail -c "$1"\ncode=$?\nprintf "%s\\n" "$code" > /home/local/check.status\nexit "$code"'
+        args = ["/bin/bash", "-c", script, "check", command]
+        code = run(isolated(work, temp, args, cache=cache, display=display), log, stop, idle=900, stagnant=3600)
+        status = temp / "home/check.status"
+        with contextlib.suppress(OSError):
+            fd = os.open(status, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, "rb") as src:
+                if stat.S_ISREG(os.fstat(fd).st_mode) and src.read(16) == f"{code}\n".encode() and 0 <= code < 124:
+                    if code:
+                        raise CheckFailed(check_diagnostic(log, code))
+                    return
+        raise Fault("Comprobación inconclusa · " + check_diagnostic(log, code))

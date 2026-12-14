@@ -8,11 +8,59 @@ from .reasoning import valid_count
 
 def clean(value, n=340):
     s = re.sub(
-        r"(?i)\b(bearer\s+|(?:api[_-]?key|token|password|secret|authorization)\s*[:=]\s*)[^\s,;]+",
+        r"""(?i)\b(bearer\s+|(?:api[_-]?key|token|password|secret|authorization)["']?\s*[:=]\s*)"""
+        r"""(?:["'][^"'\r\n]*["']|bearer\s+[^\s,;]+|[^\s,;]+)""",
         r"\1[oculto]",
         str(value),
     )
     return re.sub(r"[\x00-\x08\x0b-\x1f]", " ", s).strip()[:n]
+
+
+def check_diagnostic(path, code):
+    """Conserva el primer fallo de Playwright aunque el registro termine con adjuntos."""
+    header = re.compile(r"^\d+\)\s+\[[^]]+\]")
+    ansi = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+    details, recent = [], []
+    with path.open("rb") as src:
+        while raw := src.readline(8192):
+            line = clean(ansi.sub("", raw.decode(errors="replace")), 500)
+            if not line:
+                continue
+            recent = (recent + [line])[-6:]
+            if header.match(line):
+                if details:
+                    break
+                details.append(line.split(" ─", 1)[0])
+            elif details and re.match(r"(?:[\w.]*Error\b|Expected|Received|Timeout\b|Test timeout)", line, re.I):
+                details.append(line)
+                if len(details) >= 5:
+                    break
+    # Equilibra el nombre del caso y la aserción dentro del límite del historial.
+    if details:
+        name, *error = details
+        location, separator, title = name.rpartition(" › ")
+        if separator and len(name) > 120:
+            name = clean(location, 77) + " › " + clean(title, 40)
+        excerpt = clean(name, 120) + (" · " + clean(" · ".join(error), 150) if error else "")
+    else:
+        excerpt = clean(" · ".join(recent), 270)
+    return f"Código {code}" + (f" · {excerpt}" if excerpt else " · Sin salida")
+
+
+def review_evidence(commands, passed, failed):
+    """Resumen del trabajo observado por Custodia, sin salida ni órdenes del agente."""
+    if not commands:
+        return "Custodia no registró comprobaciones del revisor."
+    return f"Comandos ejecutados: {commands}. Salidas correctas confirmadas: {passed}. Fallos confirmados: {failed}."
+
+
+def command_exit(state):
+    metadata = state.get("metadata")
+    if isinstance(metadata, dict):
+        code = metadata.get("exit", metadata.get("exitCode"))
+        if type(code) is int:
+            return code
+    return None
 
 
 def parse(line):
@@ -114,14 +162,22 @@ def digest(path, limit=2400):
             if kind != "tool_use":
                 continue
             tool = part.get("tool") or part.get("name")
-            params = (part.get("state") or {}).get("input") or {}
+            state = part.get("state") or {}
+            params = state.get("input") or {}
             target = params.get("filePath") or params.get("path")
             if tool == "read" and target:
                 reads.append(str(target))
             elif tool in ("edit", "write", "patch") and target:
                 edits.append(str(target))
             elif tool in ("shell", "bash") and params.get("command"):
-                commands.append(clean(params["command"], 110))
+                code = command_exit(state)
+                status = (
+                    f"salida {code}" if state.get("status") == "completed" and code is not None
+                    else "error de herramienta" if state.get("status") == "error"
+                    else "resultado desconocido"
+                )
+                command = clean(str(params["command"]).split("\n", 1)[0], 95)
+                commands.append(f"{command} ({status})")
         except (ValueError, TypeError, AttributeError):
             continue
 
@@ -129,14 +185,14 @@ def digest(path, limit=2400):
         return list(dict.fromkeys(reversed(items)))[:n][::-1]
 
     rows = []
-    if reads:
-        rows.append("Archivos ya leídos: " + ", ".join(unique(reads, 30)))
-    if edits:
-        rows.append("Archivos modificados: " + ", ".join(unique(edits, 20)))
     if commands:
-        rows.append("Últimos comandos: " + " | ".join(commands[-8:]))
+        rows.append("Comandos observados: " + " | ".join(unique(commands, 6)))
     if text:
-        rows.append("Último mensaje: " + clean(text[-600:], 600))
+        rows.append("Último mensaje: " + clean(text[-380:], 380))
+    if edits:
+        rows.append("Archivos modificados: " + ", ".join(unique(edits, 12)))
+    if reads:
+        rows.append("Archivos ya leídos: " + ", ".join(unique(reads, 12)))
     return clean("\n".join(rows), limit) if rows else ""
 
 

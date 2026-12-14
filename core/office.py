@@ -7,9 +7,11 @@ cualquier momento y el trabajo continúa desde el último estado persistido.
 
 import copy
 import datetime
+import filecmp
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import threading
@@ -19,7 +21,7 @@ import uuid
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
-from . import agents, legacy, reasoning, sandbox, spec, stream
+from . import agents, artifacts, legacy, reasoning, sandbox, spec, stream
 from .common import (
     BASE,
     DATA,
@@ -187,13 +189,15 @@ def notes(work, key, limit=3500):
         if part.is_symlink():
             return ""
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
         return ""
     with os.fdopen(fd, "rb") as f:
-        size = os.fstat(f.fileno()).st_size
-        f.seek(max(0, size - limit))
-        return stream.clean(f.read().decode(errors="replace"), limit)
+        info = os.fstat(f.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            return ""
+        f.seek(max(0, info.st_size - limit))
+        return stream.clean(f.read(limit).decode(errors="replace"), limit)
 
 
 def verify_files(path):
@@ -201,6 +205,47 @@ def verify_files(path):
     for s in names:
         if s and RISK.search(s) and not s.endswith(".env.example"):
             raise Fault("Archivo privado detectado en el índice: " + s[:80] + ". Retíralo antes de continuar.")
+
+
+def changed_review_file(work, review):
+    """Compara la copia cerrada con el original, sin ejecutar filtros Git de la revisión."""
+    entries = git(work, "ls-files", "--stage", "--recurse-submodules", "-z", raw=True)
+    safe_parents = set()
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        meta, name = entry.split(b"\t", 1)
+        path = Path(os.fsdecode(name))
+        label = name.decode(errors="replace")
+        if path.is_absolute() or ".." in path.parts:
+            raise Halt("El índice contiene una ruta no válida.")
+        parent = path.parent
+        if parent not in safe_parents:
+            for ancestor in (parent, *parent.parents):
+                if (work / ancestor).is_symlink() or (review / ancestor).is_symlink():
+                    return label
+            safe_parents.add(parent)
+        original, copied = work / path, review / path
+        try:
+            mode = original.lstat().st_mode
+        except FileNotFoundError:
+            if copied.exists() or copied.is_symlink():
+                return label
+            continue
+        try:
+            other = copied.lstat().st_mode
+        except (FileNotFoundError, NotADirectoryError):
+            return label
+        if stat.S_IFMT(mode) != stat.S_IFMT(other):
+            return label
+        if stat.S_ISLNK(mode) and original.readlink() != copied.readlink():
+            return label
+        if stat.S_ISREG(mode) and (bool(mode & stat.S_IXUSR) != bool(other & stat.S_IXUSR)
+                                  or not filecmp.cmp(original, copied, shallow=False)):
+            return label
+        if not (stat.S_ISLNK(mode) or stat.S_ISREG(mode) or (meta.startswith(b"160000 ") and stat.S_ISDIR(mode))):
+            return label
+    return None
 
 
 def checkpoint(folder, label):
@@ -325,7 +370,7 @@ def brief(p, t, online, memory="", context="", display=False, vision=False):
             else "\nTarea visual: valida el resultado con pruebas de navegador si el proyecto las tiene."
         )
     memo = (
-        ""
+        "Conserva los archivos versionados de la copia. Usa /tmp para sondas y scripts auxiliares.\n"
         if phase == "QA"
         else f"""Mantén /work/{NOTES}/{t["id"]}.md (fuera de Git) con hallazgos, decisiones, archivos clave y
 siguiente paso. Actualízalo cada vez que avances: sobrevive a compactaciones, cortes y relevos.
@@ -371,6 +416,13 @@ NUDGE = dict(
     FAIL="Declaraste FAIL ({note}). Custodia necesita que la tarea avance: busca otra vía, consulta la "
     "documentación y continúa. Si de verdad falta algo externo, detalla qué con YIELD.",
     STOP="La sesión se pausó. Retoma el trabajo donde lo dejaste.",
+    QA_LIMIT="La respuesta agotó la salida sin actuar. {note}",
+)
+
+QA_LIMIT_GUIDANCE = (
+    "Empieza por una sola comprobación pendiente del criterio obligatorio. "
+    "Si aún no hay evidencia verificable, ejecuta el comando de comprobación indicado "
+    "o una prueba focalizada del criterio cuando falte ese comando. Continúa la revisión con el resultado."
 )
 
 
@@ -382,6 +434,15 @@ def nudge(p, t, kind, note):
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {NUDGE.get(kind, NUDGE["SILENT"]).format(note=stream.clean(note, 1800))}{repeat}
 {receipt(t["id"], outcomes(p))}"""
+
+
+def receipt_prompt(t, outcome):
+    return (
+        f"Custodia · {t['phase']} · {t['id']}\n"
+        "Corrige solo el formato del recibo con la evidencia de esta misma sesión. "
+        "Responde sin llamar herramientas, en una sola línea, con un resumen de hasta 900 caracteres.\n"
+        f"CUS|{t['id']}|{outcome}|resultado y evidencia"
+    )
 
 
 def signature(note):
@@ -445,6 +506,9 @@ class Office:
         for p in self.items:
             self.migrate(p)
             for task in p["tasks"]:
+                if task.pop("qa_gate", None):
+                    task.update(session=None, resume=False, reason="")
+                    record(p, "rotate", f"{task['id']} · Repetición interrumpida. Se abrirá una revisión nueva.")
                 state = task.get("adaptive", {})
                 if self.conf.get("reasoning_policy") != "adaptive" or state.get("profile") != reasoning.profile(self.conf):
                     reasoning.reset(task, keep_budget=True)
@@ -1132,6 +1196,7 @@ class Office:
             check = text(d.get("check"), "Prueba", 1000)
             accept = text(d.get("accept"), "Criterio", 2800)
             reasoning.reset(task)
+            task.pop("qa_output", None)
             task.update(check=check, accept=accept, revision=revision + 1, phase="QA" if task.get("audit") else "DEV",
                         note="", qa=0, session=None, resume=False)
             if task["status"] == "blocked":
@@ -1293,17 +1358,154 @@ class Office:
                 self.cancel.pop(pid, None)
                 running["lease"].close()
 
+    def _reserve_qa_output(self, snapshot):
+        """Persiste la intervención antes de permitir que la pasarela corte el turno."""
+        with self.mu:
+            p = next((p for p in self.items if p["id"] == snapshot["id"]), None)
+            busy = self.busy.get(snapshot["id"])
+            if (not p or not busy or busy["log"] != snapshot["log"] or busy["phase"] != "QA"
+                    or p["active"] != snapshot["active"] or self.stopper(p).is_set()):
+                return None
+            task = next(t for t in p["tasks"] if t["id"] == p["active"])
+            previous = task.get("qa_output")
+            state = previous if previous and previous["head"] == p["head"] else {}
+            if state.get("reserved") == snapshot["log"]:
+                return "QA_LIMIT"
+            count = state.get("count", 0)
+            if count >= 2:
+                return "RETRY"
+            task["qa_output"] = dict(head=p["head"], count=count + 1, pending=True, reserved=snapshot["log"])
+            if count:
+                prior_session = task.get("session"), task.get("resume")
+                task.update(session=None, resume=False)
+            events, updated = p["events"], p["updated"]
+            action = "continuación enfocada" if not count else "relevo de la sesión de QA"
+            record(p, "rotate", f"{task['id']} · Límite de salida sin acciones · {action}")
+            try:
+                self.persist()
+            except OSError:
+                p.update(events=events, updated=updated)
+                if previous is None:
+                    task.pop("qa_output", None)
+                else:
+                    task["qa_output"] = previous
+                if count:
+                    task["session"], task["resume"] = prior_session
+                return None
+            return "QA_LIMIT"
+
+    @staticmethod
+    def verify_qa_base(work, head):
+        if git(work, "status", "--porcelain") or git(work, "rev-parse", "HEAD") != head:
+            raise Halt("El producto cambió antes de completar QA. Revisa el repositorio.")
+
+    @staticmethod
+    def check_event(p, task, attempt, log, result, note, attachment=""):
+        label = "Comprobación" if attempt == 1 else "Repetición"
+        details = (task, label, log, note)
+        kind = "qa" if result in ("OK", "STOP") else "error"
+        record(p, kind, " · ".join(filter(None, details)))
+        if attachment:
+            record(p, "qa", f"{task} · {label} · Adjuntos locales · {attachment}")
+
+    @staticmethod
+    def delivery_identity(p, t):
+        return dict(head=p["head"], phase=t["phase"],
+                    criterion=t.get("fingerprint") or t.get("revision", 0), command=t.get("check") or p.get("check"))
+
+    def qa_identity(self, p, t):
+        return dict(self.delivery_identity(p, t), review=p["log"])
+
+    def check_delivery(self, p, t, work, tmp, log, command, skip, out):
+        """Comprueba una entrega y, tras un fallo de QA, prueba una vez sobre otra copia."""
+        qa = t["phase"] == "QA"
+        stop = self.stopper(p)
+        first_error = ""
+        for attempt in range(1, (2 if qa else 1) + 1):
+            gate = Path(tmp) / f"gate-{attempt}"
+            suffix = ".check.log" if attempt == 1 else ".retry.check.log"
+            check_log = log.with_suffix(suffix)
+            if qa:
+                self.verify_qa_base(work, p["head"])
+            result, note = "OK", "Pruebas superadas"
+            attachment = ""
+            try:
+                if stop.is_set():
+                    raise sandbox.Stop()
+                shutil.copytree(work, gate, symlinks=True, ignore=skip)
+                sandbox.check(gate, check_log, command, stop, self.agent(p, "cache"), p.get("display", False))
+            except sandbox.Stop:
+                result, note = "STOP", "Comprobación interrumpida"
+            except sandbox.CheckFailed as e:
+                result, note = "GATE", str(e)
+                try:
+                    attachment = artifacts.preserve(gate, check_log)
+                except OSError:
+                    attachment = "No se pudieron guardar los adjuntos"
+            except OSError as e:
+                result, note = "RETRY", e.strerror or "No se pudo preparar la comprobación"
+            except (Fault, subprocess.SubprocessError) as e:
+                result, note = "RETRY", stream.clean(e, 280)
+            if qa:
+                self.verify_qa_base(work, p["head"])
+            if stop.is_set():
+                result, note = "STOP", "Comprobación interrumpida"
+            check = (t["id"], attempt, check_log.name if check_log.is_file() else "", result, note, attachment)
+            if qa and attempt == 1 and result == "GATE":
+                with self.mu:
+                    current = next(item for item in self.items if item["id"] == p["id"])
+                    active = next(item for item in current["tasks"] if item["id"] == t["id"])
+                    self.check_event(current, *check)
+                    if stop.is_set():
+                        out.update(result="STOP", note="Revisión interrumpida tras la primera comprobación", session=None)
+                        return
+                    identity = self.qa_identity(p, t)
+                    if self.qa_identity(current, active) != identity:
+                        raise Halt("La entrega cambió antes de repetir la comprobación.")
+                    active["qa_gate"] = dict(identity=identity, receipt=out["result"])
+                    self.persist()
+                first_error = note
+                continue
+            out["check"] = check
+            if result == "OK":
+                if attempt == 2:
+                    out["check"] = (*check[:4], "Pruebas superadas en la repetición. El fallo inicial no se repitió.", attachment)
+                return
+            if qa and attempt == 2:
+                out["session"] = None
+                if result == "GATE":
+                    result = "QA_GATE"
+                    note = f"Comprobación inicial · {first_error}\nRepetición · {note}"
+            out.update(result=result, note=note)
+            return
+
     def memory(self, p, t, work):
         """Contexto para una sesión nueva: recuperación, notas propias y resumen de la anterior."""
         rows = [RECOVERY] if t.get("recovery") else []
         if t["phase"] != "QA":
+            handoff = t.get("handoff", {})
+            previous = t.get("last_log", "") if not handoff else ""
+            log = handoff.get("log", previous)
+            valid_log = re.fullmatch(r"\d+-" + re.escape(t["id"] + "-" + t["phase"]) + r"\.jsonl", log)
+            if valid_log and handoff.get("delivery") == self.delivery_identity(p, t):
+                summary = stream.digest(self.data / "runs" / p["id"] / log)
+                report = [
+                    f"Último checkpoint disponible · {p['head']}",
+                    f"Motivo del relevo · {handoff['note']}",
+                    "Próximo paso · Retoma el criterio pendiente. Comprueba los fallos o resultados desconocidos "
+                    "sobre este checkpoint antes de emitir el recibo.",
+                ]
+                if summary:
+                    report.append(summary)
+                rows.append("\n".join(report))
+            elif valid_log and previous:
+                summary = stream.digest(self.data / "runs" / p["id"] / log)
+                if summary:
+                    rows.append("Historial anterior sin vínculo al checkpoint actual. Verifica los resultados de nuevo.\n"
+                                + summary)
             own = notes(work, t["id"])
             if own:
                 rows.append(f"Tus notas de sesiones anteriores ({NOTES}/{t['id']}.md):\n{own}")
-            if t.get("last_log"):
-                summary = stream.digest(self.data / "runs" / p["id"] / t["last_log"])
-                if summary:
-                    rows.append("Resumen automático de tu sesión anterior:\n" + summary)
         return "\n\n".join(rows)
 
     def stopper(self, p):
@@ -1322,12 +1524,29 @@ class Office:
         path.parent.mkdir(parents=True, exist_ok=True)
         phase = t["phase"]
         session = t.get("session") if t.get("resume") else None
+        output = t.get("qa_output") if phase == "QA" else None
+        guidance = output and output["head"] == p["head"] and output.get("pending")
+        if output and (output["head"] != p["head"] or (guidance and output["count"] == 2)):
+            session = None
+        evidence = t.get("receipt_repair", {})
+        repair = None
+        if (session and not guidance and session == evidence.get("session")
+                and evidence.get("delivery") == self.delivery_identity(p, t)
+                and not git(work, "status", "--porcelain")):
+            repair = evidence["outcome"]
         context = spec.context(work, t) if p["mode"] == "spec" and not session else ""
         prompt = (
-            nudge(p, t, t.get("reason", "SILENT"), t.get("note", ""))
+            nudge(p, t, "QA_LIMIT" if guidance else t.get("reason", "SILENT"),
+                  QA_LIMIT_GUIDANCE if guidance else t.get("note", ""))
             if session
-            else brief(p, t, conf.get("internet"), self.memory(p, t, work), context, p.get("display"), conf.get("vision"))
+            else brief(p, dict(t, note="") if guidance else t, conf.get("internet"), self.memory(p, t, work),
+                       context, p.get("display"), conf.get("vision"))
         )
+        if guidance and not session:
+            review_summary = output.get("evidence", "Custodia no conservó evidencia del turno anterior.")
+            prompt = f"{prompt}\n{review_summary}\n{QA_LIMIT_GUIDANCE}"
+        if repair:
+            prompt = receipt_prompt(t, repair)
         skip = shutil.ignore_patterns(".custodia")
         running = self.busy[p["id"]]
         activity = running["activity"]
@@ -1351,36 +1570,40 @@ class Office:
             trace = activity.reasoning
             if trace.limit and phase in ("DEV", "FIX"):
                 trace.reserve = lambda: self._reserve_refocus(p["id"], p["log"])
+            if phase == "QA":
+                trace.reserve_output = lambda: self._reserve_qa_output(p)
             try:
                 out = sandbox.invoke(
                     target, path, conf, prompt, t["id"], self.stopper(p),
                     self.agent(p, role), self.agent(p, "cache"), session, p.get("display", False),
                     self.meter, activity, outcomes(p),
+                    **({"receipt_repair": repair} if repair else {}),
                 )
             finally:
                 trace.reserve = None
+                trace.reserve_output = None
+            if phase == "QA":
+                self.verify_qa_base(work, p["head"])
+                changed_file = changed_review_file(work, target)
+                if changed_file:
+                    out.update(
+                        result="STOP" if self.stopper(p).is_set() else "QA_DIRTY",
+                        note="La copia de QA cambió un archivo versionado · " + stream.clean(changed_file, 150),
+                        session=None, qa_dirty=True,
+                    )
+            if out.get("repaired") and not out.get("qa_dirty"):
+                if git(work, "status", "--porcelain") or git(work, "rev-parse", "HEAD") != p["head"]:
+                    raise Halt("La entrega cambió durante la corrección del recibo.")
             if out["result"] in ("OK", "DONE"):
                 activity.state = "comprobando"
                 command = t.get("check") or p.get("check")
                 if phase != "QA" and not git(work, "status", "--porcelain") and not t.get("wip") and out["result"] == "OK":
                     out.update(result="NOCHANGE", note="No hay cambios de producto para verificar.")
                 elif command:
-                    gate = Path(tmp) / "gate"
-                    shutil.copytree(work, gate, symlinks=True, ignore=skip)
-                    try:
-                        sandbox.check(
-                            gate, path.with_suffix(".check.log"), command, self.stopper(p),
-                            self.agent(p, "cache"), p.get("display", False),
-                        )
-                    except sandbox.Stop:
-                        # Mantener el identificador de sesión y sus contadores aunque se corte la prueba.
-                        out.update(result="STOP", note="Comprobación interrumpida. Vuelve a verificar.")
-                    except Fault as e:
-                        out.update(result="GATE", note=str(e))
-                if phase == "QA" and (
-                    git(work, "status", "--porcelain") or git(work, "rev-parse", "HEAD") != p["head"]
-                ):
-                    raise Halt("El producto cambió durante QA.")
+                    self.check_delivery(p, t, work, tmp, path, command, skip, out)
+                if phase == "QA":
+                    self.verify_qa_base(work, p["head"])
+                    out["qa_verified"] = True
         activity.state = "guardando"
         if activity.reasoning.interrupted.is_set():
             try:
@@ -1411,9 +1634,25 @@ class Office:
             if p is None:
                 return
             t = next(x for x in p["tasks"] if x["id"] == snapshot["active"])
+            t.pop("receipt_repair", None)
             result, note = out["result"], out.get("note", "")
             head = out.get("head") or p["head"]
             changed = head != p["head"]
+            gate = t.pop("qa_gate", None)
+            if t["phase"] == "QA" and result in ("OK", "DONE", "QA_GATE"):
+                if self.stopper(p).is_set():
+                    result, note = "STOP", "Revisión interrumpida"
+                elif out.get("qa_verified"):
+                    try:
+                        if gate and gate["identity"] != self.qa_identity(p, t):
+                            raise Halt("La entrega cambió durante la repetición.")
+                        self.verify_qa_base(self.path(p), snapshot["head"])
+                    except (Fault, OSError, subprocess.SubprocessError) as e:
+                        result, note = "HALT", stream.clean(e)
+            if out.get("check"):
+                self.check_event(p, *out["check"])
+            if changed:
+                t.pop("qa_output", None)
             for k in ("failures", "stalls", "retries", "rounds", "qa", "compactions", "same"):
                 t.setdefault(k, 0)
             busy = self.busy.get(p["id"]) or {}
@@ -1457,7 +1696,8 @@ class Office:
             p.update(head=head, status="queued", active=None)
             t.update(status="pending", note=note, wip=changed or t.get("wip", False))
             if t["phase"] != "QA":
-                t["last_log"] = snapshot["log"]
+                t["handoff"] = dict(log=snapshot["log"], note=stream.clean(note or result, 260),
+                                    delivery=self.delivery_identity(p, t))
             if changed:
                 p["progressed"] = now()
                 record(p, "git", "Checkpoint · " + head[:8])
@@ -1465,6 +1705,14 @@ class Office:
                 t["compactions"] += out["compactions"]
                 record(p, "rotate", f"{t['id']} · {out['compactions']} compactaciones de contexto")
             session = out.get("session")
+            output = t.get("qa_output", {})
+            reserved_output = output.get("reserved") == snapshot["log"]
+            if out.get("qa_dirty"):
+                output.pop("pending", None)
+            elif reserved_output and out.get("evidence"):
+                output["evidence"] = out["evidence"]
+            elif result != "STOP" and not reserved_output:
+                output.pop("pending", None)
 
             def fresh(reason=""):
                 t.update(session=None, resume=False, nudges=0, reason=reason)
@@ -1476,7 +1724,7 @@ class Office:
                 else:
                     fresh(reason)
 
-            if result not in ("OK", "DONE", "STOP", "YIELD", "ROTATE", "REFOCUS"):
+            if result not in ("OK", "DONE", "STOP", "YIELD", "ROTATE", "REFOCUS", "QA_LIMIT"):
                 sig = signature(note)
                 t["same"] = t["same"] + 1 if sig == t.get("errsig") else 1
                 t["errsig"] = sig
@@ -1495,6 +1743,7 @@ class Office:
                     record(p, "done", "Unidad de trabajo verificada · " + stream.clean(note, 200))
                 elif t["phase"] == "QA":
                     reasoning.reset(t)
+                    t.pop("qa_output", None)
                     t.update(status="done", commit=head, finished=now(), rounds=0)
                     st["done_weight"] += t.get("weight", 1)
                     costs["approved"] += t.get("weight", 1)
@@ -1507,25 +1756,34 @@ class Office:
                     record(p, "qa", t["id"] + " · Pruebas superadas. Pendiente de revisión.")
             elif result == "REFOCUS":
                 t.update(session=None, resume=False, reason="")
+            elif result == "QA_LIMIT":
+                fresh("QA_LIMIT")
+                if output.get("count") == 1 and session:
+                    t.update(session=session, resume=True)
             elif result == "HALT":
                 t["status"] = "blocked"
                 fresh()
                 record(p, "error", "Requiere revisión · " + note)
             elif result == "STOP":
-                if session:
+                if gate or out.get("qa_dirty") or (reserved_output and output["count"] == 2):
+                    fresh()
+                elif session:
                     t.update(session=session, resume=True, reason="STOP")
-                record(p, "rotate", "Sesión interrumpida. Se retomará la misma sesión.")
+                record(p, "rotate", "Sesión interrumpida." + (" Se retomará la misma sesión." if t.get("resume") else ""))
             elif result in ("YIELD", "ROTATE"):
                 t["stalls"] = 0 if changed else t["stalls"] + 1
                 fresh()
                 record(p, "rotate", f"{t['id']} · Sesión nueva con notas · {note}")
-            elif result == "FAIL" and t["phase"] == "QA":
+            elif result in ("FAIL", "QA_GATE") and t["phase"] == "QA":
                 t.update(qa=t["qa"] + 1, phase="FIX", wip=False)
                 fresh()
-                record(p, "error", t["id"] + " · QA rechazó la entrega · " + note)
+                if result == "FAIL":
+                    record(p, "error", t["id"] + " · QA rechazó la entrega · " + note)
+                else:
+                    record(p, "error", t["id"] + " · QA dio un dictamen favorable. Fallaron las dos comprobaciones. Pasa a corrección.")
             else:
                 # SILENT, RETRY, GATE, NOCHANGE o FAIL de desarrollo: se insiste en la misma sesión.
-                if result in ("SILENT", "RETRY"):
+                if result in ("SILENT", "RETRY", "QA_DIRTY"):
                     if offline:
                         # Corte del servidor de inferencia: no es culpa de la tarea.
                         self.next_health = 0
@@ -1537,9 +1795,13 @@ class Office:
                 else:
                     t["failures"] += 1
                 follow(result)
+                if result == "SILENT" and out.get("repair_kind") and t.get("resume"):
+                    t["receipt_repair"] = dict(session=session, outcome=out["repair_kind"],
+                                               delivery=self.delivery_identity(p, t))
                 label = dict(
                     SILENT="Sin recibo, se pide continuar",
                     RETRY="Fallo técnico, se reintenta",
+                    QA_DIRTY="Dictamen descartado. Se abrirá una revisión limpia",
                     GATE="Comprobación fallida, se pide corregir",
                     NOCHANGE="OK sin cambios, se pide implementar",
                     FAIL="El agente declaró FAIL, se pide otra vía",
@@ -1552,6 +1814,7 @@ class Office:
     def escalate(self, p, t):
         """Escalera de recuperación: espera y estrategia nueva, supervisor opcional y, al final, bloqueo."""
         t.update(stalls=0, failures=0, retries=0, qa=0, same=0, session=None, resume=False, nudges=0)
+        t.pop("receipt_repair", None)
         if t["rounds"] >= len(ROUNDS):
             t.update(status="blocked", recovery=False, reason="", retry=0)
             record(p, "error", f"{t['id']} · Bloqueada tras {len(ROUNDS)} rondas de recuperación. Requiere revisión; se continúa con las tareas independientes.")

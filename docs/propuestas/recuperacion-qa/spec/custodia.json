@@ -1,0 +1,83 @@
+{
+  "contract": "custodia-sdd/1",
+  "project": {
+    "name": "Custodia · Recuperación de QA",
+    "goal": "Recuperar fallos de comprobación posteriores a QA, mostrar diagnósticos accionables y limitar las continuaciones de OpenCode que agotan la salida sin actuar.",
+    "stack": ["Python 3.11", "unittest", "Bubblewrap", "OpenCode"],
+    "check": "./custodia test",
+    "display": false
+  },
+  "requirements": [
+    {"id": "RF-001", "kind": "functional", "title": "Resolver el fallo de comprobación posterior a QA", "priority": "must"},
+    {"id": "RF-002", "kind": "functional", "title": "Dar un diagnóstico de prueba que permita actuar", "priority": "must"},
+    {"id": "RF-003", "kind": "functional", "title": "Recuperar una revisión que agota la salida sin actuar", "priority": "must"},
+    {"id": "RNF-001", "kind": "non-functional", "title": "Conservar integridad, privacidad y recuperación", "priority": "must"}
+  ],
+  "decisions": [
+    {"id": "DEC-001", "title": "Repetir la verificación desde el original"},
+    {"id": "DEC-002", "title": "Resumir la evidencia antes de recortarla"},
+    {"id": "DEC-003", "title": "Actuar sobre un límite explícito de la petición de QA"}
+  ],
+  "milestones": [
+    {"id": "M1", "title": "Diagnóstico y recuperación de comprobaciones"},
+    {"id": "M2", "title": "Recuperación ante límites de salida"}
+  ],
+  "assets": [],
+  "tasks": [
+    {
+      "id": "T001",
+      "title": "Extraer y conservar el diagnóstico de las comprobaciones",
+      "milestone": "M1",
+      "requirements": ["RF-002", "RNF-001"],
+      "decisions": ["DEC-002"],
+      "depends": [],
+      "weight": 2,
+      "files": ["core/sandbox.py", "core/stream.py", "core/office.py", "tests/test_audit.py"],
+      "accept": [
+        "Un fallo de Playwright muestra caso, variante y error concreto en Actividad y en el encargo de corrección, aunque los adjuntos desplacen la aserción del final del registro.",
+        "Un comando genérico, una salida vacía y un tiempo de espera tienen un diagnóstico acotado y legible. Cada ejecución conserva su propio registro.",
+        "Los extractos ocultan secretos y se renderizan como texto. Las referencias de registro respetan el proyecto y la ejecución."
+      ],
+      "visual": false
+    },
+    {
+      "id": "T002",
+      "title": "Repetir una comprobación fallida de QA en una copia limpia",
+      "milestone": "M1",
+      "requirements": ["RF-001", "RNF-001"],
+      "decisions": ["DEC-001", "DEC-002"],
+      "depends": ["T001"],
+      "weight": 4,
+      "files": ["core/office.py", "core/sandbox.py", "tests/test_audit.py", "tests/test_core.py"],
+      "accept": [
+        "Con un OK válido, una comprobación fallida se repite una vez en otra copia del original, con el mismo HEAD, criterio y comando, sin otra sesión de QA. Si pasa, se aprueba una sola vez y se muestran ambos resultados.",
+        "Si ambas comprobaciones fallan, se pasa a FIX con los dos diagnósticos y se suma un solo rechazo para recuperación. El historial conserva el dictamen de QA. Una corrección verificada vuelve a QA sin perder el contador.",
+        "Los rechazos directos y dobles fallos comparten el contador de recuperación. Los rechazos 4, 8 y 12 abren rondas y el 16 bloquea la tarea. Reiniciar conserva el consumo. Una repetición exitosa suma cero rechazos.",
+        "La auditoría final aplica el mismo recorrido con comando efectivo. En vigilancia sin comando, exige recibo válido, acciones del revisor e integridad del original y omite la comprobación automática y su reintento.",
+        "La pausa, el reinicio, un cambio del original o un fallo técnico conservan la integridad y los límites del reintento. Los proyectos nuevos siguen en pausa."
+      ],
+      "visual": false
+    },
+    {
+      "id": "T003",
+      "title": "Recuperar QA cuando la respuesta agota la salida sin actuar",
+      "milestone": "M2",
+      "requirements": ["RF-003", "RNF-001"],
+      "decisions": ["DEC-003"],
+      "depends": [],
+      "weight": 4,
+      "files": ["core/sandbox.py", "core/office.py", "core/reasoning.py", "core/telemetry.py", "core/stream.py", "tests/test_transport.py", "tests/test_reasoning.py"],
+      "accept": [
+        "Ante el primer cierre por longitud de una respuesta interactiva de QA o auditoría sin texto ni herramientas, Custodia cierra el turno y orienta la siguiente sesión a una sola comprobación.",
+        "El segundo incidente en la misma revisión abre una sesión nueva con criterio y evidencia disponible. Los siguientes siguen la recuperación técnica. Pausa y reinicio conservan el presupuesto y se descartan resultados tardíos.",
+        "Los eventos SSE fragmentados conservan el motivo de cierre por petición. Solo length sin acciones activa la medida. Se distingue de stop incluso con consumo y [DONE] posteriores. Las señales duplicadas cuentan una vez y las ambiguas se descartan.",
+        "Las respuestas con acciones, los cierres normales y las solicitudes auxiliares siguen su recorrido habitual. Se conserva el razonamiento configurado. La aprobación exige recibo válido y acciones verificables. Con comando efectivo también exige superar la comprobación."
+      ],
+      "visual": false
+    }
+  ],
+  "done": {
+    "definition": "La suite demuestra los casos C01 a C15 con repositorios temporales y un motor simulado. La aprobación exige QA independiente, recibo válido, acciones verificables e integridad del original. Con comando efectivo también exige una comprobación exitosa en una copia del original. Solo vigilancia admite omitir el comando. El historial distingue fallos de comprobación, rechazos y límites de salida. Se verifican el límite de rondas, los cierres SSE fragmentados, el aislamiento, el turno único y la pausa.",
+    "check": "./custodia test"
+  }
+}

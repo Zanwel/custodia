@@ -130,6 +130,7 @@ class Request:
         self.trace = trace
         self.count = None
         self.finished = False
+        self.finish_reason = None
         self.action = False
         self.invalid = False
         self.generating = False
@@ -156,7 +157,11 @@ class Request:
             self.invalid = True
             return
         item = choices[0]
-        if item.get("finish_reason") is not None:
+        reason = item.get("finish_reason")
+        if reason is not None:
+            if not isinstance(reason, str) or self.finish_reason not in (None, reason):
+                self.invalid = True
+            self.finish_reason = reason
             self.finished = True
         delta = item.get("delta")
         if not isinstance(delta, dict) or item.get("index", 0) != 0:
@@ -181,6 +186,9 @@ class Request:
     def close(self):
         self.trace.close_request(self.count if not self.invalid else None, self.finished, self.action or self.invalid)
 
+    def output_limit(self):
+        return not self.invalid and not self.action and self.finish_reason == "length"
+
 
 class Trace:
     """Relaciona los pasos de OpenCode y las peticiones del turno sin duplicar la medición."""
@@ -189,6 +197,9 @@ class Trace:
         self.limit = LIMITS.get(decision["effort"]) if decision["policy"] == "adaptive" else None
         self.reserve = reserve
         self.interrupted = threading.Event()
+        self.reserve_output = None
+        self.output_interrupted = threading.Event()
+        self.output_result = None
         self.observed = False
         self.mu = threading.Lock()
         self.steps = []
@@ -204,6 +215,15 @@ class Trace:
         reserve = self.reserve
         if reserve and not self.interrupted.is_set() and reserve():
             self.interrupted.set()
+            return True
+        return False
+
+    def stop_at_output_limit(self):
+        reserve = self.reserve_output
+        if reserve and not self.output_interrupted.is_set():
+            self.output_result = reserve()
+        if self.output_result:
+            self.output_interrupted.set()
             return True
         return False
 

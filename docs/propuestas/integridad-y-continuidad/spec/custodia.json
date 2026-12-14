@@ -1,0 +1,143 @@
+{
+  "contract": "custodia-sdd/1",
+  "project": {
+    "name": "Custodia · Integridad y continuidad",
+    "goal": "Validar la copia revisada, conservar evidencia local y mejorar los relevos y recibos.",
+    "check": "./custodia test",
+    "display": false
+  },
+  "requirements": [
+    {
+      "id": "RF-001",
+      "title": "Integridad de la copia de QA",
+      "priority": "must"
+    },
+    {
+      "id": "RF-002",
+      "title": "Adjuntos de prueba locales",
+      "priority": "must"
+    },
+    {
+      "id": "RF-003",
+      "title": "Relevo con checkpoint y resultados",
+      "priority": "must"
+    },
+    {
+      "id": "RF-004",
+      "title": "Corrección enfocada del recibo",
+      "priority": "must"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-001",
+      "title": "Validar el dictamen sobre la entrega examinada"
+    },
+    {
+      "id": "DEC-002",
+      "title": "Conservar evidencia por comprobación fallida"
+    },
+    {
+      "id": "DEC-003",
+      "title": "Transmitir evidencia observada a la siguiente sesión"
+    },
+    {
+      "id": "DEC-004",
+      "title": "Reutilizar evidencia de un recibo mal formateado"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T001",
+      "title": "Controlar cambios versionados en la copia de QA",
+      "requirements": [
+        "RF-001"
+      ],
+      "decisions": [
+        "DEC-001"
+      ],
+      "depends": [],
+      "weight": 3,
+      "files": [
+        "core/office.py",
+        "tests/test_session_integrity.py"
+      ],
+      "accept": [
+        "Una edición, borrado o sustitución de un archivo versionado invalida el dictamen, también en vigilancia sin comando.",
+        "Las sondas no versionadas pueden ejecutarse. La revisión siguiente recibe una copia limpia y otra sesión."
+      ],
+      "visual": false
+    },
+    {
+      "id": "T002",
+      "title": "Guardar trazas y contexto de error de Playwright",
+      "requirements": [
+        "RF-002"
+      ],
+      "decisions": [
+        "DEC-002"
+      ],
+      "depends": [],
+      "weight": 3,
+      "files": [
+        "core/office.py",
+        "core/stream.py",
+        "tests/test_session_integrity.py"
+      ],
+      "accept": [
+        "Una prueba fallida guarda trazas y contexto por intento. Los adjuntos de una repetición nunca pisan los de la primera ejecución.",
+        "Se omiten enlaces, archivos fuera del árbol, tipos ajenos y archivos que superarían el presupuesto."
+      ],
+      "visual": false
+    },
+    {
+      "id": "T003",
+      "title": "Preparar el relevo de desarrollo y corrección",
+      "requirements": [
+        "RF-003"
+      ],
+      "decisions": [
+        "DEC-003"
+      ],
+      "depends": [],
+      "weight": 3,
+      "files": [
+        "core/office.py",
+        "core/stream.py",
+        "tests/test_session_integrity.py"
+      ],
+      "accept": [
+        "Un relevo por contexto conserva el checkpoint, la última comprobación exitosa o fallida y un paso pendiente.",
+        "Un cambio de HEAD, criterio o fase impide transmitir un resumen como si perteneciera a la entrega actual."
+      ],
+      "visual": false
+    },
+    {
+      "id": "T004",
+      "title": "Corregir el recibo en la misma sesión",
+      "requirements": [
+        "RF-004"
+      ],
+      "decisions": [
+        "DEC-004"
+      ],
+      "depends": [],
+      "weight": 3,
+      "files": [
+        "core/office.py",
+        "core/sandbox.py",
+        "tests/test_session_integrity.py",
+        "tests/test_transport.py"
+      ],
+      "accept": [
+        "El recibo corregido sin herramientas reutiliza comandos solo dentro de la misma sesión, fase, criterios y HEAD.",
+        "Un cambio de sesión o entrega, un resultado favorable distinto o actividad nueva sin comandos impiden reutilizar la evidencia. La comprobación y QA siguen siendo obligatorias cuando corresponden."
+      ],
+      "visual": false
+    }
+  ],
+  "done": {
+    "definition": "Se comprueban integridad de QA, adjuntos por intento, relevos vinculados al checkpoint y reparación de recibos en repositorios temporales.",
+    "check": "./custodia test"
+  }
+}

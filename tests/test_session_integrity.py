@@ -1,0 +1,184 @@
+import contextlib
+import copy
+import json
+import os
+import threading
+from unittest.mock import patch
+
+from test_core import Base, job
+
+from core import sandbox
+from core.common import DEFAULT, git
+
+
+class SessionIntegrity(Base):
+    def review(self):
+        pid = self.create()
+        work = self.root / "uno"
+        (work / "tests").mkdir()
+        (work / "tests/camera.test").write_text("original")
+        git(work, "add", "tests")
+        git(work, "commit", "-qm", "Prueba de cámara")
+        snapshot = self.claim()
+        self.o.finish(snapshot, dict(result="OK", head=git(work, "rev-parse", "HEAD")))
+        return pid, work
+
+    def test_discards_mutated_review_and_starts_fresh(self):
+        pid, work = self.review()
+
+        def redraft(target, *args):
+            (target / "tests/camera.test").write_text("ajustada")
+            return dict(result="OK", session="ses_modificada", note="Prueba superada")
+
+        with patch("core.office.sandbox.invoke", side_effect=redraft), patch("core.office.sandbox.check") as check:
+            self.o.cycle()
+            check.assert_not_called()
+        task = job(self.item(pid))
+        self.assertEqual((task["phase"], task["status"], task["retries"]), ("QA", "pending", 1))
+        self.assertIsNone(task["session"])
+        self.assertIn("tests/camera.test", task["note"])
+        self.assertEqual((work / "tests/camera.test").read_text(), "original")
+
+        def pristine(target, *args):
+            self.assertIsNone(args[7])
+            self.assertEqual((target / "tests/camera.test").read_text(), "original")
+            (target / "sonda-no-versionada").write_text("observación")
+            return dict(result="OK", session="ses_limpia")
+
+        with patch("core.office.sandbox.invoke", side_effect=pristine), patch("core.office.sandbox.check") as check:
+            self.o.cycle()
+            check.assert_called_once()
+        self.assertEqual(self.item(pid)["status"], "done")
+
+    def test_link_replacement_invalidates_watch_audit_without_check(self):
+        pid = self.o.change(dict(action="create", name="Vigilancia", folder="uno", mode="watch", goal="Revisar"))
+        self.o.change(dict(action="resume", id=pid))
+        self.done(self.claim(), "DONE")
+
+        def review(target, *args):
+            (target / ".gitignore").unlink()
+            (target / ".gitignore").symlink_to(self.root / "fuera")
+            return dict(result="FAIL", session="ses_external", note="Criterio perdido")
+
+        with patch("core.office.sandbox.invoke", side_effect=review), patch("core.office.sandbox.check") as check:
+            self.o.cycle()
+            check.assert_not_called()
+        task = job(self.item(pid))
+        self.assertEqual((task["phase"], task["qa"]), ("QA", 0))
+        self.assertIn(".gitignore", task["note"])
+
+    def test_playwright_artifacts_are_private_and_per_attempt(self):
+        pid, _ = self.review()
+        outside = self.root / "fuera"
+        outside.mkdir()
+        (outside / "trace.zip").write_bytes(b"PARTE DEL EXTERIOR")
+        expected = []
+
+        def check(gate, log, *args):
+            output = gate / "test-results"
+            browser = output / "firefox"
+            browser.mkdir(parents=True)
+            (output / "fuera").symlink_to(outside, target_is_directory=True)
+            (output / "trace.zip").symlink_to(outside / "trace.zip")
+            (output / "error-context.md").write_bytes(b"x" * 100)
+            (browser / "trace.zip").write_bytes(log.suffix.encode() + (b"uno" if not expected else b"dos"))
+            (browser / "error-context.md").write_text("detalle")
+            (browser / "adjunto.png").write_bytes(b"imagen")
+            (output / "duplicado").mkdir()
+            os.link(outside / "trace.zip", output / "duplicado" / "trace.zip")
+            log.write_text("fallo")
+            expected.append(log.with_suffix(".artifacts"))
+            raise sandbox.CheckFailed("fallo de cámara")
+
+        with patch("core.office.sandbox.invoke", return_value=dict(result="OK")):
+            with patch("core.office.sandbox.check", side_effect=check), patch("core.artifacts.MAX_BYTES", 30):
+                self.o.cycle()
+        self.assertEqual(len(expected), 2)
+        first, second = expected
+        self.assertNotEqual(first, second)
+        for folder in expected:
+            names = {path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file()}
+            self.assertEqual(names, {"firefox/trace.zip", "firefox/error-context.md"})
+            self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
+            self.assertEqual((folder / "firefox/trace.zip").stat().st_mode & 0o777, 0o600)
+            self.assertTrue(any(folder.name in e["text"] for e in self.item(pid)["events"]))
+        self.assertNotEqual((first / "firefox/trace.zip").read_bytes(), (second / "firefox/trace.zip").read_bytes())
+
+    def test_handoff_carries_checkpoint_and_observed_commands(self):
+        pid = self.create()
+        snapshot = self.claim()
+        before = snapshot["head"]
+
+        def rotate(target, log, *args):
+            (target / "trabajo").write_text("avance")
+            commands = (("npm run test:a", 0), ("npm run test:b", 1), ("npm run test:c", None))
+            log.write_text("\n".join(
+                json.dumps(dict(type="tool_use", part=dict(tool="shell", state=dict(
+                    status="completed", input=dict(command=command), metadata=dict(exit=code),
+                ))))
+                for command, code in commands
+            ))
+            return dict(result="ROTATE", session="ses_anterior", note="Compactación")
+
+        with patch("core.office.sandbox.invoke", side_effect=rotate):
+            self.o.finish(snapshot, self.o.execute(snapshot))
+        self.load()
+        project = self.item(pid)
+        task = job(project)
+        self.assertNotEqual(project["head"], before)
+        memory = self.o.memory(project, task, self.root / "uno")
+        for phrase in (project["head"], "Compactación", "salida 0", "salida 1", "resultado desconocido", "Próximo paso"):
+            self.assertIn(phrase, memory)
+        for changes in ({"revision": 1}, {"phase": "FIX"}):
+            self.assertNotIn("npm run test:", self.o.memory(project, dict(task, **changes), self.root / "uno"))
+        self.assertNotIn("npm run test:", self.o.memory(dict(project, head=before), task, self.root / "uno"))
+
+    def test_repair_evidence_is_scoped_to_delivery(self):
+        pid = self.create()
+        self.done(self.claim(), "SILENT", "Formato inválido", session="ses_anterior", repair_kind="OK")
+        self.load()
+        snapshot = self.claim()
+        for key, value in (("revision", 2), ("phase", "FIX"), ("session", "ses_otra"), ("check", "true")):
+            changed = copy.deepcopy(snapshot)
+            job(changed)[key] = value
+            with patch("core.office.sandbox.invoke", return_value={"result": "SILENT"}) as invoke:
+                self.o.execute(changed)
+            self.assertNotIn("receipt_repair", invoke.call_args.kwargs)
+            self.assertNotIn("Corrige solo el formato", invoke.call_args.args[3])
+        with patch("core.office.sandbox.invoke", return_value={"result": "SILENT"}) as invoke:
+            self.o.execute(snapshot)
+        self.assertEqual(invoke.call_args.kwargs["receipt_repair"], "OK")
+        self.assertEqual(job(self.item(pid))["phase"], "DEV")
+        self.o.finish(snapshot, dict(result="STOP"))
+
+    def test_repair_requires_same_session_outcome_and_no_new_tools(self):
+        pid = self.create()
+        work = self.root / "uno"
+
+        def feed(*args, **kwargs):
+            reply = args[3]
+            for event in events:
+                reply.feed(json.dumps(event))
+
+        def step(session, outcome, extra=()):
+            return [
+                *extra,
+                dict(type="text", sessionID=session, part=dict(text=f"CUS|T001|{outcome}|listo")),
+                dict(type="step_finish", sessionID=session, part=dict(reason="stop")),
+            ]
+
+        config = dict(DEFAULT, rotate=200000, internet=False)
+        tool = dict(type="tool_use", sessionID="ses_1", part=dict(tool="read", state=dict(status="completed")))
+        for events, expected in (
+            (step("ses_1", "OK"), "OK"),
+            (step("ses_2", "OK"), "SILENT"),
+            (step("ses_1", "OK", [tool]), "SILENT"),
+            (step("ses_1", "DONE"), "SILENT"),
+        ):
+            with patch.object(sandbox, "run", feed), patch.object(sandbox, "isolated"), patch.object(
+                sandbox, "gateway", return_value=contextlib.nullcontext(),
+            ):
+                out = sandbox.invoke(work, self.state / "recibo.jsonl", config, "", "T001", threading.Event(),
+                                     session="ses_1", outcomes=("OK", "DONE"), receipt_repair="OK")
+            self.assertEqual(out["result"], expected)
+        self.assertEqual(self.item(pid)["status"], "queued")

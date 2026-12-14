@@ -210,6 +210,8 @@ class Stream:
         self.first = None
         self.buf = b""
         self.event_complete = False
+        self.done = False
+        self.done_pending = False
         self.usage = None
         self.timings = None
 
@@ -220,12 +222,16 @@ class Stream:
         while b"\n" in self.buf:
             line, self.buf = self.buf.split(b"\n", 1)
             self.event_complete = line in (b"", b"\r")
+            if self.event_complete and self.done_pending:
+                self.done = True
+                self.done_pending = False
             if not line.startswith(b"data:"):
                 continue
             payload = line[5:].strip()
             if payload == b"[DONE]" or not payload:
                 if self.reasoning and payload:
                     self.reasoning.finished = True
+                    self.done_pending = True
                 continue
             if self.first is None and (b'"content"' in payload or b'"reasoning' in payload or b'"tool_calls"' in payload):
                 self.first = time.monotonic()
@@ -247,6 +253,10 @@ class Stream:
                     if self.observe:
                         self.observe(timings)
         return bool(self.reasoning and self.event_complete and not self.buf and self.reasoning.check())
+
+    def output_limit(self, *, end=False):
+        return (self.reasoning and (end or self.done) and self.event_complete and not self.buf
+                and self.reasoning.output_limit() and self.reasoning.trace.stop_at_output_limit())
 
     def stats(self):
         end = time.monotonic()

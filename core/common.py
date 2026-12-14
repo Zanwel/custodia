@@ -269,7 +269,7 @@ def lock(path, create=True, *, shared=False):
         os.close(fd)
 
 
-def git(folder, *args, timeout=90):
+def git(folder, *args, timeout=90, raw=False):
     # Sin credenciales, reglas globales ni ganchos del anfitrión.
     env = dict(
         PATH="/usr/bin:/bin",
@@ -299,7 +299,7 @@ def git(folder, *args, timeout=90):
     )
     if cp.returncode:
         raise Fault(cp.stderr.decode(errors="replace")[-350:] or "Git falló")
-    return cp.stdout.decode(errors="replace").strip()
+    return cp.stdout if raw else cp.stdout.decode(errors="replace").strip()
 
 
 def dependencies():
