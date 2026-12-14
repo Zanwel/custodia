@@ -69,9 +69,9 @@ flowchart LR
 - Commit: 133a7744aaf4, debbb9891cb4
 - QA: [revisión](reviews/T003-review.md)
 
-### [ ] T004 — Escribir la Definition of Ready y la Definition of Done
+### [x] T004 — Escribir la Definition of Ready y la Definition of Done
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-013, SPEC-005-FR-014
 - Criterios asociados: SPEC-005-AC-013, SPEC-005-AC-014
 - Dependencias: T002, T003
@@ -97,9 +97,9 @@ flowchart LR
 - Commit: 3c4706aa4421, 0d37680d56aa, 1de5dcf50448
 - QA: [revisión](reviews/T005-review.md)
 
-### [ ] T006 — Crear el índice, el roadmap y la guía de specs/
+### [x] T006 — Crear el índice, el roadmap y la guía de specs/
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-016, SPEC-005-FR-017, SPEC-005-FR-018
 - Criterios asociados: SPEC-005-AC-016, SPEC-005-AC-017, SPEC-005-AC-018
 - Dependencias: T002
