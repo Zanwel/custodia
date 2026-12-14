@@ -29,7 +29,7 @@ flowchart LR
 
 ### [ ] T001 — Ratificar la constitución y retirar la de la raíz
 
-- Estado: PENDING
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-001, SPEC-005-FR-002, SPEC-005-FR-003, SPEC-005-FR-004, SPEC-005-FR-049, SPEC-005-FR-050, SPEC-005-FR-051, SPEC-005-FR-052
 - Criterios asociados: SPEC-005-AC-001, SPEC-005-AC-002, SPEC-005-AC-003, SPEC-005-AC-004, SPEC-005-AC-060, SPEC-005-AC-061, SPEC-005-AC-062, SPEC-005-AC-063
 - Dependencias: ninguna
@@ -38,12 +38,12 @@ flowchart LR
 - Aceptación: la constitución ratificada contiene los principios I a XI, el gobierno completo y la correspondencia regla a regla de `analysis.md`. No queda ningún enlace a la ruta anterior.
 - Validación: `./custodia test` y la comprobación de enlaces de [quickstart.md](quickstart.md#3-enlaces-y-anclas).
 - Evidencias: resultado de ambas órdenes en el registro del lote.
-- Commit: pendiente
+- Commit: 4ad04470ea01
 - QA: pendiente
 
 ### [ ] T002 — Escribir el flujo de trabajo
 
-- Estado: PENDING
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-005, SPEC-005-FR-006, SPEC-005-FR-007, SPEC-005-FR-008, SPEC-005-FR-009, SPEC-005-NFR-011, SPEC-005-FR-033, SPEC-005-FR-034, SPEC-005-FR-035, SPEC-005-FR-036, SPEC-005-FR-037, SPEC-005-FR-038, SPEC-005-FR-039, SPEC-005-FR-040
 - Criterios asociados: SPEC-005-AC-005, SPEC-005-AC-006, SPEC-005-AC-007, SPEC-005-AC-008, SPEC-005-AC-009, SPEC-005-AC-043, SPEC-005-AC-044, SPEC-005-AC-045, SPEC-005-AC-046, SPEC-005-AC-047, SPEC-005-AC-048, SPEC-005-AC-049, SPEC-005-AC-050, SPEC-005-AC-051
 - Dependencias: T001
@@ -52,12 +52,12 @@ flowchart LR
 - Aceptación: cada transición de las tablas aparece en su diagrama y viceversa. Las reglas no contradicen la constitución.
 - Validación: `./custodia test`, comprobación de enlaces y lectura cruzada con la constitución.
 - Evidencias: lista de transiciones comparada con los diagramas en la revisión.
-- Commit: pendiente
+- Commit: 9dbda67ee6e0
 - QA: pendiente
 
 ### [ ] T003 — Escribir la política de QA
 
-- Estado: PENDING
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-010, SPEC-005-FR-011, SPEC-005-FR-012
 - Criterios asociados: SPEC-005-AC-010, SPEC-005-AC-011, SPEC-005-AC-012
 - Dependencias: T001
@@ -66,12 +66,12 @@ flowchart LR
 - Aceptación: el encargo neutral sirve para cualquier proveedor y nombra los documentos que el revisor debe leer, porque algunos subagentes arrancan sin las instrucciones del proyecto.
 - Validación: `./custodia test`, comprobación de enlaces y lectura cruzada con la constitución y el flujo.
 - Evidencias: comparación de los campos del registro con el [registro del anexo](criteria.md#registro-de-qa) en la revisión.
-- Commit: pendiente
+- Commit: 133a7744aaf4
 - QA: pendiente
 
 ### [ ] T004 — Escribir la Definition of Ready y la Definition of Done
 
-- Estado: PENDING
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-013, SPEC-005-FR-014
 - Criterios asociados: SPEC-005-AC-013, SPEC-005-AC-014
 - Dependencias: T002, T003
@@ -80,12 +80,12 @@ flowchart LR
 - Aceptación: 13 y 12 criterios con su evidencia. La Definition of Done excluye el push.
 - Validación: `./custodia test`, comprobación de enlaces y recuento de criterios.
 - Evidencias: recuento de criterios en la revisión.
-- Commit: pendiente
+- Commit: a750ba47c723
 - QA: pendiente
 
 ### [ ] T005 — Crear las plantillas
 
-- Estado: PENDING
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-015
 - Criterios asociados: SPEC-005-AC-015
 - Dependencias: T002, T003
@@ -94,12 +94,12 @@ flowchart LR
 - Aceptación: cada plantilla cubre los apartados que le corresponden. Los formatos de línea coinciden con `specs/workflow.md`.
 - Validación: `./custodia test`, comprobación de enlaces. Desde T008, `./custodia test` comprueba los formatos.
 - Evidencias: correspondencia entre campos del anexo y secciones de cada plantilla en la revisión.
-- Commit: pendiente
+- Commit: 3c4706aa4421
 - QA: pendiente
 
 ### [ ] T006 — Crear el índice, el roadmap y la guía de specs/
 
-- Estado: PENDING
+- Estado: IN_QA
 - Requisitos: SPEC-005-FR-016, SPEC-005-FR-017, SPEC-005-FR-018
 - Criterios asociados: SPEC-005-AC-016, SPEC-005-AC-017, SPEC-005-AC-018
 - Dependencias: T002
@@ -108,7 +108,7 @@ flowchart LR
 - Aceptación: el índice coincide con las carpetas y con el estado de `spec.md`. Cada entrada del roadmap cita su fuente.
 - Validación: `./custodia test`, comprobación de enlaces y comparación del índice con `ls specs`.
 - Evidencias: comparación en la revisión.
-- Commit: pendiente
+- Commit: ac628dc30464
 - QA: pendiente
 
 ## Documentación
