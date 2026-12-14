@@ -1,0 +1,27 @@
+# Registro de cambios
+
+Este registro resume el historial de Git de Custodia y solo recoge commits existentes. Para ver el detalle, ejecuta `git log --format='%h %ad %s' --date=short`.
+
+Custodia no publica etiquetas ni paquetes. Una versión es un commit de `main`, y `custodia update` distribuye lo que llega a `origin/main`. La constante `VERSION` de `core/common.py` sigue en `2.0.0`. La política de versiones es una [decisión pendiente](../specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto).
+
+## Sin integrar en main
+
+Rama `005-sdd-foundation`, a partir de `b15dae7`.
+
+- `1509bca` Traslada las propuestas de `docs/propuestas/` a `specs/`, que pasan a ser SPEC-001 a SPEC-004.
+- [SPEC-005](../specs/005-sdd-foundation/spec.md): adopción del desarrollo dirigido por especificaciones para el propio Custodia.
+  - `4ad0447` La constitución 1.0.0 pasa a `specs/constitution.md`.
+  - Flujo de trabajo, política de QA, Definition of Ready, Definition of Done, plantillas, índice de especificaciones y roadmap en `specs/`.
+  - `docs/` se reorganiza por responsabilidades, con referencia, arquitectura, integraciones, guías de desarrollo, ADR y este registro.
+  - `tests/test_docs.py` comprueba los enlaces, el índice de `docs/`, la sincronía de los README y los artefactos SDD.
+
+## 2026-12-14
+
+- `b15dae7` Mejora la recuperación y la integridad de las revisiones de QA. Incluye las propuestas que hoy son SPEC-002 y SPEC-003.
+
+## 2026-12-13
+
+- `6041679` Añade `custodia update` para actualizar desde `main` sin interrumpir sesiones.
+- `05f96f1` Documenta los permisos de Git y revisa las guías de Custodia.
+- `e9d24eb` Añade el razonamiento adaptativo y el relevo seguro para la inferencia local. Incluye la propuesta que hoy es SPEC-001.
+- `065e121` Publica Custodia 2.0.0 con supervisión local, revisión independiente y panel bilingüe.

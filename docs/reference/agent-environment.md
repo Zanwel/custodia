@@ -64,8 +64,8 @@ Cuando se activa **Pantalla virtual y GPU para navegadores con WebGL**, las ejec
 
 ## Sesiones, notas y recuperación
 
-El [detector de razonamiento](operacion.md#generación-prolongada) usa contadores y señales de actividad. Los campos de telemetría y los eventos de decisión guardan cifras, niveles y motivos predefinidos. Los registros de sesión y las notas pueden contener comandos, mensajes del agente y datos del proyecto. Revisa cualquier extracto antes de compartirlo.
+El [detector de razonamiento](../architecture/reasoning.md#generación-prolongada) usa contadores y señales de actividad. Los campos de telemetría y los eventos de decisión guardan cifras, niveles y motivos predefinidos. Los registros de sesión y las notas pueden contener comandos, mensajes del agente y datos del proyecto. Revisa cualquier extracto antes de compartirlo.
 
-OpenCode puede compactar una conversación y continuar en la misma sesión. Custodia estima las compactaciones a partir del tamaño de contexto informado entre pasos. Consulta [Contexto](operacion.md#contexto) para conocer los umbrales y límites de esa estimación.
+OpenCode puede compactar una conversación y continuar en la misma sesión. Custodia estima las compactaciones a partir del tamaño de contexto informado entre pasos. Consulta [Contexto](../architecture/recovery.md#contexto) para conocer los umbrales y límites de esa estimación.
 
-Al abrir otra sesión de desarrollo o corrección, Custodia incluye, si existen, las notas de `.custodia/notas/<tarea>.md` y un resumen del registro anterior con archivos, comandos y último mensaje. QA tiene su propio directorio personal y recibe la entrega sin esas notas ni el resumen de desarrollo. Consulta [Recuperación](operacion.md#recuperación) para ver cómo se gestionan los reintentos, relevos, escalados y bloqueos.
+Al abrir otra sesión de desarrollo o corrección, Custodia incluye, si existen, las notas de `.custodia/notas/<tarea>.md` y un resumen del registro anterior con archivos, comandos y último mensaje. QA tiene su propio directorio personal y recibe la entrega sin esas notas ni el resumen de desarrollo. Consulta [Recuperación](../architecture/recovery.md#recuperación) para ver cómo se gestionan los reintentos, relevos, escalados y bloqueos.

@@ -1,6 +1,6 @@
 # Pruebas de aceptación
 
-El [registro de validación](../../../docs/validacion.md#razonamiento-adaptativo) vincula los casos con las pruebas automatizadas y el recorrido en navegador.
+El [registro de validación](../../../docs/development/validation.md#razonamiento-adaptativo) vincula los casos con las pruebas automatizadas y el recorrido en navegador.
 
 ## Casos funcionales
 

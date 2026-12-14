@@ -15,7 +15,7 @@ Una especificación pasa a `VERIFIED` solo cuando se cumplen los 12 criterios co
 | 9 | La auditoría final independiente está aprobada | Último veredicto `APPROVED` en `reviews/final-review.md` | 11. Final Audit |
 | 10 | Existe evidencia reproducible | Órdenes de `quickstart.md` o de las tareas, con resultados que el auditor reproduce | 11. Final Audit |
 | 11 | El trabajo está guardado en commits locales | `git status` sin trabajo pendiente del alcance y commits citados en `tasks.md` y en las revisiones | 8. Implement |
-| 12 | Las limitaciones de la validación están documentadas | Sección de limitaciones de la auditoría y, si procede, [registro de validación](../docs/validacion.md) | 11. Final Audit |
+| 12 | Las limitaciones de la validación están documentadas | Sección de limitaciones de la auditoría y, si procede, [registro de validación](../docs/development/validation.md) | 11. Final Audit |
 
 El push no forma parte de esta definición. Una especificación puede estar verificada en local y pendiente de autorización para publicarse.
 

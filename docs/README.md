@@ -1,0 +1,53 @@
+# Documentación de Custodia
+
+Esta carpeta describe cómo funciona Custodia hoy: su arquitectura, su uso, su operación y su desarrollo. Las reglas y el proceso con que se desarrolla Custodia están en [specs/](../specs/README.md). Para instalarlo y probarlo por primera vez, empieza por el [README](../README.md).
+
+Cada documento tiene una única responsabilidad. Cuando un dato aparece en varios lugares, el documento de este índice es su fuente y los demás lo enlazan.
+
+## Arquitectura
+
+| Documento | Responsabilidad |
+| --- | --- |
+| [Arquitectura](architecture/overview.md) | Módulos del supervisor y función de cada uno |
+| [Cola](architecture/scheduling-and-concurrency.md) | Orden de la cola, carriles, proyectos simultáneos y elección de la siguiente tarea |
+| [Ciclo de una tarea](architecture/orchestration.md) | Pasos de una entrega: sesión, recibo, comprobación aislada, checkpoint y revisión independiente |
+| [Vigilancia y recuperación](architecture/recovery.md) | Vigilante de sesión, rondas de recuperación, contexto, interrupciones y reinicios |
+| [Razonamiento del modelo local](architecture/reasoning.md) | Niveles de razonamiento, modo adaptativo y generación prolongada |
+| [Telemetría](architecture/telemetry.md) | Medidores de Prefill y Decode, historial del motor y consumo por proyecto |
+| [Datos](architecture/state-and-persistence.md) | Archivos de estado, su ubicación y las variables que la cambian |
+
+## Guías
+
+| Documento | Responsabilidad |
+| --- | --- |
+| [Proyectos gestionados](guides/managed-projects.md) | Estados de un proyecto y convivencia con supervisores externos |
+| [SDD en proyectos gestionados](guides/spec-driven-development.md) | Documentar con agentes, importar y releer especificaciones `custodia-sdd/1` |
+| [Diagnóstico](guides/troubleshooting.md) | Localizar errores, sesiones y registros locales |
+
+## Referencia
+
+| Documento | Responsabilidad |
+| --- | --- |
+| [Contrato `custodia-sdd/1`](reference/managed-sdd-contract.md) | Estructura, manifiesto y validación de las especificaciones de los proyectos gestionados |
+| [Entorno de los agentes](reference/agent-environment.md) | Qué ve y qué puede hacer cada agente: aislamiento, credenciales, red, pantalla virtual y sesiones |
+
+## Operación
+
+| Documento | Responsabilidad |
+| --- | --- |
+| [Gestión del servicio](operations/service-management.md) | Instalación, servicio de usuario de systemd y actualización desde `main` |
+| [Copias de seguridad y traslado](operations/backup-and-restore.md) | Qué guardar, cómo detener el trabajo y cómo comprobar la restauración |
+
+## Desarrollo
+
+| Documento | Responsabilidad |
+| --- | --- |
+| [Pruebas](development/testing.md) | Cómo ejecutar la suite, qué cubre, pruebas con inferencia real y límites |
+| [Registro de validación](development/validation.md) | Validaciones registradas de cada cambio y sus resultados |
+
+## Recursos
+
+| Archivo | Uso |
+| --- | --- |
+| [plan-ejemplo.json](plan-ejemplo.json) | Plan manual de ejemplo del README. La suite comprueba que se carga |
+| [panel.png](panel.png) y [panel.en.png](panel.en.png) | Capturas del panel que muestran los README en español y en inglés |

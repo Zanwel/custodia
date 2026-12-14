@@ -1,0 +1,51 @@
+# Pruebas
+
+## Cómo reproducir las pruebas
+
+Desde la raíz del repositorio, con Python 3.11 o posterior, Git, Bubblewrap y OpenCode disponibles, ejecuta las siguientes órdenes.
+
+```bash
+./custodia --help
+./custodia test
+```
+
+La suite usa repositorios temporales, agentes simulados y servidores en loopback. Las pruebas de transporte ejecutan OpenCode instalado contra un modelo simulado. No necesitas iniciar un motor de inferencia ni autorizar consultas a agentes de nube.
+
+Si dispones de Ubuntu y quieres incluir la prueba opcional de pantalla virtual, ejecuta `./custodia display` y repite la suite. Esta orden descarga paquetes y extrae Xvfb en `.local/x11`. Para comprobar también la sintaxis de la interfaz, usa `node --check web/app.js` con Node instalado.
+
+## Cobertura
+
+| Área | Comprobaciones | Pruebas |
+| --- | --- | --- |
+| Planes y especificaciones | Validación de manifiestos, referencias, dependencias, adopción, cambios en criterios y nueva auditoría | [Contrato](../../tests/test_core.py) y [regresiones](../../tests/test_audit.py) |
+| Ejecución | Bloqueos entre procesos, turnos, revisión independiente, reintentos, checkpoints e interrupciones | [Ciclo de trabajo](../../tests/test_core.py) |
+| Recuperación de QA | Repetición aislada, diagnósticos, rondas, vigilancia sin comando y límites de salida con motor simulado | [Recuperación](../../tests/test_qa_recovery.py) y [transporte](../../tests/test_transport.py) |
+| Integridad y continuidad | Cambios versionados en QA, adjuntos por intento, relevo tras checkpoint y reparación de recibo después de reiniciar | [Sesiones](../../tests/test_session_integrity.py) y [transporte](../../tests/test_transport.py) |
+| Actualización | Avance directo, cambios locales, ramas divergentes, datos privados, sesiones activas y reinicio del servicio | [Actualización entre clones temporales](../../tests/test_update.py) |
+| Panel | Restricciones de la API local, edición de tareas, orden visible y cierre de documentación | [Acciones y concurrencia](../../tests/test_audit.py) |
+| Agentes | Perfiles de prueba, cambios de proveedor, instrucciones de corrección, cuotas y bloqueos | [Regresiones de agentes](../../tests/test_audit.py) |
+| Red | Filtros de destino, proxy, perfiles con y sin Internet y pasarela de Context7 | [Red](../../tests/test_net.py) |
+| Inferencia | Cancelación antes y durante la respuesta, descarte de peticiones pendientes, razonamiento y separación de motores | [Transporte](../../tests/test_transport.py) |
+| Razonamiento adaptativo | Esfuerzo por intento, compatibilidad, relevo, persistencia y cobertura | [Política y medición](../../tests/test_reasoning.py) y [panel](../../tests/panel_reasoning.cjs) |
+
+## Pruebas con inferencia real
+
+Estas pruebas opcionales usan el motor local configurado y consumen tiempo de inferencia. Crea una copia de seguridad de los informes anteriores si quieres conservarlos. Al terminar correctamente, cada prueba reemplaza su informe en el directorio de datos.
+
+1. [Pausa el trabajo](../architecture/recovery.md#interrupciones-y-reinicios) y espera a que se cierren las sesiones. Detén el panel con `./custodia stop` si usas systemd o con `Ctrl+C` si está en primer plano. El panel y las pruebas necesitan los mismos bloqueos.
+2. Deja el motor encendido y libre. Comprueba con `./custodia doctor` que responde. Asegúrate de que ningún supervisor externo esté usando el motor.
+3. Elige una prueba de la tabla. Ambas usan repositorios temporales, un solo carril local, Internet desactivado para OpenCode y el escalado de nube desactivado.
+4. Cuando termine, vuelve a iniciar el panel con el método habitual. Revisa la cola antes de reanudar los proyectos.
+
+| Orden | Comprobación | Informe local |
+| --- | --- | --- |
+| `./custodia live` | Desarrollo en Python, prueba independiente y revisión de QA | `live.json` |
+| `./custodia live-queue` | Dos proyectos, un defecto introducido para QA, corrección y separación de sesiones. Requiere Node además de Python | `live-queue.json` |
+
+Los informes y la salida de terminal pueden contener identificadores de sesión y extractos de registros. Mantén esos datos fuera del repositorio público.
+
+## Límites
+
+Las simulaciones permiten comprobar las decisiones de Custodia y la desconexión del cliente. El tiempo que tarda el motor en liberar sus recursos depende del servidor. Los resultados de la suite tampoco predicen el rendimiento de un modelo ni garantizan la compatibilidad con otras versiones de los agentes.
+
+Las pruebas con inferencia real son optativas. Consulta la [guía de operación](../README.md) y revisa el [entorno de los agentes](../reference/agent-environment.md) antes de activar conexiones externas. Para informar de un error, comparte un ejemplo mínimo sin datos de proyectos reales, sesiones ni credenciales.

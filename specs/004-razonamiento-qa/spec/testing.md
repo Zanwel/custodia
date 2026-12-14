@@ -16,7 +16,7 @@ Usar repositorios y directorios de datos temporales, perfiles sintéticos y serv
 | C08 | Panel en español e inglés a 320, 390 y 1280 píxeles | Ayuda, sesión, motivos y registros antiguos correctos. Pausa y navegación por teclado accesibles, sin desbordamiento. |
 | C09 | Clasificar resultados simulados del ensayo | Un `OK` sobre defecto seguido de `QA_GATE` es un error del revisor interceptado por Custodia. Un cierre sin dictamen es inconcluso. Una medición ausente se distingue de cero. |
 
-Desde la raíz, ejecutar `./custodia test`. Para C08, tras modificar el panel, ejecutar `node --check web/app.js` y `PYTHONPATH=. python3 tests/panel_reasoning.py` con Chromium y Playwright disponibles. Registrar resultados y límites en [Validación](../../../docs/validacion.md).
+Desde la raíz, ejecutar `./custodia test`. Para C08, tras modificar el panel, ejecutar `node --check web/app.js` y `PYTHONPATH=. python3 tests/panel_reasoning.py` con Chromium y Playwright disponibles. Registrar resultados y límites en [Validación](../../../docs/development/validation.md).
 
 ## Ensayo con motor real
 

@@ -711,7 +711,7 @@ class Cases(Base):
 
 class SpecContract(Base):
     def test_documented_manifest_matches_agent_and_imports(self):
-        guide = (BASE / "docs/sdd.md").read_text()
+        guide = (BASE / "docs/reference/managed-sdd-contract.md").read_text()
         example = guide.split("```json\n", 1)[1].split("\n```", 1)[0]
         self.assertEqual(json.loads(example), json.loads(spec.SCHEMA))
         prompt = spec.authoring_prompt({"name": "Ejemplo"}, "Crear un cronómetro", "OpenCode")

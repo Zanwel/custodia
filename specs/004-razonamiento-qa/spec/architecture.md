@@ -20,7 +20,7 @@ El nivel de QA deriva del rol. El de DEV o FIX puede derivar de fallos previos. 
 | FIX Alto | Entrega verificada | 0 |
 | QA Alto | Dictamen favorable y comprobación superada | 0 |
 
-Conservar los dos mecanismos de recuperación de [Operación](../../../docs/operacion.md#recuperación). En QA, el umbral de 16.384 tokens de razonamiento en Alto es solo observacional. El cierre por longitud de salida sin acciones tiene su propio tratamiento por entrega. Un dictamen válido sigue requiriendo la integridad de la copia y el original, acciones verificables y la comprobación del supervisor si existe comando efectivo.
+Conservar los dos mecanismos de recuperación de [Operación](../../../docs/architecture/recovery.md#recuperación). En QA, el umbral de 16.384 tokens de razonamiento en Alto es solo observacional. El cierre por longitud de salida sin acciones tiene su propio tratamiento por entrega. Un dictamen válido sigue requiriendo la integridad de la copia y el original, acciones verificables y la comprobación del supervisor si existe comando efectivo.
 
 ### DEC-003 · Aislar el efecto del esfuerzo del revisor
 

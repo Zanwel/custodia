@@ -2,7 +2,7 @@
 
 Este documento define cómo se desarrolla Custodia con especificaciones. Desarrolla la [constitución](constitution.md) y no puede contradecirla. Los roles y las revisiones se definen en la [política de QA](qa-policy.md). Las condiciones para empezar y cerrar están en la [Definition of Ready](definition-of-ready.md) y la [Definition of Done](definition-of-done.md).
 
-Este flujo gobierna el repositorio de Custodia. Los proyectos que Custodia gestiona usan su propio contrato, [`custodia-sdd/1`](../docs/sdd.md), y este documento no lo modifica. Los estados que define aquí no guardan relación con la máquina de estados del supervisor.
+Este flujo gobierna el repositorio de Custodia. Los proyectos que Custodia gestiona usan su propio contrato, [`custodia-sdd/1`](../docs/reference/managed-sdd-contract.md), y este documento no lo modifica. Los estados que define aquí no guardan relación con la máquina de estados del supervisor.
 
 ## Cuándo se necesita una especificación
 

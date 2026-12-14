@@ -1,6 +1,6 @@
 # Decisiones técnicas
 
-La referencia de partida es el [ciclo de una tarea](../../../docs/operacion.md#ciclo-de-una-tarea). El módulo [reasoning.py](../../../core/reasoning.py) aplica la política y procesa las mediciones de cada intento.
+La referencia de partida es el [ciclo de una tarea](../../../docs/architecture/orchestration.md#ciclo-de-una-tarea). El módulo [reasoning.py](../../../core/reasoning.py) aplica la política y procesa las mediciones de cada intento.
 
 ### DEC-001 · Separar la política del parámetro del motor
 

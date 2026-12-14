@@ -36,6 +36,6 @@ Un cierre por longitud sin acciones tampoco demuestra que falte razonamiento. Cu
 
 ## Qué daría por demostrado
 
-El [registro de validación](../../../docs/validacion.md#razonamiento-adaptativo) acredita el funcionamiento con respuestas simuladas. El nivel ideal para cada modelo sigue abierto. El [ensayo](testing.md#ensayo-con-motor-real) compara los mismos checkpoints, incluidos controles correctos, y distingue la calidad del dictamen del resultado de la comprobación automática.
+El [registro de validación](../../../docs/development/validation.md#razonamiento-adaptativo) acredita el funcionamiento con respuestas simuladas. El nivel ideal para cada modelo sigue abierto. El [ensayo](testing.md#ensayo-con-motor-real) compara los mismos checkpoints, incluidos controles correctos, y distingue la calidad del dictamen del resultado de la comprobación automática.
 
 La implementación candidata quedaría terminada al verificar la política, la recuperación, la compatibilidad y su presentación en ambos idiomas. Para recomendar el cambio por rendimiento o calidad en un perfil concreto se necesita además el resultado comparativo. Si el ensayo es inconcluyente, se conserva Bajo como referencia operativa y se documenta la incertidumbre.

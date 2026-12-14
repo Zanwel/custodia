@@ -1,6 +1,6 @@
 # Contrato de documentación `custodia-sdd/1`
 
-En el modo **Documentar con un agente**, Claude Code, Codex u OpenCode escribe una especificación antes de la implementación. Custodia valida los documentos y construye el plan a partir de `spec/custodia.json`. También puedes [importar una especificación existente](#importar-una-especificación-existente).
+En el modo **Documentar con un agente**, Claude Code, Codex u OpenCode escribe una especificación antes de la implementación. Custodia valida los documentos y construye el plan a partir de `spec/custodia.json`. También puedes [importar una especificación existente](../guides/spec-driven-development.md#importar-una-especificación-existente).
 
 ## Estructura
 
@@ -20,9 +20,9 @@ Los archivos se guardan en la raíz del proyecto gestionado. El Markdown explica
 
 Usa un encabezado por identificador. Al abrir una sesión de implementación, Custodia incluye en el encargo la sección de la tarea y las secciones que esta cita, hasta 9.000 caracteres en total. El agente puede abrir los documentos completos en el proyecto.
 
-Las propuestas del propio supervisor se guardan en [specs/](../specs/) con el formato `NNN-nombre-en-minusculas`. Para cada propuesta nueva usa el siguiente número de tres cifras. Cada carpeta contiene su propio `AGENTS.md` y el directorio `spec/` del contrato.
+El desarrollo del propio Custodia no usa este contrato. Sus especificaciones siguen el [flujo de trabajo](../../specs/workflow.md). Las carpetas 001 a 004 de [specs/](../../specs/) conservan el formato de este contrato porque son anteriores a esa adopción.
 
-La [especificación del razonamiento adaptativo](../specs/001-razonamiento-adaptativo/spec/overview.md) es un ejemplo completo del contrato. Sus rutas de código y pruebas se resuelven desde la raíz de Custodia. El archivo [specs/constitution.md](../specs/constitution.md) recoge las reglas de desarrollo del supervisor y queda fuera de los archivos exigidos a los proyectos gestionados.
+La [especificación del razonamiento adaptativo](../../specs/001-razonamiento-adaptativo/spec/overview.md) es un ejemplo completo del contrato. Sus rutas de código y pruebas se resuelven desde la raíz de Custodia. El archivo [specs/constitution.md](../../specs/constitution.md) recoge las reglas de desarrollo del supervisor y queda fuera de los archivos exigidos a los proyectos gestionados.
 
 ## Manifiesto
 
@@ -102,26 +102,3 @@ Custodia añade **AUDIT** en fase de revisión. Depende de todas las tareas y co
 La ausencia de decisiones, una tarea sin sección en `tasks.md` o un requisito `should` o `could` sin cubrir producen avisos que permiten importar el plan. Si hay errores durante la generación, Custodia devuelve hasta 60 al agente e intenta continuar la misma sesión cuando dispone de su identificador. Tras ocho intentos fallidos se detiene. Los límites de cuota y las interrupciones se tratan aparte.
 
 Mantén el conjunto de criterios de cada tarea dentro de 2.800 caracteres, incluidas las viñetas y los saltos de línea. Custodia recorta a ese tamaño el texto que pasa a la tarea. Cada comando admite hasta 1.000 caracteres. Si necesitas más espacio, incluye un script de verificación en el proyecto y usa su invocación como comando.
-
-## Importar una especificación existente
-
-1. Elige **Nuevo proyecto → Documentar con un agente → Carpeta existente**.
-2. Selecciona **OpenCode**, deja la descripción vacía y completa el alta. También puedes usar `custodia add RUTA --mode spec` sin indicar agente.
-3. Revisa las tareas importadas. La implementación queda en pausa hasta que pulses **Poner en cola**.
-
-Solo durante esta importación inicial se acepta `"done": true` en una tarea como trabajo previo. Revisa esas marcas antes del alta. La ficha distingue el trabajo adoptado del aprobado por QA. En un plan generado por un agente, en una relectura o tras una intervención del supervisor, esa marca se ignora. La auditoría final siempre requiere una comprobación propia.
-
-## Releer una especificación
-
-Pausa la implementación, guarda los cambios en Git y pulsa **Releer especificación**. Si la validación falla, corrige el campo indicado y repite la operación. El plan anterior se mantiene hasta que la nueva especificación sea válida.
-
-| Cambio | Efecto |
-| --- | --- |
-| Mismo identificador y mismas condiciones | Conserva la aprobación o la fase pendiente, incluidas las esperas y la sesión reanudable |
-| Nuevo criterio, título, archivo previsto, indicación visual, sección de la tarea, requisito o decisión citada | La tarea afectada y sus dependientes vuelven a desarrollo |
-| Cambio del comando del proyecto | Se revisan las tareas cuyo comando efectivo cambia y sus dependientes. Una tarea con prueba propia puede conservar su aprobación |
-| Nueva tarea, cambio de alcance, recursos declarados o condiciones de entrega | `AUDIT` vuelve a estar pendiente. Si solo cambia `done.definition` o `done.check`, se repite únicamente la auditoría |
-
-Custodia compara huellas SHA-256 de los campos, de las secciones Markdown vinculadas y de las dependencias transitivas. La comparación cubre las condiciones de la tarea. Si cambias la implementación fuera de Custodia y necesitas una nueva revisión, actualiza el criterio correspondiente. Un proyecto completado que vuelve a tener trabajo queda en pausa.
-
-Los registros anteriores a las huellas conservan su avance al reiniciar. En la primera relectura o actualización por el supervisor, las tareas sin huella se vuelven a verificar porque falta información para comparar sus condiciones anteriores.

@@ -12,5 +12,5 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 
 ## Notas
 
-- `LEGACY` indica trabajo implementado antes de la adopción del flujo, sin las revisiones que exige ahora. SPEC-001 se implementó en `e9d24eb`. SPEC-002 y SPEC-003 se implementaron en `b15dae7`. Su validación está en el [registro de validación](../docs/validacion.md).
+- `LEGACY` indica trabajo implementado antes de la adopción del flujo, sin las revisiones que exige ahora. SPEC-001 se implementó en `e9d24eb`. SPEC-002 y SPEC-003 se implementaron en `b15dae7`. Su validación está en el [registro de validación](../docs/development/validation.md).
 - SPEC-004 es una propuesta legada sin implementar. Debe redactarse en el formato vigente antes de su revisión, como indica el [roadmap](roadmap.md).

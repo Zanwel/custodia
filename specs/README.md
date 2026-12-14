@@ -18,11 +18,11 @@ Esta carpeta gobierna el desarrollo de Custodia: el supervisor, el panel, la CLI
 
 ## Especificaciones y documentación
 
-Las especificaciones definen el comportamiento esperado y conservan la historia de cada cambio: requisitos, decisiones, tareas y revisiones. [docs/](../docs/operacion.md) describe cómo funciona Custodia hoy. Cuando una especificación cambia el comportamiento, actualiza en la misma especificación los documentos afectados de `docs/`.
+Las especificaciones definen el comportamiento esperado y conservan la historia de cada cambio: requisitos, decisiones, tareas y revisiones. [docs/](../docs/README.md) describe cómo funciona Custodia hoy. Cuando una especificación cambia el comportamiento, actualiza en la misma especificación los documentos afectados de `docs/`.
 
 ## Proyectos gestionados
 
-Los proyectos que gestiona Custodia usan otro contrato, `custodia-sdd/1`: un `AGENTS.md` y un manifiesto `spec/custodia.json` en su propio repositorio. Lo describe la [referencia del contrato](../docs/sdd.md). El flujo de esta carpeta no lo modifica, y un cambio de ese contrato requiere su propia especificación.
+Los proyectos que gestiona Custodia usan otro contrato, `custodia-sdd/1`: un `AGENTS.md` y un manifiesto `spec/custodia.json` en su propio repositorio. Lo describe la [referencia del contrato](../docs/reference/managed-sdd-contract.md). El flujo de esta carpeta no lo modifica, y un cambio de ese contrato requiere su propia especificación.
 
 ## Carpetas anteriores a la adopción
 
