@@ -27,9 +27,9 @@ flowchart LR
 
 ## Gobierno
 
-### [ ] T001 — Ratificar la constitución y retirar la de la raíz
+### [x] T001 — Ratificar la constitución y retirar la de la raíz
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-005-FR-001, SPEC-005-FR-002, SPEC-005-FR-003, SPEC-005-FR-004, SPEC-005-FR-049, SPEC-005-FR-050, SPEC-005-FR-051, SPEC-005-FR-052
 - Criterios asociados: SPEC-005-AC-001, SPEC-005-AC-002, SPEC-005-AC-003, SPEC-005-AC-004, SPEC-005-AC-060, SPEC-005-AC-061, SPEC-005-AC-062, SPEC-005-AC-063
 - Dependencias: ninguna
@@ -39,7 +39,7 @@ flowchart LR
 - Validación: `./custodia test` y la comprobación de enlaces de [quickstart.md](quickstart.md#3-enlaces-y-anclas).
 - Evidencias: resultado de ambas órdenes en el registro del lote.
 - Commit: 4ad04470ea01
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Escribir el flujo de trabajo
 
