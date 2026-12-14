@@ -1,0 +1,23 @@
+# Roadmap
+
+Propuestas y decisiones identificadas que todavía no tienen una especificación aprobada. Una entrada no autoriza a implementar nada: para empezar, se crea una especificación según el [flujo de trabajo](workflow.md). Cada entrada cita la fuente que la justifica.
+
+## Decisiones pendientes del responsable del proyecto
+
+| Tema | Situación | Fuente |
+| --- | --- | --- |
+| Licencia | El repositorio es público y no declara licencia | Hallazgo H8 de la [investigación de SPEC-005](005-sdd-foundation/research.md#hallazgos-de-la-auditoría) |
+| Canal privado de vulnerabilidades | El aviso privado de vulnerabilidades de GitHub está desactivado. `SECURITY.md` explica qué hacer mientras tanto | Hallazgo H8 de SPEC-005 |
+| Política de versiones | `VERSION` sigue en `2.0.0` tras varios cambios funcionales y no hay etiquetas | Hallazgo H9 de SPEC-005 |
+| Perfiles versionados de agentes | Perfiles de arquitecto, implementador y revisor para Claude Code, Codex u OpenCode. Requieren cambiar `.gitignore`, que excluye `.claude/`, `.codex/` y `.opencode/`, y un análisis de seguridad | Decisión del responsable del 2026-12-14, en las [aclaraciones de SPEC-005](005-sdd-foundation/spec.md#aclaraciones) |
+| Canal para incidencias de conducta | Acordar cómo comunicar y gestionar incidentes sin divulgar datos personales | SR-15 de la [revisión de SPEC-005](005-sdd-foundation/reviews/spec-review.md) |
+| Exclusiones locales | Evaluar la exclusión de `CLAUDE.local.md`, que puede contener instrucciones personales. No prepararlo en Git | SR-21 de la misma revisión y FR-017 |
+
+## Propuestas
+
+| Propuesta | Situación | Fuente |
+| --- | --- | --- |
+| Razonamiento del revisor en modo Adaptativo | SPEC-004 está pendiente de implementación y de medición con un motor real. Debe redactarse en el formato vigente | [Resumen de SPEC-004](004-razonamiento-qa/spec/overview.md) |
+| Medición del razonamiento adaptativo | La comparación de rendimiento con inferencia real de SPEC-001 sigue pendiente | [Resumen de SPEC-001](001-razonamiento-adaptativo/spec/overview.md) |
+| Detección de aprobaciones invalidadas | `./custodia test` no detecta cambios posteriores al commit revisado. Hoy se comprueban a mano | [Trazabilidad del flujo de trabajo](workflow.md#trazabilidad) |
+| Integración continua | No hay ejecución automática de `./custodia test` en GitHub | Hallazgo H8 de SPEC-005 |
