@@ -36,7 +36,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T003 — Endurecer el encargo de QA y trasladar las rutas modificadas
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-006-FR-005, SPEC-006-FR-006, SPEC-006-FR-007
 - Criterios asociados: SPEC-006-AC-006, SPEC-006-AC-007
 - Dependencias: T002
@@ -45,7 +45,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Aceptación: el encargo de una revisión ordinaria y el de una auditoría contienen la orden, nombran relevos, decisiones, evidencias y notas e indican que prevalece sobre las instrucciones del proyecto. Tras un descarte, el encargo siguiente contiene las rutas y la orden, y no el dictamen.
 - Validación: `python3 -m unittest discover -s tests -p "test_session_integrity.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes y los fragmentos del encargo comprobados por la prueba, con datos sintéticos.
-- Commit: pendiente
+- Commit: 8374886cfec3
 - QA: pendiente
 
 ### [ ] T004 — Contar los descartes consecutivos y bloquear al tercero
