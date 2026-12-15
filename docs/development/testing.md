@@ -19,8 +19,9 @@ Si dispones de Ubuntu y quieres incluir la prueba opcional de pantalla virtual, 
 | --- | --- | --- |
 | Planes y especificaciones | Validación de manifiestos, referencias, dependencias, adopción, cambios en criterios y nueva auditoría | [Contrato](../../tests/test_core.py) y [regresiones](../../tests/test_audit.py) |
 | Ejecución | Bloqueos entre procesos, turnos, revisión independiente, reintentos, checkpoints e interrupciones | [Ciclo de trabajo](../../tests/test_core.py) |
-| Recuperación de QA | Repetición aislada, diagnósticos, rondas, vigilancia sin comando y límites de salida con motor simulado | [Recuperación](../../tests/test_qa_recovery.py) y [transporte](../../tests/test_transport.py) |
-| Integridad y continuidad | Cambios versionados en QA, adjuntos por intento, relevo tras checkpoint y reparación de recibo después de reiniciar | [Sesiones](../../tests/test_session_integrity.py) y [transporte](../../tests/test_transport.py) |
+| Recuperación de QA | Repetición aislada, diagnósticos, rondas, vigilancia sin comando, límites de salida con motor simulado y bloqueo al tercer descarte seguido | [Recuperación](../../tests/test_qa_recovery.py) y [transporte](../../tests/test_transport.py) |
+| Integridad y continuidad | Cambios versionados en QA y su clasificación, dictamen conservado con cambios de seguimiento, encargo de QA, adjuntos por intento, relevo tras checkpoint y reparación de recibo después de reiniciar | [Sesiones](../../tests/test_session_integrity.py) y [transporte](../../tests/test_transport.py) |
+| Copias y crecimiento | `.git` superficial de las copias de QA, su recurso a la copia completa y el aviso de crecimiento del repositorio | [Copias](../../tests/test_qa_copies.py) |
 | Actualización | Avance directo, cambios locales, ramas divergentes, datos privados, sesiones activas y reinicio del servicio | [Actualización entre clones temporales](../../tests/test_update.py) |
 | Panel | Restricciones de la API local, edición de tareas, orden visible y cierre de documentación | [Acciones y concurrencia](../../tests/test_audit.py) |
 | Agentes | Perfiles de prueba, cambios de proveedor, instrucciones de corrección, cuotas y bloqueos | [Regresiones de agentes](../../tests/test_audit.py) |

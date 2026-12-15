@@ -6,7 +6,7 @@ En un plan manual o SDD, una entrega habitual pasa por los siguientes pasos.
 2. OpenCode trabaja en el proyecto dentro de Bubblewrap y termina con un recibo `OK`, `FAIL` o `YIELD`. El recibo favorable requiere comandos ejecutados. Si su formato falla, Custodia puede pedir solo el recibo corregido y conservar la evidencia de esa sesión para el mismo checkpoint, fase y criterio.
 3. Custodia ejecuta el comando de la tarea o, en su defecto, el del proyecto, en una copia temporal sin red ni puente. La copia incluye las dependencias locales y puede incluir archivos ignorados por Git. Se excluye `.custodia`.
 4. Si hay cambios, Custodia revisa los nombres de los archivos del índice y guarda un checkpoint, por ejemplo `Custodia · T001 · DEV · OK`. También puede guardar trabajo parcial tras una interrupción o un fallo. El checkpoint por sí solo no acredita la aprobación.
-5. Una sesión independiente de QA revisa la entrega en otra copia, con su propio HOME y sin las notas de desarrollo. Al cierre, Custodia compara los archivos versionados con el original. Si la copia presenta cambios, descarta el dictamen y abre otra sesión de QA. El revisor puede usar sondas temporales. Después de un resultado favorable sobre la copia intacta, Custodia repite la comprobación y comprueba el estado de Git y el HEAD del original.
+5. Una sesión independiente de QA revisa la entrega en otra copia, con su propio HOME y sin las notas de desarrollo. Al cierre, Custodia compara los archivos versionados con el original. Si la copia presenta cambios de producto o pruebas, descarta el dictamen y abre otra sesión de QA. Los cambios solo en documentos o imágenes se descartan y conservan el dictamen: las [reglas completas](recovery.md#cambios-en-la-copia-de-revisión) están en la recuperación. El revisor puede usar sondas temporales. Después de un resultado favorable sobre la copia intacta, Custodia repite la comprobación y comprueba el estado de Git y el HEAD del original.
 6. Si la comprobación posterior al dictamen favorable falla, Custodia la repite una vez en otra copia del original. Si pasa, aprueba la entrega y registra las dos ejecuciones. Si ambas fallan, suma un rechazo para las rondas de recuperación y envía los diagnósticos a corrección (`FIX`). Una corrección verificada vuelve a QA. La aprobación suma el peso de la tarea al progreso.
 
 El porcentaje divide el peso de las tareas terminadas entre el peso total. Incluye las tareas [adoptadas como terminadas](../guides/spec-driven-development.md#importar-una-especificación-existente) y, en SDD, cuenta la auditoría en el peso total. Si las dos tareas pesan 2 y 1 y QA aprueba la primera, la barra marca 66,67 %. Los tokens pueden seguir aumentando mientras se trabaja en la siguiente entrega. Una vez que QA ha aprobado dos tareas, Custodia estima el tiempo restante con el tiempo de desarrollo y revisión por unidad de peso aprobada durante la ejecución.
@@ -35,7 +35,7 @@ sequenceDiagram
     Note over S: Pasarela con turno único, vigilante de sesión y recibo OK, FAIL o YIELD
     S-->>O: result, sesión, tokens, comandos
     O->>C: check_delivery(command)
-    C->>C: copytree sin .custodia y sandbox.check sin red
+    C->>C: copy_repository sin .custodia y sandbox.check sin red
     C-->>O: Pruebas superadas, GATE o RETRY
     O->>G: checkpoint(Custodia · T · fase · resultado)
     O-->>L: out con result y head
