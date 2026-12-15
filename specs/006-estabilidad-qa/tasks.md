@@ -6,9 +6,9 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ## Implementación
 
-### [ ] T001 — Clasificar todas las diferencias de la copia de QA
+### [x] T001 — Clasificar todas las diferencias de la copia de QA
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-006-FR-001, SPEC-006-FR-002, SPEC-006-NFR-002
 - Criterios asociados: SPEC-006-AC-001, SPEC-006-AC-002, SPEC-006-AC-014
 - Dependencias: ninguna
@@ -18,11 +18,11 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Validación: `python3 -m unittest discover -s tests -p "test_session_integrity.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: 9874f87febac
-- QA: pendiente
+- QA: [reviews/T001-review.md](reviews/T001-review.md)
 
 ### [ ] T002 — Conservar el dictamen cuando solo cambia el seguimiento
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-006-FR-003, SPEC-006-FR-004, SPEC-006-FR-005
 - Criterios asociados: SPEC-006-AC-003, SPEC-006-AC-004, SPEC-006-AC-005, SPEC-006-AC-006, SPEC-006-AC-015
 - Dependencias: T001
