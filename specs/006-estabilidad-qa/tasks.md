@@ -8,7 +8,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T001 — Clasificar todas las diferencias de la copia de QA
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-006-FR-001, SPEC-006-FR-002, SPEC-006-NFR-002
 - Criterios asociados: SPEC-006-AC-001, SPEC-006-AC-002, SPEC-006-AC-014
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Aceptación: una prueba con `NOTAS.md`, `captura.png`, `requirements.txt` y `src/a.ts` modificados obtiene las cuatro rutas, con `.txt` y `src/a.ts` como producto o pruebas. El borrado, el enlace simbólico, el cambio de permiso y la carpeta enlazada de un documento son de producto o pruebas. El índice con `..` produce `Halt` y ninguna lectura sigue el enlace.
 - Validación: `python3 -m unittest discover -s tests -p "test_session_integrity.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: 9874f87febac
 - QA: pendiente
 
 ### [ ] T002 — Conservar el dictamen cuando solo cambia el seguimiento
