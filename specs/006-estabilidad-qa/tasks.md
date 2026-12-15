@@ -34,9 +34,9 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Commit: b70b7005987d, a1143102a847
 - QA: [reviews/T002-review.md](reviews/T002-review.md)
 
-### [ ] T003 — Endurecer el encargo de QA y trasladar las rutas modificadas
+### [x] T003 — Endurecer el encargo de QA y trasladar las rutas modificadas
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-006-FR-005, SPEC-006-FR-006, SPEC-006-FR-007
 - Criterios asociados: SPEC-006-AC-006, SPEC-006-AC-007
 - Dependencias: T002
@@ -46,7 +46,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Validación: `python3 -m unittest discover -s tests -p "test_session_integrity.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes y los fragmentos del encargo comprobados por la prueba, con datos sintéticos.
 - Commit: 8374886cfec3
-- QA: pendiente
+- QA: [reviews/T003-review.md](reviews/T003-review.md)
 
 ### [ ] T004 — Contar los descartes consecutivos y bloquear al tercero
 
