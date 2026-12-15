@@ -107,7 +107,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T008 — Atender los hallazgos de la auditoría final
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-006-FR-005, SPEC-006-FR-008, SPEC-006-FR-010
 - Criterios asociados: SPEC-006-AC-006, SPEC-006-AC-008, SPEC-006-AC-012
 - Dependencias: T004, T006
@@ -116,5 +116,5 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Aceptación: el tercer descarte deja en el historial el dictamen perdido (`OK` o `FAIL`), el total de archivos y las rutas, y el bloqueo con su motivo. Un checkpoint que supera a la vez el aumento y el total avisa de los dos umbrales y no repite ninguno en una segunda ejecución. Un fallo simulado de `git count-objects` no impide guardar el checkpoint ni continuar la tarea. Los documentos citan tres rutas.
 - Validación: `python3 -m unittest discover -s tests -p "test_qa_recovery.py" -v`, `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
 - Evidencias: salida de las tres órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: 92f9de0b9240
 - QA: pendiente
