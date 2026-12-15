@@ -93,7 +93,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T007 — Documentar el comportamiento y registrar la validación
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-006-FR-003, SPEC-006-FR-008, SPEC-006-FR-009
 - Criterios asociados: SPEC-006-AC-003, SPEC-006-AC-008, SPEC-006-AC-010
 - Dependencias: T002, T003, T004, T005
@@ -102,5 +102,5 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Aceptación: cada documento describe el comportamiento implementado, `./custodia test` pasa, incluida `tests/test_docs.py`, y ningún documento copia el texto de otro.
 - Validación: `./custodia test`
 - Evidencias: salida de la validación y la lista de documentos modificados en el mensaje del commit.
-- Commit: 1f4efbe3b2ef
+- Commit: 1f4efbe3b2ef, 51220bd770d7
 - QA: pendiente
