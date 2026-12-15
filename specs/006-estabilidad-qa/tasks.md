@@ -59,7 +59,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Aceptación: tres descartes con rutas distintas bloquean la tarea sin programar ronda de recuperación y otra tarea elegible se puede elegir. Dos descartes y un dictamen utilizable reinician el contador, igual que editar el criterio, **Desbloquear** y **Reanudar** sobre una tarea bloqueada. Dos descartes con un `SILENT` sin cambios de producto entre ellos bloquean al tercero. Una sesión sin recibo que modificó un archivo de pruebas suma un descarte. El contador se conserva tras recargar el estado. Un estado sin los campos se carga y se completa una revisión.
 - Validación: `python3 -m unittest discover -s tests -p "test_qa_recovery.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: 3fc9950c9c3c
+- Commit: 3fc9950c9c3c, 0605f2730931
 - QA: [reviews/T004-review.md](reviews/T004-review.md)
 
 ### [ ] T005 — Aligerar el `.git` de las copias de revisión y de comprobación
