@@ -4,20 +4,20 @@
 
 | Entidad | Campos | Archivo |
 | --- | --- | --- |
-| Tarea (`tasks[]` de un proyecto) | `dirty`: entero opcional, descartes consecutivos de QA por cambios de producto o pruebas sobre la misma entrega | `projects.json` |
-| Resultado de una sesión (`out`, en memoria) | `qa_dirty`: booleano existente. Nuevos: `qa_changes`, lista de pares `(ruta, clase)` de la comparación, y `qa_verdict`, el dictamen descartado | No se persiste |
-| Tarea (campos existentes que se usan) | `head` de la entrega se obtiene de `p["head"]`. `qa_output` se conserva sin cambios | `projects.json` |
+| Tarea (`tasks[]` de un proyecto) | `dirty`: diccionario opcional `{"count": N, "identity": {...}}`, con los descartes consecutivos de QA por cambios de producto o pruebas sobre la misma entrega | `projects.json` |
+| Tarea | `growth_warned`: lista opcional de umbrales ya avisados, con los valores `"delta"` y `"total"` | `projects.json` |
+| Resultado de una sesión (`out`, en memoria) | `qa_dirty`: booleano existente. Nuevos: `qa_changes`, lista de `Change(path, kind)` con `kind` igual a `"seguimiento"` o `"producto"`, `qa_verdict`, el dictamen descartado, `qa_tracking`, el número de archivos de seguimiento, y `growth`, los bytes que añadió el checkpoint | No se persiste |
 
-El contador `dirty` se guarda junto al `head` al que pertenece: `dirty = {"count": N, "head": "<sha>"}`. Con un `head` distinto del actual, el valor se trata como cero.
+`identity` es el resultado de `Office.delivery_identity` (`head`, `phase`, `criterion` y `command`). El contador solo vale si su `identity` es igual a la actual. Con otra, se trata como cero. Así, un HEAD nuevo, una edición del criterio o un cambio de comando lo reinician sin código adicional.
 
 ## Relaciones
 
-`dirty` pertenece a una tarea en fase QA. No se relaciona con `rounds`, `retries` ni `same`: los incrementa y los reinicia un código distinto.
+`dirty` pertenece a una tarea en fase QA. No se relaciona con `rounds`, `retries` ni `same`: los incrementa y los reinicia un código distinto. `growth_warned` pertenece a la tarea y se vacía cuando esta se aprueba.
 
 ## Restricciones
 
 - `count` es un entero de 0 a 3. Al llegar a 3 la tarea se bloquea.
-- `head` es el SHA completo del commit de la entrega revisada.
+- `identity` es un diccionario con las claves de `delivery_identity`.
 - La clase de una ruta es `seguimiento` o `producto`.
 - El motivo del bloqueo cita como máximo cinco rutas y se recorta con `stream.clean`.
 
@@ -27,7 +27,7 @@ No hay contrato ejecutable nuevo. El campo opcional se valida al leerlo: un valo
 
 ## Validaciones
 
-- Lectura: `migrate_task` (`core/office.py:166`) no lo exige. El código lo lee con una función que devuelve cero si falta o si no es un diccionario con `count` entero y `head` texto.
+- Lectura: `migrate_task` (`core/office.py:166`) no los exige. El código lee `dirty` con una función que devuelve cero si falta, si no es un diccionario con `count` entero e `identity` diccionario o si su `identity` difiere de la actual, y lee `growth_warned` como lista vacía si falta o no es una lista.
 - Escritura: se escribe junto con el resto de la tarea mediante `persist`, con reemplazo atómico.
 
 ## Transiciones de estado
@@ -38,12 +38,12 @@ stateDiagram-v2
     Cero --> Uno: descarte por producto o pruebas
     Uno --> Dos: descarte
     Dos --> Bloqueada: tercer descarte
-    Uno --> Cero: dictamen utilizable o HEAD nuevo
-    Dos --> Cero: dictamen utilizable o HEAD nuevo
+    Uno --> Cero: dictamen utilizable o identidad nueva
+    Dos --> Cero: dictamen utilizable o identidad nueva
     Bloqueada --> Cero: Desbloquear o Reanudar
 ```
 
-Un descarte por cambios solo de seguimiento no cambia el contador, porque el dictamen se conserva.
+Un dictamen utilizable es un resultado `OK`, `DONE`, `FAIL`, `GATE` o `QA_GATE`. Un descarte por cambios solo de seguimiento no cambia el contador, porque el dictamen se conserva y cuenta como utilizable. Un resultado sin dictamen (`SILENT`, `RETRY`, `QA_LIMIT`, `STOP` o `REFOCUS`) ni suma ni reinicia. **Reanudar** reinicia las tareas bloqueadas que reactiva y **Desbloquear** la tarea indicada.
 
 ## Migraciones
 
@@ -51,4 +51,4 @@ No hay. Un `projects.json` anterior no tiene el campo y se interpreta como cero.
 
 ## Integridad
 
-La escritura es atómica (`common.write`). Si el servicio se reinicia entre dos descartes, el contador se conserva. Si el estado se corrompe, se descarta el campo, nunca la tarea.
+La escritura es atómica (`common.write`). Si el servicio se reinicia entre dos descartes, el contador y los avisos se conservan. Si el estado se corrompe, se descarta el campo, nunca la tarea.

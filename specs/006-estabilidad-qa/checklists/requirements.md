@@ -13,7 +13,7 @@ Comprobación de la fase 4 sobre `spec.md`, `plan.md` y `data-model.md`. No sust
 ## Consistencia
 
 - [x] CHK-004 Los requisitos no se contradicen entre sí ni con la constitución. FR-004 conserva DEC-001 de SPEC-003 y el plan no cambia montajes (III.7). Dónde: [comprobación de la constitución](../plan.md#comprobación-de-la-constitución).
-- [x] CHK-005 La relajación de SPEC-003 RF-001 está declarada, justificada y acotada. Dónde: [compatibilidad](../spec.md#compatibilidad) y [aclaraciones](../spec.md#aclaraciones).
+- [x] CHK-005 La relajación de SPEC-003 RF-001 y el cambio de la parte de DEC-001 que aplica el presupuesto de recuperación están declarados, justificados y acotados, y la tolerancia depende de que exista comando de comprobación. Dónde: [compatibilidad](../spec.md#compatibilidad) y [aclaraciones](../spec.md#aclaraciones).
 - [x] CHK-006 El alcance y lo que queda fuera de él no se solapan. Dónde: [alcance](../spec.md#alcance) y [fuera de alcance](../spec.md#fuera-de-alcance).
 
 ## Completitud
@@ -31,7 +31,9 @@ Comprobación de la fase 4 sobre `spec.md`, `plan.md` y `data-model.md`. No sust
 ## Verificabilidad
 
 - [x] CHK-013 Cada criterio describe una observación concreta con Given/When/Then y se puede probar con repositorios temporales y datos sintéticos. Dónde: [criterios](../spec.md#criterios-de-aceptación).
-- [x] CHK-014 Las constantes de umbral se pueden sustituir en una prueba (`patch`), de modo que AC-010 y AC-012 no necesitan repositorios de gigabytes. Dónde: [estrategia de pruebas](../plan.md#estrategia-de-pruebas).
+- [x] CHK-014 Las constantes de umbral se pueden sustituir en una prueba (`patch`), de modo que AC-010 y AC-012 no necesitan repositorios de gigabytes, y las comparaciones de tamaño tienen tolerancia explícita. Dónde: [estrategia de pruebas](../plan.md#estrategia-de-pruebas).
+- [x] CHK-015 El texto del evento y la nota del encargo siguiente se separan para conservar la independencia de la revisión nueva, y el evento cabe en el límite de 420 caracteres. Dónde: FR-005, FR-007 y AC-006.
+- [x] CHK-016 Las reglas de reinicio del contador son las mismas en el requisito, el criterio, el modelo de datos y el plan. Dónde: FR-008, AC-009 y [modelo de datos](../data-model.md#transiciones-de-estado).
 
 ## Riesgos aceptados
 

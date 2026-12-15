@@ -40,7 +40,7 @@ Ningún cambio toca `web/`, la API, la CLI ni el sandbox.
 
 | Componente | Cambio |
 | --- | --- |
-| `core/office.py` | `changed_review_files` y `classify_change`. `execute` y `finish` tratan los cambios de seguimiento y los descartes. `brief` y `memo` endurecen el encargo. Contador `dirty`. Copia ligera de `.git`. Aviso de crecimiento |
+| `core/office.py` | `changed_review_files`, `Change`, `dirty_event`, `dirty_hint`, `dirty_halt` y `dirty_count`. `execute` y `finish` tratan los cambios de seguimiento y los descartes. `brief` y `memo` endurecen el encargo. Contador `dirty`. Copia ligera de `.git`. Aviso de crecimiento |
 | `tests/test_session_integrity.py` | Casos de clasificación, conservación del dictamen y descarte con detalle |
 | `tests/test_qa_recovery.py` | Contador, bloqueo y reinicio |
 | `tests/test_qa_copies.py` (nuevo) | Copia ligera, retroceso y aviso de crecimiento |
@@ -50,28 +50,32 @@ Ningún cambio toca `web/`, la API, la CLI ni el sandbox.
 
 ### 1. Clasificación (FR-001 a FR-005, NFR-002)
 
-`changed_review_file` (`:210`) pasa a `changed_review_files(work, review)`. Recorre el mismo índice con los mismos controles de ruta y de enlaces, pero acumula en lugar de devolver la primera diferencia. Devuelve una lista de `(etiqueta, clase)`. Reglas:
+`changed_review_file` (`:210`) pasa a `changed_review_files(work, review, tolerate)`. Recorre el mismo índice con los mismos controles de ruta y de enlaces, pero acumula en lugar de devolver la primera diferencia. Devuelve una lista de `Change(path, kind)`, una `namedtuple` con `kind` igual a `"seguimiento"` o `"producto"`. Reglas:
 
 - Las comprobaciones de ruta absoluta, `..`, enlaces en carpetas y tipos distintos se conservan. Cada una produce una diferencia de clase `producto`, salvo la ruta inválida, que sigue lanzando `Halt`.
-- Una diferencia de contenido entre dos archivos regulares con el mismo permiso de ejecución es de clase `seguimiento` si `Path(ruta).suffix.lower()` está en `TRACKING = {".md", ".markdown", ".txt", ".rst", ".adoc", ".png", ".jpg", ".jpeg", ".gif", ".webp"}`. En otro caso es `producto`.
+- Con `tolerate` verdadero, una diferencia de contenido entre dos archivos regulares con el mismo permiso de ejecución es de clase `seguimiento` si `Path(ruta).suffix.lower()` está en `TRACKING = {".md", ".markdown", ".rst", ".adoc", ".png", ".jpg", ".jpeg", ".gif", ".webp"}`. En otro caso es `producto`. `.txt` queda fuera porque incluye manifiestos.
+- `tolerate` es verdadero solo si la entrega tiene comando de comprobación (`t.get("check") or p.get("check")`). Sin comando, toda diferencia es `producto`, como hoy.
 - Cambio de tipo, de enlace, de permiso de ejecución, archivo ausente, directorio inesperado o submódulo distinto: `producto`.
-- El recorrido no se interrumpe en la primera diferencia, así que el coste sin diferencias es el actual y con diferencias se lee el resto del árbol una vez. Se corta la lista guardada a 200 elementos y se cuenta el total.
+- El recorrido no se interrumpe en la primera diferencia, así que el coste sin diferencias es el actual y con diferencias se lee el resto del árbol una vez. La lista guardada se limita a 200 elementos y se cuenta el total.
 
 `execute` sustituye el bloque de `:1587` por:
 
 ```python
-changes = changed_review_files(work, target)
+changes = changed_review_files(work, target, tolerate=bool(command))
 product = [c for c in changes if c.kind == "producto"]
 if product:
-    out.update(result="STOP" if stopped else "QA_DIRTY", note=dirty_note(out, changes), session=None, qa_dirty=True,
+    out.update(result="STOP" if stopped else "QA_DIRTY", note=dirty_hint(changes), session=None, qa_dirty=True,
                qa_changes=changes, qa_verdict=out["result"])
 elif changes:
     out["qa_tracking"] = len(changes)   # el dictamen se conserva
 ```
 
-`dirty_note` compone el texto de FR-005: dictamen descartado, total y hasta cinco rutas con las de producto primero. Es también la nota que lee `brief` («Continuidad o defecto anterior»).
+Dos funciones puras componen los textos y se prueban por separado (FR-005 y FR-007):
 
-`finish` registra, cuando `qa_tracking` está presente y el resultado no es un descarte, un evento `qa`: «<tarea> · La revisión modificó N archivos de seguimiento en su copia. Se descartan». La copia se elimina al salir del bloque `with`, así que ningún cambio llega al original.
+- `dirty_event(verdict, changes)`: el texto del evento. Indica el dictamen descartado, el total y hasta cinco rutas con las de producto primero. Cada ruta se recorta por la izquierda a 50 caracteres (`…` + final) para que el evento entero quepa en los 420 caracteres de `record`.
+- `dirty_hint(changes)`: la nota que llega al encargo siguiente (`Continuidad o defecto anterior`). Contiene las mismas cinco rutas y la frase «No las modifiques». No incluye el dictamen, para conservar la independencia de la revisión nueva.
+
+En `finish`, el evento de un `QA_DIRTY` usa `dirty_event(out["qa_verdict"], out["qa_changes"])` en lugar de la nota, y `t["note"]` conserva `dirty_hint`. Cuando `qa_tracking` está presente y el resultado no es un descarte, `finish` registra un evento `qa`: «<tarea> · La revisión modificó N archivos de seguimiento en su copia. Se descartan». La copia se elimina al salir del bloque `with`, así que ningún cambio llega al original. `check_delivery` ya corre sobre una copia nueva del original (`:1435`), de modo que la comprobación que condiciona la aprobación no ve esos cambios.
 
 ### 2. Encargo (FR-006, FR-007)
 
@@ -79,23 +83,28 @@ elif changes:
 
 > En esta revisión no modifiques ningún archivo versionado de la copia. Esto incluye los relevos, decisiones, evidencias, informes y notas que las instrucciones del proyecto te pidan actualizar durante el desarrollo: esa obligación es del desarrollador y de Custodia, y aquí prevalece esta orden. Si ejecutas pruebas que regeneran capturas, no las edites. Escribe sondas en /tmp. Entrega tus hallazgos solo en el recibo.
 
-Aplica a `phase == "QA"` en todas sus variantes, incluida la auditoría. Las rutas del descarte anterior llegan por la nota, ya acotadas a cinco, con una frase fija «No las modifiques» añadida por `dirty_note`.
+Aplica a `phase == "QA"` en todas sus variantes, incluida la auditoría. Las rutas del descarte anterior llegan por `dirty_hint`.
 
 ### 3. Contador y bloqueo (FR-008)
+
+El contador guarda `{"count": N, "identity": delivery_identity(p, t)}`. `dirty_count(t, identity)` devuelve `count` solo si el campo tiene la forma esperada y su `identity` es igual a la actual, y cero en otro caso. Así, un HEAD nuevo, una edición del criterio o un cambio de comando reinician la cuenta sin código adicional.
 
 En `finish`, antes de la rama de reintento:
 
 ```python
+identity = self.delivery_identity(p, t)
 if result == "QA_DIRTY":
-    count = dirty_count(t, p["head"]) + 1
-    t["dirty"] = {"count": count, "head": p["head"]}
+    count = dirty_count(t, identity) + 1
+    t["dirty"] = {"count": count, "identity": identity}
     if count >= DIRTY_LIMIT:                       # DIRTY_LIMIT = 3
         result, note = "HALT", dirty_halt(out["qa_changes"], count)
-elif result not in ("STOP", "REFOCUS"):
-    t.pop("dirty", None)
+elif result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
+    t.pop("dirty", None)                           # dictamen utilizable
 ```
 
-`HALT` reutiliza la rama existente (`:1763`): la tarea queda `blocked`, la sesión se reinicia y el historial registra «Requiere revisión · …». `settle` decide si el proyecto sigue con otras tareas. `QA_DIRTY` no pasa por `LIMITS` ni por `escalate` en el tercer descarte, así que no se programa espera. Un HEAD distinto invalida el contador por comparación. **Reanudar** y **Desbloquear** hacen `t.pop("dirty", None)`.
+Los resultados sin dictamen (`SILENT`, `RETRY`, `QA_LIMIT`, `STOP`, `REFOCUS`) no tocan el contador: un fallo técnico intercalado no oculta un bucle. `HALT` reutiliza la rama existente (`:1763`): la tarea queda `blocked`, la sesión se reinicia y el historial registra «Requiere revisión · …». `dirty_halt` compone el motivo con la causa, el número de descartes y las cinco rutas recortadas. `settle` decide si el proyecto sigue con otras tareas. El tercer `QA_DIRTY` no pasa por `LIMITS` ni por `escalate`, así que no se programa espera.
+
+**Desbloquear** (`:1180`) hace `t.pop("dirty", None)`. **Reanudar** (`:1141`) lo hace dentro del mismo bucle que reactiva las tareas bloqueadas. Una tarea pendiente de un proyecto pausado conserva su contador, porque su entrega sigue siendo la misma.
 
 Los dos primeros descartes siguen la rama de reintento actual (sesión nueva, un reintento técnico), de modo que no cambian las esperas de `RETRY`.
 
@@ -104,14 +113,14 @@ Los dos primeros descartes siguen la rama de reintento actual (sesión nueva, un
 `copy_repository(work, dest, ignore)` sustituye a los dos `shutil.copytree`:
 
 1. Mide el almacén: suma los tamaños de `.git/objects` con `os.scandir`. Si es menor o igual que `LIGHT_LIMIT` (1 GiB), usa `shutil.copytree` como hasta ahora.
-2. Si no, y si `.git` es una carpeta sin `objects/info/alternates`, sin `shallow`, sin `modules` y sin entradas `160000` en el índice, copia el árbol con `ignore` ampliado a `.git`. Construye el `.git` ligero una vez por ejecución con `git clone --depth 2 --no-local --no-checkout file://<original> <temporal>` y mueve su `.git`. Copia después el `index` y `info/exclude` del original. Reutiliza ese `.git` para las demás copias.
+2. Si no, y si `.git` es una carpeta sin `objects/info/alternates`, sin `shallow`, sin `modules` y sin entradas `160000` en el índice, copia el árbol con `ignore` ampliado a `.git`. Construye el `.git` ligero una vez por ejecución con `git clone --depth 2 --no-local --no-checkout file://<original> <temporal>` y se queda con su `.git`. Después sustituye en él el `config` por el del original, copia el `index` y `info/exclude` del original y elimina `refs/remotes`. Así la copia conserva `core.fileMode`, `autocrlf` y el resto de la configuración, como la copia completa, y no añade un remoto con la ruta del original. Reutiliza ese `.git` para las demás copias.
 3. Si cualquier paso falla, borra lo parcial y usa `shutil.copytree`. Registra un evento técnico con el motivo.
 
 El clon ligero no ejecuta ganchos ni filtros del original (`--no-local` más `file://` lee solo objetos) y solo se invoca sobre un repositorio que Custodia ya gestiona. Las órdenes usan `git` de `core/common.py` (`:272`), que ya fija un entorno sin credenciales ni configuración global, `core.hooksPath=/dev/null` y `GIT_ALLOW_PROTOCOL=file`. El clon necesita un plazo mayor que los 90 s por defecto.
 
 ### 5. Aviso de crecimiento (FR-010)
 
-`checkpoint` devuelve también el aumento de bytes (`count-objects -v` antes y después de `commit`). `execute` lo añade a `out["growth"]`. `finish` registra un evento `git` si supera `GROWTH_LIMIT` (128 MiB) o el total supera 2 GiB, y guarda `t["growth_warned"]` para no repetirlo en la tarea.
+`checkpoint` devuelve también el aumento de bytes (`count-objects -v` antes y después de `commit`). `execute` lo añade a `out["growth"]`. `finish` registra un evento `git` si el aumento supera `GROWTH_LIMIT` (128 MiB) o el total supera 2 GiB, y guarda en `t["growth_warned"]` el umbral avisado (`"delta"` o `"total"`) para no repetirlo en la tarea. La lista se vacía cuando la tarea se aprueba.
 
 ## Flujo de datos
 
@@ -137,7 +146,7 @@ sequenceDiagram
 ## Interfaces y contratos
 
 - Eventos del historial con texto nuevo (`error`, `qa` y `git`). No cambia el esquema de eventos.
-- `projects.json`: campo opcional `dirty` por tarea ([modelo de datos](data-model.md)).
+- `projects.json`: campos opcionales `dirty` y `growth_warned` por tarea ([modelo de datos](data-model.md)).
 - Sin cambios en la CLI, la API ni la configuración.
 
 ## Archivos relevantes
@@ -172,9 +181,9 @@ Se reutilizan `git`, `save`, `record` y la rama `HALT` de `finish`.
 
 ## Estrategia de pruebas
 
-- `tests/test_session_integrity.py`: clasificación (AC-001, AC-002, AC-014), conservación con `OK` y `FAIL` (AC-003, AC-004), descarte y original intacto (AC-005), detalle del evento y del encargo (AC-006, AC-007).
-- `tests/test_qa_recovery.py`: tres descartes bloquean sin ronda, otra tarea sigue, reinicios del contador y reinicio del servicio (AC-008, AC-009, AC-013).
-- `tests/test_qa_copies.py`: umbral reducido con `patch`, historial de 5 y 25 commits, retroceso con un submódulo y con un fallo simulado, aviso de crecimiento (AC-010 a AC-012).
+- `tests/test_session_integrity.py`: clasificación (AC-001, AC-002, AC-014), conservación con `OK` y `FAIL` (AC-003, AC-004), descarte y original intacto (AC-005), entrega sin comando (AC-015), detalle del evento, con rutas largas, y del encargo sin dictamen (AC-006, AC-007).
+- `tests/test_qa_recovery.py`: tres descartes bloquean sin ronda, otra tarea sigue, reinicios y no reinicios del contador (dictamen, edición del criterio, sesión sin dictamen), **Reanudar**, **Desbloquear** y reinicio del servicio (AC-008, AC-009, AC-013).
+- `tests/test_qa_copies.py`: umbral reducido con `patch`, historial de 5 y 25 commits de contenido aleatorio y tamaño fijo con tolerancia del 5 %, original con `core.fileMode=false`, retroceso con un submódulo y con un fallo simulado, aviso de crecimiento (AC-010 a AC-012).
 - La prueba de integridad existente se conserva sin cambios.
 - Los datos son sintéticos y los repositorios temporales (`CUSTODIA_DATA`, `CUSTODIA_ROOT`).
 - No cambia `web/`: no hay comprobación en navegador. Se registra la exención en la revisión.
@@ -198,7 +207,7 @@ Se conserva el bloqueo del repositorio y el turno único de inferencia por pasar
 
 ## Persistencia
 
-Un campo opcional por tarea, escrito con `save` (reemplazo atómico y `fsync`). Ver el [modelo de datos](data-model.md).
+Dos campos opcionales por tarea, escritos con `save` (reemplazo atómico y `fsync`). Ver el [modelo de datos](data-model.md).
 
 ## Recuperación
 
@@ -217,13 +226,13 @@ No hay.
 
 ## Rollback
 
-Revertir el commit restablece el descarte por cualquier archivo. El campo `dirty` queda en el estado y se ignora. Ningún dato se pierde.
+Revertir el commit restablece el descarte por cualquier archivo. Los campos `dirty` y `growth_warned` quedan en el estado y se ignoran. Ningún dato se pierde.
 
 ## Riesgos
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Un documento versionado es entrada de una prueba y el revisor lo cambia | El dictamen se conserva, pero la comprobación independiente corre sobre el original limpio, así que no puede aprobar lo que falla. Medida de descartes por entrega |
+| Un documento versionado es entrada de una prueba y el revisor lo cambia | El dictamen se conserva, pero la comprobación independiente corre sobre el original limpio, así que no puede aprobar lo que falla. Sin comando de comprobación no se tolera ningún cambio. Medida de descartes por entrega |
 | La comprobación del proyecto necesita más de dos commits de historial | Solo con almacén mayor de 1 GiB. Retroceso a copia completa ante error. Documentado |
 | El clon superficial tarda más que la copia completa | Se hace una vez por ejecución. Se mide en T005 y, si empeora, el umbral sube |
 | El bloqueo al tercer descarte oculta un fallo transitorio | Los descartes por cambio de producto o pruebas son deterministas. **Desbloquear** reinicia el contador |
