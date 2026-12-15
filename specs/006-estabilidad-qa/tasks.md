@@ -48,9 +48,9 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Commit: 8374886cfec3
 - QA: [reviews/T003-review.md](reviews/T003-review.md)
 
-### [ ] T004 — Contar los descartes consecutivos y bloquear al tercero
+### [x] T004 — Contar los descartes consecutivos y bloquear al tercero
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-006-FR-008, SPEC-006-NFR-001
 - Criterios asociados: SPEC-006-AC-008, SPEC-006-AC-009, SPEC-006-AC-013
 - Dependencias: T002
@@ -60,7 +60,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Validación: `python3 -m unittest discover -s tests -p "test_qa_recovery.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: 3fc9950c9c3c
-- QA: pendiente
+- QA: [reviews/T004-review.md](reviews/T004-review.md)
 
 ### [ ] T005 — Aligerar el `.git` de las copias de revisión y de comprobación
 
