@@ -8,7 +8,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T001 — Clasificar todas las diferencias de la copia de QA
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-006-FR-001, SPEC-006-FR-002, SPEC-006-NFR-002
 - Criterios asociados: SPEC-006-AC-001, SPEC-006-AC-002, SPEC-006-AC-014
 - Dependencias: ninguna
