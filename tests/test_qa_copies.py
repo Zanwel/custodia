@@ -94,10 +94,13 @@ class Copies(unittest.TestCase):
         self.assertNotIn("refs/remotes", packed.read_text() if packed.exists() else "")
         self.assertFalse((copy / ".git/refs/remotes").exists())
         self.assertNotIn(str(work), (copy / ".git/config").read_text())
+        self.assertEqual((copy / ".git/config").read_bytes(), (work / ".git/config").read_bytes())
 
     def test_each_copy_takes_the_index_of_that_moment_and_builds_the_light_git_once(self):
         work = make_repo(self.root / "original", commits=3)
         (work / ".git/info/exclude").write_text("ignorado.tmp\n")
+        (work / ".git/info").mkdir(exist_ok=True)
+        (work / ".git/info/attributes").write_text("*.bin -diff\n")
         with patch("core.office.build_light_git", wraps=office.build_light_git) as build:
             first = self.copy(work, "uno")
             (work / "nuevo.txt").write_text("preparado")
@@ -108,6 +111,7 @@ class Copies(unittest.TestCase):
         self.assertEqual(git(second, "diff", "--cached", "--name-only"), "nuevo.txt")
         self.assertEqual(git(second, "status", "--porcelain"), "A  nuevo.txt")
         self.assertEqual((second / ".git/info/exclude").read_text(), "ignorado.tmp\n")
+        self.assertEqual((second / ".git/info/attributes").read_text(), "*.bin -diff\n")
 
     def test_file_mode_setting_of_the_original_is_kept(self):
         work = make_repo(self.root / "original", commits=3)
@@ -119,7 +123,7 @@ class Copies(unittest.TestCase):
         self.assertEqual(git(copy, "status", "--porcelain"), "")
 
     def test_repositories_that_cannot_be_lightened_get_a_complete_copy(self):
-        for case in ("submodule", "alternates", "shallow"):
+        for case in ("submodule", "alternates", "shallow", "splitindex"):
             with self.subTest(case=case):
                 work = make_repo(self.root / case, commits=4)
                 if case == "submodule":
@@ -129,6 +133,12 @@ class Copies(unittest.TestCase):
                 elif case == "alternates":
                     (work / ".git/objects/info").mkdir(parents=True, exist_ok=True)
                     (work / ".git/objects/info/alternates").write_text(str(work / ".git/objects") + "\n")
+                elif case == "splitindex":
+                    git(work, "config", "core.splitIndex", "true")
+                    (work / "otro.txt").write_text("x")
+                    git(work, "add", "otro.txt")
+                    git(work, "update-index", "--split-index")
+                    self.assertTrue(list((work / ".git").glob("sharedindex.*")))
                 else:
                     (work / ".git/shallow").write_text("")
                 notes = []
@@ -137,6 +147,9 @@ class Copies(unittest.TestCase):
                 dest = self.root / f"copia-{case}"
                 copy_repository(work, dest, self.skip, tmp, notes.append)
                 self.assertEqual(git(dest, "rev-list", "--count", "HEAD"), "5")
+                if case == "splitindex":
+                    self.assertIn("índice dividido", notes[0])
+                    self.assertTrue(git(dest, "status", "--porcelain").startswith("A"))
                 self.assertEqual(len(notes), 1)
                 self.assertIn("Copias completas", notes[0])
                 self.assertTrue((tmp / "light-off").exists())

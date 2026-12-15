@@ -325,6 +325,8 @@ def light_blocker(work):
                            ("modules", "tiene submódulos"), ("lfs", "usa LFS")):
         if os.path.lexists(git_dir / marker):
             return reason
+    if any(git_dir.glob("sharedindex.*")):
+        return "usa un índice dividido"
     if re.search(rb"(?m)^160000 ", git(work, "ls-files", "--stage", raw=True)):
         return "tiene submódulos"
     return ""
@@ -392,7 +394,7 @@ def copy_repository(work, dest, ignore, tmp, report=lambda note: None):
     try:
         shutil.copytree(work, dest, symlinks=True, ignore=skip)
         shutil.copytree(light, Path(dest) / ".git", symlinks=True)
-        for name in ("index", "info/exclude"):
+        for name in ("index", "info/exclude", "info/attributes"):
             source = Path(work) / ".git" / name
             if source.exists():
                 (Path(dest) / ".git" / name).parent.mkdir(parents=True, exist_ok=True)
