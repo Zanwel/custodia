@@ -76,9 +76,9 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Commit: b4c5580ea9d1
 - QA: [reviews/T005-review.md](reviews/T005-review.md)
 
-### [ ] T006 — Avisar del crecimiento del repositorio gestionado
+### [x] T006 — Avisar del crecimiento del repositorio gestionado
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-006-FR-010
 - Criterios asociados: SPEC-006-AC-012
 - Dependencias: ninguna
@@ -88,7 +88,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Validación: `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: ad351fe71b1c
-- QA: pendiente
+- QA: [reviews/T006-review.md](reviews/T006-review.md)
 - Obligatoria: no
 
 ### [ ] T007 — Documentar el comportamiento y registrar la validación
