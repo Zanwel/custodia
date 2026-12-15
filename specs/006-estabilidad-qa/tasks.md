@@ -78,7 +78,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T006 — Avisar del crecimiento del repositorio gestionado
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-006-FR-010
 - Criterios asociados: SPEC-006-AC-012
 - Dependencias: ninguna
@@ -87,7 +87,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Aceptación: con los umbrales reducidos por `patch`, un checkpoint que añade más datos registra el aviso con el aumento y el total, y un segundo checkpoint de la misma tarea no lo repite.
 - Validación: `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: ad351fe71b1c
 - QA: pendiente
 - Obligatoria: no
 
