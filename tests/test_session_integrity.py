@@ -13,7 +13,7 @@ from test_core import Base, job
 
 from core import sandbox
 from core.common import DEFAULT, git
-from core.office import CHANGES_KEPT, Change, Halt, changed_review_file, changed_review_files
+from core.office import CHANGES_KEPT, TRACKING, Change, Halt, changed_review_file, changed_review_files
 
 
 class SessionIntegrity(Base):
@@ -253,6 +253,26 @@ class ReviewChanges(unittest.TestCase):
         self.edit(".md")
         kinds = {c.path: c.kind for c in changed_review_files(self.work, self.review, tolerate=True)}
         self.assertEqual(kinds, {"LEEME.MD": "seguimiento", ".md": "producto"})
+
+    def test_every_tracking_extension_is_tolerated_and_the_rest_are_product(self):
+        tracking = (".md", ".markdown", ".rst", ".adoc", ".png", ".jpg", ".jpeg", ".gif", ".webp")
+        product = (".txt", ".json", ".yml", ".yaml", ".ts", ".svg", ".html", "")
+        self.assertEqual(TRACKING, frozenset(tracking))
+        names = [f"lote/archivo{ext}" if ext else "lote/SinExtension" for ext in (*tracking, *product)]
+        (self.work / "lote").mkdir()
+        (self.review / "lote").mkdir()
+        for name in names:
+            (self.work / name).write_text("a")
+            (self.review / name).write_text("a")
+        git(self.work, "add", "-A")
+        git(self.work, "commit", "-qm", "extensiones")
+        for name in names:
+            self.edit(name)
+        kinds = {c.path: c.kind for c in changed_review_files(self.work, self.review, tolerate=True)}
+        for name in names:
+            expected = "seguimiento" if Path(name).suffix in tracking else "producto"
+            with self.subTest(name):
+                self.assertEqual(kinds[name], expected)
 
     def test_structural_changes_to_a_document_are_product(self):
         cases = {}
