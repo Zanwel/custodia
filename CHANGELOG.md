@@ -6,6 +6,15 @@ Custodia no publica etiquetas ni paquetes. Una versión es un commit de `main`, 
 
 ## Sin integrar en main
 
+Rama `006-estabilidad-qa`, a partir de `506a9d2`.
+
+- [SPEC-006](specs/006-estabilidad-qa/spec.md): estabilidad de las revisiones de QA, a raíz de una noche en la que 21 revisiones seguidas se descartaron.
+  - `9874f87` La revisión de QA conserva el dictamen cuando solo cambia documentos o imágenes y descarta el resto (T001 y T002 con `b70b700`).
+  - `8374886` El encargo de QA prohíbe modificar archivos versionados y las rutas descartadas llegan a la revisión siguiente.
+  - `3fc9950` Al tercer descarte seguido de la misma entrega la tarea se bloquea sin rondas de recuperación.
+  - `b4c5580` Las copias de revisión y comprobación llevan un `.git` superficial si el almacén supera 1 GiB.
+  - `ad351fe` Aviso informativo del crecimiento del repositorio gestionado.
+
 Rama `005-sdd-foundation`, a partir de `b15dae7`.
 
 - `1509bca` Traslada las propuestas de `docs/propuestas/` a `specs/`, que pasan a ser SPEC-001 a SPEC-004.

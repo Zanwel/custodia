@@ -42,10 +42,10 @@ sequenceDiagram
     L->>O: finish(snapshot, out)
     Note over O: Fase DEV o FIX pasa a QA. Un fallo se trata como recuperación
     L->>O: claim y execute en fase QA
-    O->>O: copytree a una copia de revisión y verify_qa_base
+    O->>O: copy_repository a una copia de revisión y verify_qa_base
     O->>S: invoke en la copia, HOME propio y sin notas
     S-->>O: dictamen OK, FAIL o DONE
-    O->>O: changed_review_file compara los archivos versionados
+    O->>O: changed_review_files clasifica las diferencias de la copia
     O->>C: check_delivery, con segunda copia si falla
     C-->>O: dos ejecuciones registradas
     L->>O: finish(snapshot, out)
@@ -62,10 +62,12 @@ sequenceDiagram
 | 6 | `Office.finish` | Aplica el resultado: avanza de fase, aprueba, reintenta o escala |
 | 7 | `Office.settle` | Marca el proyecto como terminado, bloqueado, en pausa o en cola |
 
+En QA, `changed_review_files` compara la copia con el original y decide si el dictamen se conserva o se descarta. Las reglas, el contador y el bloqueo están en [Cambios en la copia de revisión](recovery.md#cambios-en-la-copia-de-revisión). `copy_repository` crea las copias de revisión y de comprobación, con un `.git` superficial si el repositorio es muy grande: está descrito en [Copias de revisión y comprobación](sandbox-and-security.md#copias-de-revisión-y-comprobación).
+
 Las sesiones de documentación y de escalado siguen el mismo patrón con `Office.document` y `Office.assist` en lugar de `Office.execute`, y se ejecutan en el carril de nube cuando el agente es Claude Code o Codex. `Office.cycle` elige la función de cada turno con el tipo `build`, `docs` o `assist`.
 
 ## Aviso de crecimiento del repositorio
 
 `Office.execute` mide el almacén de objetos de Git (`git count-objects -v`) antes y después del `checkpoint` con el que termina cada turno de desarrollo o corrección. No mide el checkpoint de relevo por cambio de enfoque ni los de punto de partida, documentación y supervisor. `Office.finish` registra un evento `git` cuando el aumento de un punto de control supera 128 MiB o cuando el almacén supera 2 GiB. El texto indica el aumento y el total, y explica que suelen causarlo los binarios, como capturas, que las pruebas del proyecto regeneran y versionan.
 
-El aviso es informativo: no bloquea ni cambia la tarea. Se emite una vez por tarea y por umbral, y el campo opcional `growth_warned` de la tarea guarda los umbrales ya avisados hasta que la tarea se aprueba. Un repositorio grande es lo que activa también la [copia ligera de `.git`](sandbox-and-security.md) de las revisiones.
+El aviso es informativo: no bloquea ni cambia la tarea. Se emite una vez por tarea y por umbral, y el campo opcional `growth_warned` de la tarea guarda los umbrales ya avisados hasta que la tarea se aprueba. Un repositorio grande activa también la [copia ligera de `.git`](sandbox-and-security.md#copias-de-revisión-y-comprobación) de las revisiones.

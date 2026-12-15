@@ -21,7 +21,7 @@ La recuperación de las tareas de implementación es progresiva.
 2. **Sesión nueva** con las notas del agente (`.custodia/notas/<tarea>.md`) y un resumen automático de la anterior cuando están disponibles. El relevo de la misma entrega, fase y criterio incluye el checkpoint, el motivo del relevo y los resultados observados de los comandos recientes. Cuando OpenCode omite el código de salida, el resultado figura como desconocido. QA mantiene un contexto separado.
 3. **Ronda de recuperación.** Se activa con tres relevos sin cambios, cuatro fallos de entrega o comprobación, cuatro rechazos de QA, diez reintentos técnicos o cuatro repeticiones del mismo error. Las esperas sucesivas son de 10 min, 30 min y 2 h. El nuevo encargo pide partir de las notas y avanzar en pasos pequeños y verificables.
 4. **Supervisor de escalado** (opcional, desactivado por defecto). Si lo activas y está disponible, Custodia puede consultar una vez por tarea a Claude Code o Codex al entrar en recuperación. El agente recibe el error y las notas, puede examinar el repositorio y corregir la especificación, y deja recomendaciones en las notas. Esta consulta consume cuota de tu cuenta.
-5. **Bloqueo.** Si la tarea vuelve a alcanzar un límite después de la tercera ronda, queda bloqueada. En SDD pueden continuar las tareas independientes. Una corrección que vuelve a QA conserva las rondas consumidas hasta que QA la apruebe. **Desbloquear** reinicia el contador. Si todo el proyecto estaba bloqueado, queda en pausa hasta que lo pongas en cola.
+5. **Bloqueo.** Si la tarea vuelve a alcanzar un límite después de la tercera ronda, queda bloqueada. También la bloquean [tres descartes seguidos](#cambios-en-la-copia-de-revisión) de la revisión de QA. En SDD pueden continuar las tareas independientes. Una corrección que vuelve a QA conserva las rondas consumidas hasta que QA la apruebe. **Desbloquear** reinicia el contador. Si todo el proyecto estaba bloqueado, queda en pausa hasta que lo pongas en cola.
 
 El historial anuncia una guía disponible si el supervisor deja contenido nuevo bajo `## Guía del supervisor` en las notas de la tarea. Si agota su cuota, el siguiente intento local espera hasta un minuto después del reinicio indicado o 30 minutos si se desconoce. Un error técnico o una respuesta sin guía nueva suponen 10 minutos de espera. Una interrupción conserva la pausa solicitada y evita repetir automáticamente la consulta de nube. Un fallo que requiere intervención bloquea la tarea.
 
@@ -32,6 +32,19 @@ Los fallos técnicos generan esperas de 10 s a 5 min. Si un reintento técnico d
 Si una respuesta interactiva de QA o de auditoría termina explícitamente por límite de salida sin texto visible ni llamadas de herramienta, Custodia orienta la continuación hacia una comprobación concreta. Si ocurre otra vez sobre la misma entrega, abre una sesión nueva con un resumen de la actividad observada. Los siguientes incidentes siguen el reintento técnico. El historial registra la medida y la pausa o el reinicio conservan las medidas consumidas.
 
 Algunos fallos requieren intervención directa. Si falta el repositorio, el HEAD cambió fuera de Custodia o aparecen cambios en el original antes de QA o durante la revisión, comprueba la carpeta, el historial y los cambios pendientes antes de reintentar.
+
+### Cambios en la copia de revisión
+
+La revisión de QA trabaja en una copia que se descarta. Al terminar, Custodia compara con el original todos los archivos versionados y clasifica cada diferencia.
+
+| Diferencia | Clase | Efecto |
+| --- | --- | --- |
+| Cambio de contenido de un documento (`.md`, `.markdown`, `.rst`, `.adoc`) o de una imagen (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`), con el comando de comprobación definido | Seguimiento | El dictamen `OK` o `FAIL` se conserva y los cambios se descartan. La comprobación corre en una copia limpia del original. El historial anota cuántos archivos de seguimiento tocó la revisión |
+| Cualquier otra: código, pruebas, configuración, `.txt`, un archivo borrado, sustituido por un enlace o con otro permiso de ejecución, o cualquier cambio si la entrega no tiene comando de comprobación | Producto o pruebas | Se descarta el dictamen y se abre una revisión limpia |
+
+Un dictamen descartado se anota en el historial con el dictamen que se perdió, el total de archivos y hasta cinco rutas, con las de producto o pruebas primero y recortadas por la izquierda. La revisión siguiente recibe esas rutas y la orden de no modificarlas, pero no el dictamen descartado, para que no condicione su criterio. Una sesión sin recibo que modificó código o pruebas también cuenta como descarte. El encargo de QA prohíbe modificar archivos versionados, incluidos los relevos y las notas que las instrucciones del proyecto pidan actualizar. Esa orden prevalece sobre esas instrucciones.
+
+Custodia cuenta los descartes consecutivos de una misma entrega en el campo opcional `dirty` de la tarea. Al tercero bloquea la tarea sin programar rondas de recuperación: el motivo nombra la causa, el número de descartes y las últimas rutas, y las tareas independientes pueden continuar. El contador se reinicia con un dictamen utilizable (`OK`, `DONE`, `FAIL` o un fallo de la comprobación), con otro HEAD, criterio o comando, y al usar **Desbloquear** o **Reanudar** sobre la tarea. **Desbloquear** y **Reanudar** vacían además la nota del bloqueo. Los resultados sin dictamen ni cambios de producto, como una sesión sin recibo, no suman ni reinician. Un estado anterior sin el campo se carga sin migración.
 
 ### Contexto
 
@@ -55,7 +68,7 @@ Al reiniciar el servicio o el equipo, Custodia respeta las pausas guardadas y de
 
 ## Flujo de recuperación
 
-Los diagramas reflejan `Office.finish`, `Office.escalate`, `Office.settle` y `Office.recover` en `core/office.py`. Los umbrales proceden de `LIMITS` y `ROUNDS`. Los números de las tablas anteriores son la referencia. Si el código cambia, el código prevalece.
+Los diagramas reflejan `Office.finish`, `Office.escalate`, `Office.settle` y `Office.recover` en `core/office.py`. Los umbrales proceden de `LIMITS`, `ROUNDS` y `DIRTY_LIMIT`. Los números de las tablas anteriores son la referencia. Si el código cambia, el código prevalece.
 
 ### Después de cada sesión
 
@@ -67,6 +80,9 @@ flowchart TD
     tipo -->|"YIELD, ROTATE o REFOCUS"| nueva["Sesión nueva con notas<br/>stalls aumenta si no hubo cambios"]
     tipo -->|"FAIL o QA_GATE en QA"| corr["qa aumenta<br/>pasa a FIX con sesión nueva"]
     tipo -->|"HALT"| halt["Tarea bloqueada<br/>requiere revisión"]
+    tipo -->|"QA_DIRTY"| sucia["dirty aumenta"]
+    sucia -->|"al tercer descarte"| halt
+    sucia -->|"antes"| fallo
     tipo -->|"SILENT, RETRY, GATE, NOCHANGE o FAIL de desarrollo"| fallo["Suma retries o failures<br/>follow: continuar la sesión"]
     fallo --> same{"nudges menor que 3<br/>y same menor que 3"}
     same -->|"sí"| cont["Misma sesión con corrección"]

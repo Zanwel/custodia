@@ -71,6 +71,14 @@ La [comprobación independiente](orchestration.md) usa `isolated` sin agente. No
 
 Límites que el código no cubre. Bubblewrap comparte el núcleo con el equipo. Custodia no configura `seccomp`, cuotas de memoria ni de CPU, salvo la prioridad con `nice`. Los agentes de nube reciben credenciales de tu cuenta con escritura, como detalla el [entorno](../reference/agent-environment.md#claude-code-y-codex). El aislamiento limita lo que el agente alcanza. No impide que use lo que se le monta.
 
+## Copias de revisión y comprobación
+
+La revisión de QA y la comprobación independiente trabajan sobre copias del proyecto en un directorio temporal, sin `.custodia`. Se crean con `office.copy_repository` y se eliminan al terminar. Lo que ocurre con las diferencias de la copia está en [Cambios en la copia de revisión](recovery.md#cambios-en-la-copia-de-revisión).
+
+Cuando el almacén de objetos de Git supera 1 GiB, la copia lleva un `.git` superficial con los dos últimos commits. Así `git status` y `git diff HEAD~1` siguen funcionando y no se duplican gigabytes de historial en memoria por cada copia. Custodia lo construye una sola vez por ejecución con `git clone --depth 2 --no-local --no-checkout` sobre el URI `file` del proyecto, con el entorno restringido de `common.git`: sin ganchos, sin configuración del sistema ni del usuario y con protocolo `file`. Al `.git` resultante se le pone el `config` del original, se retiran las referencias remotas y cada copia recibe el índice, `info/exclude` e `info/attributes` del original en ese momento. La copia ligera no añade un remoto con la ruta del original.
+
+Se usa la copia completa si el repositorio tiene submódulos, objetos alternos, un `.git` que no es una carpeta, un repositorio superficial, LFS o un índice dividido, o si cualquier paso falla. El motivo queda en el historial una vez por ejecución. Por debajo del umbral la copia es la de siempre. Las constantes son `LIGHT_LIMIT` y `LIGHT_DEPTH` en `core/office.py`.
+
 ## Pasarela de inferencia
 
 `sandbox.Gateway` atiende el socket Unix `/relay/local`, al que llega el puerto 18531 del entorno mediante `core/bridge.py`.

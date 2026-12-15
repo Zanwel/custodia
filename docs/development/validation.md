@@ -38,6 +38,30 @@ Antes de incorporar el modo adaptativo, la suite incluía 117 pruebas. En una in
 
 En Chromium se recorrieron el panel en español e inglés, la pausa y reanudación, la edición de tareas, la cola, la telemetría y el cambio de agente a 320, 390 y 1280 píxeles de ancho. Las capturas de los README se generaron con proyectos y mediciones ficticios.
 
+## Estabilidad de las revisiones de QA (SPEC-006)
+
+Rama `006-estabilidad-qa`, con la base `506a9d2`. La suite pasó con 249 pruebas y código de salida 0 al registrar la documentación (T007), frente a las 202 de la línea base de la rama. Cada tarea tuvo su revisión independiente en [`specs/006-estabilidad-qa/reviews/`](../../specs/006-estabilidad-qa/reviews/). Los recuentos corresponden a ese momento.
+
+| Tarea | Qué se comprobó | Pruebas |
+| --- | --- | --- |
+| T001 | Clasificación de las diferencias de la copia: seguimiento y producto, orden, tope de 200, enlaces, permisos y rutas inválidas | `test_session_integrity.py`, clase `ReviewChanges` |
+| T002 | El dictamen se conserva si solo cambia el seguimiento y la comprobación corre sobre una copia limpia. Sin comando de comprobación se descarta. Textos del evento y de la nota, con rutas largas recortadas por la izquierda | `test_session_integrity.py`, clase `TrackingChanges` |
+| T003 | Orden de no modificar archivos versionados en la revisión ordinaria y en la auditoría, y rutas sin dictamen en el encargo siguiente | `test_session_integrity.py` |
+| T004 | Contador, bloqueo al tercer descarte sin rondas, reinicios, estado anterior sin el campo y tareas independientes en SDD | `test_qa_recovery.py`, clase `DirtyLimit` |
+| T005 | Copia con `.git` superficial: dos commits, estado limpio, tamaño independiente del historial, rutas con caracteres especiales, índice por copia y recurso a la copia completa | `test_qa_copies.py`, clase `Copies` |
+| T006 | Aviso de crecimiento una vez por tarea y umbral, con estado mal formado | `test_qa_copies.py`, clase `Growth` |
+
+Las pruebas se contrastaron con mutaciones del código: quitar un control, cambiar un umbral o una constante hace fallar al menos una prueba. Dos mutaciones sobrevivieron al principio, el URI sin codificar de T005 y la repetición del aviso de T006. Se reforzaron las pruebas hasta que fallaron. La medida del `.git` se tomó con datos sintéticos: con 30 commits de 256 KiB aleatorios el `.git` pasó de 7724 KiB a 540 KiB en la copia ligera.
+
+La investigación que originó la especificación parte de los registros de una noche con un proyecto real. Solo se conservan en [su análisis](../../specs/006-estabilidad-qa/analysis.md) medidas agregadas y anónimas.
+
+### Limitaciones
+
+- No se ejecutaron pruebas con inferencia real (`./custodia live`): son optativas y requieren el motor libre. No se comprobó que un modelo obedezca la orden reforzada del encargo. El contador de tres descartes acota el coste si no la obedece.
+- Los umbrales de 1 GiB y de 128 MiB se redujeron con `patch` en las pruebas. No se probó un repositorio gestionado de más de 1 GiB.
+- El servicio instalado ejecuta el código anterior hasta que se actualice y se reinicie. Esta validación no cubre esa actualización.
+- Una sesión que además modifica código o pruebas se sigue descartando. Solo se acota a tres descartes.
+
 ## Comprobación de la documentación
 
 Se revisaron los enlaces internos, las imágenes referenciadas y los identificadores de sección de los documentos Markdown. Los ejemplos de alta de los README en español e inglés se ejecutaron contra un panel temporal sin trabajadores. Ambos crearon el plan de dos tareas con igual peso y la implementación en pausa.
