@@ -73,7 +73,7 @@ elif changes:
 Dos funciones puras componen los textos y se prueban por separado (FR-005 y FR-007):
 
 - `dirty_event(verdict, changes)`: el texto del evento. Indica el dictamen descartado, el total y hasta cinco rutas con las de producto primero. Cada ruta se recorta por la izquierda a 50 caracteres (`…` + final) para que el evento entero quepa en los 420 caracteres de `record`.
-- `dirty_hint(changes)`: la nota que llega al encargo siguiente (`Continuidad o defecto anterior`). Contiene las mismas cinco rutas y la frase «No las modifiques». No incluye el dictamen, para conservar la independencia de la revisión nueva.
+- `dirty_hint(changes)`: la nota que llega al encargo siguiente (`Continuidad o defecto anterior`). Contiene las mismas cinco rutas y la frase «No los modifiques». No incluye el dictamen, para conservar la independencia de la revisión nueva.
 
 En `finish`, el evento de un `QA_DIRTY` usa `dirty_event(out["qa_verdict"], out["qa_changes"])` en lugar de la nota, y `t["note"]` conserva `dirty_hint`. Cuando `qa_tracking` está presente y el resultado no es un descarte, `finish` registra un evento `qa`: «<tarea> · La revisión modificó N archivos de seguimiento en su copia. Se descartan». La copia se elimina al salir del bloque `with`, así que ningún cambio llega al original. `check_delivery` ya corre sobre una copia nueva del original (`:1435`), de modo que la comprobación que condiciona la aprobación no ve esos cambios.
 
