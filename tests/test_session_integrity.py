@@ -13,7 +13,7 @@ from test_core import Base, job
 
 from core import sandbox
 from core.common import DEFAULT, git
-from core.office import CHANGES_KEPT, TRACKING, Change, Halt, changed_review_files, dirty_event, dirty_hint, short_path
+from core.office import CHANGES_KEPT, TRACKING, Change, Halt, brief, changed_review_files, dirty_event, dirty_hint, short_path
 
 
 class SessionIntegrity(Base):
@@ -308,6 +308,11 @@ class TrackingChanges(Base):
             self.o.cycle()
         self.assertIn(task["note"], prompts[0])
         self.assertNotIn("7 archivos", prompts[0])
+        self.assertIn("prevalece esta orden", prompts[0])
+        for name in ("src/core.ts", "tests/camera.test", "NOTAS.md", "a1.md", "guia.ts", "(y 2 más)"):
+            self.assertIn(name, prompts[0])
+        self.assertNotIn("a2.md", prompts[0])
+        self.assertNotIn("FAIL", prompts[0].split("Continuidad o defecto anterior:")[1].split("\n")[0])
 
     def test_very_long_paths_keep_their_end(self):
         path = "a/" * 250 + "final-unico.ts"
@@ -321,6 +326,22 @@ class TrackingChanges(Base):
         pid, work = self.qa_project()
         self.run_review({"NOTAS.md": "hallazgos"}, result="SILENT", note="Sin recibo")
         self.assertNotIn("de seguimiento", self.events(pid))
+
+    def test_qa_brief_forbids_tracking_edits_before_the_local_instructions(self):
+        project = dict(name="Demo", goal="Contar", head="abc", check="make test")
+        for audit in (False, True):
+            task = dict(id="T001", title="Contar", accept="Cuenta", phase="QA", audit=audit)
+            text = brief(project, task, False)
+            with self.subTest(audit=audit):
+                self.assertIn("no modifiques ningún archivo versionado", text)
+                for word in ("relevos", "decisiones", "evidencias", "notas", "prevalece esta orden", "recibo"):
+                    self.assertIn(word, text)
+                self.assertLess(text.index("prevalece esta orden"), text.index("Respeta las instrucciones locales"))
+                self.assertNotIn("Conserva los archivos versionados", text)
+        for phase in ("DEV", "FIX"):
+            with self.subTest(phase=phase):
+                task = dict(id="T001", title="Contar", accept="Cuenta", phase=phase)
+                self.assertNotIn("prevalece esta orden", brief(project, task, False))
 
     def test_text_builders_are_pure(self):
         changes = changed_review_files.__globals__["Changes"]([Change("a.ts", "producto"), Change("b.md", "seguimiento")])

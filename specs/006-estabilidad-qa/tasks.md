@@ -36,7 +36,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T003 — Endurecer el encargo de QA y trasladar las rutas modificadas
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-006-FR-005, SPEC-006-FR-006, SPEC-006-FR-007
 - Criterios asociados: SPEC-006-AC-006, SPEC-006-AC-007
 - Dependencias: T002
