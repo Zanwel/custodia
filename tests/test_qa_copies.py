@@ -1,0 +1,225 @@
+import os
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from test_core import Base
+
+from core import office
+from core.common import Fault, git
+from core.office import copy_repository
+
+KIB = 1024
+MIB = 1024 * KIB
+
+
+def commit_file(work, name, data, label):
+    path = work / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    git(work, "add", "-A")
+    git(work, "commit", "-qm", label)
+
+
+def make_repo(work, commits=5, size=64 * KIB):
+    """Repositorio sintético: un archivo estable y otro que se reescribe con contenido aleatorio."""
+    work.mkdir(parents=True, exist_ok=True)
+    git(work, "init", "-q", "-b", "main")
+    commit_file(work, "estable.txt", b"estable\n" * 200, "base")
+    for number in range(commits):
+        commit_file(work, "datos.bin", os.urandom(size), f"cambio {number}")
+    return work
+
+
+def folder_size(path):
+    return sum(f.stat().st_size for f in Path(path).rglob("*") if f.is_file() and not f.is_symlink())
+
+
+def head_size(work):
+    rows = git(work, "ls-tree", "-r", "-l", "HEAD").splitlines()
+    return sum(int(row.split()[3]) for row in rows)
+
+
+class Copies(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.tmp = self.root / "tmp"
+        self.tmp.mkdir()
+        self.skip = shutil.ignore_patterns(".custodia")
+        self.notes = []
+        patcher = patch("core.office.LIGHT_LIMIT", 0)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def copy(self, work, name="copia", tmp=None):
+        dest = self.root / name
+        copy_repository(work, dest, self.skip, tmp or self.tmp, self.notes.append)
+        return dest
+
+    def test_light_copy_keeps_two_commits_with_a_clean_status(self):
+        work = make_repo(self.root / "original", commits=5)
+        copy = self.copy(work)
+        self.assertEqual(git(copy, "rev-list", "--count", "HEAD"), "2")
+        self.assertEqual(git(copy, "rev-parse", "HEAD"), git(work, "rev-parse", "HEAD"))
+        self.assertEqual(git(copy, "status", "--porcelain"), "")
+        self.assertIn("datos.bin", git(copy, "diff", "HEAD~1", "--stat"))
+        self.assertEqual(self.notes, [])
+        self.assertEqual((copy / "datos.bin").read_bytes(), (work / "datos.bin").read_bytes())
+
+    def test_size_does_not_grow_with_history_and_stays_proportional_to_head(self):
+        short = self.copy(make_repo(self.root / "corto", commits=5, size=256 * KIB), "copia-corta")
+        other = self.root / "otro"
+        other.mkdir()
+        tmp = other / "tmp"
+        tmp.mkdir()
+        long_work = make_repo(self.root / "largo", commits=30, size=256 * KIB)
+        long = self.root / "copia-larga"
+        copy_repository(long_work, long, self.skip, tmp, self.notes.append)
+        a, b = folder_size(short / ".git"), folder_size(long / ".git")
+        self.assertLessEqual(abs(a - b), max(MIB, 0.05 * max(a, b)))
+        self.assertLessEqual(b, 2.5 * head_size(long_work) + 5 * MIB)
+        self.assertLess(b, folder_size(long_work / ".git"))
+        self.assertEqual(git(long, "rev-list", "--count", "HEAD"), "2")
+
+    def test_path_with_spaces_and_no_remote_traces(self):
+        work = make_repo(self.root / "con espacios y ñ #1 %20 ?x", commits=3)
+        copy = self.copy(work)
+        self.assertEqual(git(copy, "rev-list", "--count", "HEAD"), "2")
+        self.assertEqual(git(copy, "remote"), "")
+        packed = copy / ".git/packed-refs"
+        self.assertNotIn("refs/remotes", packed.read_text() if packed.exists() else "")
+        self.assertFalse((copy / ".git/refs/remotes").exists())
+        self.assertNotIn(str(work), (copy / ".git/config").read_text())
+
+    def test_each_copy_takes_the_index_of_that_moment_and_builds_the_light_git_once(self):
+        work = make_repo(self.root / "original", commits=3)
+        (work / ".git/info/exclude").write_text("ignorado.tmp\n")
+        with patch("core.office.build_light_git", wraps=office.build_light_git) as build:
+            first = self.copy(work, "uno")
+            (work / "nuevo.txt").write_text("preparado")
+            git(work, "add", "nuevo.txt")
+            second = self.copy(work, "dos")
+            self.assertEqual(build.call_count, 1)
+        self.assertEqual(git(first, "diff", "--cached", "--name-only"), "")
+        self.assertEqual(git(second, "diff", "--cached", "--name-only"), "nuevo.txt")
+        self.assertEqual(git(second, "status", "--porcelain"), "A  nuevo.txt")
+        self.assertEqual((second / ".git/info/exclude").read_text(), "ignorado.tmp\n")
+
+    def test_file_mode_setting_of_the_original_is_kept(self):
+        work = make_repo(self.root / "original", commits=3)
+        git(work, "config", "core.fileMode", "false")
+        os.chmod(work / "estable.txt", 0o755)
+        self.assertEqual(git(work, "status", "--porcelain"), "")
+        copy = self.copy(work)
+        self.assertEqual(git(copy, "config", "core.fileMode"), "false")
+        self.assertEqual(git(copy, "status", "--porcelain"), "")
+
+    def test_repositories_that_cannot_be_lightened_get_a_complete_copy(self):
+        for case in ("submodule", "alternates", "shallow"):
+            with self.subTest(case=case):
+                work = make_repo(self.root / case, commits=4)
+                if case == "submodule":
+                    commit = git(work, "rev-parse", "HEAD")
+                    git(work, "update-index", "--add", "--cacheinfo", f"160000,{commit},vendor/sub")
+                    (work / "vendor/sub").mkdir(parents=True)
+                elif case == "alternates":
+                    (work / ".git/objects/info").mkdir(parents=True, exist_ok=True)
+                    (work / ".git/objects/info/alternates").write_text(str(work / ".git/objects") + "\n")
+                else:
+                    (work / ".git/shallow").write_text("")
+                notes = []
+                tmp = self.root / f"tmp-{case}"
+                tmp.mkdir()
+                dest = self.root / f"copia-{case}"
+                copy_repository(work, dest, self.skip, tmp, notes.append)
+                self.assertEqual(git(dest, "rev-list", "--count", "HEAD"), "5")
+                self.assertEqual(len(notes), 1)
+                self.assertIn("Copias completas", notes[0])
+                self.assertTrue((tmp / "light-off").exists())
+
+    def test_a_failed_clone_falls_back_to_the_complete_copy_once(self):
+        work = make_repo(self.root / "original", commits=4)
+        real = office.git
+
+        def broken(folder, *args, **kwargs):
+            if "clone" in args:
+                raise Fault("clon simulado fallido")
+            return real(folder, *args, **kwargs)
+
+        with patch("core.office.git", side_effect=broken):
+            first = self.copy(work, "uno")
+            second = self.copy(work, "dos")
+        for copy in (first, second):
+            self.assertEqual(git(copy, "rev-list", "--count", "HEAD"), "5")
+            self.assertEqual(git(copy, "status", "--porcelain"), "")
+        self.assertEqual(len(self.notes), 1)
+        self.assertIn("clon simulado fallido", self.notes[0])
+
+    def test_below_the_threshold_the_copy_is_the_current_one(self):
+        work = make_repo(self.root / "original", commits=4)
+        with patch("core.office.LIGHT_LIMIT", 1 << 40), patch("core.office.build_light_git") as build:
+            copy = self.copy(work)
+        build.assert_not_called()
+        names = lambda base: sorted(str(p.relative_to(base)) for p in Path(base).rglob("*"))
+        self.assertEqual(names(copy / ".git"), names(work / ".git"))
+        self.assertEqual(git(copy, "rev-list", "--count", "HEAD"), "5")
+        self.assertEqual(self.notes, [])
+
+    def test_the_custodia_folder_is_still_skipped(self):
+        work = make_repo(self.root / "original", commits=3)
+        (work / ".custodia").mkdir()
+        (work / ".custodia/nota.md").write_text("fuera de Git")
+        copy = self.copy(work)
+        self.assertFalse((copy / ".custodia").exists())
+
+
+class Integration(Base):
+    def test_review_and_check_copies_use_the_light_git(self):
+        pid = self.create()
+        work = self.root / "uno"
+        for number in range(4):
+            commit_file(work, "datos.bin", os.urandom(KIB), f"cambio {number}")
+        snapshot = self.claim()
+        self.o.finish(snapshot, dict(result="OK", note="listo", head=git(work, "rev-parse", "HEAD")))
+        seen = {}
+
+        def review(target, *args):
+            seen["review"] = git(target, "rev-list", "--count", "HEAD")
+            return dict(result="OK", session="ses_qa", note="Bien")
+
+        def gate(folder, *args):
+            seen["gate"] = git(folder, "rev-list", "--count", "HEAD")
+
+        snapshot = self.claim()
+        with patch("core.office.LIGHT_LIMIT", 0), patch("core.office.sandbox.invoke", side_effect=review), \
+                patch("core.office.sandbox.check", side_effect=gate):
+            out = self.o.execute(snapshot)
+        self.assertEqual(seen, dict(review="2", gate="2"))
+        self.assertEqual(out["result"], "OK")
+        self.assertGreater(int(git(work, "rev-list", "--count", "HEAD")), 2)
+
+    def test_the_reason_for_a_complete_copy_reaches_the_history(self):
+        pid = self.create()
+        work = self.root / "uno"
+        commit = git(work, "rev-parse", "HEAD")
+        git(work, "update-index", "--add", "--cacheinfo", f"160000,{commit},vendor/sub")
+        git(work, "commit", "-qm", "gitlink")
+        (work / "vendor/sub").mkdir(parents=True)
+        snapshot = self.claim()
+        self.o.finish(snapshot, dict(result="OK", note="listo", head=git(work, "rev-parse", "HEAD")))
+        snapshot = self.claim()
+        with patch("core.office.LIGHT_LIMIT", 0), \
+                patch("core.office.sandbox.invoke", return_value=dict(result="OK", session="s", note="Bien")), \
+                patch("core.office.sandbox.check"):
+            out = self.o.execute(snapshot)
+            self.o.finish(snapshot, out)
+        texts = [e["text"] for e in self.item(pid)["events"] if e["kind"] == "git"]
+        self.assertTrue(any("Copias completas" in text and "submódulos" in text for text in texts), texts)
+
+
+if __name__ == "__main__":
+    unittest.main()

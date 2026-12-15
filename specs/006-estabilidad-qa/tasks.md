@@ -64,7 +64,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T005 — Aligerar el `.git` de las copias de revisión y de comprobación
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-006-FR-009, SPEC-006-NFR-003
 - Criterios asociados: SPEC-006-AC-010, SPEC-006-AC-011
 - Dependencias: ninguna

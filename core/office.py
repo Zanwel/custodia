@@ -62,6 +62,8 @@ test-results/
 NOTES = ".custodia/notas"
 TASK_ID = re.compile(r"[A-Z][A-Z0-9]{0,7}(?:\.[0-9]{1,3})?")
 LIMITS = dict(stalls=3, failures=4, qa=4, retries=10, same=4)
+LIGHT_LIMIT = 1 << 30  # bytes de objetos Git por encima de los cuales las copias llevan un .git superficial
+LIGHT_DEPTH = 2
 DIRTY_LIMIT = 3  # descartes consecutivos de QA de una misma entrega antes de bloquear la tarea
 ROUNDS = (600, 1800, 7200)  # esperas de las rondas de recuperación; después, bloqueo
 DOC_ATTEMPTS = 8
@@ -300,6 +302,107 @@ def dirty_event(verdict, changes):
 def dirty_hint(changes):
     """Nota para la revisión siguiente: las rutas y la orden de no tocarlas, sin el dictamen (FR-007)."""
     return f"La copia de la revisión anterior modificó archivos versionados: {listed_paths(changes)}. No los modifiques."
+
+
+def store_size(work):
+    """Bytes del almacén de objetos de Git, sin seguir enlaces."""
+    total = 0
+    for folder, _, names in os.walk(Path(work) / ".git/objects", followlinks=False):
+        for name in names:
+            try:
+                total += os.lstat(os.path.join(folder, name)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def light_blocker(work):
+    """Motivo por el que el repositorio no admite un .git superficial, o cadena vacía si lo admite."""
+    git_dir = Path(work) / ".git"
+    if git_dir.is_symlink() or not git_dir.is_dir():
+        return ".git no es una carpeta"
+    for marker, reason in (("objects/info/alternates", "usa objetos alternos"), ("shallow", "ya es superficial"),
+                           ("modules", "tiene submódulos"), ("lfs", "usa LFS")):
+        if os.path.lexists(git_dir / marker):
+            return reason
+    if re.search(rb"(?m)^160000 ", git(work, "ls-files", "--stage", raw=True)):
+        return "tiene submódulos"
+    return ""
+
+
+def build_light_git(work, folder):
+    """.git con los dos últimos commits y la configuración del original, sin remotos ni rutas de origen."""
+    clone = folder / "clone"
+    git(folder, "clone", "-q", "--depth", str(LIGHT_DEPTH), "--no-local", "--no-checkout",
+        Path(work).resolve().as_uri(), str(clone), timeout=900)
+    light = clone / ".git"
+    shutil.copyfile(Path(work) / ".git/config", light / "config")
+    shutil.rmtree(light / "refs/remotes", ignore_errors=True)
+    packed = light / "packed-refs"
+    if packed.exists():
+        keep = [line for line in packed.read_text().splitlines(True) if "refs/remotes/" not in line]
+        packed.write_text("".join(keep))
+    head = git(work, "rev-parse", "HEAD")
+    if git(folder, "--git-dir", str(light), "rev-parse", "HEAD") != head:
+        raise Fault("El .git ligero no coincide con HEAD.")
+    return light
+
+
+def light_source(work, tmp, report):
+    """.git ligero de esta ejecución o None. Se decide una vez y se recuerda en la carpeta temporal."""
+    tmp = Path(tmp)
+    ready, off = tmp / "light-git", tmp / "light-off"
+    if ready.is_dir():
+        return ready
+    if off.exists():
+        return None
+    try:
+        if store_size(work) <= LIGHT_LIMIT:
+            off.write_text("")
+            return None
+        blocker = light_blocker(work)
+        if blocker:
+            off.write_text(blocker)
+            report(f"Copias completas de .git: el repositorio {blocker}.")
+            return None
+        stage = tmp / "light-stage"
+        stage.mkdir()
+        shutil.move(build_light_git(work, stage), ready)
+        shutil.rmtree(stage, ignore_errors=True)
+        return ready
+    except (OSError, Fault, subprocess.SubprocessError, ValueError) as e:
+        shutil.rmtree(tmp / "light-stage", ignore_errors=True)
+        shutil.rmtree(ready, ignore_errors=True)
+        off.write_text("fallo")
+        report("Copias completas de .git: no se pudo preparar la copia ligera · " + stream.clean(e, 160))
+        return None
+
+
+def copy_repository(work, dest, ignore, tmp, report=lambda note: None):
+    """Copia el árbol de trabajo. Si el almacén es muy grande, el .git de la copia solo lleva los dos últimos commits."""
+    light = light_source(work, tmp, report)
+    if light is None:
+        shutil.copytree(work, dest, symlinks=True, ignore=ignore)
+        return
+
+    def skip(folder, names):
+        names = set(ignore(folder, names))
+        return names | {".git"} if os.path.samefile(folder, work) else names
+
+    try:
+        shutil.copytree(work, dest, symlinks=True, ignore=skip)
+        shutil.copytree(light, Path(dest) / ".git", symlinks=True)
+        for name in ("index", "info/exclude"):
+            source = Path(work) / ".git" / name
+            if source.exists():
+                (Path(dest) / ".git" / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, Path(dest) / ".git" / name)
+    except (OSError, shutil.Error) as e:
+        shutil.rmtree(dest, ignore_errors=True)
+        shutil.rmtree(light, ignore_errors=True)
+        (Path(tmp) / "light-off").write_text("fallo")
+        report("Copias completas de .git: falló la copia ligera · " + stream.clean(e, 160))
+        shutil.copytree(work, dest, symlinks=True, ignore=ignore)
 
 
 def checkpoint(folder, label):
@@ -1513,7 +1616,7 @@ class Office:
             try:
                 if stop.is_set():
                     raise sandbox.Stop()
-                shutil.copytree(work, gate, symlinks=True, ignore=skip)
+                copy_repository(work, gate, skip, tmp, out.setdefault("copy_notes", []).append)
                 sandbox.check(gate, check_log, command, stop, self.agent(p, "cache"), p.get("display", False))
             except sandbox.Stop:
                 result, note = "STOP", "Comprobación interrumpida"
@@ -1629,6 +1732,7 @@ class Office:
         if repair:
             prompt = receipt_prompt(t, repair)
         skip = shutil.ignore_patterns(".custodia")
+        copy_notes = []
         running = self.busy[p["id"]]
         activity = running["activity"]
         with tempfile.TemporaryDirectory(prefix="cus-review-") as tmp:
@@ -1637,7 +1741,7 @@ class Office:
                 if git(work, "status", "--porcelain"):
                     raise Halt("Hay cambios externos antes de QA. Revisa el repositorio.")
                 target = Path(tmp) / "review"
-                shutil.copytree(work, target, symlinks=True, ignore=skip)
+                copy_repository(work, target, skip, tmp, copy_notes.append)
             role = "qa" if phase == "QA" else "dev"
             if running["decision"]["reason"] == "refocus":
                 with self.mu:
@@ -1663,6 +1767,8 @@ class Office:
             finally:
                 trace.reserve = None
                 trace.reserve_output = None
+            if copy_notes:
+                out.setdefault("copy_notes", []).extend(copy_notes)
             if phase == "QA":
                 self.verify_qa_base(work, p["head"])
                 changes = changed_review_files(work, target, tolerate=bool(t.get("check") or p.get("check")))
@@ -1795,6 +1901,8 @@ class Office:
             if out.get("compactions"):
                 t["compactions"] += out["compactions"]
                 record(p, "rotate", f"{t['id']} · {out['compactions']} compactaciones de contexto")
+            for copy_note in out.get("copy_notes", [])[:1]:
+                record(p, "git", f"{t['id']} · {copy_note}")
             if out.get("qa_tracking") and result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
                 n = out["qa_tracking"]
                 record(p, "qa", f"{t['id']} · La revisión modificó {n} {'archivo' if n == 1 else 'archivos'} "
