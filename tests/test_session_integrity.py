@@ -2,13 +2,18 @@ import contextlib
 import copy
 import json
 import os
+import shutil
+import tempfile
 import threading
+import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from test_core import Base, job
 
 from core import sandbox
 from core.common import DEFAULT, git
+from core.office import CHANGES_KEPT, Change, Halt, changed_review_file, changed_review_files
 
 
 class SessionIntegrity(Base):
@@ -182,3 +187,123 @@ class SessionIntegrity(Base):
                                      session="ses_1", outcomes=("OK", "DONE"), receipt_repair="OK")
             self.assertEqual(out["result"], expected)
         self.assertEqual(self.item(pid)["status"], "queued")
+
+
+class ReviewChanges(unittest.TestCase):
+    """Clasificación de las diferencias entre la copia de revisión y el original (SPEC-006 T001)."""
+
+    FILES = {
+        "NOTAS.md": "notas",
+        "captura.png": "imagen",
+        "requirements.txt": "dependencias",
+        "src/a.ts": "código",
+        "docs/guia.md": "guía",
+        "tools/run.sh": "#!/bin/sh\n",
+    }
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.work = Path(self.tmp.name) / "original"
+        self.review = Path(self.tmp.name) / "copia"
+        self.work.mkdir()
+        git(self.work, "init", "-q")
+        for name, text in self.FILES.items():
+            file = self.work / name
+            file.parent.mkdir(exist_ok=True)
+            file.write_text(text)
+        (self.work / "tools/run.sh").chmod(0o755)
+        git(self.work, "add", "-A")
+        git(self.work, "commit", "-qm", "base")
+        shutil.copytree(self.work, self.review, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+
+    def edit(self, name, text="cambiada"):
+        (self.review / name).write_text(text)
+
+    def test_returns_every_difference_with_product_first(self):
+        for name in ("NOTAS.md", "captura.png", "requirements.txt", "src/a.ts"):
+            self.edit(name)
+        changes = changed_review_files(self.work, self.review, tolerate=True)
+        self.assertEqual(
+            [tuple(c) for c in changes],
+            [("requirements.txt", "producto"), ("src/a.ts", "producto"),
+             ("NOTAS.md", "seguimiento"), ("captura.png", "seguimiento")],
+        )
+        self.assertEqual(changes.total, 4)
+        self.assertIsInstance(changes[0], Change)
+
+    def test_nothing_is_tolerated_by_default(self):
+        self.edit("NOTAS.md")
+        self.assertEqual([tuple(c) for c in changed_review_files(self.work, self.review)],
+                         [("NOTAS.md", "producto")])
+        self.assertEqual(changed_review_file(self.work, self.review), "NOTAS.md")
+
+    def test_clean_copy_has_no_differences(self):
+        self.assertEqual(list(changed_review_files(self.work, self.review, tolerate=True)), [])
+        self.assertIsNone(changed_review_file(self.work, self.review))
+
+    def test_extension_is_case_insensitive_and_hidden_names_are_product(self):
+        (self.work / "LEEME.MD").write_text("x")
+        (self.work / ".md").write_text("x")
+        git(self.work, "add", "-A")
+        git(self.work, "commit", "-qm", "más")
+        shutil.copy(self.work / "LEEME.MD", self.review / "LEEME.MD")
+        shutil.copy(self.work / ".md", self.review / ".md")
+        self.edit("LEEME.MD")
+        self.edit(".md")
+        kinds = {c.path: c.kind for c in changed_review_files(self.work, self.review, tolerate=True)}
+        self.assertEqual(kinds, {"LEEME.MD": "seguimiento", ".md": "producto"})
+
+    def test_structural_changes_to_a_document_are_product(self):
+        cases = {}
+        (self.review / "NOTAS.md").unlink()
+        cases["borrado"] = changed_review_files(self.work, self.review, tolerate=True)
+        (self.review / "NOTAS.md").symlink_to("docs/guia.md")
+        cases["enlace"] = changed_review_files(self.work, self.review, tolerate=True)
+        (self.review / "NOTAS.md").unlink()
+        (self.review / "NOTAS.md").write_text("notas")
+        (self.review / "NOTAS.md").chmod(0o755)
+        cases["permiso"] = changed_review_files(self.work, self.review, tolerate=True)
+        for name, changes in cases.items():
+            with self.subTest(name):
+                self.assertEqual([tuple(c) for c in changes], [("NOTAS.md", "producto")])
+
+    def test_script_permission_and_content_are_product(self):
+        (self.review / "tools/run.sh").chmod(0o644)
+        self.assertEqual([tuple(c) for c in changed_review_files(self.work, self.review, tolerate=True)],
+                         [("tools/run.sh", "producto")])
+
+    def test_symlinked_folder_is_product_and_is_not_followed(self):
+        shutil.rmtree(self.review / "docs")
+        outside = Path(self.tmp.name) / "fuera"
+        outside.mkdir()
+        (outside / "guia.md").write_text("guía")
+        (self.review / "docs").symlink_to(outside)
+        with patch("core.office.filecmp.cmp", return_value=True) as cmp:
+            changes = changed_review_files(self.work, self.review, tolerate=True)
+        self.assertEqual([tuple(c) for c in changes], [("docs/guia.md", "producto")])
+        self.assertTrue(cmp.called)
+        self.assertEqual([call for call in cmp.call_args_list if "docs" in str(call.args)], [])
+
+    def test_invalid_index_path_halts(self):
+        for entry in (b"100644 abc 0\t../fuera.md\0", b"100644 abc 0\t/etc/passwd\0"):
+            with self.subTest(entry), patch("core.office.git", return_value=entry):
+                with self.assertRaises(Halt):
+                    changed_review_files(self.work, self.review, tolerate=True)
+
+    def test_list_is_capped_but_counts_everything(self):
+        names = [f"lote/n{i:03d}.md" for i in range(CHANGES_KEPT + 50)]
+        for directory in (self.work, self.review):
+            (directory / "lote").mkdir()
+        for name in names:
+            (self.work / name).write_text("a")
+            (self.review / name).write_text("a")
+        git(self.work, "add", "-A")
+        git(self.work, "commit", "-qm", "lote")
+        for name in names:
+            self.edit(name)
+        self.edit("src/a.ts")
+        changes = changed_review_files(self.work, self.review, tolerate=True)
+        self.assertEqual((len(changes), changes.total), (CHANGES_KEPT, CHANGES_KEPT + 51))
+        self.assertEqual(tuple(changes[0]), ("src/a.ts", "producto"))
+

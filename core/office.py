@@ -18,6 +18,7 @@ import threading
 import time
 import traceback
 import uuid
+from collections import namedtuple
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
@@ -66,6 +67,9 @@ DOC_ATTEMPTS = 8
 RISK = re.compile(r"(^|/)(\.env(\..*)?|id_(rsa|ed25519)|credentials\.json|\.npmrc|.*\.(key|pem))$", re.I)
 MODES = ("spec", "watch", "plan")
 ALLOWED = (Path.home(), Path("/mnt"), Path("/media"), Path("/srv"), Path("/data"))
+# Extensiones cuyo cambio en la copia de QA es de seguimiento (documentos y capturas), no del producto.
+TRACKING = frozenset({".md", ".markdown", ".rst", ".adoc", ".png", ".jpg", ".jpeg", ".gif", ".webp"})
+CHANGES_KEPT = 200
 
 
 def text(value, name, limit):
@@ -207,9 +211,24 @@ def verify_files(path):
             raise Fault("Archivo privado detectado en el índice: " + s[:80] + ". Retíralo antes de continuar.")
 
 
-def changed_review_file(work, review):
-    """Compara la copia cerrada con el original, sin ejecutar filtros Git de la revisión."""
+Change = namedtuple("Change", "path kind")
+
+
+class Changes(list):
+    """Diferencias de la copia con el original, con las de producto o pruebas primero y su total."""
+
+    total = 0
+
+
+def changed_review_files(work, review, tolerate=False):
+    """Compara la copia cerrada con el original, sin ejecutar filtros Git de la revisión.
+
+    Devuelve todas las diferencias de las rutas versionadas como `Change(path, kind)`. Con `tolerate`, el cambio de
+    contenido de un archivo regular de documentación o de imagen es de seguimiento. Cualquier otra diferencia es de
+    producto o pruebas.
+    """
     entries = git(work, "ls-files", "--stage", "--recurse-submodules", "-z", raw=True)
+    found = []
     safe_parents = set()
     for entry in entries.split(b"\0"):
         if not entry:
@@ -221,31 +240,48 @@ def changed_review_file(work, review):
             raise Halt("El índice contiene una ruta no válida.")
         parent = path.parent
         if parent not in safe_parents:
-            for ancestor in (parent, *parent.parents):
-                if (work / ancestor).is_symlink() or (review / ancestor).is_symlink():
-                    return label
+            if any((work / ancestor).is_symlink() or (review / ancestor).is_symlink()
+                   for ancestor in (parent, *parent.parents)):
+                found.append(Change(label, "producto"))
+                continue
             safe_parents.add(parent)
         original, copied = work / path, review / path
         try:
             mode = original.lstat().st_mode
         except FileNotFoundError:
             if copied.exists() or copied.is_symlink():
-                return label
+                found.append(Change(label, "producto"))
             continue
         try:
             other = copied.lstat().st_mode
         except (FileNotFoundError, NotADirectoryError):
-            return label
+            found.append(Change(label, "producto"))
+            continue
+        kind = None
         if stat.S_IFMT(mode) != stat.S_IFMT(other):
-            return label
-        if stat.S_ISLNK(mode) and original.readlink() != copied.readlink():
-            return label
-        if stat.S_ISREG(mode) and (bool(mode & stat.S_IXUSR) != bool(other & stat.S_IXUSR)
-                                  or not filecmp.cmp(original, copied, shallow=False)):
-            return label
-        if not (stat.S_ISLNK(mode) or stat.S_ISREG(mode) or (meta.startswith(b"160000 ") and stat.S_ISDIR(mode))):
-            return label
-    return None
+            kind = "producto"
+        elif stat.S_ISLNK(mode):
+            if original.readlink() != copied.readlink():
+                kind = "producto"
+        elif stat.S_ISREG(mode):
+            if bool(mode & stat.S_IXUSR) != bool(other & stat.S_IXUSR):
+                kind = "producto"
+            elif not filecmp.cmp(original, copied, shallow=False):
+                kind = "seguimiento" if tolerate and path.suffix.lower() in TRACKING else "producto"
+        elif not (meta.startswith(b"160000 ") and stat.S_ISDIR(mode)):
+            kind = "producto"
+        if kind:
+            found.append(Change(label, kind))
+    found.sort(key=lambda change: change.kind != "producto")
+    changes = Changes(found[:CHANGES_KEPT])
+    changes.total = len(found)
+    return changes
+
+
+def changed_review_file(work, review):
+    """Primera ruta que difiere, sin tolerar ninguna: el comportamiento que `execute` usa hasta T002."""
+    changes = changed_review_files(work, review)
+    return changes[0].path if changes else None
 
 
 def checkpoint(folder, label):
