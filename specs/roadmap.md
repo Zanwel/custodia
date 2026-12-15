@@ -21,3 +21,4 @@ Propuestas y decisiones identificadas que todavía no tienen una especificación
 | Medición del razonamiento adaptativo | La comparación de rendimiento con inferencia real de SPEC-001 sigue pendiente | [Resumen de SPEC-001](001-razonamiento-adaptativo/spec/overview.md) |
 | Detección de aprobaciones invalidadas | `./custodia test` no detecta cambios posteriores al commit revisado. Hoy se comprueban a mano | [Trazabilidad del flujo de trabajo](workflow.md#trazabilidad) |
 | Integración continua | No hay ejecución automática de `./custodia test` en GitHub | Hallazgo H8 de SPEC-005 |
+| Alcance del revisor de QA | En una noche de uso con un modelo local, el revisor añadió criterios que la tarea no pedía y sus rechazos mezclaban mejoras con defectos del criterio. Acotar el encargo y distinguir observaciones de defectos | [Investigación de SPEC-006](006-estabilidad-qa/research.md) |

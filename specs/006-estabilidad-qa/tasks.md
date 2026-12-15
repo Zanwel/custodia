@@ -1,0 +1,106 @@
+# Tareas · SPEC-006
+
+## Orden y paralelismo
+
+T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de T002. T005 y T006 no dependen de otras tareas, pero modifican `core/office.py` igual que T001 a T004. Se implementan después para evitar conflictos, salvo que se trabaje en ramas separadas. T006 es opcional porque solo cubre un requisito SHOULD. T007 depende de T002, T003, T004 y T005 y cierra con la documentación y el registro de validación. La documentación de T006 la aporta la propia T006.
+
+## Implementación
+
+### [ ] T001 — Clasificar todas las diferencias de la copia de QA
+
+- Estado: PENDING
+- Requisitos: SPEC-006-FR-001, SPEC-006-FR-002, SPEC-006-NFR-002
+- Criterios asociados: SPEC-006-AC-001, SPEC-006-AC-002, SPEC-006-AC-014
+- Dependencias: ninguna
+- Archivos: `core/office.py`, `tests/test_session_integrity.py`
+- Implementación: sustituir `changed_review_file` por `changed_review_files`, que recorre el índice con los mismos controles de ruta y de enlaces y devuelve todas las diferencias como pares `(ruta, clase)`. Añadir la constante `TRACKING` con las extensiones de documentación e imagen. Los cambios de contenido de archivos regulares con el mismo tipo y permiso de ejecución y una extensión de `TRACKING`, comparada sin distinguir mayúsculas, son de seguimiento. El resto es de producto o pruebas. La ruta con `..` o absoluta sigue lanzando `Halt`. Ordenar las diferencias con las de producto o pruebas primero y limitar la lista conservada a 200 con su total.
+- Aceptación: una prueba con `NOTAS.md`, `captura.png` y `src/a.ts` modificados obtiene las tres rutas con sus clases. El borrado, el enlace simbólico, el cambio de permiso y la carpeta enlazada de un documento son de producto o pruebas. El índice con `..` produce `Halt` y ninguna lectura sigue el enlace.
+- Validación: `python3 -m unittest discover -s tests -p "test_session_integrity.py" -v` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T002 — Conservar el dictamen cuando solo cambia el seguimiento
+
+- Estado: PENDING
+- Requisitos: SPEC-006-FR-003, SPEC-006-FR-004, SPEC-006-FR-005
+- Criterios asociados: SPEC-006-AC-003, SPEC-006-AC-004, SPEC-006-AC-005, SPEC-006-AC-006
+- Dependencias: T001
+- Archivos: `core/office.py`, `tests/test_session_integrity.py`
+- Implementación: en `Office.execute`, descartar el dictamen (`QA_DIRTY`) solo si alguna diferencia es de producto o pruebas y guardar en `out` la lista, el total y el dictamen descartado. Si todas son de seguimiento, conservar el resultado y anotar `qa_tracking`. Añadir `dirty_note`, que compone el dictamen, el total y hasta cinco rutas con las de producto o pruebas primero, y que sirve de nota de «Continuidad o defecto anterior». En `Office.finish`, registrar el evento de los archivos de seguimiento modificados. Conservar la prueba existente de descarte por una prueba versionada.
+- Aceptación: un `OK` con solo un documento y una imagen modificados aprueba la tarea tras la comprobación, sin cambiar el HEAD ni el original. Un `FAIL` en la misma situación pasa a corrección. Un `OK` con un archivo de pruebas modificado no ejecuta la comprobación y deja la tarea en QA sin sesión. El evento de un descarte con siete rutas indica el dictamen, el total y cinco rutas.
+- Validación: `python3 -m unittest discover -s tests -p "test_session_integrity.py" -v` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T003 — Endurecer el encargo de QA y trasladar las rutas modificadas
+
+- Estado: PENDING
+- Requisitos: SPEC-006-FR-005, SPEC-006-FR-006, SPEC-006-FR-007
+- Criterios asociados: SPEC-006-AC-006, SPEC-006-AC-007
+- Dependencias: T002
+- Archivos: `core/office.py`, `tests/test_session_integrity.py`
+- Implementación: sustituir en `brief` la frase del bloque `memo` de QA por el párrafo definido en el plan y colocarlo antes de «Respeta las instrucciones locales». Debe aplicarse al encargo ordinario y a la auditoría final. Verificar que la nota de `dirty_note` llega al encargo de la sesión siguiente con las cinco rutas y la orden de no modificarlas.
+- Aceptación: el encargo de una revisión ordinaria y el de una auditoría contienen la orden, nombran relevos, decisiones, evidencias y notas e indican que prevalece sobre las instrucciones del proyecto. Tras un descarte, el encargo siguiente contiene las rutas y la orden.
+- Validación: `python3 -m unittest discover -s tests -p "test_session_integrity.py" -v` y `./custodia test`
+- Evidencias: salida de las dos órdenes y los fragmentos del encargo comprobados por la prueba, con datos sintéticos.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T004 — Contar los descartes consecutivos y bloquear al tercero
+
+- Estado: PENDING
+- Requisitos: SPEC-006-FR-008, SPEC-006-NFR-001
+- Criterios asociados: SPEC-006-AC-008, SPEC-006-AC-009, SPEC-006-AC-013
+- Dependencias: T002
+- Archivos: `core/office.py`, `tests/test_qa_recovery.py`
+- Implementación: añadir `DIRTY_LIMIT = 3`, el campo opcional `dirty` (`count` y `head`) y las funciones que lo leen con tolerancia. En `Office.finish`, sumar un descarte por cada `QA_DIRTY` y, al llegar al límite, convertir el resultado en `HALT` con un motivo que nombre la causa y las rutas. Reiniciar el contador ante un dictamen utilizable, un HEAD distinto, **Reanudar** y **Desbloquear**. No tocar `LIMITS`, `ROUNDS` ni `escalate`.
+- Aceptación: tres descartes con rutas distintas bloquean la tarea sin programar ronda de recuperación y otra tarea elegible se puede elegir. Dos descartes y un dictamen utilizable reinician el contador. El contador se conserva tras recargar el estado. Un estado sin el campo se carga y se completa una revisión.
+- Validación: `python3 -m unittest discover -s tests -p "test_qa_recovery.py" -v` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T005 — Aligerar el `.git` de las copias de revisión y de comprobación
+
+- Estado: PENDING
+- Requisitos: SPEC-006-FR-009, SPEC-006-NFR-003
+- Criterios asociados: SPEC-006-AC-010, SPEC-006-AC-011
+- Dependencias: ninguna
+- Archivos: `core/office.py`, `tests/test_qa_copies.py`
+- Implementación: añadir `copy_repository(work, dest, ignore)` y las constantes `LIGHT_LIMIT` (1 GiB) y `LIGHT_DEPTH` (2). Medir el almacén de objetos. Por encima del umbral y sin submódulos, `.git` que no sea carpeta, `alternates` ni `shallow`, copiar el árbol sin `.git` y construir una vez por ejecución un `.git` con `git clone --depth 2 --no-local --no-checkout file://…`, con el índice y `info/exclude` del original. Ante cualquier fallo, borrar lo parcial, registrar el motivo y usar `shutil.copytree`. Usar la función en las dos copias de `execute` y de `check_delivery`.
+- Aceptación: con el umbral reducido por `patch`, un repositorio temporal con 5 commits da una copia cuyo `.git` tiene como máximo dos commits, `git status --porcelain` vacío y `git diff HEAD~1 --stat` operativo, y el tamaño de `.git` es el mismo con 25 commits anteriores. Un repositorio con submódulo o un fallo simulado de `git clone` usa la copia completa y la revisión continúa. Por debajo del umbral la copia es idéntica a la actual.
+- Validación: `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
+- Evidencias: salida de las dos órdenes y tamaño de `.git` de las copias de la prueba en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T006 — Avisar del crecimiento del repositorio gestionado
+
+- Estado: PENDING
+- Requisitos: SPEC-006-FR-010
+- Criterios asociados: SPEC-006-AC-012
+- Dependencias: ninguna
+- Archivos: `core/office.py`, `tests/test_qa_copies.py`, `docs/architecture/orchestration.md`
+- Implementación: hacer que `checkpoint` devuelva el aumento de bytes del almacén (`git count-objects -v` antes y después del commit), guardarlo en `out["growth"]` y registrar en `Office.finish` un evento `git` si supera `GROWTH_LIMIT` (128 MiB) o el total supera 2 GiB, una vez por tarea y umbral. El texto explica que lo causan los binarios que las pruebas del proyecto regeneran y versionan. Documentar el aviso en `docs/architecture/orchestration.md`.
+- Aceptación: con los umbrales reducidos por `patch`, un checkpoint que añade más datos registra el aviso con el aumento y el total, y un segundo checkpoint de la misma tarea no lo repite.
+- Validación: `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+- Obligatoria: no
+
+### [ ] T007 — Documentar el comportamiento y registrar la validación
+
+- Estado: PENDING
+- Requisitos: SPEC-006-FR-003, SPEC-006-FR-008, SPEC-006-FR-009
+- Criterios asociados: SPEC-006-AC-003, SPEC-006-AC-008, SPEC-006-AC-010
+- Dependencias: T002, T003, T004, T005
+- Archivos: `docs/architecture/recovery.md`, `docs/architecture/orchestration.md`, `docs/architecture/sandbox-and-security.md`, `docs/development/validation.md`, `CHANGELOG.md`
+- Implementación: describir en `recovery.md` el descarte por cambios de producto o pruebas, el contador y el bloqueo al tercer descarte, y en `orchestration.md` el paso de `changed_review_files` y la copia ligera. Actualizar `sandbox-and-security.md` en lo relativo a las copias de revisión. Añadir a `validation.md` la validación de SPEC-006 con sus límites (sin inferencia real) y una línea al `CHANGELOG.md`. Cada dato queda en un solo documento y los demás lo enlazan.
+- Aceptación: cada documento describe el comportamiento implementado, `./custodia test` pasa, incluida `tests/test_docs.py`, y ningún documento copia el texto de otro.
+- Validación: `./custodia test`
+- Evidencias: salida de la validación y la lista de documentos modificados en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
