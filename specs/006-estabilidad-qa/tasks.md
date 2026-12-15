@@ -62,9 +62,9 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Commit: 3fc9950c9c3c
 - QA: [reviews/T004-review.md](reviews/T004-review.md)
 
-### [ ] T005 — Aligerar el `.git` de las copias de revisión y de comprobación
+### [x] T005 — Aligerar el `.git` de las copias de revisión y de comprobación
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-006-FR-009, SPEC-006-NFR-003
 - Criterios asociados: SPEC-006-AC-010, SPEC-006-AC-011
 - Dependencias: ninguna
@@ -74,7 +74,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Validación: `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes y tamaño de `.git` de las copias de la prueba en el mensaje del commit.
 - Commit: b4c5580ea9d1
-- QA: pendiente
+- QA: [reviews/T005-review.md](reviews/T005-review.md)
 
 ### [ ] T006 — Avisar del crecimiento del repositorio gestionado
 
