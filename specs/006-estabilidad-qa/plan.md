@@ -120,7 +120,7 @@ El clon ligero no ejecuta ganchos ni filtros del original (`--no-local` más `fi
 
 ### 5. Aviso de crecimiento (FR-010)
 
-`checkpoint` devuelve también el aumento de bytes (`count-objects -v` antes y después de `commit`). `execute` lo añade a `out["growth"]`. `finish` registra un evento `git` si el aumento supera `GROWTH_LIMIT` (128 MiB) o el total supera 2 GiB, y guarda en `t["growth_warned"]` el umbral avisado (`"delta"` o `"total"`) para no repetirlo en la tarea. La lista se vacía cuando la tarea se aprueba.
+`execute` mide el almacén (`store_bytes`, con `count-objects -v`) antes y después del `checkpoint` con el que termina cada turno de desarrollo o corrección, y lo añade a `out["growth"]`. No mide el relevo por cambio de enfoque ni los checkpoints de punto de partida, documentación y supervisor. `checkpoint` conserva su firma. `finish` registra un evento `git` si el aumento supera `GROWTH_LIMIT` (128 MiB) o el total supera 2 GiB, y guarda en `t["growth_warned"]` el umbral avisado (`"delta"` o `"total"`) para no repetirlo en la tarea. La lista se vacía cuando la tarea se aprueba.
 
 ## Flujo de datos
 

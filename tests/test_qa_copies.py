@@ -267,6 +267,17 @@ class Growth(Base):
             self.assertGreater(second["growth"]["delta"], 20 * KIB)
             self.assertEqual(len(self.warnings(pid)), 1)
 
+    def test_a_malformed_warning_list_is_normalized(self):
+        for value in (None, "delta", 3, {"a": 1}, ["otro", 4]):
+            with self.subTest(value=value):
+                self.setUp()
+                pid = self.create()
+                job(self.item(pid))["growth_warned"] = value
+                with patch("core.office.GROWTH_LIMIT", 20 * KIB), patch("core.office.GROWTH_TOTAL", 1 << 40):
+                    self.develop(64 * KIB)
+                self.assertEqual(job(self.item(pid))["growth_warned"], ["delta"])
+                self.assertEqual(len(self.warnings(pid)), 1)
+
     def test_a_small_checkpoint_does_not_warn(self):
         pid = self.create()
         with patch("core.office.GROWTH_LIMIT", 1 << 30), patch("core.office.GROWTH_TOTAL", 1 << 40):

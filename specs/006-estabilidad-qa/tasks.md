@@ -83,7 +83,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Criterios asociados: SPEC-006-AC-012
 - Dependencias: ninguna
 - Archivos: `core/office.py`, `tests/test_qa_copies.py`, `docs/architecture/orchestration.md`
-- Implementación: hacer que `checkpoint` devuelva el aumento de bytes del almacén (`git count-objects -v` antes y después del commit), guardarlo en `out["growth"]` y registrar en `Office.finish` un evento `git` si supera `GROWTH_LIMIT` (128 MiB) o el total supera 2 GiB, una vez por tarea y umbral, anotado en el campo opcional `growth_warned`. El texto explica que lo causan los binarios que las pruebas del proyecto regeneran y versionan. Documentar el aviso en `docs/architecture/orchestration.md`.
+- Implementación: medir en `execute` el aumento de bytes del almacén (`git count-objects -v` antes y después del `checkpoint` del turno, que conserva su firma), guardarlo en `out["growth"]` y registrar en `Office.finish` un evento `git` si supera `GROWTH_LIMIT` (128 MiB) o el total supera 2 GiB, una vez por tarea y umbral, anotado en el campo opcional `growth_warned`. El texto explica que lo causan los binarios que las pruebas del proyecto regeneran y versionan. Documentar el aviso en `docs/architecture/orchestration.md`.
 - Aceptación: con los umbrales reducidos por `patch`, un checkpoint que añade más datos registra el aviso con el aumento y el total, y un segundo checkpoint de la misma tarea no lo repite.
 - Validación: `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.

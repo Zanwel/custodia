@@ -1924,8 +1924,10 @@ class Office:
                 record(p, "rotate", f"{t['id']} · {out['compactions']} compactaciones de contexto")
             growth = out.get("growth") or {}
             kind = "delta" if growth.get("delta", 0) > GROWTH_LIMIT else "total" if growth.get("total", 0) > GROWTH_TOTAL else ""
-            if kind and kind not in t.setdefault("growth_warned", []):
-                t["growth_warned"].append(kind)
+            warned = t.get("growth_warned")
+            warned = [k for k in warned if k in ("delta", "total")] if isinstance(warned, list) else []
+            if kind and kind not in warned:
+                t["growth_warned"] = warned + [kind]
                 record(p, "git", f"{t['id']} · {growth_note(growth)}")
             for copy_note in out.get("copy_notes", [])[:1]:
                 record(p, "git", f"{t['id']} · {copy_note}")
