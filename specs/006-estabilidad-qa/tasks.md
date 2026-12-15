@@ -8,7 +8,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T001 — Clasificar todas las diferencias de la copia de QA
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-006-FR-001, SPEC-006-FR-002, SPEC-006-NFR-002
 - Criterios asociados: SPEC-006-AC-001, SPEC-006-AC-002, SPEC-006-AC-014
 - Dependencias: ninguna
@@ -64,7 +64,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T005 — Aligerar el `.git` de las copias de revisión y de comprobación
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-006-FR-009, SPEC-006-NFR-003
 - Criterios asociados: SPEC-006-AC-010, SPEC-006-AC-011
 - Dependencias: ninguna
@@ -78,7 +78,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T006 — Avisar del crecimiento del repositorio gestionado
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-006-FR-010
 - Criterios asociados: SPEC-006-AC-012
 - Dependencias: ninguna

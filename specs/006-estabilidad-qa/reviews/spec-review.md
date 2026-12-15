@@ -44,3 +44,62 @@
 - Las afirmaciones sobre el código se contrastaron con el commit revisado. La especificación no tiene implementación, así que no se pudo verificar ninguna prueba de los criterios, solo que son realizables.
 - El ensayo del `.git` superficial se hizo con un repositorio sintético temporal y se eliminó. No amplía permisos ni consume cuotas externas.
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-15
+
+- Especificación: SPEC-006
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `research.md`, `data-model.md` y `checklists/requirements.md`, más las filas de SPEC-006 en `specs/index.md` y `specs/roadmap.md`
+- Fecha: 2026-12-15
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: claude-sonnet-5-5
+- Documentos evaluados: `specs/006-estabilidad-qa/spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `research.md`, `data-model.md`, `checklists/requirements.md`, `specs/index.md`, `specs/roadmap.md`, todos en la versión del commit revisado
+- Commit revisado: 93b8dcea96b5
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 93b8dcea96b5 y el árbol está limpio: se revisa sin worktree temporal |
+| `./custodia test` | 202 pruebas, OK. Incluye `tests/test_docs.py` (trazabilidad, índices, estados) |
+| Lectura de `AGENTS.md`, constitución, flujo de trabajo, política de QA, Definition of Ready y de la ronda 1 | Hecha. Se evalúan las dimensiones de la revisión de especificación |
+| `git diff 6f47533 93b8dce` sobre los artefactos | Se contrasta cada corrección con los hallazgos de la ronda 1 (estado más abajo) |
+| Contraste de referencias de línea con `core/office.py` y `core/common.py` | Coinciden: `execute` 1514, copia 1559, `changed_review_file` 210 y su llamada 1587, `check_delivery` 1419 y copia 1435, `brief` 321 y `memo` 372-373, `checkpoint` 251, `_finishing` 1345, rama `HALT` 1763, rama de reintento 1786, `escalate` 1814, `git` de `common.py` 272, `migrate_task` 166, `resume` 1134-1141, `unblock` 1175-1180. La especificación usa nombres de función |
+| Lectura de `finish`, `execute`, `delivery_identity`, `eligible`, la acción `edit` y la acción `resume` | `delivery_identity` usa `fingerprint` o `revision`, y `edit` incrementa `revision` y cambia la fase: la identidad cubre la edición del criterio. `resume` solo reactiva las tareas bloqueadas (y las pendientes de un proyecto bloqueado), como declara FR-008. `_finishing` persiste tras `finish` e ignora un resultado tardío. La comprobación independiente solo se ejecuta con `elif command:` (`core/office.py:1600`), por lo que condicionar la tolerancia al comando es correcto |
+| Ensayo en repositorio sintético temporal (fuera del repositorio, eliminado después): `git clone --depth 2 --no-local --no-checkout file://…`, sustitución de `config`, copia de `index` y `info/exclude`, borrado de `refs/remotes`, con el original en `core.fileMode=false` y un archivo ejecutable | `git status --porcelain` de la copia ligera queda vacío (con un archivo preparado, solo muestra esa entrada, igual que el original). `git log` y `git diff` funcionan. Queda `refs/remotes/origin/main` en `packed-refs` tras borrar la carpeta `refs/remotes` (ver R2-05) |
+| Medida de NFR-003 en repositorios sintéticos temporales de 5 y 25 commits (1,2 MiB versionados en HEAD, contenido aleatorio), con `--depth 2` | `.git` de 2.527.161 y 2.527.169 bytes: diferencia de 8 bytes y 2,0 veces el tamaño de HEAD, dentro de 2,5 veces más 5 MiB |
+| Búsqueda de rutas personales, correos e identificadores en `specs/006-estabilidad-qa/` | Sin coincidencias salvo las referencias genéricas a `.local/` del método de investigación. Las cifras son agregadas |
+| Cobertura FR, NFR, AC y tareas | 13 requisitos y 15 criterios con tarea, sin ciclos ni identificadores inexistentes. FR-010 (SHOULD) solo lo cubre T006, que es opcional: coherente con el flujo |
+
+### Estado de los hallazgos de la ronda 1
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | FR-005, FR-007, AC-006, la aclaración, `dirty_event` y `dirty_hint` del plan, T002, T003 y CHK-015 separan el evento (con dictamen) de la nota del encargo (rutas y orden, sin dictamen) |
+| R1-02 | Corregido | FR-002 exige comando de comprobación y excluye `.txt`. La invariante, Compatibilidad, la aclaración y AC-015 lo recogen. Coincide con `core/office.py:1600` |
+| R1-03 | Corregido | FR-009 y el plan copian el `config` del original. El ensayo confirma que `git status --porcelain` queda vacío con `core.fileMode=false`. AC-010 y T005 lo prueban. Queda un detalle menor (R2-05) |
+| R1-04 | Corregido con un residuo | FR-008, AC-009, el plan y T004 definen la identidad (`delivery_identity`), los resultados que reinician y los que no cuentan, y el alcance de **Reanudar**. Queda una ambigüedad en las sesiones sin dictamen con cambios de producto (R2-01) y texto obsoleto en el modelo de datos (R2-02) |
+| R1-05 | Parcialmente corregido | El modelo de datos documenta `growth_warned`, la tabla describe `dirty` como diccionario y `Change(path, kind)` es coherente. Quedan dos frases obsoletas (R2-02) |
+| R1-06 | Corregido | Compatibilidad declara que FR-008 modifica la parte de DEC-001 que aplica el presupuesto de recuperación. Queda una frase contraria en el plan (R2-03) |
+| R1-07 | Corregido | FR-005 y AC-006 fijan el recorte a 50 caracteres y el límite de 420. Con cinco rutas el texto cabe |
+| R1-08 | Corregido | NFR-003, AC-010 y T005 usan una tolerancia del 5 % o 1 MiB con contenido aleatorio y tamaño fijo. El ensayo lo confirma |
+| R1-09 | Corregido | Las referencias de línea coinciden con el código y la especificación usa nombres de función |
+| R1-10 | Aceptado | Se registra en las aclaraciones: se informa al responsable en el resumen de entrega. La decisión es reversible y la lista está en una constante |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `spec.md` (FR-008), `plan.md:94-105`, `data-model.md:152`, `research.md:107` | SPEC-006-FR-008, SPEC-006-AC-009 | FR-008 dice que las sesiones sin dictamen (sin recibo, error técnico o límite de salida) ni suman ni reinician el contador. Pero `execute` sustituye el resultado por `QA_DIRTY` ante cualquier diferencia de producto, tenga o no la sesión un recibo (`core/office.py:1587-1592`), y el plan suma cuando `result == "QA_DIRTY"`. La investigación cuenta como descartadas 2 de las 21 sesiones sin recibo (límite de salida), así que el caso ocurrió. Una sesión sin dictamen con cambios de producto es un descarte según el plan y una sesión sin dictamen según FR-008, y el criterio AC-009 solo cubre la sesión intercalada sin cambios | Precisar en FR-008, AC-009 y el modelo de datos que una sesión con cambios de producto o pruebas es un descarte aunque no emita dictamen (lo que implementa el plan y refleja la investigación), y que «sin dictamen» se refiere a las sesiones sin esos cambios. Añadir ese caso a la prueba de T004. Se puede registrar como aclaración sin cambiar el diseño |
+| R2-02 | LOW | `data-model.md:132`, `data-model.md:152`, `checklists/requirements.md` (CHK-016), `analysis.md:28` | SPEC-006-FR-008, SPEC-006-NFR-001 | El modelo de datos conserva dos textos de la versión anterior: «un diccionario con `count` entero y `head` texto» (el campo es `identity`, como dicen las líneas 113, 126 y 136) y «un descarte por cambios solo de seguimiento no cambia el contador, porque el dictamen se conserva y cuenta como utilizable», que se contradice (un dictamen utilizable reinicia el contador, y un cambio solo de seguimiento ya no es un descarte). CHK-016 y el análisis afirman que las reglas coinciden en todos los artefactos | Corregir las dos frases: validar `count` entero e `identity` diccionario, y decir que un dictamen conservado con cambios solo de seguimiento es un dictamen utilizable y reinicia el contador |
+| R2-03 | LOW | `plan.md:161`, `spec.md` (Invariantes, cuarta viñeta) | SPEC-006-FR-008 | El plan dice que «se corrige su aplicación de RF-001 sin cambiar DEC-001», pero Compatibilidad declara que FR-008 modifica la parte de DEC-001 que aplica el presupuesto de recuperación (R1-06). La cuarta invariante dice «salvo que el comando consulte el historial anterior al padre de HEAD ni la configuración que el original no tenga», donde «ni» invierte lo que se quiere decir | Reformular el plan («y modifica la parte de DEC-001 del presupuesto de recuperación, ver Compatibilidad») y la invariante («o la configuración») |
+| R2-04 | LOW | `spec.md` (NFR-003 y AC-010), `tasks.md:73` | SPEC-006-NFR-003 | NFR-003 tiene dos condiciones: la variación con el historial y el límite de 2,5 veces los archivos versionados de HEAD más 5 MiB. AC-010 y la aceptación de T005 solo comprueban la primera. Un MUST queda sin criterio observable en su segunda mitad. El ensayo (2,0 veces con datos sintéticos) indica que es alcanzable | Añadir a AC-010 y a T005 la comprobación del límite de tamaño con el contenido sintético de la prueba |
+| R2-05 | LOW | `plan.md:116-119` | SPEC-006-FR-009 | Tres detalles del clon ligero. (a) Tras borrar la carpeta `refs/remotes`, `packed-refs` conserva `refs/remotes/origin/main` (comprobado), de modo que el remoto desaparece de la configuración pero no de las referencias. (b) El plan escribe `file://<original>` sin indicar la codificación de rutas con espacios u otros caracteres reservados (un fallo cae en la copia completa, pero lo evitable cuesta rendimiento). (c) El `.git` se construye una vez por ejecución, pero el `index` debe copiarse del original en el momento de cada copia, no al construirlo, para que las copias de comprobación vean el índice actual | Eliminar también las entradas de `refs/remotes` de `packed-refs` (o prescindir de `packed-refs`), usar `Path.as_uri()` y precisar que el índice se copia con cada copia. Añadir el caso a la prueba de T005 |
+| R2-06 | LOW | `analysis.md:5`, `analysis.md:54` | — | El análisis dice que se hizo «con la especificación en `DRAFT`» y que «el estado es `CHANGES_REQUESTED` hasta que se pida esa ronda». La especificación y el índice están en `IN_SPEC_REVIEW` y la ronda ya se pide en el commit revisado. Contradice el requisito de que los artefactos reflejen el estado real (IX.2) | Actualizar las dos frases al estado actual y repetir el análisis si cambia algo de fondo |
+
+### Limitaciones
+
+- No se ejecutó inferencia real ni se midió el tiempo de la copia ligera sobre un repositorio de varios GiB: se mide en T005 según el plan. Las cifras de la investigación (sesiones, tiempos, tamaños de un proyecto real) proceden de datos privados que no se leyeron y no se han podido contrastar. Se evalúa su coherencia interna y con el código. No bloquea la aprobación de los artefactos.
+- La especificación no tiene implementación, así que no se pudo verificar ninguna prueba de los criterios, solo que son realizables. Los ensayos con Git se hicieron con repositorios sintéticos temporales, eliminados después, sin ampliar permisos ni consumir cuotas externas.
+- R2-01 es una ambigüedad que el coordinador puede resolver como aclaración conforme al plan aprobado. Si la resolución cambia el diseño (por ejemplo, no contar esas sesiones), la modificación es sustancial y exige otra ronda. Los hallazgos LOW son correcciones de texto.
+
+- Veredicto: APPROVED
