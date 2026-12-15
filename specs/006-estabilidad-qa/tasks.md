@@ -64,7 +64,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T005 — Aligerar el `.git` de las copias de revisión y de comprobación
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-006-FR-009, SPEC-006-NFR-003
 - Criterios asociados: SPEC-006-AC-010, SPEC-006-AC-011
 - Dependencias: ninguna
@@ -73,7 +73,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Aceptación: con el umbral reducido por `patch`, un repositorio temporal con 5 commits da una copia cuyo `.git` tiene como máximo dos commits, `git status --porcelain` vacío y `git diff HEAD~1 --stat` operativo, y el tamaño de `.git` difiere en menos de un 5 % o 1 MiB con 25 commits anteriores de contenido aleatorio y no supera 2,5 veces los archivos versionados de HEAD más 5 MiB. Una ruta con espacios funciona, `packed-refs` no conserva referencias remotas y el índice de cada copia es el del original en ese momento. Con `core.fileMode=false` en el original, `git status --porcelain` sigue vacío. Un repositorio con submódulo o un fallo simulado de `git clone` usa la copia completa y la revisión continúa. Por debajo del umbral la copia es idéntica a la actual.
 - Validación: `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes y tamaño de `.git` de las copias de la prueba en el mensaje del commit.
-- Commit: pendiente
+- Commit: b4c5580ea9d1
 - QA: pendiente
 
 ### [ ] T006 — Avisar del crecimiento del repositorio gestionado
