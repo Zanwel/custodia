@@ -78,7 +78,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T006 — Avisar del crecimiento del repositorio gestionado
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-006-FR-010
 - Criterios asociados: SPEC-006-AC-012
 - Dependencias: ninguna

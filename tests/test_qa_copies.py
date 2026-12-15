@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from test_core import Base
+from test_core import Base, job
 
 from core import office
 from core.common import Fault, git
@@ -232,6 +232,82 @@ class Integration(Base):
             self.o.finish(snapshot, out)
         texts = [e["text"] for e in self.item(pid)["events"] if e["kind"] == "git"]
         self.assertTrue(any("Copias completas" in text and "submódulos" in text for text in texts), texts)
+
+
+class Growth(Base):
+    """Aviso de crecimiento del repositorio gestionado (SPEC-006 T006)."""
+
+    def develop(self, size, result="YIELD"):
+        snapshot = self.claim()
+
+        def work(target, *args):
+            (target / "captura.bin").write_bytes(os.urandom(size))
+            return dict(result=result, session="ses_dev", note="Listo")
+
+        with patch("core.office.sandbox.invoke", side_effect=work), patch("core.office.sandbox.check"):
+            out = self.o.execute(snapshot)
+        self.o.finish(snapshot, out)
+        return out
+
+    def warnings(self, pid):
+        return [e["text"] for e in self.item(pid)["events"] if e["kind"] == "git" and "creció" in e["text"]]
+
+    def test_a_large_checkpoint_warns_once_per_task_and_threshold(self):
+        pid = self.create()
+        with patch("core.office.GROWTH_LIMIT", 20 * KIB), patch("core.office.GROWTH_TOTAL", 1 << 40):
+            out = self.develop(64 * KIB)
+            self.assertGreater(out["growth"]["delta"], 20 * KIB)
+            self.assertEqual(len(self.warnings(pid)), 1)
+            text = self.warnings(pid)[0]
+            for phrase in ("T001", "creció", "MiB", "almacén ocupa", "capturas", "versionan"):
+                self.assertIn(phrase, text)
+            self.assertEqual(job(self.item(pid))["growth_warned"], ["delta"])
+            self.assertEqual(job(self.item(pid))["phase"], "DEV")
+            second = self.develop(64 * KIB)
+            self.assertGreater(second["growth"]["delta"], 20 * KIB)
+            self.assertEqual(len(self.warnings(pid)), 1)
+
+    def test_a_small_checkpoint_does_not_warn(self):
+        pid = self.create()
+        with patch("core.office.GROWTH_LIMIT", 1 << 30), patch("core.office.GROWTH_TOTAL", 1 << 40):
+            out = self.develop(2 * KIB)
+        self.assertIn("growth", out)
+        self.assertEqual(self.warnings(pid), [])
+        self.assertNotIn("growth_warned", job(self.item(pid)))
+
+    def test_the_total_threshold_warns_separately(self):
+        pid = self.create()
+        with patch("core.office.GROWTH_LIMIT", 1 << 30), patch("core.office.GROWTH_TOTAL", 10 * KIB):
+            self.develop(64 * KIB)
+            self.develop(64 * KIB)
+        self.assertEqual(len(self.warnings(pid)), 1)
+        self.assertEqual(job(self.item(pid))["growth_warned"], ["total"])
+
+    def test_the_warning_list_is_cleared_when_the_task_is_approved(self):
+        pid = self.create()
+        with patch("core.office.GROWTH_LIMIT", 20 * KIB), patch("core.office.GROWTH_TOTAL", 1 << 40):
+            self.develop(64 * KIB)
+        task = job(self.item(pid))
+        self.assertEqual(task["growth_warned"], ["delta"])
+        with patch("core.office.GROWTH_LIMIT", 1 << 30), patch("core.office.GROWTH_TOTAL", 1 << 40):
+            self.develop(1, result="OK")
+        self.assertEqual(job(self.item(pid))["phase"], "QA")
+        self.assertEqual(job(self.item(pid))["growth_warned"], ["delta"])
+        snapshot = self.claim()
+        with patch("core.office.sandbox.invoke", return_value=dict(result="OK", session="s", note="Bien")), \
+                patch("core.office.sandbox.check"):
+            self.o.finish(snapshot, self.o.execute(snapshot))
+        self.assertEqual(self.item(pid)["status"], "done")
+        self.assertNotIn("growth_warned", self.item(pid)["tasks"][0])
+
+    def test_store_bytes_counts_loose_and_packed_objects(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = make_repo(Path(d) / "r", commits=3, size=64 * KIB)
+            loose = office.store_bytes(work)
+            git(work, "gc", "-q")
+            packed = office.store_bytes(work)
+        self.assertGreater(loose, 100 * KIB)
+        self.assertGreater(packed, 100 * KIB)
 
 
 if __name__ == "__main__":

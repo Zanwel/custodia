@@ -64,6 +64,8 @@ TASK_ID = re.compile(r"[A-Z][A-Z0-9]{0,7}(?:\.[0-9]{1,3})?")
 LIMITS = dict(stalls=3, failures=4, qa=4, retries=10, same=4)
 LIGHT_LIMIT = 1 << 30  # bytes de objetos Git por encima de los cuales las copias llevan un .git superficial
 LIGHT_DEPTH = 2
+GROWTH_LIMIT = 128 << 20  # aumento del almacén de objetos en un punto de control que se avisa
+GROWTH_TOTAL = 2 << 30  # tamaño total del almacén que se avisa
 DIRTY_LIMIT = 3  # descartes consecutivos de QA de una misma entrega antes de bloquear la tarea
 ROUNDS = (600, 1800, 7200)  # esperas de las rondas de recuperación; después, bloqueo
 DOC_ATTEMPTS = 8
@@ -405,6 +407,19 @@ def copy_repository(work, dest, ignore, tmp, report=lambda note: None):
         (Path(tmp) / "light-off").write_text("fallo")
         report("Copias completas de .git: falló la copia ligera · " + stream.clean(e, 160))
         shutil.copytree(work, dest, symlinks=True, ignore=ignore)
+
+
+def store_bytes(work):
+    """Bytes que ocupa el almacén de objetos, sueltos y empaquetados, según git count-objects."""
+    values = dict(line.split(": ", 1) for line in git(work, "count-objects", "-v").splitlines() if ": " in line)
+    return (int(values.get("size", 0)) + int(values.get("size-pack", 0))) * 1024
+
+
+def growth_note(growth):
+    mib = lambda n: f"{n / (1 << 20):.0f} MiB"
+    return (f"El repositorio creció {mib(growth['delta'])} en este punto de control y su almacén ocupa "
+            f"{mib(growth['total'])}. Suele deberse a binarios, como capturas, que las pruebas del proyecto "
+            "regeneran y versionan: cada punto de control los guarda de nuevo.")
 
 
 def checkpoint(folder, label):
@@ -1806,9 +1821,13 @@ class Office:
             except (OSError, Fault, subprocess.SubprocessError) as exc:
                 raise Halt("No se pudo guardar el relevo. Revisa el repositorio.") from exc
             return out
-        out["head"] = (
-            p["head"] if phase == "QA" else checkpoint(work, f"Custodia · {t['id']} · {phase} · {out['result']}")
-        )
+        if phase == "QA":
+            out["head"] = p["head"]
+            return out
+        before = store_bytes(work)
+        out["head"] = checkpoint(work, f"Custodia · {t['id']} · {phase} · {out['result']}")
+        after = store_bytes(work)
+        out["growth"] = dict(delta=max(0, after - before), total=after)
         return out
 
     def finish(self, snapshot, out):
@@ -1903,6 +1922,11 @@ class Office:
             if out.get("compactions"):
                 t["compactions"] += out["compactions"]
                 record(p, "rotate", f"{t['id']} · {out['compactions']} compactaciones de contexto")
+            growth = out.get("growth") or {}
+            kind = "delta" if growth.get("delta", 0) > GROWTH_LIMIT else "total" if growth.get("total", 0) > GROWTH_TOTAL else ""
+            if kind and kind not in t.setdefault("growth_warned", []):
+                t["growth_warned"].append(kind)
+                record(p, "git", f"{t['id']} · {growth_note(growth)}")
             for copy_note in out.get("copy_notes", [])[:1]:
                 record(p, "git", f"{t['id']} · {copy_note}")
             if out.get("qa_tracking") and result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
@@ -1950,6 +1974,7 @@ class Office:
                     reasoning.reset(t)
                     t.pop("qa_output", None)
                     t.update(status="done", commit=head, finished=now(), rounds=0)
+                    t.pop("growth_warned", None)
                     st["done_weight"] += t.get("weight", 1)
                     costs["approved"] += t.get("weight", 1)
                     st["done_count"] = st.get("done_count", 0) + 1

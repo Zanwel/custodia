@@ -63,3 +63,9 @@ sequenceDiagram
 | 7 | `Office.settle` | Marca el proyecto como terminado, bloqueado, en pausa o en cola |
 
 Las sesiones de documentación y de escalado siguen el mismo patrón con `Office.document` y `Office.assist` en lugar de `Office.execute`, y se ejecutan en el carril de nube cuando el agente es Claude Code o Codex. `Office.cycle` elige la función de cada turno con el tipo `build`, `docs` o `assist`.
+
+## Aviso de crecimiento del repositorio
+
+`Office.execute` mide el almacén de objetos de Git (`git count-objects -v`) antes y después de cada `checkpoint` de desarrollo o corrección. `Office.finish` registra un evento `git` cuando el aumento de un punto de control supera 128 MiB o cuando el almacén supera 2 GiB. El texto indica el aumento y el total, y explica que suelen causarlo los binarios, como capturas, que las pruebas del proyecto regeneran y versionan.
+
+El aviso es informativo: no bloquea ni cambia la tarea. Se emite una vez por tarea y por umbral, y el campo opcional `growth_warned` de la tarea guarda los umbrales ya avisados hasta que la tarea se aprueba. Un repositorio grande es lo que activa también la [copia ligera de `.git`](sandbox-and-security.md) de las revisiones.
