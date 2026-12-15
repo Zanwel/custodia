@@ -54,7 +54,7 @@ Las 202 pruebas de `./custodia test` pasaron en 31,5 s sin omisiones y todas las
 | §2 Cobertura | 64 requisitos, 64 criterios y 14 tareas, sin incidencias |
 | §3 Enlaces | 110 archivos Markdown versionados, 0 enlaces rotos |
 | §4 Conservación | 0 bloques sin trasladar de los cuatro documentos antiguos |
-| §5 Privacidad | 26 coincidencias que revisar en el commit de envío T014: 5 archivos con el dato sintético `/home/x` (revisiones de T002, T005 y T007, aclaraciones de SPEC-005 y este registro) y 21 en mensajes de commit (19× la dirección de coautoría autorizada `noreply@qwen.ai` y 2× `/home/x` en cuerpos antiguos). Ninguna es dato privado; cada commit posterior añade una coincidencia de coautoría |
+| §5 Privacidad | 28 coincidencias que revisar en el commit de auditoría: 6 archivos con el dato sintético `/home/x` (revisiones de T002, T005, T007 y T014, aclaraciones de SPEC-005 y este registro) y 22 en mensajes de commit (20× la dirección de coautoría autorizada `noreply@qwen.ai` y 2× `/home/x` en cuerpos antiguos). Ninguna es dato privado; el recuento crece en uno por cada commit posterior con coautoría |
 | §6 No regresión | `core/`, `web/`, `custodia`, `pyproject.toml` y `.gitignore` intactos; `tests/` solo modifica `test_core.py` (1 línea) y añade `test_docs.py`; el manifiesto documentado es idéntico al de la base |
 | §7 Suite | 202 pruebas OK en 31,5 s, sin omisiones (línea base 171 más las 31 de `tests/test_docs.py`) |
 | §9 Estilo | Ruff sin incidence en `tests/test_docs.py` y `tests/test_core.py` |
