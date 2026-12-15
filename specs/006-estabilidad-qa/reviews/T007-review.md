@@ -41,3 +41,51 @@
 - Las rutas y los números de línea de `core/office.py` son los del commit revisado.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-15
+
+- Especificación: SPEC-006
+- Alcance: tarea T007 (commits 1f4efbe3b2ef y 51220bd770d7): documentación en `docs/architecture/recovery.md`, `sandbox-and-security.md` y `orchestration.md`, registro de `docs/development/validation.md`, `docs/development/testing.md` y `CHANGELOG.md`; criterios SPEC-006-AC-003, AC-008 y AC-010, requisitos FR-003, FR-008 y FR-009. T001 a T006 están verificadas y solo se usan para contrastar lo documentado
+- Fecha: 2026-12-15
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: los archivos del alcance, `core/office.py`, `tests/test_qa_copies.py` y `tests/test_qa_recovery.py`, en la versión del commit revisado
+- Commit revisado: a23a96b160b2
+
+### Estado de los hallazgos de la ronda 1
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 | Corregido | El paso 5 de `orchestration.md` distingue ahora los cambios de producto o pruebas (descartan el dictamen) de los de documentos o imágenes (lo conservan) y enlaza a `recovery.md#cambios-en-la-copia-de-revisión`. El diagrama usa `copy_repository`. Queda un matiz editorial menor (R2-01) |
+| R1-02 | Corregido | `recovery.md` limita el vaciado de la nota a una tarea bloqueada por descartes, como hacen `core/office.py:1338` y `:1379` (`if t.pop("dirty", None)`). Queda un matiz menor (R2-02) |
+| R1-03 | Corregido | La entrada del `CHANGELOG.md` añade `a114310`, `0605f27` y `1d4b603` a la línea de su tarea. Los tres SHAs existen y su asunto corresponde a T002, T004 y T005 |
+| R1-04 | Corregido | `testing.md` recoge el bloqueo al tercer descarte, la clasificación, el dictamen conservado con cambios de seguimiento, el encargo de QA y una fila nueva «Copias y crecimiento» que enlaza a `tests/test_qa_copies.py`, que existe |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es a23a96b160b2 y el árbol está limpio. No hizo falta un worktree |
+| `./custodia test` | 249 pruebas, OK. Incluye `tests/test_docs.py` |
+| Diff de `51220bd` (cinco archivos) y de `a23a96b` (solo `tasks.md`: SHA del commit y estado IN_QA) | La corrección solo toca los documentos citados en los hallazgos. No cambia código ni pruebas, así que lo verificado en la ronda 1 sobre `recovery.md`, `sandbox-and-security.md` y `validation.md` sigue vigente. `validation.md` conserva las 249 pruebas, que coinciden con la ejecución |
+| Contraste del paso 5 y del diagrama de `orchestration.md` con `Office.execute`, `Office.finish` y `changed_review_files` | Coinciden: el descarte se produce con cambios de producto o pruebas y el dictamen `OK` o `FAIL` se conserva con solo seguimiento si hay comando de comprobación |
+| Contraste de la nota de bloqueo con `core/office.py:1338`, `:1379` y `:1908-1913` | La nota solo se vacía si existía el campo `dirty`. El campo se crea en cada descarte y se elimina con `OK`, `DONE`, `FAIL`, `GATE` y `QA_GATE` |
+| SHAs del `CHANGELOG.md` (`9874f87`, `b70b700`, `8374886`, `3fc9950`, `b4c5580`, `ad351fe`, `506a9d2`, `a114310`, `0605f27`, `1d4b603`) y los de `tasks.md` | Todos existen como commits y su asunto corresponde a la tarea indicada |
+| Enlaces nuevos de `testing.md` y de `orchestration.md` (`recovery.md#cambios-en-la-copia-de-revisión`, `tests/test_qa_copies.py`) y clases `Copies`, `Integration`, `Growth` y `DirtyLimit` | Existen. `tests/test_docs.py` los comprueba |
+| Unicidad de cada dato: reglas y contador solo en `recovery.md`, copia ligera solo en `sandbox-and-security.md`, crecimiento en `orchestration.md` con enlace; `orchestration.md`, `testing.md` y `CHANGELOG.md` enlazan o resumen sin copiar el texto | Cumple el criterio de «un solo documento por dato» |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `docs/architecture/orchestration.md:9` | SPEC-006-FR-003 | La frase «Los cambios solo en documentos o imágenes se descartan y conservan el dictamen» es ambigua (el sujeto de «conservan» no es claro) y omite que la conservación exige comando de comprobación. Sin él, esos cambios descartan el dictamen. El enlace inmediato a `recovery.md` da el detalle, por lo que no contradice el código | Reformular, por ejemplo, «Si solo cambian documentos o imágenes, el dictamen se conserva en las condiciones que indica la recuperación» |
+| R2-02 | LOW | `docs/architecture/recovery.md:47` | SPEC-006-FR-008 | «Una tarea bloqueada por descartes» es una aproximación. El código vacía la nota si la tarea conserva el campo `dirty`, y este puede seguir presente con 1 o 2 descartes cuando el bloqueo viene de otra causa. Es un caso límite sin consecuencia práctica (la nota se vuelve a generar) | Dejarlo o precisar «una tarea con descartes anotados» |
+
+### Limitaciones
+
+- No se ejecutaron pruebas con inferencia real ni se probó un repositorio de más de 1 GiB: el umbral se redujo con `patch` en las pruebas, como indica `validation.md`. No bloquea la aceptación.
+- La afirmación de `validation.md` de que dos mutaciones sobrevivieron al principio sigue sin poder verificarse en Git (limitación de la ronda 1). No bloquea.
+- Los números de línea de `core/office.py` son los del commit revisado.
+- Ninguno de los hallazgos de esta ronda incumple un requisito MUST ni un criterio de aceptación del alcance. Pueden corregirse en la auditoría final.
+
+- Veredicto: APPROVED
