@@ -93,7 +93,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T007 — Documentar el comportamiento y registrar la validación
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-006-FR-003, SPEC-006-FR-008, SPEC-006-FR-009
 - Criterios asociados: SPEC-006-AC-003, SPEC-006-AC-008, SPEC-006-AC-010
 - Dependencias: T002, T003, T004, T005
