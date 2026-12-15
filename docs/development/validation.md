@@ -56,11 +56,27 @@ Las pruebas se contrastaron con mutaciones del código: quitar un control, cambi
 
 La investigación que originó la especificación parte de los registros de una noche con un proyecto real. Solo se conservan en [su análisis](../../specs/006-estabilidad-qa/analysis.md) medidas agregadas y anónimas.
 
+### Observación en uso real (2026-12-15)
+
+Tras cerrar la especificación se reinició el servicio con el código final y se dejó 4 h 52 min con el mismo proyecto gestionado de la noche que originó SPEC-006. Se midió a partir del historial del proyecto (últimos 200 eventos), el registro del servicio y `git count-objects`. Solo se conservan medidas agregadas.
+
+| Medida | Noche anterior | Tras SPEC-006 |
+| --- | --- | --- |
+| Dictámenes descartados por cambios en la copia | 21 seguidos | 0 |
+| Sesiones de QA con cambios de seguimiento | 19, todas descartadas | 3 (de 129 a 143 archivos), con el dictamen conservado |
+| Hallazgos de QA que llegaron a corrección | 0 de 10 `FAIL` | 2 de 2, con la comprobación posterior en verde |
+| Tareas aprobadas por QA independiente | 0 | 1, tras dos vueltas de corrección |
+| Memoria máxima y intercambio del servicio | 9,1 GiB y 3,2 GiB | 7,3 GiB y 143 MiB |
+| `/tmp` ocupado al terminar | cerca del límite proyectado | 15 MiB, con un almacén de 5,26 GiB |
+| Avisos de crecimiento | no existían | 3, con el aumento (de 1 a 313 MiB) y el total |
+
+Se observaron en vivo el dictamen conservado (FR-003), el evento con el recuento (FR-005), la copia ligera (FR-009) y el aviso de crecimiento (FR-010). El bloqueo al tercer descarte (FR-008) no se ejerció, porque ninguna sesión modificó código o pruebas. Solo lo cubren las pruebas. Las sesiones de QA duraron entre 19 y 40 min, frente a una mediana de 12 min antes de SPEC-003. No se midió la causa. El almacén del proyecto gestionado siguió creciendo unos 300 MiB por checkpoint con binarios que sus pruebas regeneran, un efecto que queda fuera del alcance.
+
 ### Limitaciones
 
 - No se ejecutaron pruebas con inferencia real (`./custodia live`): son optativas y requieren el motor libre. No se comprobó que un modelo obedezca la orden reforzada del encargo. El contador de tres descartes acota el coste si no la obedece.
 - Los umbrales de 1 GiB y de 128 MiB se redujeron con `patch` en las pruebas. No se probó un repositorio gestionado de más de 1 GiB.
-- El servicio instalado ejecuta el código anterior hasta que se actualice y se reinicie. Esta validación no cubre esa actualización.
+- La observación en uso real cubre un solo proyecto y una sola sesión de 4 h 52 min, y se limita a los últimos 200 eventos del historial.
 - Una sesión que además modifica código o pruebas se sigue descartando. Solo se acota a tres descartes.
 
 ## Comprobación de la documentación
