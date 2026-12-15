@@ -40,7 +40,7 @@ En Chromium se recorrieron el panel en español e inglés, la pausa y reanudaci�
 
 ## Estabilidad de las revisiones de QA (SPEC-006)
 
-Rama `006-estabilidad-qa`, con la base `506a9d2`. La suite pasó con 249 pruebas y código de salida 0 al registrar la documentación (T007), frente a las 202 de la línea base de la rama. Cada tarea tuvo su revisión independiente en [`specs/006-estabilidad-qa/reviews/`](../../specs/006-estabilidad-qa/reviews/). Los recuentos corresponden a ese momento.
+Rama `006-estabilidad-qa`, con la base `506a9d2`. La suite pasó con 253 pruebas y código de salida 0 al verificar la especificación (tras T008), frente a las 202 de la línea base de la rama. Pasó con 249 al registrar la documentación (T007). Cada tarea tuvo su revisión independiente en [`specs/006-estabilidad-qa/reviews/`](../../specs/006-estabilidad-qa/reviews/). Los recuentos corresponden a ese momento.
 
 | Tarea | Qué se comprobó | Pruebas |
 | --- | --- | --- |
@@ -50,6 +50,7 @@ Rama `006-estabilidad-qa`, con la base `506a9d2`. La suite pasó con 249 pruebas
 | T004 | Contador, bloqueo al tercer descarte sin rondas, reinicios, estado anterior sin el campo y tareas independientes en SDD | `test_qa_recovery.py`, clase `DirtyLimit` |
 | T005 | Copia con `.git` superficial: dos commits, estado limpio, tamaño independiente del historial, rutas con caracteres especiales, índice por copia y recurso a la copia completa | `test_qa_copies.py`, clase `Copies` |
 | T006 | Aviso de crecimiento una vez por tarea y umbral, con estado mal formado | `test_qa_copies.py`, clase `Growth` |
+| T008 | Hallazgos de la auditoría final: el tercer descarte conserva el dictamen perdido en el historial, los umbrales de crecimiento se evalúan por separado y una medición fallida no pierde el checkpoint | `test_qa_recovery.py`, clase `DirtyLimit`, y `test_qa_copies.py`, clase `Growth` |
 
 Las pruebas se contrastaron con mutaciones del código: quitar un control, cambiar un umbral o una constante hace fallar al menos una prueba. Dos mutaciones sobrevivieron al principio, el URI sin codificar de T005 y la repetición del aviso de T006. Se reforzaron las pruebas hasta que fallaron. La medida del `.git` se tomó con datos sintéticos: con 30 commits de 256 KiB aleatorios el `.git` pasó de 7724 KiB a 540 KiB en la copia ligera.
 
