@@ -104,3 +104,17 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Evidencias: salida de la validación y la lista de documentos modificados en el mensaje del commit.
 - Commit: 1f4efbe3b2ef, 51220bd770d7
 - QA: [reviews/T007-review.md](reviews/T007-review.md)
+
+### [ ] T008 — Atender los hallazgos de la auditoría final
+
+- Estado: READY
+- Requisitos: SPEC-006-FR-005, SPEC-006-FR-008, SPEC-006-FR-010
+- Criterios asociados: SPEC-006-AC-006, SPEC-006-AC-008, SPEC-006-AC-012
+- Dependencias: T004, T006
+- Archivos: `core/office.py`, `tests/test_qa_recovery.py`, `tests/test_qa_copies.py`, `specs/006-estabilidad-qa/plan.md`, `specs/006-estabilidad-qa/data-model.md`, `CHANGELOG.md`
+- Implementación: R1-01 (HIGH): en `Office.finish`, al convertir el tercer `QA_DIRTY` en `HALT`, registrar también el evento `dirty_event` con el dictamen descartado, el total y las rutas, además del motivo del bloqueo. R1-02 (MEDIUM): evaluar por separado los umbrales `delta` y `total` y avisar de cada uno una vez por tarea, en el mismo evento si coinciden. R1-05 (LOW): proteger la medición de `store_bytes` de `execute` para que un fallo de Git no pierda el HEAD guardado. R1-03 y R1-04 (LOW): el plan y el modelo de datos citan tres rutas en el motivo del bloqueo, y el `CHANGELOG.md` incluye `6b2dfd7`.
+- Aceptación: el tercer descarte deja en el historial el dictamen perdido (`OK` o `FAIL`), el total de archivos y las rutas, y el bloqueo con su motivo. Un checkpoint que supera a la vez el aumento y el total avisa de los dos umbrales y no repite ninguno en una segunda ejecución. Un fallo simulado de `git count-objects` no impide guardar el checkpoint ni continuar la tarea. Los documentos citan tres rutas.
+- Validación: `python3 -m unittest discover -s tests -p "test_qa_recovery.py" -v`, `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
+- Evidencias: salida de las tres órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente

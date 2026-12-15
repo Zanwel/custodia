@@ -1,7 +1,7 @@
 # SPEC-006 · Estabilidad de las revisiones de QA
 
 - Identificador: SPEC-006
-- Estado: IN_FINAL_REVIEW
+- Estado: IN_PROGRESS
 - Tipo: Corrección
 - Creada: 2026-12-15
 - Dependencias: SPEC-003
