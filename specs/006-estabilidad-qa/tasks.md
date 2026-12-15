@@ -105,9 +105,9 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Commit: 1f4efbe3b2ef, 51220bd770d7
 - QA: [reviews/T007-review.md](reviews/T007-review.md)
 
-### [ ] T008 — Atender los hallazgos de la auditoría final
+### [x] T008 — Atender los hallazgos de la auditoría final
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-006-FR-005, SPEC-006-FR-008, SPEC-006-FR-010
 - Criterios asociados: SPEC-006-AC-006, SPEC-006-AC-008, SPEC-006-AC-012
 - Dependencias: T004, T006
@@ -117,4 +117,4 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Validación: `python3 -m unittest discover -s tests -p "test_qa_recovery.py" -v`, `python3 -m unittest discover -s tests -p "test_qa_copies.py" -v` y `./custodia test`
 - Evidencias: salida de las tres órdenes en el mensaje del commit.
 - Commit: 92f9de0b9240
-- QA: pendiente
+- QA: [reviews/T008-review.md](reviews/T008-review.md)
