@@ -280,7 +280,7 @@ def changed_review_files(work, review, tolerate=False):
 
 def short_path(path, limit=50):
     """Ruta sin caracteres de control y recortada por la izquierda, conservando el final."""
-    text = stream.clean(path, 400)
+    text = re.sub(r"\s+", " ", stream.clean(path, len(path)))
     return text if len(text) <= limit else "…" + text[-(limit - 1):]
 
 
@@ -1759,10 +1759,10 @@ class Office:
             if out.get("compactions"):
                 t["compactions"] += out["compactions"]
                 record(p, "rotate", f"{t['id']} · {out['compactions']} compactaciones de contexto")
-            if out.get("qa_tracking") and result != "QA_DIRTY":
+            if out.get("qa_tracking") and result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
                 n = out["qa_tracking"]
                 record(p, "qa", f"{t['id']} · La revisión modificó {n} {'archivo' if n == 1 else 'archivos'} "
-                                "de seguimiento en su copia. Se descartan.")
+                                "de seguimiento en su copia. Los cambios se descartan y el dictamen se conserva.")
             session = out.get("session")
             output = t.get("qa_output", {})
             reserved_output = output.get("reserved") == snapshot["log"]

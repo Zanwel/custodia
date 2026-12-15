@@ -13,7 +13,7 @@ from test_core import Base, job
 
 from core import sandbox
 from core.common import DEFAULT, git
-from core.office import CHANGES_KEPT, TRACKING, Change, Halt, changed_review_files, dirty_event, dirty_hint
+from core.office import CHANGES_KEPT, TRACKING, Change, Halt, changed_review_files, dirty_event, dirty_hint, short_path
 
 
 class SessionIntegrity(Base):
@@ -308,6 +308,19 @@ class TrackingChanges(Base):
             self.o.cycle()
         self.assertIn(task["note"], prompts[0])
         self.assertNotIn("7 archivos", prompts[0])
+
+    def test_very_long_paths_keep_their_end(self):
+        path = "a/" * 250 + "final-unico.ts"
+        short = short_path(path)
+        self.assertEqual(len(short), 50)
+        self.assertTrue(short.startswith("…") and short.endswith("final-unico.ts"))
+        self.assertEqual(short_path("corta.md"), "corta.md")
+        self.assertEqual(short_path("con\nsalto.md"), "con salto.md")
+
+    def test_tracking_event_needs_a_verdict(self):
+        pid, work = self.qa_project()
+        self.run_review({"NOTAS.md": "hallazgos"}, result="SILENT", note="Sin recibo")
+        self.assertNotIn("de seguimiento", self.events(pid))
 
     def test_text_builders_are_pure(self):
         changes = changed_review_files.__globals__["Changes"]([Change("a.ts", "producto"), Change("b.md", "seguimiento")])
