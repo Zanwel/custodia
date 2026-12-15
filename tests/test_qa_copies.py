@@ -267,6 +267,50 @@ class Growth(Base):
             self.assertGreater(second["growth"]["delta"], 20 * KIB)
             self.assertEqual(len(self.warnings(pid)), 1)
 
+    def test_both_thresholds_are_evaluated_and_each_warns_once(self):
+        pid = self.create()
+        with patch("core.office.GROWTH_LIMIT", 20 * KIB), patch("core.office.GROWTH_TOTAL", 100 * KIB):
+            first = self.develop(64 * KIB)
+            self.assertLess(first["growth"]["total"], 100 * KIB)
+            self.assertEqual(job(self.item(pid))["growth_warned"], ["delta"])
+            self.assertEqual(len(self.warnings(pid)), 1)
+            second = self.develop(64 * KIB)
+            self.assertGreater(second["growth"]["total"], 100 * KIB)
+            self.assertEqual(job(self.item(pid))["growth_warned"], ["delta", "total"])
+            self.assertEqual(len(self.warnings(pid)), 2)
+            self.develop(64 * KIB)
+            self.assertEqual(len(self.warnings(pid)), 2)
+
+    def test_both_thresholds_in_one_checkpoint_give_one_event_and_two_marks(self):
+        pid = self.create()
+        with patch("core.office.GROWTH_LIMIT", 20 * KIB), patch("core.office.GROWTH_TOTAL", 10 * KIB):
+            self.develop(64 * KIB)
+            self.develop(64 * KIB)
+        self.assertEqual(job(self.item(pid))["growth_warned"], ["delta", "total"])
+        self.assertEqual(len(self.warnings(pid)), 1)
+
+    def test_a_failing_measurement_does_not_lose_the_checkpoint(self):
+        pid = self.create()
+        work = self.root / "uno"
+        before = git(work, "rev-parse", "HEAD")
+        for failing in ("before", "after"):
+            with self.subTest(failing=failing):
+                calls = []
+
+                def measure(folder):
+                    calls.append(folder)
+                    if failing == "before" or len(calls) > 1:
+                        raise Fault("count-objects falló")
+                    return 0
+
+                with patch("core.office.store_bytes", side_effect=measure):
+                    out = self.develop(8 * KIB)
+                self.assertNotIn("growth", out)
+                self.assertNotEqual(git(work, "rev-parse", "HEAD"), before)
+                self.assertEqual(out["head"], git(work, "rev-parse", "HEAD"))
+                before = git(work, "rev-parse", "HEAD")
+        self.assertEqual(self.warnings(pid), [])
+
     def test_a_malformed_warning_list_is_normalized(self):
         for value in (None, "delta", 3, {"a": 1}, ["otro", 4]):
             with self.subTest(value=value):

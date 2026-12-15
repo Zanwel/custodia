@@ -102,7 +102,7 @@ elif result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
     t.pop("dirty", None)                           # dictamen utilizable
 ```
 
-Una sesión con cambios de producto o pruebas llega a `finish` como `QA_DIRTY` y suma aunque no tuviera recibo. Los resultados sin dictamen y sin esos cambios (`SILENT`, `RETRY`, `QA_LIMIT`, `STOP`, `REFOCUS`) no tocan el contador: un fallo técnico intercalado no oculta un bucle. `HALT` reutiliza la rama existente (`:1763`): la tarea queda `blocked`, la sesión se reinicia y el historial registra «Requiere revisión · …». `dirty_halt` compone el motivo con la causa, el número de descartes y las cinco rutas recortadas. `settle` decide si el proyecto sigue con otras tareas. El tercer `QA_DIRTY` no pasa por `LIMITS` ni por `escalate`, así que no se programa espera.
+Una sesión con cambios de producto o pruebas llega a `finish` como `QA_DIRTY` y suma aunque no tuviera recibo. Los resultados sin dictamen y sin esos cambios (`SILENT`, `RETRY`, `QA_LIMIT`, `STOP`, `REFOCUS`) no tocan el contador: un fallo técnico intercalado no oculta un bucle. `HALT` reutiliza la rama existente (`:1763`): la tarea queda `blocked`, la sesión se reinicia y el historial registra «Requiere revisión · …». Antes de convertirlo, `finish` registra con `dirty_event` el dictamen perdido, el total y las rutas, como en los dos primeros descartes. `dirty_halt` compone el motivo del bloqueo con la causa, el número de descartes y las tres últimas rutas recortadas. `settle` decide si el proyecto sigue con otras tareas. El tercer `QA_DIRTY` no pasa por `LIMITS` ni por `escalate`, así que no se programa espera.
 
 **Desbloquear** (`:1180`) hace `t.pop("dirty", None)`. **Reanudar** (`:1141`) lo hace dentro del mismo bucle que reactiva las tareas bloqueadas. Una tarea pendiente de un proyecto pausado conserva su contador, porque su entrega sigue siendo la misma.
 
@@ -120,7 +120,7 @@ El clon ligero no ejecuta ganchos ni filtros del original (`--no-local` más `fi
 
 ### 5. Aviso de crecimiento (FR-010)
 
-`execute` mide el almacén (`store_bytes`, con `count-objects -v`) antes y después del `checkpoint` con el que termina cada turno de desarrollo o corrección, y lo añade a `out["growth"]`. No mide el relevo por cambio de enfoque ni los checkpoints de punto de partida, documentación y supervisor. `checkpoint` conserva su firma. `finish` registra un evento `git` si el aumento supera `GROWTH_LIMIT` (128 MiB) o el total supera 2 GiB, y guarda en `t["growth_warned"]` el umbral avisado (`"delta"` o `"total"`) para no repetirlo en la tarea. La lista se vacía cuando la tarea se aprueba.
+`execute` mide el almacén (`store_bytes`, con `count-objects -v`) antes y después del `checkpoint` con el que termina cada turno de desarrollo o corrección, y lo añade a `out["growth"]`. No mide el relevo por cambio de enfoque ni los checkpoints de punto de partida, documentación y supervisor. `checkpoint` conserva su firma. `finish` registra un evento `git` si el aumento supera `GROWTH_LIMIT` (128 MiB) o el total supera 2 GiB, y guarda en `t["growth_warned"]` los umbrales avisados (`"delta"` y `"total"`) para no repetirlos en la tarea. Evalúa los dos umbrales por separado: si coinciden, un solo evento marca ambos. Un fallo de Git al medir no impide el checkpoint: la tarea sigue sin aviso. La lista se vacía cuando la tarea se aprueba.
 
 ## Flujo de datos
 

@@ -107,7 +107,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T008 — Atender los hallazgos de la auditoría final
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-006-FR-005, SPEC-006-FR-008, SPEC-006-FR-010
 - Criterios asociados: SPEC-006-AC-006, SPEC-006-AC-008, SPEC-006-AC-012
 - Dependencias: T004, T006

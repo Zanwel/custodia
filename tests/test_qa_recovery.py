@@ -280,6 +280,20 @@ class DirtyLimit(Base):
         self.assertTrue(any("Requiere revisión" in e["text"] for e in self.item(pid)["events"]))
         self.assertEqual(self.item(pid)["status"], "blocked")
 
+    def test_the_third_discard_still_records_the_lost_verdict_and_paths(self):
+        pid = self.qa()
+        self.round({"a.txt": "1"})
+        self.round({"b.txt": "2"})
+        self.round({"c.txt": "3", "tests/camera.test": "ajustada"}, result="FAIL")
+        events = [e["text"] for e in self.item(pid)["events"]]
+        lost = [text for text in events if "Dictamen descartado · FAIL" in text]
+        self.assertEqual(len(lost), 1, events)
+        self.assertIn("2 archivos", lost[0])
+        self.assertIn("c.txt", lost[0])
+        self.assertIn("tests/camera.test", lost[0])
+        self.assertTrue(any("Requiere revisión" in text and "3 revisiones de QA seguidas" in text for text in events))
+        self.assertLess(events.index(lost[0]), next(i for i, text in enumerate(events) if "Requiere revisión" in text))
+
     def test_blocked_task_leaves_independent_tasks_eligible(self):
         work = self.root / "juego"
         repo(work)

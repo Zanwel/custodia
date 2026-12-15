@@ -13,7 +13,7 @@ Rama `006-estabilidad-qa`, a partir de `506a9d2`.
   - `8374886` El encargo de QA prohíbe modificar archivos versionados y las rutas descartadas llegan a la revisión siguiente.
   - `3fc9950` Al tercer descarte seguido de la misma entrega la tarea se bloquea sin rondas de recuperación. `0605f27` Desbloquear y Reanudar vacían la nota del bloqueo.
   - `b4c5580` Las copias de revisión y comprobación llevan un `.git` superficial si el almacén supera 1 GiB. `1d4b603` Con índice dividido usa la copia completa y copia `info/attributes`.
-  - `ad351fe` Aviso informativo del crecimiento del repositorio gestionado.
+  - `ad351fe` Aviso informativo del crecimiento del repositorio gestionado. `6b2dfd7` Tolera un estado mal formado y precisa qué checkpoints se miden.
 
 Rama `005-sdd-foundation`, a partir de `b15dae7`.
 

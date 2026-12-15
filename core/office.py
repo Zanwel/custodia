@@ -1824,10 +1824,17 @@ class Office:
         if phase == "QA":
             out["head"] = p["head"]
             return out
-        before = store_bytes(work)
+        try:
+            before = store_bytes(work)
+        except (OSError, Fault, subprocess.SubprocessError, ValueError):
+            before = None
         out["head"] = checkpoint(work, f"Custodia · {t['id']} · {phase} · {out['result']}")
-        after = store_bytes(work)
-        out["growth"] = dict(delta=max(0, after - before), total=after)
+        try:
+            after = store_bytes(work)
+            if before is not None:
+                out["growth"] = dict(delta=max(0, after - before), total=after)
+        except (OSError, Fault, subprocess.SubprocessError, ValueError):
+            pass
         return out
 
     def finish(self, snapshot, out):
@@ -1908,6 +1915,7 @@ class Office:
                 count = dirty_count(t, identity) + 1
                 t["dirty"] = dict(count=count, identity=identity)
                 if count >= DIRTY_LIMIT:
+                    record(p, "error", f"{t['id']} · Dictamen descartado · {dirty_event(out.get('qa_verdict'), out['qa_changes'])}")
                     result, note = "HALT", dirty_halt(out["qa_changes"], count)
             elif result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
                 t.pop("dirty", None)
@@ -1923,11 +1931,13 @@ class Office:
                 t["compactions"] += out["compactions"]
                 record(p, "rotate", f"{t['id']} · {out['compactions']} compactaciones de contexto")
             growth = out.get("growth") or {}
-            kind = "delta" if growth.get("delta", 0) > GROWTH_LIMIT else "total" if growth.get("total", 0) > GROWTH_TOTAL else ""
+            kinds = [k for k, over in (("delta", growth.get("delta", 0) > GROWTH_LIMIT),
+                                       ("total", growth.get("total", 0) > GROWTH_TOTAL)) if over]
             warned = t.get("growth_warned")
             warned = [k for k in warned if k in ("delta", "total")] if isinstance(warned, list) else []
-            if kind and kind not in warned:
-                t["growth_warned"] = warned + [kind]
+            fresh_kinds = [k for k in kinds if k not in warned]
+            if fresh_kinds:
+                t["growth_warned"] = warned + fresh_kinds
                 record(p, "git", f"{t['id']} · {growth_note(growth)}")
             for copy_note in out.get("copy_notes", [])[:1]:
                 record(p, "git", f"{t['id']} · {copy_note}")

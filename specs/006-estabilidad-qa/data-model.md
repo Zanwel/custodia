@@ -19,7 +19,7 @@
 - `count` es un entero de 0 a 3. Al llegar a 3 la tarea se bloquea.
 - `identity` es un diccionario con las claves de `delivery_identity`.
 - La clase de una ruta es `seguimiento` o `producto`.
-- El motivo del bloqueo cita como máximo cinco rutas y se recorta con `stream.clean`.
+- El motivo del bloqueo cita como máximo tres rutas y se recorta con `stream.clean`. El tercer descarte registra además el evento del dictamen perdido con `dirty_event`.
 
 ## Esquemas
 
