@@ -20,9 +20,9 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Commit: 9874f87febac
 - QA: [reviews/T001-review.md](reviews/T001-review.md)
 
-### [ ] T002 — Conservar el dictamen cuando solo cambia el seguimiento
+### [x] T002 — Conservar el dictamen cuando solo cambia el seguimiento
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-006-FR-003, SPEC-006-FR-004, SPEC-006-FR-005
 - Criterios asociados: SPEC-006-AC-003, SPEC-006-AC-004, SPEC-006-AC-005, SPEC-006-AC-006, SPEC-006-AC-015
 - Dependencias: T001
@@ -32,11 +32,11 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Validación: `python3 -m unittest discover -s tests -p "test_session_integrity.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: b70b7005987d, a1143102a847
-- QA: pendiente
+- QA: [reviews/T002-review.md](reviews/T002-review.md)
 
 ### [ ] T003 — Endurecer el encargo de QA y trasladar las rutas modificadas
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-006-FR-005, SPEC-006-FR-006, SPEC-006-FR-007
 - Criterios asociados: SPEC-006-AC-006, SPEC-006-AC-007
 - Dependencias: T002
@@ -50,7 +50,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T004 — Contar los descartes consecutivos y bloquear al tercero
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-006-FR-008, SPEC-006-NFR-001
 - Criterios asociados: SPEC-006-AC-008, SPEC-006-AC-009, SPEC-006-AC-013
 - Dependencias: T002

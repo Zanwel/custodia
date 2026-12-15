@@ -43,3 +43,45 @@
 - R1-02 y R1-03 son LOW y no bloquean por sí solos. R1-01 incumple un requisito MUST en un caso límite no cubierto por los criterios de aceptación, por lo que la política (`specs/qa-policy.md`, «Veredictos y severidades») impide aprobar hasta corregirlo.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-15
+
+- Especificación: SPEC-006
+- Alcance: tarea T002 (commits b70b7005987d y a1143102a847, sus pruebas y los criterios SPEC-006-AC-003, SPEC-006-AC-004, SPEC-006-AC-005, SPEC-006-AC-006 y SPEC-006-AC-015, con SPEC-006-FR-003, SPEC-006-FR-004 y SPEC-006-FR-005). T001 ya está verificada y no forma parte del alcance
+- Fecha: 2026-12-15
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `core/office.py`, `tests/test_session_integrity.py`, `specs/006-estabilidad-qa/spec.md`, `plan.md` y `tasks.md`, en la versión del commit revisado
+- Commit revisado: 14963d51aac3
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 14963d51aac3 y el árbol está limpio: se revisa directamente |
+| `git show a1143102a847` y `git diff a1143102a847 HEAD --stat` | El commit de corrección toca `core/office.py` (tres líneas), `tests/test_session_integrity.py` y el estado de T002 en `tasks.md`. Después solo cambia `tasks.md` (estado y registro de la ronda). Sin cambios fuera de alcance |
+| `./custodia test` | 221 pruebas, OK |
+| `python3 -m unittest discover -s tests -p "test_session_integrity.py"` | 25 pruebas, OK |
+| `short_path` con datos sintéticos | Ruta de 502 caracteres (`a/` repetido y `final-unico.ts`): 50 caracteres, empieza por `…` y termina en `final-unico.ts`. Ruta de 600 caracteres con `nombre.md` al final: conserva `…/nombre.md`. Saltos de línea y tabuladores colapsan a un espacio. Ruta vacía y ruta corta: sin cambios. Un nombre con `token=…` queda reducido a `token=[oculto]` por la redacción de `stream.clean`, comportamiento heredado que prevalece sobre la conservación del final |
+| Lectura del evento de seguimiento (`core/office.py:1762-1766`) | Solo se registra con `OK`, `DONE`, `FAIL`, `GATE` o `QA_GATE`, es decir, cuando hay dictamen conservado. `QA_DIRTY` y `STOP` no pueden llevar `qa_tracking` (la rama de producto no lo asigna) y `SILENT`, `RETRY` y similares quedan fuera. El texto pasa a «Los cambios se descartan y el dictamen se conserva», sin la ambigüedad anterior |
+| Comprobación de que `GATE` y `QA_GATE` son resultados reales | `GATE` se asigna en `core/office.py:1493` y se convierte en `QA_GATE` en `:1530`, de modo que la lista es coherente con los resultados posibles de QA |
+| Criterios AC-003, AC-004, AC-005, AC-006 y AC-015 | Sus pruebas de la ronda 1 siguen pasando en la suite completa y el commit de corrección no modifica la lógica que las sostiene (solo `short_path` y la condición del evento). Se confirman por lectura del código y por la suite |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Estado |
+| --- | --- | --- | --- | --- | --- |
+| R1-01 | MEDIUM | `core/office.py:281-284` | SPEC-006-FR-005 | `short_path` limpia sin truncar (`stream.clean(path, len(path))`) y recorta después por la izquierda | Resuelto. La prueba `test_very_long_paths_keep_their_end` fija que una ruta de más de 400 caracteres conserva su nombre final, la longitud de 50 y el colapso de saltos de línea |
+| R1-02 | LOW | `core/office.py:1762-1766`, `tests/test_session_integrity.py` | SPEC-006-FR-003 | El evento de seguimiento se registraba también sin dictamen y su texto era ambiguo | Resuelto. El evento exige un resultado con dictamen y el texto aclara qué se descarta. La prueba `test_tracking_event_needs_a_verdict` cubre el caso `SILENT` |
+| R1-03 | LOW | `docs/architecture/orchestration.md:48` | SPEC-006-FR-003 | El diagrama nombraba `changed_review_file`, que ya no existe | Pendiente de T007, que actualiza `orchestration.md`. No bloquea esta tarea |
+
+No hay hallazgos nuevos.
+
+### Limitaciones
+
+- La cuenta de descartes consecutivos y el bloqueo (T004), el encargo de QA y la nota completa de «Continuidad o defecto anterior» (T003) y la documentación (T007) no pertenecen a T002.
+- No se ejecutó inferencia real: no es necesaria para T002.
+- La prueba de rutas largas comprueba `short_path` directamente y no el evento completo con una ruta de más de 400 caracteres. Basta porque el evento compone sus rutas con esa función.
+- R1-03 queda como deuda asignada a T007 y no afecta a la aceptación de T002.
+
+- Veredicto: APPROVED
