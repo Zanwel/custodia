@@ -275,6 +275,8 @@ class DirtyLimit(Base):
         self.assertEqual((task["status"], task["rounds"], task["retry"], task["qa"]), ("blocked", 0, 0, 0))
         self.assertIn("3 revisiones de QA seguidas", task["note"])
         self.assertIn("c.txt", task["note"])
+        event = next(e["text"] for e in self.item(pid)["events"] if "Requiere revisión" in e["text"])
+        self.assertTrue(event.endswith("desbloquea la tarea."), event)
         self.assertTrue(any("Requiere revisión" in e["text"] for e in self.item(pid)["events"]))
         self.assertEqual(self.item(pid)["status"], "blocked")
 
@@ -324,6 +326,27 @@ class DirtyLimit(Base):
         self.round({"a.txt": "3"})
         self.assertEqual(self.task(pid)["dirty"]["count"], 1)
 
+    def test_a_new_head_or_criterion_restarts_the_count_without_a_verdict(self):
+        pid = self.qa()
+        self.round({"a.txt": "1"})
+        self.round({"b.txt": "2"})
+        self.assertEqual(self.task(pid)["dirty"]["count"], 2)
+        project = self.item(pid)
+        project["head"] = "0" * 40
+        self.assertEqual(dirty_count(self.task(pid), self.o.delivery_identity(project, self.task(pid))), 0)
+        project["head"] = git(self.root / "uno", "rev-parse", "HEAD")
+        task = self.task(pid)
+        for field, value in (("check", "otro comando"), ("revision", 7)):
+            with self.subTest(field=field):
+                saved = task.get(field)
+                task[field] = value
+                self.assertEqual(dirty_count(task, self.o.delivery_identity(project, task)), 0)
+                if saved is None:
+                    task.pop(field)
+                else:
+                    task[field] = saved
+        self.assertEqual(dirty_count(task, self.o.delivery_identity(project, task)), 2)
+
     def test_unblock_and_resume_clear_the_counter(self):
         for action in ("unblock", "resume"):
             with self.subTest(action=action):
@@ -335,6 +358,7 @@ class DirtyLimit(Base):
                 self.assertEqual(self.item(pid)["status"], "blocked")
                 self.o.change(dict(action=action, id=pid, task=self.task(pid)["id"]))
                 self.assertNotIn("dirty", self.task(pid))
+                self.assertEqual(self.task(pid)["note"], "")
                 if action == "unblock":
                     self.o.change(dict(action="resume", id=pid))
                 self.round({"a.txt": "1"})
@@ -372,6 +396,12 @@ class DirtyLimit(Base):
         self.assertNotIn("dirty", self.task(pid))
         self.round({"a.txt": "1"})
         self.assertEqual(self.task(pid)["dirty"]["count"], 1)
+        self.task(pid).pop("dirty")
+        self.o.persist()
+        self.load()
+        self.assertNotIn("dirty", self.task(pid))
+        self.round({}, result="OK")
+        self.assertEqual(self.item(pid)["status"], "done")
 
     def test_dirty_count_tolerates_malformed_values(self):
         identity = dict(head="a", phase="QA", criterion=1, command="c")

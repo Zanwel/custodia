@@ -383,9 +383,8 @@ def dirty_count(t, identity):
 
 def dirty_halt(changes, count):
     """Motivo del bloqueo al alcanzar DIRTY_LIMIT: la causa, cuántos descartes y las últimas rutas."""
-    return (f"{count} revisiones de QA seguidas modificaron archivos versionados de su copia y se descartaron. "
-            f"Últimas rutas: {listed_paths(changes)}. Revisa el encargo del proyecto o desbloquea la tarea "
-            "cuando esté corregido.")
+    return (f"{count} revisiones de QA seguidas modificaron archivos versionados y se descartaron. "
+            f"Últimas rutas: {listed_paths(changes, 3)}. Corrige la causa y desbloquea la tarea.")
 
 
 QA_ORDER = (
@@ -1216,7 +1215,8 @@ class Office:
                 if t["status"] == "blocked" or (status == "blocked" and t["status"] == "pending"):
                     if t["status"] == "blocked":
                         reasoning.reset(t)
-                        t.pop("dirty", None)
+                        if t.pop("dirty", None):
+                            t["note"] = ""
                     t.update(status="pending", failures=0, stalls=0, retries=0, same=0, rounds=0, retry=0, qa=0)
             p.update(status="queued", pause=False)
             record(p, "queue", "Proyecto en cola")
@@ -1256,7 +1256,8 @@ class Office:
             if not t or t["status"] != "blocked":
                 raise Fault("La tarea no está bloqueada.")
             reasoning.reset(t)
-            t.pop("dirty", None)
+            if t.pop("dirty", None):
+                t["note"] = ""
             t.update(status="pending", failures=0, stalls=0, retries=0, same=0, rounds=0, retry=0, qa=0, session=None, resume=False)
             if status == "blocked":
                 p["status"] = "paused"
