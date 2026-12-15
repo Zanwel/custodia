@@ -13,7 +13,7 @@ from test_core import Base, job
 
 from core import sandbox
 from core.common import DEFAULT, git
-from core.office import CHANGES_KEPT, TRACKING, Change, Halt, changed_review_file, changed_review_files
+from core.office import CHANGES_KEPT, TRACKING, Change, Halt, changed_review_files, dirty_event, dirty_hint
 
 
 class SessionIntegrity(Base):
@@ -189,6 +189,135 @@ class SessionIntegrity(Base):
         self.assertEqual(self.item(pid)["status"], "queued")
 
 
+class TrackingChanges(Base):
+    """El dictamen se conserva si la copia solo cambia documentos o imágenes (SPEC-006 T002)."""
+
+    def qa_project(self, check=True, files=None):
+        pid = self.create()
+        work = self.root / "uno"
+        for name, text in {"tests/camera.test": "original", "NOTAS.md": "notas", "captura.png": "imagen",
+                           **(files or {})}.items():
+            file = work / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(text)
+        git(work, "add", "-A")
+        git(work, "commit", "-qm", "base")
+        self.o.finish(self.claim(), dict(result="OK", head=git(work, "rev-parse", "HEAD")))
+        if not check:
+            project = self.item(pid)
+            project["check"] = ""
+            for task in project["tasks"]:
+                task.pop("check", None)
+        return pid, work
+
+    def run_review(self, edits, result="OK", note="Revisión"):
+        def review(target, *args):
+            for name, text in edits.items():
+                file = target / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(text)
+            return dict(result=result, session="ses_qa", note=note)
+
+        with patch("core.office.sandbox.invoke", side_effect=review), patch("core.office.sandbox.check") as check:
+            self.o.cycle()
+        return check
+
+    def events(self, pid):
+        return " | ".join(e["text"] for e in self.item(pid)["events"])
+
+    def test_ok_with_only_tracking_changes_is_approved_after_a_clean_check(self):
+        pid, work = self.qa_project()
+        head = git(work, "rev-parse", "HEAD")
+        seen = []
+
+        def gate(folder, *args):
+            seen.append((folder / "NOTAS.md").read_text())
+
+        def review(target, *args):
+            (target / "NOTAS.md").write_text("hallazgos")
+            (target / "captura.png").write_text("nueva")
+            return dict(result="OK", session="ses_qa", note="Todo bien")
+
+        with patch("core.office.sandbox.invoke", side_effect=review), patch("core.office.sandbox.check", side_effect=gate):
+            self.o.cycle()
+        self.assertEqual(self.item(pid)["status"], "done")
+        self.assertEqual(seen, ["notas"])
+        self.assertEqual(git(work, "rev-parse", "HEAD"), head)
+        self.assertEqual(((work / "NOTAS.md").read_text(), (work / "captura.png").read_text()), ("notas", "imagen"))
+        events = self.events(pid)
+        self.assertIn("2 archivos de seguimiento", events)
+        self.assertNotIn("descartado", events)
+
+    def test_fail_with_only_tracking_changes_goes_to_correction(self):
+        pid, work = self.qa_project()
+        check = self.run_review({"NOTAS.md": "hallazgos"}, result="FAIL", note="Defecto reproducible")
+        check.assert_not_called()
+        task = self.item(pid)["tasks"][0]
+        self.assertEqual((task["phase"], task["qa"], task["note"]), ("FIX", 1, "Defecto reproducible"))
+        self.assertNotIn("descartado", self.events(pid))
+        self.assertEqual((work / "NOTAS.md").read_text(), "notas")
+
+    def test_no_check_command_discards_any_change(self):
+        pid, work = self.qa_project(check=False)
+        check = self.run_review({"NOTAS.md": "hallazgos"})
+        check.assert_not_called()
+        task = job(self.item(pid))
+        self.assertEqual((task["phase"], task["retries"], task["session"]), ("QA", 1, None))
+        self.assertIn("NOTAS.md", task["note"])
+        self.assertIn("Dictamen descartado", self.events(pid))
+
+    def test_product_change_discards_even_with_tracking_changes(self):
+        pid, work = self.qa_project()
+        check = self.run_review({"NOTAS.md": "hallazgos", "tests/camera.test": "ajustada"})
+        check.assert_not_called()
+        task = job(self.item(pid))
+        self.assertEqual((task["phase"], task["retries"]), ("QA", 1))
+        self.assertEqual((work / "tests/camera.test").read_text(), "original")
+
+    def test_receipt_missing_with_tracking_changes_keeps_the_silent_treatment(self):
+        pid, work = self.qa_project()
+        self.run_review({"NOTAS.md": "hallazgos"}, result="SILENT", note="Sin recibo")
+        events = self.events(pid)
+        self.assertIn("Sin recibo", events)
+        self.assertNotIn("Dictamen descartado", events)
+
+    def test_discard_reports_verdict_total_and_trimmed_paths_but_the_next_brief_omits_the_verdict(self):
+        long_name = "docs/" + "carpeta-muy-larga-" * 5 + "guia.ts"
+        pid, work = self.qa_project(files={"src/core.ts": "x", long_name: "g", "a1.md": "1", "a2.md": "2"})
+        self.run_review({"tests/camera.test": "y", "src/core.ts": "y", long_name: "y", "NOTAS.md": "y",
+                         "captura.png": "y", "a1.md": "y", "a2.md": "y"}, result="FAIL", note="Defecto")
+        task = job(self.item(pid))
+        event = self.item(pid)["events"][-1]
+        self.assertEqual(event["kind"], "error")
+        self.assertLessEqual(len(event["text"]), 420)
+        self.assertIn("FAIL · 7 archivos ·", event["text"])
+        self.assertIn("(y 2 más)", event["text"])
+        self.assertLess(event["text"].index("tests/camera.test"), event["text"].index("NOTAS.md"))
+        self.assertIn("…", event["text"])
+        self.assertNotIn(long_name, event["text"])
+        self.assertIn("tests/camera.test", task["note"])
+        self.assertIn("No los modifiques", task["note"])
+        self.assertNotIn("FAIL", task["note"])
+        prompts = []
+
+        def next_review(target, log, conf, prompt, *args):
+            prompts.append(prompt)
+            return dict(result="OK", session="ses_limpia")
+
+        with patch("core.office.sandbox.invoke", side_effect=next_review), patch("core.office.sandbox.check"):
+            self.o.cycle()
+        self.assertIn(task["note"], prompts[0])
+        self.assertNotIn("7 archivos", prompts[0])
+
+    def test_text_builders_are_pure(self):
+        changes = changed_review_files.__globals__["Changes"]([Change("a.ts", "producto"), Change("b.md", "seguimiento")])
+        changes.total = 2
+        self.assertEqual(dirty_event("OK", changes), "OK · 2 archivos · a.ts, b.md")
+        self.assertEqual(dirty_event(None, changes), "sin dictamen · 2 archivos · a.ts, b.md")
+        self.assertEqual(dirty_hint(changes),
+                         "La copia de la revisión anterior modificó archivos versionados: a.ts, b.md. No los modifiques.")
+
+
 class ReviewChanges(unittest.TestCase):
     """Clasificación de las diferencias entre la copia de revisión y el original (SPEC-006 T001)."""
 
@@ -236,11 +365,9 @@ class ReviewChanges(unittest.TestCase):
         self.edit("NOTAS.md")
         self.assertEqual([tuple(c) for c in changed_review_files(self.work, self.review)],
                          [("NOTAS.md", "producto")])
-        self.assertEqual(changed_review_file(self.work, self.review), "NOTAS.md")
 
     def test_clean_copy_has_no_differences(self):
         self.assertEqual(list(changed_review_files(self.work, self.review, tolerate=True)), [])
-        self.assertIsNone(changed_review_file(self.work, self.review))
 
     def test_extension_is_case_insensitive_and_hidden_names_are_product(self):
         (self.work / "LEEME.MD").write_text("x")

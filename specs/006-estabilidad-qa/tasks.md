@@ -22,7 +22,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T002 — Conservar el dictamen cuando solo cambia el seguimiento
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-006-FR-003, SPEC-006-FR-004, SPEC-006-FR-005
 - Criterios asociados: SPEC-006-AC-003, SPEC-006-AC-004, SPEC-006-AC-005, SPEC-006-AC-006, SPEC-006-AC-015
 - Dependencias: T001

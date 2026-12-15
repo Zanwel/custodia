@@ -278,10 +278,27 @@ def changed_review_files(work, review, tolerate=False):
     return changes
 
 
-def changed_review_file(work, review):
-    """Primera ruta que difiere, sin tolerar ninguna: el comportamiento que `execute` usa hasta T002."""
-    changes = changed_review_files(work, review)
-    return changes[0].path if changes else None
+def short_path(path, limit=50):
+    """Ruta sin caracteres de control y recortada por la izquierda, conservando el final."""
+    text = stream.clean(path, 400)
+    return text if len(text) <= limit else "…" + text[-(limit - 1):]
+
+
+def listed_paths(changes, shown=5):
+    """Hasta cinco rutas, con las de producto o pruebas primero, y cuántas quedan fuera."""
+    names = ", ".join(short_path(c.path) for c in changes[:shown])
+    return names + (f" (y {changes.total - shown} más)" if changes.total > shown else "")
+
+
+def dirty_event(verdict, changes):
+    """Texto del historial para un dictamen descartado: dictamen, total y rutas (FR-005)."""
+    name = verdict if verdict in ("OK", "DONE", "FAIL", "YIELD") else "sin dictamen"
+    return f"{name} · {changes.total} {'archivo' if changes.total == 1 else 'archivos'} · {listed_paths(changes)}"
+
+
+def dirty_hint(changes):
+    """Nota para la revisión siguiente: las rutas y la orden de no tocarlas, sin el dictamen (FR-007)."""
+    return f"La copia de la revisión anterior modificó archivos versionados: {listed_paths(changes)}. No los modifiques."
 
 
 def checkpoint(folder, label):
@@ -1620,13 +1637,15 @@ class Office:
                 trace.reserve_output = None
             if phase == "QA":
                 self.verify_qa_base(work, p["head"])
-                changed_file = changed_review_file(work, target)
-                if changed_file:
+                changes = changed_review_files(work, target, tolerate=bool(t.get("check") or p.get("check")))
+                if any(c.kind == "producto" for c in changes):
                     out.update(
                         result="STOP" if self.stopper(p).is_set() else "QA_DIRTY",
-                        note="La copia de QA cambió un archivo versionado · " + stream.clean(changed_file, 150),
-                        session=None, qa_dirty=True,
+                        note=dirty_hint(changes), session=None, qa_dirty=True,
+                        qa_changes=changes, qa_verdict=out["result"],
                     )
+                elif changes:
+                    out["qa_tracking"] = changes.total
             if out.get("repaired") and not out.get("qa_dirty"):
                 if git(work, "status", "--porcelain") or git(work, "rev-parse", "HEAD") != p["head"]:
                     raise Halt("La entrega cambió durante la corrección del recibo.")
@@ -1740,6 +1759,10 @@ class Office:
             if out.get("compactions"):
                 t["compactions"] += out["compactions"]
                 record(p, "rotate", f"{t['id']} · {out['compactions']} compactaciones de contexto")
+            if out.get("qa_tracking") and result != "QA_DIRTY":
+                n = out["qa_tracking"]
+                record(p, "qa", f"{t['id']} · La revisión modificó {n} {'archivo' if n == 1 else 'archivos'} "
+                                "de seguimiento en su copia. Se descartan.")
             session = out.get("session")
             output = t.get("qa_output", {})
             reserved_output = output.get("reserved") == snapshot["log"]
@@ -1842,6 +1865,8 @@ class Office:
                     NOCHANGE="OK sin cambios, se pide implementar",
                     FAIL="El agente declaró FAIL, se pide otra vía",
                 ).get(result, result)
+                if result == "QA_DIRTY" and out.get("qa_changes"):
+                    note = dirty_event(out.get("qa_verdict"), out["qa_changes"])
                 record(p, "error", f"{t['id']} · {label} · {note}")
             if result != "REFOCUS" and t["status"] != "blocked" and any(t.get(k, 0) >= v for k, v in LIMITS.items()):
                 self.escalate(p, t)
