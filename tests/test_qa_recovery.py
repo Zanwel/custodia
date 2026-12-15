@@ -6,7 +6,7 @@ from test_core import Base, job, repo, write_spec
 
 from core import reasoning, sandbox, stream, telemetry
 from core.common import Fault, Occupied, git, lock
-from core.office import Office
+from core.office import DIRTY_LIMIT, Office, dirty_count
 
 
 class QARecovery(Base):
@@ -227,3 +227,158 @@ class QARecovery(Base):
                         probe.feed(part)
                         fired |= bool(probe.output_limit())
                     self.assertEqual(fired or bool(probe.output_limit(end=True)), expected)
+
+
+class DirtyLimit(Base):
+    """Tres descartes seguidos de una misma entrega bloquean la tarea (SPEC-006 T004)."""
+
+    def qa(self, name="uno", **extra):
+        pid = self.create(name, **extra)
+        work = self.root / name
+        for file in ("a.txt", "b.txt", "c.txt", "tests/camera.test"):
+            (work / file).parent.mkdir(parents=True, exist_ok=True)
+            (work / file).write_text("original")
+        git(work, "add", "-A")
+        git(work, "commit", "-qm", "base")
+        snapshot = self.claim()
+        self.o.finish(snapshot, dict(result="OK", note="listo", head=git(work, "rev-parse", "HEAD")))
+        return pid
+
+    def round(self, edits, result="OK", session="ses_qa"):
+        snapshot = self.claim()
+        self.assertIsNotNone(snapshot)
+
+        def review(target, *args):
+            for name, text in edits.items():
+                (target / name).parent.mkdir(parents=True, exist_ok=True)
+                (target / name).write_text(text)
+            return dict(result=result, note="Sin recibo" if result == "SILENT" else "Revisión", session=session)
+
+        with patch("core.office.sandbox.invoke", side_effect=review), patch("core.office.sandbox.check"):
+            out = self.o.execute(snapshot)
+        self.o.finish(snapshot, out)
+        return out
+
+    def task(self, pid, index=0):
+        return self.item(pid)["tasks"][index]
+
+    def test_third_discard_blocks_without_recovery_and_lets_another_task_run(self):
+        pid = self.qa()
+        for number, name in enumerate(("a.txt", "b.txt", "c.txt"), 1):
+            out = self.round({name: "cambio"})
+            self.assertEqual(out["result"], "QA_DIRTY")
+            task = self.task(pid)
+            if number < DIRTY_LIMIT:
+                self.assertEqual((task["status"], task["rounds"], task["retries"]), ("pending", 0, number))
+                self.assertEqual(task["dirty"]["count"], number)
+        task = self.task(pid)
+        self.assertEqual((task["status"], task["rounds"], task["retry"], task["qa"]), ("blocked", 0, 0, 0))
+        self.assertIn("3 revisiones de QA seguidas", task["note"])
+        self.assertIn("c.txt", task["note"])
+        self.assertTrue(any("Requiere revisión" in e["text"] for e in self.item(pid)["events"]))
+        self.assertEqual(self.item(pid)["status"], "blocked")
+
+    def test_blocked_task_leaves_independent_tasks_eligible(self):
+        work = self.root / "juego"
+        repo(work)
+        write_spec(work)
+        git(work, "add", "-A")
+        git(work, "commit", "-qm", "spec")
+        pid = self.o.change(dict(action="create", name="Juego", mode="spec", location="existing", path=str(work)))
+        self.o.change(dict(action="resume", id=pid))
+        first = self.claim()
+        self.assertEqual(first["active"], "T001")
+        self.done(first, "OK")
+        for number in range(DIRTY_LIMIT):
+            out = self.round({"a.txt": f"cambio {number}"})
+            self.assertEqual(out["result"], "QA_DIRTY")
+        tasks = {t["id"]: t for t in self.item(pid)["tasks"]}
+        self.assertEqual((tasks["T001"]["status"], tasks["T001"]["rounds"], tasks["T001"]["retry"]), ("blocked", 0, 0))
+        self.assertEqual(self.item(pid)["status"], "queued")
+        self.assertEqual(self.claim()["active"], "T003")
+
+    def test_usable_verdict_resets_the_counter(self):
+        pid = self.qa()
+        self.round({"a.txt": "1"})
+        self.round({"b.txt": "2"})
+        self.assertEqual(self.task(pid)["dirty"]["count"], 2)
+        self.round({}, result="FAIL")
+        task = self.task(pid)
+        self.assertEqual((task["phase"], "dirty" in task), ("FIX", False))
+        self.done(self.claim(), "OK")
+        self.round({"a.txt": "3"})
+        self.round({"b.txt": "4"})
+        self.assertEqual(self.task(pid)["status"], "pending")
+        self.assertEqual(self.task(pid)["dirty"]["count"], 2)
+
+    def test_changed_delivery_resets_the_counter(self):
+        pid = self.qa()
+        self.round({"a.txt": "1"})
+        self.round({"b.txt": "2"})
+        self.o.change(dict(action="pause", id=pid))
+        task = self.task(pid)
+        self.o.change(dict(action="edit", id=pid, task=task["id"], revision=task.get("revision", 0),
+                           accept="Criterio nuevo", check="test -s archivo"))
+        self.o.change(dict(action="resume", id=pid))
+        self.done(self.claim(), "OK")
+        self.round({"a.txt": "3"})
+        self.assertEqual(self.task(pid)["dirty"]["count"], 1)
+
+    def test_unblock_and_resume_clear_the_counter(self):
+        for action in ("unblock", "resume"):
+            with self.subTest(action=action):
+                self.setUp()
+                pid = self.qa()
+                for name in ("a.txt", "b.txt", "c.txt"):
+                    self.round({name: "x"})
+                self.assertEqual(self.task(pid)["status"], "blocked")
+                self.assertEqual(self.item(pid)["status"], "blocked")
+                self.o.change(dict(action=action, id=pid, task=self.task(pid)["id"]))
+                self.assertNotIn("dirty", self.task(pid))
+                if action == "unblock":
+                    self.o.change(dict(action="resume", id=pid))
+                self.round({"a.txt": "1"})
+                self.round({"b.txt": "2"})
+                self.assertEqual(self.task(pid)["status"], "pending")
+
+    def test_silent_without_changes_neither_adds_nor_resets(self):
+        pid = self.qa()
+        self.round({"a.txt": "1"})
+        self.round({}, result="SILENT")
+        self.assertEqual(self.task(pid)["dirty"]["count"], 1)
+        self.round({"b.txt": "2"})
+        self.round({}, result="SILENT")
+        self.assertEqual(self.task(pid)["dirty"]["count"], 2)
+        self.assertEqual(self.task(pid)["status"], "pending")
+        self.round({"c.txt": "3"})
+        self.assertEqual(self.task(pid)["status"], "blocked")
+
+    def test_silent_session_that_edited_a_test_file_counts(self):
+        pid = self.qa()
+        out = self.round({"tests/camera.test": "ajustada"}, result="SILENT")
+        self.assertEqual(out["result"], "QA_DIRTY")
+        self.assertEqual(self.task(pid)["dirty"]["count"], 1)
+
+    def test_counter_survives_reload_and_old_states_load(self):
+        pid = self.qa()
+        self.round({"a.txt": "1"})
+        self.load()
+        self.assertEqual(self.task(pid)["dirty"]["count"], 1)
+        self.round({"b.txt": "2"})
+        self.load()
+        self.round({"c.txt": "3"})
+        self.assertEqual(self.task(pid)["status"], "blocked")
+        pid = self.qa("dos")
+        self.assertNotIn("dirty", self.task(pid))
+        self.round({"a.txt": "1"})
+        self.assertEqual(self.task(pid)["dirty"]["count"], 1)
+
+    def test_dirty_count_tolerates_malformed_values(self):
+        identity = dict(head="a", phase="QA", criterion=1, command="c")
+        for value in (None, "x", [], 3, dict(count="2", identity=identity), dict(count=True, identity=identity),
+                      dict(count=-1, identity=identity), dict(count=2, identity=dict(identity, head="b")),
+                      dict(count=2)):
+            with self.subTest(value=value):
+                self.assertEqual(dirty_count({"dirty": value}, identity), 0)
+        self.assertEqual(dirty_count({}, identity), 0)
+        self.assertEqual(dirty_count({"dirty": dict(count=2, identity=identity)}, identity), 2)

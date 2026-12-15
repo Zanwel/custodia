@@ -62,6 +62,7 @@ test-results/
 NOTES = ".custodia/notas"
 TASK_ID = re.compile(r"[A-Z][A-Z0-9]{0,7}(?:\.[0-9]{1,3})?")
 LIMITS = dict(stalls=3, failures=4, qa=4, retries=10, same=4)
+DIRTY_LIMIT = 3  # descartes consecutivos de QA de una misma entrega antes de bloquear la tarea
 ROUNDS = (600, 1800, 7200)  # esperas de las rondas de recuperación; después, bloqueo
 DOC_ATTEMPTS = 8
 RISK = re.compile(r"(^|/)(\.env(\..*)?|id_(rsa|ed25519)|credentials\.json|\.npmrc|.*\.(key|pem))$", re.I)
@@ -369,6 +370,22 @@ RECOVERY = """RECUPERACIÓN. Varias sesiones no consiguieron avanzar en esta tar
 
 def outcomes(p):
     return ("OK", "DONE", "FAIL", "YIELD") if p.get("mode") == "watch" else ("OK", "FAIL", "YIELD")
+
+
+def dirty_count(t, identity):
+    """Descartes consecutivos de la entrega actual. Tolera un estado sin el campo o con otra forma."""
+    dirty = t.get("dirty")
+    if not isinstance(dirty, dict) or dirty.get("identity") != identity:
+        return 0
+    count = dirty.get("count")
+    return count if isinstance(count, int) and not isinstance(count, bool) and count > 0 else 0
+
+
+def dirty_halt(changes, count):
+    """Motivo del bloqueo al alcanzar DIRTY_LIMIT: la causa, cuántos descartes y las últimas rutas."""
+    return (f"{count} revisiones de QA seguidas modificaron archivos versionados de su copia y se descartaron. "
+            f"Últimas rutas: {listed_paths(changes)}. Revisa el encargo del proyecto o desbloquea la tarea "
+            "cuando esté corregido.")
 
 
 QA_ORDER = (
@@ -1199,6 +1216,7 @@ class Office:
                 if t["status"] == "blocked" or (status == "blocked" and t["status"] == "pending"):
                     if t["status"] == "blocked":
                         reasoning.reset(t)
+                        t.pop("dirty", None)
                     t.update(status="pending", failures=0, stalls=0, retries=0, same=0, rounds=0, retry=0, qa=0)
             p.update(status="queued", pause=False)
             record(p, "queue", "Proyecto en cola")
@@ -1238,6 +1256,7 @@ class Office:
             if not t or t["status"] != "blocked":
                 raise Fault("La tarea no está bloqueada.")
             reasoning.reset(t)
+            t.pop("dirty", None)
             t.update(status="pending", failures=0, stalls=0, retries=0, same=0, rounds=0, retry=0, qa=0, session=None, resume=False)
             if status == "blocked":
                 p["status"] = "paused"
@@ -1756,6 +1775,14 @@ class Office:
             st["build_ms"] = st.get("build_ms", 0) + elapsed
             st["tokens_in"] += out.get("tokens_in") or 0
             st["tokens_out"] += out.get("tokens_out") or 0
+            identity = self.delivery_identity(p, t)
+            if result == "QA_DIRTY" and out.get("qa_changes"):
+                count = dirty_count(t, identity) + 1
+                t["dirty"] = dict(count=count, identity=identity)
+                if count >= DIRTY_LIMIT:
+                    result, note = "HALT", dirty_halt(out["qa_changes"], count)
+            elif result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
+                t.pop("dirty", None)
             p.update(head=head, status="queued", active=None)
             t.update(status="pending", note=note, wip=changed or t.get("wip", False))
             if t["phase"] != "QA":

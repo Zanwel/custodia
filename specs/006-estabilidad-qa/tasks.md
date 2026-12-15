@@ -50,7 +50,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T004 — Contar los descartes consecutivos y bloquear al tercero
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-006-FR-008, SPEC-006-NFR-001
 - Criterios asociados: SPEC-006-AC-008, SPEC-006-AC-009, SPEC-006-AC-013
 - Dependencias: T002
