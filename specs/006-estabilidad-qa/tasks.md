@@ -22,7 +22,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 
 ### [ ] T002 — Conservar el dictamen cuando solo cambia el seguimiento
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-006-FR-003, SPEC-006-FR-004, SPEC-006-FR-005
 - Criterios asociados: SPEC-006-AC-003, SPEC-006-AC-004, SPEC-006-AC-005, SPEC-006-AC-006, SPEC-006-AC-015
 - Dependencias: T001
@@ -31,7 +31,7 @@ T001 no depende de ninguna tarea. T002 depende de T001. T003 y T004 dependen de 
 - Aceptación: un `OK` con solo un documento y una imagen modificados aprueba la tarea tras la comprobación, sin cambiar el HEAD ni el original. Un `FAIL` en la misma situación pasa a corrección. Un `OK` con un archivo de pruebas modificado no ejecuta la comprobación y deja la tarea en QA sin sesión. Sin comando de comprobación, un documento modificado descarta el dictamen. El evento de un descarte con siete rutas, una de ellas larga, indica el dictamen, el total y cinco rutas recortadas, y cabe en 420 caracteres.
 - Validación: `python3 -m unittest discover -s tests -p "test_session_integrity.py" -v` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: b70b7005987d
+- Commit: b70b7005987d, a1143102a847
 - QA: pendiente
 
 ### [ ] T003 — Endurecer el encargo de QA y trasladar las rutas modificadas
