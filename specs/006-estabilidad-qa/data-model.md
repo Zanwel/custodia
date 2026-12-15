@@ -23,7 +23,7 @@
 
 ## Esquemas
 
-No hay contrato ejecutable nuevo. El campo opcional se valida al leerlo: un valor que no sea un diccionario con `count` entero y `head` texto se descarta y la tarea empieza con contador cero.
+No hay contrato ejecutable nuevo. El campo opcional se valida al leerlo: un valor que no sea un diccionario con `count` entero e `identity` diccionario se descarta y la tarea empieza con contador cero.
 
 ## Validaciones
 
@@ -43,7 +43,7 @@ stateDiagram-v2
     Bloqueada --> Cero: Desbloquear o Reanudar
 ```
 
-Un dictamen utilizable es un resultado `OK`, `DONE`, `FAIL`, `GATE` o `QA_GATE`. Un descarte por cambios solo de seguimiento no cambia el contador, porque el dictamen se conserva y cuenta como utilizable. Un resultado sin dictamen (`SILENT`, `RETRY`, `QA_LIMIT`, `STOP` o `REFOCUS`) ni suma ni reinicia. **Reanudar** reinicia las tareas bloqueadas que reactiva y **Desbloquear** la tarea indicada.
+Un dictamen utilizable es un resultado `OK`, `DONE`, `FAIL`, `GATE` o `QA_GATE`. Un dictamen que se conserva por tener cambios solo de seguimiento es utilizable y reinicia el contador. Una sesión con cambios de producto o pruebas suma un descarte aunque no tenga recibo. Un resultado sin dictamen y sin esos cambios (`SILENT`, `RETRY`, `QA_LIMIT`, `STOP` o `REFOCUS`) ni suma ni reinicia. **Reanudar** reinicia las tareas bloqueadas que reactiva y **Desbloquear** la tarea indicada.
 
 ## Migraciones
 

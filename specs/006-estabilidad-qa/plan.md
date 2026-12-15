@@ -102,7 +102,7 @@ elif result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
     t.pop("dirty", None)                           # dictamen utilizable
 ```
 
-Los resultados sin dictamen (`SILENT`, `RETRY`, `QA_LIMIT`, `STOP`, `REFOCUS`) no tocan el contador: un fallo técnico intercalado no oculta un bucle. `HALT` reutiliza la rama existente (`:1763`): la tarea queda `blocked`, la sesión se reinicia y el historial registra «Requiere revisión · …». `dirty_halt` compone el motivo con la causa, el número de descartes y las cinco rutas recortadas. `settle` decide si el proyecto sigue con otras tareas. El tercer `QA_DIRTY` no pasa por `LIMITS` ni por `escalate`, así que no se programa espera.
+Una sesión con cambios de producto o pruebas llega a `finish` como `QA_DIRTY` y suma aunque no tuviera recibo. Los resultados sin dictamen y sin esos cambios (`SILENT`, `RETRY`, `QA_LIMIT`, `STOP`, `REFOCUS`) no tocan el contador: un fallo técnico intercalado no oculta un bucle. `HALT` reutiliza la rama existente (`:1763`): la tarea queda `blocked`, la sesión se reinicia y el historial registra «Requiere revisión · …». `dirty_halt` compone el motivo con la causa, el número de descartes y las cinco rutas recortadas. `settle` decide si el proyecto sigue con otras tareas. El tercer `QA_DIRTY` no pasa por `LIMITS` ni por `escalate`, así que no se programa espera.
 
 **Desbloquear** (`:1180`) hace `t.pop("dirty", None)`. **Reanudar** (`:1141`) lo hace dentro del mismo bucle que reactiva las tareas bloqueadas. Una tarea pendiente de un proyecto pausado conserva su contador, porque su entrega sigue siendo la misma.
 
@@ -113,7 +113,7 @@ Los dos primeros descartes siguen la rama de reintento actual (sesión nueva, un
 `copy_repository(work, dest, ignore)` sustituye a los dos `shutil.copytree`:
 
 1. Mide el almacén: suma los tamaños de `.git/objects` con `os.scandir`. Si es menor o igual que `LIGHT_LIMIT` (1 GiB), usa `shutil.copytree` como hasta ahora.
-2. Si no, y si `.git` es una carpeta sin `objects/info/alternates`, sin `shallow`, sin `modules` y sin entradas `160000` en el índice, copia el árbol con `ignore` ampliado a `.git`. Construye el `.git` ligero una vez por ejecución con `git clone --depth 2 --no-local --no-checkout file://<original> <temporal>` y se queda con su `.git`. Después sustituye en él el `config` por el del original, copia el `index` y `info/exclude` del original y elimina `refs/remotes`. Así la copia conserva `core.fileMode`, `autocrlf` y el resto de la configuración, como la copia completa, y no añade un remoto con la ruta del original. Reutiliza ese `.git` para las demás copias.
+2. Si no, y si `.git` es una carpeta sin `objects/info/alternates`, sin `shallow`, sin `modules` y sin entradas `160000` en el índice, copia el árbol con `ignore` ampliado a `.git`. Construye el `.git` ligero una vez por ejecución con `git clone --depth 2 --no-local --no-checkout <uri> <temporal>`, donde `<uri>` es `Path(original).as_uri()`, que codifica los espacios y los caracteres reservados, y se queda con su `.git`. Después sustituye en él el `config` por el del original y elimina `refs/remotes` y las líneas de `refs/remotes/` de `packed-refs`. Así la copia conserva `core.fileMode`, `autocrlf` y el resto de la configuración, como la copia completa, y no añade un remoto con la ruta del original. Reutiliza ese `.git` (objetos, `shallow`, `config` y referencias) para las demás copias de la ejecución, pero copia el `index` y `info/exclude` del original en el momento de cada copia, para que las de comprobación vean el índice actual.
 3. Si cualquier paso falla, borra lo parcial y usa `shutil.copytree`. Registra un evento técnico con el motivo.
 
 El clon ligero no ejecuta ganchos ni filtros del original (`--no-local` más `file://` lee solo objetos) y solo se invoca sobre un repositorio que Custodia ya gestiona. Las órdenes usan `git` de `core/common.py` (`:272`), que ya fija un entorno sin credenciales ni configuración global, `core.hooksPath=/dev/null` y `GIT_ALLOW_PROTOCOL=file`. El clon necesita un plazo mayor que los 90 s por defecto.
@@ -158,7 +158,7 @@ sequenceDiagram
 
 ## Dependencias
 
-Ninguna externa. Depende de SPEC-003 (legada): se corrige su aplicación de RF-001 sin cambiar DEC-001. SPEC-002 y SPEC-004 son relacionadas: SPEC-004 afecta al razonamiento del revisor, no a su integridad.
+Ninguna externa. Depende de SPEC-003 (legada): se corrige su aplicación de RF-001 y se conserva DEC-001 salvo la parte del presupuesto de recuperación, que FR-008 modifica. SPEC-002 y SPEC-004 son relacionadas: SPEC-004 afecta al razonamiento del revisor, no a su integridad.
 
 ## Alternativas consideradas
 
@@ -182,7 +182,7 @@ Se reutilizan `git`, `save`, `record` y la rama `HALT` de `finish`.
 ## Estrategia de pruebas
 
 - `tests/test_session_integrity.py`: clasificación (AC-001, AC-002, AC-014), conservación con `OK` y `FAIL` (AC-003, AC-004), descarte y original intacto (AC-005), entrega sin comando (AC-015), detalle del evento, con rutas largas, y del encargo sin dictamen (AC-006, AC-007).
-- `tests/test_qa_recovery.py`: tres descartes bloquean sin ronda, otra tarea sigue, reinicios y no reinicios del contador (dictamen, edición del criterio, sesión sin dictamen), **Reanudar**, **Desbloquear** y reinicio del servicio (AC-008, AC-009, AC-013).
+- `tests/test_qa_recovery.py`: tres descartes bloquean sin ronda, otra tarea sigue, reinicios y no reinicios del contador (dictamen, edición del criterio, sesión sin dictamen, y sesión sin recibo con cambios de producto, que suma), **Reanudar**, **Desbloquear** y reinicio del servicio (AC-008, AC-009, AC-013).
 - `tests/test_qa_copies.py`: umbral reducido con `patch`, historial de 5 y 25 commits de contenido aleatorio y tamaño fijo con tolerancia del 5 %, original con `core.fileMode=false`, retroceso con un submódulo y con un fallo simulado, aviso de crecimiento (AC-010 a AC-012).
 - La prueba de integridad existente se conserva sin cambios.
 - Los datos son sintéticos y los repositorios temporales (`CUSTODIA_DATA`, `CUSTODIA_ROOT`).
