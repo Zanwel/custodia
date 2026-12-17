@@ -34,3 +34,37 @@
 Se evaluó la viabilidad del diseño con datos sintéticos, sin inferencia real. La falta de las pruebas futuras de T001 a T003 corresponde a la fase y no bloquea la revisión. R1-01 impide dar por resuelta la lectura visual antes de implementar.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-17
+
+- Especificación: SPEC-009
+- Alcance: fases 1 a 6 y resolución de los hallazgos de la primera ronda
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto nuevo respecto del autor, continuidad de la primera ronda
+- Modelo: GPT-6
+- Documentos evaluados: `specs/009-capturas/spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `research.md`, `contracts/capturas.md`, `quickstart.md`, `checklists/requirements.md`, `checklists/riesgos.md` y la ronda 1 de `reviews/spec-review.md` de la misma carpeta. También `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/index.md` y `specs/definition-of-ready.md`.
+- Commit revisado: 5836f4018ae2
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git log --oneline -15`, `git diff 960e74b0a718 HEAD` sobre la propuesta y las normas, y `git diff --check 960e74b0a718 HEAD` | Commit solicitado, árbol limpio al inicio y formato correcto. Sin cambios en el código, las pruebas ni las normas desde la primera ronda. |
+| `./custodia test` y `python3 -m unittest discover -s tests -p test_docs.py` con raíz y datos temporales | 253 y 31 pruebas superadas, respectivamente. |
+| Recuento con `grep -c` y revisión de trazabilidad y viabilidad | Se mantienen cinco requisitos funcionales, uno no funcional, seis criterios y tres tareas. AC-001 precisa la lectura desde shell y AC-002 exige recepción visual. T001 prueba ambos canales y preserva los permisos. Los criterios de medición y sus límites conservan la cobertura de T002 y T003. |
+| Prueba independiente con OpenCode, Bubblewrap, `sandbox.invoke` y servidor de modelo simulado en loopback | Desde shell se creó un PNG en el destino de diagnóstico y se duplicó en un directorio exclusivo de `/work` creado con `mktemp -d` en la copia de revisión. Con visión activada, `read` entregó al modelo la imagen con el contenido exacto del PNG. La lectura directa de la ruta temporal siguió denegada por `external_directory`. |
+| `copy_repository`, `changed_review_files`, comparación del índice original y recuento de imágenes en las copias | Cero cambios en archivos seguidos, índice idéntico byte a byte y una imagen solo en la copia de revisión. Ni el original ni la copia de comprobación contenían la imagen. |
+| `PYTHONPATH=. python3 -m unittest discover -s tests -p test_qa_copies.py -k CaptureHistory` y lectura del recorrido manual | Cero casos por tratarse de una clase prevista para T003. El recorrido distingue la evidencia de adopción y comparación de versiones de las comprobaciones específicas de T001 y T002. |
+
+### Hallazgos
+
+- R1-01 corregido. El plan reserva la copia auxiliar a QA visual en la revisión desechable y establece cómo comunicar un fallo de lectura. La prueba independiente confirma la viabilidad con los permisos actuales.
+- R1-02 corregido. El resultado esperado de `quickstart.md` delimita la cobertura del recorrido y remite a las tareas complementarias.
+
+Sin hallazgos nuevos.
+
+### Limitaciones
+
+La prueba de transporte usó un PNG sintético y un modelo simulado sin pantalla virtual. Comprueba el canal de lectura. La generación de capturas con pantalla y la verificación completa de las instrucciones y de los eventos corresponden a la implementación. Estas limitaciones no bloquean la aprobación del diseño.
+
+- Veredicto: APPROVED
