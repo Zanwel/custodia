@@ -23,8 +23,9 @@ class QAVerdict(Base):
                                        "una regresión demostrada", "defecto de seguridad verificable",
                                        "Cita el criterio incumplido",
                                        "pasos para reproducirlo", "resultado esperado y el observado",
-                                       "reúne evidencia del cumplimiento", "sugerencias opcionales",
-                                       "Si también hay un defecto reproducible, emite FAIL por ese defecto"):
+                                       "reúne evidencia del cumplimiento", "observaciones opcionales",
+                                       "hallazgos que queden fuera de esos tres motivos",
+                                       "un defecto que cumple uno de los tres motivos, emite FAIL por ese defecto"):
                             self.assertIn(phrase, prompt)
                         self.assertIn("CUS|T001|", prompt)
                 self.assertIn("Ejecuta la comprobación", nudge(p, t, "SILENT", ""))
@@ -40,7 +41,7 @@ class QAVerdict(Base):
             "con una lista precisa de defectos reproducibles."
         )
         self.assertEqual(brief(p, t, False).splitlines()[1], role)
-        self.assertNotIn("sugerencias opcionales", nudge(p, t, "SILENT", "Formato inválido"))
+        self.assertNotIn("observaciones opcionales", nudge(p, t, "SILENT", "Formato inválido"))
         for task_id in ("T001", "AUDIT"):
             self.assertEqual(
                 receipt_prompt(dict(t, id=task_id), "OK"),
@@ -53,6 +54,7 @@ class QAVerdict(Base):
     def test_simulated_defects_and_suggestions_preserve_the_verdict(self):
         cases = [
             ("OK", "Pruebas pasan. Sugerencia opcional: usar un fondo gris."),
+            ("OK", "Pruebas pasan. Observaciones opcionales: fondo gris y error preexistente fuera del criterio."),
             ("FAIL", "Cero. Pasos: limitar(0). Esperado: 0. Observado: 1."),
             ("FAIL", "Cero. Pasos: limitar(0). Esperado: 0. Observado: 1. Sugerencia: fondo gris."),
         ]
@@ -64,7 +66,7 @@ class QAVerdict(Base):
                 with (patch("core.office.sandbox.invoke", return_value=dict(result=result, note=note)) as invoke,
                       patch("core.office.sandbox.check") as check):
                     self.o.finish(snapshot, self.o.execute(snapshot))
-                self.assertIn("sugerencias opcionales", invoke.call_args.args[3])
+                self.assertIn("observaciones opcionales", invoke.call_args.args[3])
                 task = self.item(pid)["tasks"][0]
                 if result == "OK":
                     check.assert_called_once()

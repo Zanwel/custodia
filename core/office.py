@@ -722,9 +722,9 @@ QA_TASK_VERDICT = (
     "Emite FAIL solo ante un incumplimiento del criterio, una regresión demostrada o un defecto de seguridad "
     "verificable. Cita el criterio incumplido o describe la regresión o el defecto de seguridad. "
     "Da los pasos para reproducirlo, el resultado esperado y el observado. "
-    "Antes de emitir OK reúne evidencia del cumplimiento. Si solo encuentras preferencias o mejoras, "
-    "puedes añadirlas al final de la nota de OK como sugerencias opcionales si caben. "
-    "Si también hay un defecto reproducible, emite FAIL por ese defecto y deja las sugerencias como opcionales."
+    "Antes de emitir OK reúne evidencia del cumplimiento. Puedes incluir preferencias y otros hallazgos que "
+    "queden fuera de esos tres motivos al final de la nota como observaciones opcionales si caben. "
+    "Si hay tanto una sugerencia como un defecto que cumple uno de los tres motivos, emite FAIL por ese defecto."
 )
 
 
