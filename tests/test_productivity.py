@@ -90,7 +90,10 @@ class InferenceIntervals(unittest.TestCase):
                 self.assertIsNotNone(probe.first)
                 self.assertIsNone(probe.first_useful)
                 clock.seconds = 17
-                probe.feed(delta(reasoning_content="Texto"))
+                probe.feed(b'data: {"choices":[\r\n')
+                probe.feed(b': comentario\r\ndata: {"delta":{"reasoning_content":"Texto"}}]}\r\n')
+                self.assertIsNone(probe.first_useful)
+                probe.feed(b"\r\n")
                 clock.seconds = 18
                 probe.feed(delta(content="Más texto"))
                 usage = b'data: {"usage":{"prompt_tokens":50,"completion_tokens":0,"prompt_tokens_details":{"cached_tokens":30}}}\n'

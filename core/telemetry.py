@@ -309,6 +309,7 @@ class Stream:
         self.first = None
         self.measured_start = time.monotonic_ns() if measure else None
         self.first_useful = None
+        self.measure_event = [] if measure else None
         self.buf = b""
         self.event_complete = False
         self.done = False
@@ -323,6 +324,8 @@ class Stream:
         while b"\n" in self.buf:
             line, self.buf = self.buf.split(b"\n", 1)
             self.event_complete = line in (b"", b"\r")
+            if self.measure_event is not None:
+                self.measure_fragment(line)
             if self.event_complete and self.done_pending:
                 self.done = True
                 self.done_pending = False
@@ -336,9 +339,7 @@ class Stream:
                 continue
             if self.first is None and (b'"content"' in payload or b'"reasoning' in payload or b'"tool_calls"' in payload):
                 self.first = time.monotonic()
-            measure = self.measured_start is not None and self.first_useful is None
-            legacy_parse = self.reasoning or b'"usage"' in payload or b'"timings"' in payload
-            if legacy_parse or measure:
+            if self.reasoning or b'"usage"' in payload or b'"timings"' in payload:
                 try:
                     event = json.loads(payload)
                 except (ValueError, RecursionError):
@@ -349,10 +350,6 @@ class Stream:
                     self.reasoning.observe(event)
                 if not isinstance(event, dict):
                     continue
-                if measure and useful_delta(event):
-                    self.first_useful = time.monotonic_ns()
-                if not legacy_parse:
-                    continue
                 self.usage = event.get("usage") or self.usage
                 timings = event.get("timings")
                 if isinstance(timings, dict) and timings:
@@ -360,6 +357,20 @@ class Stream:
                     if self.observe:
                         self.observe(timings)
         return bool(self.reasoning and self.event_complete and not self.buf and self.reasoning.check())
+
+    def measure_fragment(self, line):
+        if line.startswith(b"data:"):
+            self.measure_event.append(line[5:].strip())
+        elif self.event_complete and self.measure_event:
+            payload = b"\n".join(self.measure_event)
+            self.measure_event.clear()
+            try:
+                event = json.loads(payload)
+            except (ValueError, RecursionError):
+                return
+            if isinstance(event, dict) and useful_delta(event):
+                self.first_useful = time.monotonic_ns()
+                self.measure_event = None
 
     def measured_interval(self):
         if self.measured_start is not None:
