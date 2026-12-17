@@ -115,6 +115,30 @@ class InferenceIntervals(unittest.TestCase):
                 probe.feed(delta(**fields))
                 self.assertIsNotNone(probe.first_useful)
 
+    def test_sse_line_endings_and_initial_utf8_marker(self):
+        for ending in (b"\r", b"\n", b"\r\n"):
+            with self.subTest(ending=ending):
+                probe = telemetry.Stream(None, measure=True)
+                first, _, _ = delta(content="Texto").partition(b"\n")
+                event = b"\xef\xbb\xbf" + first + ending * 2
+                for byte in event:
+                    probe.feed(bytes([byte]))
+                self.assertIsNotNone(probe.first_useful)
+
+    def test_large_unclosed_sse_event_only_disables_the_timing_split(self):
+        probe = telemetry.Stream(None, measure=True)
+        with patch("core.telemetry.MEASURE_EVENT_LIMIT", 128):
+            for _ in range(100):
+                probe.feed(b"data: " + b"a" * 50 + b"\n")
+            self.assertIsNone(probe.measure_event)
+            self.assertEqual(len(probe.measure_line), 0)
+            self.assertIsNone(probe.first_useful)
+            probe.feed(delta(content="Texto"))
+            probe.feed(b'data: {"usage":{"prompt_tokens":12,"completion_tokens":8}}\n\n')
+        self.assertIsNone(probe.first_useful)
+        self.assertIsNotNone(probe.first)
+        self.assertEqual(probe.stats()["completion"], 8)
+
     def test_missing_first_overlap_and_request_outside_invoke(self):
         for intervals in ([(1, None, 2)], [(1, 2, 4), (3, 5, 6)], [(-1, 1, 6)]):
             with self.subTest(intervals=intervals):

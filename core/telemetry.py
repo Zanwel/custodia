@@ -25,6 +25,8 @@ COUNTERS = dict(
 BUSY = ("llamacpp:requests_processing",)
 NS_PER_MS = 1_000_000
 MAX_COUNT = 2**53 - 1
+MEASURE_EVENT_LIMIT = 1024 * 1024
+SSE_LINE_END = re.compile(rb"\r\n?|\n")
 
 
 def valid_count(value):
@@ -309,7 +311,10 @@ class Stream:
         self.first = None
         self.measured_start = time.monotonic_ns() if measure else None
         self.first_useful = None
-        self.measure_event = [] if measure else None
+        self.measure_event = bytearray() if measure else None
+        self.measure_line = bytearray()
+        self.measure_first_line = True
+        self.measure_skip_lf = False
         self.buf = b""
         self.event_complete = False
         self.done = False
@@ -320,12 +325,12 @@ class Stream:
     def feed(self, block):
         if self.meter:
             self.meter.byte(self.period)
+        if self.measure_event is not None and block:
+            self.measure_fragments(block)
         self.buf += block
         while b"\n" in self.buf:
             line, self.buf = self.buf.split(b"\n", 1)
             self.event_complete = line in (b"", b"\r")
-            if self.measure_event is not None:
-                self.measure_fragment(line)
             if self.event_complete and self.done_pending:
                 self.done = True
                 self.done_pending = False
@@ -358,19 +363,42 @@ class Stream:
                         self.observe(timings)
         return bool(self.reasoning and self.event_complete and not self.buf and self.reasoning.check())
 
-    def measure_fragment(self, line):
-        if line.startswith(b"data:"):
-            self.measure_event.append(line[5:].strip())
-        elif self.event_complete and self.measure_event:
-            payload = b"\n".join(self.measure_event)
-            self.measure_event.clear()
-            try:
-                event = json.loads(payload)
-            except (ValueError, RecursionError):
+    def measure_fragments(self, block):
+        # La lectura de velocidades conserva su tratamiento anterior de las líneas.
+        start = int(self.measure_skip_lf and block.startswith(b"\n"))
+        self.measure_skip_lf = block.endswith(b"\r")
+        for separator in SSE_LINE_END.finditer(block, start):
+            if not self.measure_line_part(block, start, separator.start()):
                 return
-            if isinstance(event, dict) and useful_delta(event):
-                self.first_useful = time.monotonic_ns()
-                self.measure_event = None
+            start = separator.end()
+            line = self.measure_line
+            if self.measure_first_line:
+                line = line.removeprefix(b"\xef\xbb\xbf")
+                self.measure_first_line = False
+            if line.startswith(b"data:"):
+                self.measure_event.extend(line[5:].lstrip(b" "))
+                self.measure_event.append(10)
+            elif not line and self.measure_event:
+                try:
+                    event = json.loads(self.measure_event)
+                except (ValueError, RecursionError):
+                    event = None
+                self.measure_event.clear()
+                if isinstance(event, dict) and useful_delta(event):
+                    self.first_useful = time.monotonic_ns()
+                    self.measure_event = None
+                    return
+            self.measure_line.clear()
+        self.measure_line_part(block, start, len(block))
+
+    def measure_line_part(self, block, start, end):
+        if len(self.measure_event) + len(self.measure_line) + end - start > MEASURE_EVENT_LIMIT:
+            # El evento omitido podría haber sido el primero útil.
+            self.measure_event = None
+            self.measure_line.clear()
+            return False
+        self.measure_line.extend(block[start:end])
+        return True
 
     def measured_interval(self):
         if self.measured_start is not None:
