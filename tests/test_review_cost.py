@@ -16,7 +16,7 @@ from unittest.mock import patch
 import live_review as bench
 from test_core import Base
 
-from core import reasoning
+from core import common, reasoning
 from core.common import DEFAULT
 
 ADAPTIVE = dict(DEFAULT, reasoning_policy="adaptive", reasoning_levels=["off", "low", "high", "xhigh"])
@@ -445,7 +445,8 @@ class LocalConditions(unittest.TestCase):
                              HOME=str(self.home))
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.conf = dict(auto=False, reasoning_policy="adaptive", reasoning_levels=["low", "high"])
+        self.conf = dict(auto=False, reasoning_policy="adaptive", model="local/modelo",
+                         endpoint="http://127.0.0.1:18080/v1", window=65536)
         self.write(self.profile())
 
     def profile(self, **changes):
@@ -488,8 +489,31 @@ class LocalConditions(unittest.TestCase):
         with self.assertRaisesRegex(bench.Interrupted, "perfil"):
             bench.local_checks(self.home, self.data, self.conf, self.probe())
 
+    def test_levels_come_from_the_profile_not_from_motor_json(self):
+        self.assertNotIn("reasoning_levels", self.conf)
+        self.assertEqual(bench.local_checks(self.home, self.data, self.conf, self.probe()), "local")
+        for host in ("localhost", "[::1]"):
+            conf = dict(self.conf, endpoint=f"http://{host}:18080/v1/")
+            self.assertEqual(bench.local_checks(self.home, self.data, conf, self.probe()), "local")
+
+    def test_the_real_probe_reports_a_failing_engine_without_a_traceback_and_a_busy_lock(self):
+        raiz = Path(self.temp.name) / "raiz"
+        with patch("core.common.DATA", self.data), patch("core.common.ROOT", raiz):
+            for failure in (KeyError("window"), IndexError("model"), TypeError("x"), ValueError("x"), OSError("x")):
+                with self.subTest(failure=type(failure).__name__), patch("core.common.health", side_effect=failure):
+                    state = bench.engine_probe({})
+                    self.assertEqual((state["ok"], state["free"]), (False, True))
+            with patch("core.common.health", return_value=dict(ok=True)):
+                self.assertEqual(bench.engine_probe(self.conf)["ok"], True)
+                with common.lock(self.data / "server.lock"):
+                    self.assertFalse(bench.engine_probe(self.conf)["free"])
+            with patch("core.common.http.client.HTTPConnection", side_effect=OSError("sin red")):
+                self.assertEqual(bench.engine_probe(dict(self.conf, model="sin-barra"))["ok"], False)
+
     def test_the_engine_configuration_must_be_adaptive_without_auto(self):
-        for change in (dict(auto=True), dict(reasoning_policy="configured"), dict(reasoning_levels=["low"])):
+        for change in (dict(auto=True), dict(reasoning_policy="configured"), dict(model="otro/zzz"),
+                       dict(model="modelo"), dict(endpoint="http://127.0.0.1:1/v1"), dict(endpoint="https://x.example/v1"),
+                       dict(window="grande"), dict(window=None)):
             with self.subTest(change=change), self.assertRaises(bench.Interrupted):
                 bench.local_checks(self.home, self.data, dict(self.conf, **change), self.probe())
 

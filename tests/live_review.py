@@ -464,8 +464,11 @@ def local_checks(home, data, conf, probe=None):
         raise Interrupted("El perfil no declara los niveles Bajo y Alto.")
     if conf.get("auto") or conf.get("reasoning_policy") != "adaptive":
         raise Interrupted("El motor temporal debe tener auto desactivado y política adaptativa.")
-    if not {"low", "high"} <= set(conf.get("reasoning_levels") or ()):
-        raise Interrupted("La configuración no resuelve los dos niveles.")
+    # Custodia no guarda los niveles: los resuelve del perfil para este modelo y servidor.
+    served = {f"{name}/{model_id}" for model_id in models}
+    if conf.get("model") not in served or loopback(conf.get("endpoint")) != loopback(options.get("baseURL")) \
+            or not loopback(options.get("baseURL")) or not isinstance(conf.get("window"), int):
+        raise Interrupted("El modelo, el servidor o la ventana de motor.json no coinciden con el perfil temporal.")
     state = (probe or engine_probe)(conf)
     if Path(state["opencode"]).resolve() != profile.resolve():
         raise Interrupted("providers.OPENCODE no apunta al perfil temporal.")
@@ -476,8 +479,16 @@ def local_checks(home, data, conf, probe=None):
     return name
 
 
+def loopback(url):
+    """http://127.0.0.1:puerto/v1 si la URL apunta a este equipo, como hace providers.local_url."""
+    found = re.fullmatch(r"https?://(?:127\.0\.0\.1|localhost|\[::1\]):(\d{2,5})(?:/v1)?/?", str(url or "").strip())
+    return f"http://127.0.0.1:{int(found[1])}/v1" if found and 1 <= int(found[1]) <= 65535 else None
+
+
 def engine_probe(conf):
-    """Con HOME ya temporal importa core, comprueba el motor y que nadie más tenga los bloqueos del servicio."""
+    """Con HOME ya temporal importa core, comprueba el motor y que nadie más tenga los bloqueos del servicio.
+
+    Cualquier fallo de la comprobación es un motor no disponible, nunca una traza."""
     from core import common, providers
     free = True
     try:
@@ -485,7 +496,11 @@ def engine_probe(conf):
             pass
     except (common.Occupied, OSError):
         free = False
-    return dict(opencode=providers.OPENCODE, ok=common.health(conf)["ok"], free=free)
+    try:
+        ok = bool(common.health(conf)["ok"])
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError, OSError, common.Fault):
+        ok = False
+    return dict(opencode=providers.OPENCODE, ok=ok, free=free)
 
 
 def main(argv=None, out=print, probe=None):
