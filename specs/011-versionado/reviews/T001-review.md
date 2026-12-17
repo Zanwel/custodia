@@ -35,3 +35,41 @@
 La tarea verifica el procedimiento escrito y la suite vigente. La migración, las nuevas comprobaciones de coherencia y el diff de convergencia corresponden a T002, T003 y la auditoría final. El alcance es documental y se comprobó con datos temporales, sin navegador ni inferencia real.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-17
+
+- Especificación: SPEC-011
+- Alcance: T001 — Escribir la regla de versionado en el flujo y la documentación. Commits de implementación `c09196ed8407` y `29ed68fb1f3e`.
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto nuevo
+- Modelo: GPT-6
+- Documentos evaluados: `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/index.md`, `specs/roadmap.md`, `specs/definition-of-done.md`, `specs/templates/{spec-template.md,review-template.md}`, `specs/011-versionado/{spec.md,plan.md,tasks.md,analysis.md,checklists/requirements.md,reviews/spec-review.md,reviews/T001-review.md}`, `docs/development/{release-process.md,setup.md,validation.md}` y `CHANGELOG.md`.
+- Commit revisado: c71aac39ba92afb439399c4d3a333f85fa1c07ed
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git merge-base --is-ancestor` para ambos commits y `git diff --check c09196ed8407^ HEAD` | HEAD coincide y el árbol estaba limpio. El commit revisado contiene ambas entregas. El diff se limita a los documentos de la tarea, sus estados y su informe. No hay cambios en código, pruebas, permisos ni contratos del supervisor. |
+| `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales | 342 pruebas pasan. |
+| `python3 -m unittest discover -s tests -p test_docs.py` con raíz y datos temporales | 31 pruebas pasan, incluidas las comprobaciones de enlaces. |
+| Lectura comparada de Versionado, fase 10 y criterio 13 frente a FR-006, FR-015 y AC-005 | La primera convergencia sincroniza los cuatro artefactos en el mismo commit. El auditor revisa ese diff y el de un recálculo por cambio de incremento. La comparación de la versión asignada con su sección es compatible con que la constante y la configuración reflejen una asignación posterior. |
+| Contraste y cálculo de la cancelación, la integración y la reapertura frente a FR-007, FR-013, AC-006, AC-012 y AC-018 | Los ejemplos del flujo dan los resultados previstos. En un caso adicional sobre `2.5.3`, retirar `2.6.0` deja dos secciones con incrementos `PATCH` y `MINOR`. Al reaplicarlos en orden, `2.6.1` pasa a `2.5.4` y `2.7.0` pasa a `2.6.0`. El mismo commit sincroniza el resultado. Los tres recálculos conservan las fechas, el texto y los informes, y exigen dejar la correspondencia en el mensaje del commit. |
+| Contraste del flujo, la plantilla, la guía, las instrucciones y la política de QA frente a FR-004, FR-005, FR-014, FR-019 y AC-013 | Los mínimos por tipo y `MAJOR` para incompatibilidades figuran en el flujo y la plantilla. Ambos identifican al revisor de la especificación y al auditor final. La guía y las instrucciones remiten a la regla. La política preserva el alcance de las revisiones y limita la excepción administrativa a los ajustes de FR-019. |
+| Inspección del índice, el roadmap, el registro de validación y los artefactos de SPEC-011 | La nota de SPEC-004 concuerda con su estado y dependencia, el roadmap ya no incluye el versionado como pendiente y el registro conserva el recuento histórico junto a la nota fechada. Los requisitos y criterios aprobados conservan su contenido. |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado en esta ronda |
+| --- | --- |
+| R1-01 | Corregido. `specs/workflow.md:156` exige reaplicar todos los incrementos posteriores en orden sobre el predecesor y sincronizar el registro, las cabeceras, `VERSION` y Configuración en el mismo commit de cancelación. |
+| R1-02 | Corregido. `specs/templates/spec-template.md:92` encomienda al revisor de la especificación y al auditor final el contraste de la justificación y la incompatibilidad con el contrato y el cambio. |
+| R1-03 | Corregido. `specs/definition-of-done.md:19` exige comprobar la cabecera con su sección y la constante y Configuración con la sección más reciente. |
+
+Sin hallazgos nuevos.
+
+### Limitaciones
+
+El alcance es documental. La migración, las nuevas comprobaciones de versión y el diff de convergencia corresponden a T002, T003 y la auditoría final. Las pruebas se ejecutaron con datos temporales, sin navegador ni inferencia real.
+
+- Veredicto: APPROVED
