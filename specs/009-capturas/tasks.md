@@ -36,7 +36,7 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ### [ ] T003 — Documentar y validar la adopción en repositorios existentes
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-009-FR-005, SPEC-009-NFR-001
 - Criterios asociados: SPEC-009-AC-005, SPEC-009-AC-006
 - Dependencias: T002
