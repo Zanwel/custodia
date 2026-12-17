@@ -47,6 +47,7 @@ Cambiar la política de producción, activar niveles por defecto, usar proveedor
 - **SPEC-010-FR-003** (MUST) Repetir los planes manual y SDD completos por variante y calcular el peso correcto aprobado frente al oráculo.
 
 - **SPEC-010-FR-004** (MUST) Ejecutar con un solo carril, un máximo de 45 minutos por revisión y cuatro horas por plan completo, con la configuración fija registrada antes de empezar, el oráculo fuera de los montajes del agente y cobertura completa: tres rondas de referencia más una de casos nuevos.
+- **SPEC-010-FR-005** (MUST) Registrar el veredicto del banco (`adoptar candidata`, `adoptar uniforme` o `conservar la vigente`) con los agregados que lo sustentan en el [registro de validación](../../docs/development/validation.md), para que [SPEC-004](../004-razonamiento-qa/spec.md) lo cite como recomendación.
 
 ## Requisitos no funcionales
 
@@ -71,6 +72,7 @@ Un fallo de ejecución cierra el ensayo sin recomendación y conserva solo los a
 - **SPEC-010-AC-003** (SPEC-010-FR-003) Given los planes completos de cada variante, When terminan, Then se publica el peso correcto y el coste por peso con su cobertura.
 - **SPEC-010-AC-005** (SPEC-010-FR-004) Given un ensayo en curso, When se supera un plazo o falta cobertura, Then se cierra sin recomendación, con la configuración registrada y sin que el oráculo sea visible para el agente.
 
+- **SPEC-010-AC-006** (SPEC-010-FR-005) Given un ensayo con cobertura completa y un veredicto del banco, When se cierra, Then el registro de validación contiene el veredicto, la cobertura y los agregados por variante, sin contenidos de sesión, y con el veredicto `conservar la vigente` ante resultados contradictorios o cobertura incompleta.
 - **SPEC-010-AC-004** (SPEC-010-NFR-001) Given un servicio activo, When se intenta ejecutar el ensayo, Then se cierra sin intervenir y sin recomendación.
 
 ## Compatibilidad

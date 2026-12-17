@@ -2,15 +2,15 @@
 
 ## Resumen técnico
 
-La política vive en una función pura, [`reasoning.decide`](../../core/reasoning.py), que ya resuelve el nivel al reservar el intento. El cambio sustituye, en su rama de QA ordinaria, la elección fija de Bajo por la variante que recomiende SPEC-010. La pasarela, el historial y la recuperación no se tocan. El panel lee el nivel y el motivo guardados, así que solo cambian sus textos de ayuda y, si la variante lo exige, un motivo nuevo. Antes de modificar `decide`, se congela la política anterior como referencia del banco de [SPEC-008](../008-revision-eficiente/spec.md), para que las futuras comparaciones sigan siendo comparables.
+La política vive en una función pura, [`reasoning.decide`](../../core/reasoning.py), que ya resuelve el nivel al reservar cada intento. El cambio sustituye, en su rama de QA ordinaria con Bajo y Alto, la elección fija de Bajo por la variante que recomiende SPEC-010 (uniforme o candidata, definidas en la tabla de [Variantes](spec.md#variantes) de la especificación). La pasarela, el historial y la recuperación no se tocan. El panel lee el nivel y el motivo guardados, así que solo cambian sus textos de ayuda y la traducción del motivo nuevo (`uniform` o `risk`). Antes de modificar `decide`, el banco de [SPEC-008](../008-revision-eficiente/spec.md) congela la política anterior como su referencia, para que `vigente` siga significando Bajo ordinario y las comparaciones sigan siendo reproducibles.
 
 ## Contexto arquitectónico
 
 - `core/reasoning.py`: `decide` (nivel y motivo por intento) y `quality` (contadores tras evaluar). La rama `task["phase"] == "QA"` devuelve `audit` o `review`.
-- `core/office.py`: reserva el turno con una copia de la configuración, guarda `decision` en el historial y aplica el cierre del intento. Las tareas llevan `weight`, `visual` y `qa`.
+- `core/office.py`: cada reserva de turno, también las continuaciones y las sesiones nuevas, llama a `decide` con la configuración y la tarea de ese momento, guarda `decision` en el historial y conserva la decisión y una copia de la configuración durante el intento. Las tareas llevan `weight` (1 a 8), `visual` y `qa`, que sube con un `FAIL` o un `QA_GATE`. Solo el carril local llama a `decide`.
 - `core/sandbox.py`: la pasarela aplica el nivel a las peticiones del intento.
-- `web/app.js`: traducciones de fases y motivos (`efforts`, `reasons`), la ayuda de **Configuración → Inferencia local → Razonamiento** y la pista de la guía de uso.
-- `tests/live_review.py`: las variantes `uniforme` y `candidata` envuelven `reasoning.decide` como política vigente. `tests/test_reasoning.py` y `tests/panel_reasoning.py` cubren la política y el panel.
+- `web/app.js`: traducciones de fases, niveles y motivos (`efforts`, `effortReasons`), la ayuda de **Configuración → Inferencia local → Razonamiento** y la pista de la guía de uso.
+- `tests/live_review.py`: `policy(nombre, original)` construye `vigente`, `uniforme` y `candidata` sobre la `decide` que recibe, y solo transforman una decisión con motivo `review`. `tests/test_review_cost.py` fija hoy que la decisión de producción no cambia. `tests/test_reasoning.py` y `tests/panel_reasoning.py` cubren la política y el panel.
 - [`docs/architecture/reasoning.md`](../../docs/architecture/reasoning.md): tabla de niveles por fase.
 
 ## Comprobación de la constitución
@@ -33,20 +33,22 @@ La política vive en una función pura, [`reasoning.decide`](../../core/reasonin
 
 | Componente | Cambio |
 | --- | --- |
-| `core/reasoning.py` | La rama de QA ordinaria devuelve el nivel de la variante adoptada. La auditoría y el resto de ramas no cambian. |
-| `tests/live_review.py` | La política vigente del banco pasa a ser una copia congelada de la anterior, para que la comparación siga midiendo el mismo cambio. |
-| `tests/test_reasoning.py`, `tests/test_review_cost.py` y las pruebas de transporte que esperan Bajo en QA | Se actualizan a la política nueva. |
-| `web/app.js` | Textos de ayuda y, si hay motivo nuevo, su traducción en español e inglés. |
+| `core/reasoning.py` | La rama de QA ordinaria con Bajo y Alto devuelve el nivel y el motivo de la variante adoptada. La auditoría y el resto de ramas no cambian. |
+| `tests/live_review.py` | `policy` envuelve la `decide` recibida con una referencia congelada de la política anterior, de modo que `vigente`, `uniforme` y `candidata` conservan su significado. |
+| `tests/test_review_cost.py` | `test_production_decision_is_untouched`, que fijaba la decisión de producción en Bajo, pasa a comprobar que coincide con la variante adoptada. El resto conserva sus resultados. |
+| `tests/test_reasoning.py` y las pruebas de transporte que esperan Bajo en QA | Se actualizan a la política nueva. |
+| `web/app.js` | Textos de ayuda y traducción, en español e inglés, del motivo de la variante adoptada. |
 | `tests/panel_reasoning.py` y `tests/panel_reasoning.cjs` | Se amplían con la revisión en curso, la antigua en Bajo y el perfil limitado. |
 | `docs/architecture/reasoning.md`, `README.md`, `README.en.md`, `docs/development/validation.md` | Describen el comportamiento nuevo y lo verificado. |
 
 ## Diseño propuesto
 
-1. **Fijar la variante.** Tras la recomendación de SPEC-010, T001 la registra en una aclaración con fecha, el commit de la auditoría y los agregados que la sustentan. Si no hay recomendación, la especificación se cancela y no se toca el código.
-2. **Congelar la referencia.** El banco guarda la política anterior (`low` con motivo `review` en QA ordinaria) como `anterior`, y `vigente` pasa a ser `reasoning.decide`. Las variantes `uniforme` y `candidata` se redefinen sobre `anterior`, de modo que sus resultados históricos sigan reproduciéndose.
-3. **Cambiar la rama de QA.** En `decide`, la rama de revisión ordinaria devuelve la variante adoptada con `high` y el motivo propio, y conserva la degradación a `low` con motivo `limited` si el perfil no declara Alto. Se evalúa después de las comprobaciones de política, rechazo y capacidades que ya existen, de modo que los casos `unknown` y `rejected` quedan intactos.
+1. **Fijar la variante.** Tras la recomendación de SPEC-010, T001 la registra en una aclaración con fecha, con la revisión final de SPEC-010 y los agregados que la sustentan. Si SPEC-010 concluye conservar la política anterior, no se toca el código y el coordinador propone al responsable cancelar la especificación.
+2. **Congelar la referencia.** En `tests/live_review.py`, una función `anterior(original)` llama a `original` y, si el motivo es `uniform` o `risk`, devuelve la misma decisión con `low` y `review`. `policy(nombre, original)` pasa a construir `vigente = anterior(original)`, `uniforme = uniform(anterior(original))` y `candidata = candidate(anterior(original))`. Los llamadores no cambian y el banco da los mismos resultados antes y después de modificar la producción.
+3. **Cambiar la rama de QA.** En `decide`, la revisión ordinaria devuelve, si el perfil declara Alto, la fila de la variante adoptada. Sin Alto conserva `low` con motivo `review`. Se evalúa después de las comprobaciones de política, rechazo, documentación local y ausencia de Bajo, así que `rejected`, `docs` y `unknown` quedan intactos. La auditoría conserva `audit` y `limited`.
 4. **Sin tocar `quality`.** El resultado `FAIL` de QA sigue sumando un rechazo con independencia del nivel de la revisión. `GATE` y `OK` siguen sin contarse.
-5. **Panel.** La ayuda de Adaptativo dice cuándo la revisión ordinaria pide Alto, según la variante. Para la candidata añade una explicación del peso 5 o más, el carácter visual y las dos vueltas a corrección. **Ver sesión** muestra el nivel y el motivo guardados con las traducciones de `reasons`.
+5. **Panel.** La ayuda de Adaptativo dice cuándo la revisión ordinaria pide Alto, según la variante. Para la candidata añade el peso 5 o más, el carácter visual y las dos vueltas a corrección. **Ver sesión** muestra el nivel y el motivo guardados con las traducciones de `effortReasons`, a las que se añade la del motivo nuevo.
+6. **Reservas y continuaciones.** No hay estado nuevo. Un intento conserva la decisión con que se reservó. La orientación tras un cierre por longitud, la continuación y la sesión nueva son reservas nuevas y vuelven a decidir con la política y la tarea vigentes. La decisión es determinista para los mismos datos.
 
 ## Flujo de datos
 
@@ -89,13 +91,15 @@ SPEC-008 (banco con las variantes y la regla de decisión, `VERIFIED`) y SPEC-01
 
 ## Estrategia de implementación
 
-T001 aplica la política, congela la referencia del banco y actualiza sus pruebas. T002 actualiza el panel, la documentación y el registro de validación, y depende de T001 porque los textos describen la variante adoptada. No hay paralelismo útil: ambas tareas comparten `tests/test_reasoning.py` y la documentación.
+T001 registra la variante, congela la referencia del banco, aplica la política y actualiza sus pruebas. T002 actualiza el panel, la documentación y el registro de validación, y depende de T001 porque los textos describen la variante adoptada. No hay paralelismo útil: ambas tareas comparten `tests/test_reasoning.py` y la documentación.
 
 ## Estrategia de pruebas
 
-- **Política:** matriz de perfiles y tareas (Bajo y Alto, Bajo sin Alto, solo Alto, rechazo, convencional, documentación local) contra el resultado esperado de la variante adoptada, y contra `anterior` para comprobar que el resto de fases no cambia.
-- **Transporte:** servidor simulado en loopback comprueba el campo recibido en cada intento y que `xhigh` no aparece.
-- **Recuperación:** secuencias de rechazo, `QA_GATE`, 16.383, 16.384 y 16.385 tokens de razonamiento y cierres por longitud, con pausa y reinicio.
+- **Política (AC-001, AC-003, AC-005):** matriz de perfiles y tareas (Bajo y Alto, Bajo sin Alto, solo Alto, `xhigh` anunciado, rechazo, convencional, documentación local) contra la fila de la variante adoptada, y contra `anterior` para comprobar que el resto de fases no cambia.
+- **Carriles (AC-004):** una reserva en nube y otra con supervisor externo no llaman a `decide` y guardan decisión nula.
+- **Transporte (AC-001, AC-007):** servidor simulado en loopback comprueba el campo recibido en cada intento y que `xhigh` no aparece. Una política cambiada durante el intento no altera su nivel y la reserva siguiente usa la nueva.
+- **Recuperación (AC-006):** la secuencia de rechazos con sus contadores, un `QA_GATE`, y 16.383, 16.384 y 16.385 tokens de razonamiento en una revisión Alta, con pausa y reinicio.
+- **Banco (AC-008):** `python3 tests/live_review.py --simulate` con el mismo informe antes y después, y `tests/test_review_cost.py` sin cambios salvo la prueba de la decisión de producción.
 - **Panel:** `node --check web/app.js` y `PYTHONPATH=. python3 tests/panel_reasoning.py` con Chromium y Playwright disponibles, en español e inglés a 320, 390 y 1280 píxeles.
 - **Suite:** `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales.
 
@@ -125,7 +129,7 @@ El nivel queda fijado en la reserva y sobrevive a pausas, reinicios, continuacio
 
 ## Compatibilidad
 
-Se conservan las configuraciones antiguas y los registros en Bajo. Las comprobaciones de `unknown`, `rejected` y `limited` preceden a la variante nueva.
+Se conservan las configuraciones antiguas y los registros en Bajo. Las comprobaciones de convencional, `rejected`, `docs` y `unknown` preceden a la variante nueva. `uniform` y `risk` son motivos nuevos en el historial. Las versiones anteriores del panel mostrarían su clave sin traducir, sin otro efecto.
 
 ## Migraciones
 
@@ -133,15 +137,16 @@ Ninguna.
 
 ## Rollback
 
-Volver la rama de QA ordinaria a `low` con motivo `review` restaura la política anterior sin migrar datos. Los intentos ya guardados conservan su nivel.
+Volver la rama de QA ordinaria a `low` con motivo `review` restaura la política anterior sin migrar datos. El banco, que ya congela esa referencia, no cambia. Los intentos ya guardados conservan su nivel.
 
 ## Riesgos
 
 | Riesgo | Mitigación |
 | --- | --- |
 | Alto en QA alarga cada revisión y consume plazo o contexto | La variante la decide SPEC-010 por tiempo activo por peso correcto. Si no compensa, se cancela. |
-| Cambiar `decide` altera el banco de SPEC-008 y deja de ser comparable | T001 congela `anterior` y mantiene sus pruebas. |
+| Cambiar `decide` altera el banco de SPEC-008 y deja de ser comparable | T001 congela `anterior` con el contrato de AC-008 y mantiene los resultados de sus pruebas. |
 | Un perfil sin Alto o con parámetro rechazado recibe un nivel inesperado | Las comprobaciones previas de capacidades preceden a la variante y se prueban con la matriz. |
 | El texto del panel describe una regla distinta de la implementada | T002 contrasta cada texto con el nivel realmente solicitado en el servidor simulado. |
 | SPEC-010 tarda o no concluye | Esta especificación no pasa a `IN_PROGRESS` sin ella y se cancela sin recomendación. |
-| El campo `qa` de la tarea no cuenta lo que supone la variante por riesgo | T001 lo contrasta con `core/office.py` antes de adoptar la variante. |
+| `qa` sube por `FAIL` y por `QA_GATE`, y una tarea de riesgo medio puede subir a Alto tras dos vueltas que no fueron defectos del revisor | Es la señal que midió SPEC-008. El ensayo de SPEC-010 puntúa esa variante tal cual. |
+| En QA el umbral observacional pasa de 8.192 a 16.384 tokens en las revisiones Altas, con lo que cambia el momento del evento «Umbral observado» | Es solo observacional y no interrumpe. AC-006 lo comprueba y la documentación lo indica. |

@@ -6,10 +6,10 @@ Desde la raíz, ejecutar `python3 -m unittest discover -s tests -p test_docs.py`
 
 | Medida | Resultado |
 | --- | --- |
-| Requisitos | 6 (5 funcionales y 1 no funcional) |
-| Con criterio | 6 de 6 |
-| Con tarea | 6 de 6 |
-| Criterios con tarea | 7 de 7 |
+| Requisitos | 10 (9 funcionales y 1 no funcional) |
+| Con criterio | 10 de 10 |
+| Con tarea | 10 de 10 |
+| Criterios con tarea | 10 de 10 |
 | Tareas sin requisitos o criterios | 0 de 2 |
 | Referencias inexistentes | 0 |
 | Criterios sin observación verificable | 0 |
@@ -17,7 +17,7 @@ Desde la raíz, ejecutar `python3 -m unittest discover -s tests -p test_docs.py`
 
 ## Consistencia entre artefactos
 
-La propuesta legada y esta especificación no se contradicen: el contenido legado sobre comparación y ensayo pasa a SPEC-008 y SPEC-010, y lo que queda aquí es la política de producción, la explicación y la separación con la recuperación. El plan cita la rama de QA de `reasoning.decide` y las comprobaciones previas de capacidades, que coinciden con el código actual. La variante adoptada no está fijada porque depende del resultado de SPEC-010, y esa decisión se registra en T001 con su evidencia.
+La propuesta legada y esta especificación no se contradicen: el contenido legado sobre comparación y ensayo pasa a SPEC-008 y SPEC-010, y lo que queda aquí es la política de producción, la explicación y la separación con la recuperación. El plan cita la rama de QA de `reasoning.decide` y las comprobaciones previas de capacidades, que coinciden con el código actual. Las dos variantes están definidas por completo en la especificación, con su tabla, y los criterios se verifican con valores. Cuál se adopta lo decide el resultado de SPEC-010 por una autorización del responsable registrada en las aclaraciones, y T001 la anota con su evidencia sin cambiar requisitos.
 
 ## Dependencias
 
@@ -25,11 +25,15 @@ SPEC-008 está `VERIFIED` y aporta el banco. SPEC-010 está `DRAFT`, y esta espe
 
 ## Hallazgos
 
-AN-01. Cambiar `reasoning.decide` altera la política vigente que usa el banco de SPEC-008 como referencia. T001 lo resuelve congelando `anterior` y redefiniendo las variantes sobre ella.
+AN-01. Cambiar `reasoning.decide` altera la política que usa el banco de SPEC-008 como referencia. FR-008 y AC-008 exigen congelar `anterior` y construir las tres políticas sobre ella, de modo que el informe del banco no cambie.
 
-AN-02. La variante por riesgo supone que el campo `qa` de la tarea cuenta las vueltas a corrección. T001 lo contrasta con `core/office.py` antes de adoptarla.
+AN-02. El campo `qa` sube con `FAIL` y con `QA_GATE`, como registra la investigación de SPEC-008. La especificación lo declara así y la variante candidata lo usa tal cual.
 
-AN-03. Si SPEC-010 no recomienda ninguna variante, las tareas no se implementan y la especificación se cancela. Es un resultado válido, descrito en O3, los escenarios de error y los criterios de éxito.
+AN-03. Si SPEC-010 concluye conservar la política anterior, las tareas no se implementan y el coordinador propone al responsable cancelar la especificación, que es quien decide. Es un resultado válido, descrito en O3, los escenarios de error y los criterios de éxito.
+
+AN-04. Cada reserva, también las continuaciones y las sesiones nuevas, vuelve a decidir. FR-007 distingue el intento reservado, que conserva su nivel, de las reservas posteriores, que aplican la política vigente.
+
+Ronda 2. Se corrigen los hallazgos de la ronda 1 de la revisión de la especificación: variantes definidas, autorización del responsable, referencia del banco, definición de recomendación y cancelación, obligaciones recuperadas de la propuesta original (`xhigh`, nube, no regresión, secuencia de contadores) y criterios con valores. SPEC-010 incorpora el registro de la recomendación.
 
 ## Resultado
 
