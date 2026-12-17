@@ -67,3 +67,40 @@ Las mediciones emplearon datos sintéticos y un motor simulado. La comprobación
 Se usaron datos sintéticos y un motor simulado. La comprobación de API y navegador corresponde a T002 y T003. Estas limitaciones permiten evaluar T001.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-17
+
+- Especificación: SPEC-007
+- Alcance: T001 — Medir intervalos y uso por turno
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto independiente del autor, mismo revisor de las rondas anteriores
+- Modelo: GPT-6
+- Documentos evaluados: los de la ronda 1 en la versión del commit revisado y las dos rondas anteriores de este informe.
+- Commit revisado: a79050f1b28b
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git log -15 --oneline` y `git diff --check 4b8e2ec13d29..HEAD` | El árbol estaba limpio y el commit coincide con el encargo. Los requisitos, el plan y la normativa coinciden con la ronda anterior. El diff pasa la comprobación de formato. |
+| `./custodia test` con raíz y datos temporales | 269 pruebas superadas. AC-001 conserva los 100 s totales, los bloques de 10, 60, 15 y 5 s, los 10 s de resto y dos intentos. AC-002 conserva los 12, 33 y 15 s. |
+| `python3 -m unittest discover -s tests -p test_productivity.py -v` | Ocho pruebas superadas. Incluyen metadatos, deltas vacíos, uso repetido, cero explícito, falta de primer delta, solape, una petición fuera del intervalo, una excepción y una petición tardía. |
+| Ensayo independiente de `Stream` y `Activity` con reloj simulado | Se reprodujeron los 12, 33 y 15 s de AC-002 en 300 combinaciones de LF, CRLF y CR aislado, con y sin marca inicial UTF-8 y con distintas divisiones de los paquetes. El primer delta útil ocupó varias líneas y los metadatos llegaron antes. |
+| Ensayo independiente del límite de memoria y de `gateway` con motor simulado en loopback | El búfer de productividad se vacía al superar 1 MiB y el desglose queda incompleto. La pasarela entrega la respuesta íntegra y conserva una petición y 12 tokens de salida. También se comprobó el reenvío íntegro y el desglose de un delta de varias líneas con CR aislado y marca UTF-8. |
+| Contraste del código y del diff con el plan, la política de QA y la constitución | La corrección sucede en la lectura adicional de productividad y conserva la lectura previa de velocidades y uso. Se mantienen los bloqueos, el aislamiento de copias, el descarte de resultados tardíos y la ausencia de cambios persistentes o públicos en T001. |
+
+### Hallazgos
+
+- R1-01 sigue corregido. Un delta útil repartido en varias líneas se reconoce al cerrar el evento.
+- R2-01 corregido. La medición admite CR aislado y la marca UTF-8 inicial, incluso si la red divide el separador o la marca entre lecturas.
+- R2-02 corregido. El búfer de productividad queda acotado y se libera cuando se rebasa el límite. El reenvío y el recuento de uso continúan.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| — | — | — | — | Sin hallazgos nuevos | — |
+
+### Limitaciones
+
+Se usaron datos sintéticos y un motor simulado. La comprobación de la API y el navegador corresponde a T002 y T003.
+
+- Veredicto: APPROVED

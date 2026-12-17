@@ -6,9 +6,9 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ## Implementación
 
-### [ ] T001 — Medir intervalos y uso por turno
+### [x] T001 — Medir intervalos y uso por turno
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-007-FR-001, SPEC-007-FR-002
 - Criterios asociados: SPEC-007-AC-001, SPEC-007-AC-002
 - Dependencias: ninguna
@@ -18,11 +18,11 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Validación: `./custodia test`. Simular metadatos y deltas vacíos previos al primer contenido útil, ausencia del primer fragmento, solape, excepción y dos intentos.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: ca2437780b1c
-- QA: tercera ronda solicitada tras [CHANGES_REQUESTED](reviews/T001-review.md)
+- QA: [APPROVED](reviews/T001-review.md)
 
 ### [ ] T002 — Consolidar el coste al cerrar la tarea
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-007-FR-003, SPEC-007-FR-004, SPEC-007-FR-005, SPEC-007-FR-006, SPEC-007-NFR-001
 - Criterios asociados: SPEC-007-AC-003, SPEC-007-AC-004, SPEC-007-AC-005, SPEC-007-AC-006, SPEC-007-AC-007
 - Dependencias: T001
