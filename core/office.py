@@ -417,6 +417,35 @@ def copy_repository(work, dest, ignore, tmp, report=lambda note: None):
         shutil.copytree(work, dest, symlinks=True, ignore=ignore)
 
 
+RELEASABLE = frozenset({"review", "gate-1", "gate-2"})
+RELEASE_NOTE = "No se pudo liberar una copia temporal antes de tiempo. Se limpiará al terminar la ejecución."
+
+
+def release_copy(tmp, name, report=lambda note: None):
+    """Elimina una copia desechable ya agotada: un hijo directo de nombre fijo de la carpeta temporal.
+
+    No sigue enlaces, no recibe rutas del modelo y no oculta el resultado original si falla."""
+    if name not in RELEASABLE:
+        raise ValueError(name)
+    path = Path(tmp) / name
+
+    def writable(function, target, error):
+        # Un proceso aislado pudo dejar carpetas sin permiso de escritura.
+        parent = os.path.dirname(target)
+        for item in (parent, target):
+            if not os.path.islink(item):
+                os.chmod(item, 0o700)
+        function(target)
+
+    try:
+        if path.is_symlink():
+            path.unlink()
+        elif path.exists():
+            shutil.rmtree(path, onexc=writable)
+    except OSError:
+        report(RELEASE_NOTE)
+
+
 def store_bytes(work):
     """Bytes que ocupa el almacén de objetos, sueltos y empaquetados, según git count-objects."""
     values = dict(line.split(": ", 1) for line in git(work, "count-objects", "-v").splitlines() if ": " in line)
@@ -1909,6 +1938,7 @@ class Office:
                 result, note = "RETRY", e.strerror or "No se pudo preparar la comprobación"
             except (Fault, subprocess.SubprocessError) as e:
                 result, note = "RETRY", stream.clean(e, 280)
+            release_copy(tmp, gate.name, lambda note: out.setdefault("copy_notes", []).append(note))
             if qa:
                 self.verify_qa_base(work, p["head"])
             if stop.is_set():
@@ -2055,6 +2085,7 @@ class Office:
             if phase == "QA":
                 self.verify_qa_base(work, p["head"])
                 changes = changed_review_files(work, target, tolerate=bool(t.get("check") or p.get("check")))
+                release_copy(tmp, "review", lambda note: out.setdefault("copy_notes", []).append(note))
                 if any(c.kind == "producto" for c in changes):
                     out.update(
                         result="STOP" if self.stopper(p).is_set() else "QA_DIRTY",

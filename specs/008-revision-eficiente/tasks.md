@@ -36,7 +36,7 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 
 ### [ ] T003 — Reducir el máximo de copias simultáneas
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-008-FR-005, SPEC-008-NFR-001
 - Criterios asociados: SPEC-008-AC-005, SPEC-008-AC-008
 - Dependencias: T002

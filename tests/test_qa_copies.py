@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from test_core import Base, job
 
-from core import office
+from core import office, sandbox
 from core.common import Fault, git, git_read_limited
 from core.office import copy_repository
 
@@ -550,3 +550,153 @@ class CaptureHistory(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+TREES = ("review", "gate-1", "gate-2", "light-git")
+
+
+def trees(tmp):
+    return sorted(child.name for child in Path(tmp).iterdir() if child.name in TREES)
+
+
+class Release(Base):
+    """SPEC-008 T003: cada copia de QA y de comprobación se libera en cuanto se agota."""
+
+    def qa(self, review=None, check=None, light=False):
+        self.create()
+        work = self.root / "uno"
+        for number in range(3):
+            commit_file(work, "datos.bin", os.urandom(KIB), f"cambio {number}")
+        self.o.finish(self.claim(), dict(result="OK", note="listo", head=git(work, "rev-parse", "HEAD")))
+        snapshot = self.claim()
+        self.assertEqual(snapshot["tasks"][0]["phase"], "QA")
+        self.temps, self.states, self.seen = [], [], []
+        real = self.o.verify_qa_base
+
+        def verify(path, head):
+            if self.temps:
+                self.states.append(trees(self.temps[0]))
+            return real(path, head)
+
+        def invoke(target, *args):
+            self.temps.append(Path(target).parent)
+            return review(target) if review else dict(result="OK", session="ses_qa", note="Bien")
+
+        def run(folder, log, *args):
+            self.seen.append((Path(folder).name, trees(Path(folder).parent), (Path(folder) / "test-results").exists()))
+            return check(folder, log) if check else None
+
+        with patch("core.office.LIGHT_LIMIT", 0 if light else 1 << 30), \
+                patch("core.office.sandbox.invoke", side_effect=invoke), \
+                patch("core.office.sandbox.check", side_effect=run), \
+                patch.object(self.o, "verify_qa_base", side_effect=verify):
+            out = self.o.execute(snapshot)
+        return snapshot, out
+
+    def first_fails_with_attachment(self, folder, log):
+        if len(self.seen) == 1:
+            (Path(folder) / "test-results").mkdir()
+            (Path(folder) / "test-results/trace.zip").write_bytes(b"adjunto")
+            raise sandbox.CheckFailed("primer fallo")
+
+    def scenario(self, light):
+        snapshot, out = self.qa(check=self.first_fails_with_attachment, light=light)
+        extra = ["light-git"] if light else []
+        self.assertEqual(out["result"], "OK")
+        # La revisión se libera antes de la primera comprobación y cada gate antes del siguiente.
+        self.assertEqual(self.states[0], sorted(["review", *extra]))
+        self.assertEqual(self.seen[0], ("gate-1", sorted(["gate-1", *extra]), False))
+        self.assertEqual(self.seen[1], ("gate-2", sorted(["gate-2", *extra]), False))
+        self.assertTrue(all("review" not in s and "gate-1" not in s for s in self.states[1:]))
+        attachments = list((self.state / "runs" / snapshot["id"]).glob("*.check.artifacts/**/trace.zip"))
+        self.assertEqual([a.read_bytes() for a in attachments], [b"adjunto"])
+
+    def test_one_tree_at_a_time_and_attachments_survive_in_full_mode(self):
+        self.scenario(light=False)
+
+    def test_one_tree_at_a_time_and_the_light_git_stays_in_light_mode(self):
+        self.scenario(light=True)
+
+    def test_a_dirty_review_is_released_after_its_changes_are_classified(self):
+        def review(target):
+            (target / "datos.bin").write_bytes(b"modificado")
+            return dict(result="OK", session="ses_qa")
+
+        snapshot, out = self.qa(review=review)
+        self.assertEqual(out["result"], "QA_DIRTY")
+        self.assertEqual(out["qa_changes"][0].path, "datos.bin")
+        self.assertFalse((self.temps[0] / "review").exists())
+        self.assertEqual(self.seen, [])
+
+    def test_gate_is_released_after_an_interruption(self):
+        def check(folder, log):
+            raise sandbox.Stop()
+
+        snapshot, out = self.qa(check=check)
+        self.assertEqual(out["result"], "STOP")
+        self.assertEqual(self.states[0], ["review"])
+        self.assertTrue(all(state == [] for state in self.states[1:]))
+        self.assertEqual([s[1] for s in self.seen], [["gate-1"]])
+
+    def test_two_failed_checks_never_coexist_and_still_close_as_qa_gate(self):
+        def check(folder, log):
+            raise sandbox.CheckFailed("fallo " + Path(folder).name)
+
+        snapshot, out = self.qa(check=check)
+        self.assertEqual(out["result"], "QA_GATE")
+        self.assertEqual([s[1] for s in self.seen], [["gate-1"], ["gate-2"]])
+        self.assertTrue(all(state == [] for state in self.states[1:]))
+
+    def test_an_external_link_inside_the_copy_is_not_followed(self):
+        outside = self.root / "fuera"
+        outside.mkdir()
+        (outside / "centinela.txt").write_text("intacto")
+
+        def review(target):
+            (target / "enlace").symlink_to(outside)
+            return dict(result="OK", session="ses_qa")
+
+        snapshot, out = self.qa(review=review)
+        self.assertEqual(out["result"], "OK")
+        self.assertEqual((outside / "centinela.txt").read_text(), "intacto")
+        self.assertEqual(self.states[0], ["review"])
+        self.assertNotIn("review", self.seen[0][1])
+
+    def test_a_failed_release_keeps_the_verdict_and_leaves_cleanup_to_the_context(self):
+        real = shutil.rmtree
+
+        def failing(path, *args, **kwargs):
+            if Path(path).name == "review":
+                raise PermissionError("sin permiso en /ruta/privada")
+            return real(path, *args, **kwargs)
+
+        with patch("core.office.shutil.rmtree", side_effect=failing):
+            snapshot, out = self.qa()
+        self.assertEqual(out["result"], "OK")
+        self.assertEqual(out["copy_notes"], [office.RELEASE_NOTE])
+        self.assertNotIn("ruta/privada", out["copy_notes"][0])
+        self.assertIn("review", self.seen[0][1])
+        self.assertFalse(self.temps[0].exists())
+
+    def test_release_copy_only_touches_fixed_direct_children(self):
+        tmp = self.root / "libre"
+        tmp.mkdir()
+        outside = self.root / "externo"
+        outside.mkdir()
+        (outside / "dato").write_text("intacto")
+        (tmp / "review").symlink_to(outside)
+        office.release_copy(tmp, "review")
+        self.assertFalse((tmp / "review").exists() or (tmp / "review").is_symlink())
+        self.assertEqual((outside / "dato").read_text(), "intacto")
+        (tmp / "gate-1/sub").mkdir(parents=True)
+        (tmp / "gate-1/sub/a").write_text("x")
+        (tmp / "gate-1/sub").chmod(0o500)
+        office.release_copy(tmp, "gate-1")
+        self.assertFalse((tmp / "gate-1").exists())
+        (tmp / "light-git").mkdir()
+        for bad in ("light-git", "../externo", "work", "/tmp"):
+            with self.assertRaises(ValueError):
+                office.release_copy(tmp, bad)
+        self.assertTrue((tmp / "light-git").is_dir())
+        office.release_copy(tmp, "gate-2")
