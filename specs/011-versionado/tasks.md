@@ -9,14 +9,14 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 ### [ ] T001 — Escribir la regla de versionado en el flujo y la documentación
 
 - Estado: PENDING
-- Requisitos: SPEC-011-FR-004, SPEC-011-FR-005, SPEC-011-FR-006, SPEC-011-FR-007, SPEC-011-FR-013, SPEC-011-FR-014, SPEC-011-FR-015
+- Requisitos: SPEC-011-FR-004, SPEC-011-FR-005, SPEC-011-FR-006, SPEC-011-FR-007, SPEC-011-FR-013, SPEC-011-FR-014, SPEC-011-FR-015, SPEC-011-FR-019
 - Criterios asociados: SPEC-011-AC-005, SPEC-011-AC-006, SPEC-011-AC-012, SPEC-011-AC-013
 - Dependencias: ninguna
-- Archivos: `specs/workflow.md`, `specs/definition-of-done.md`, `specs/templates/spec-template.md`, `docs/development/release-process.md`, `docs/development/validation.md`, `AGENTS.md`, `specs/roadmap.md`, `specs/index.md`
-- Implementación: añadir al flujo de trabajo una sección «Versionado» con la tabla de incrementos por tipo, las líneas de justificación, la asignación en el commit de convergencia, la conservación y la retirada de la versión, el recálculo al integrar ramas paralelas con su ejemplo y la exclusión de los cambios editoriales, y los campos `Incremento` y `Versión` en el formato de la cabecera y en la fase 10. Añadir el criterio 13 a la Definition of Done y su recuento. Añadir los campos a la plantilla de especificación. Reescribir el apartado «Versión» y el paso 3 de la guía de publicación y añadir a `AGENTS.md` una línea que enlace la regla. Añadir a `validation.md` una nota fechada sobre el recuento de criterios, sin reescribir el registro. Retirar la decisión pendiente del roadmap y actualizar la nota de SPEC-004 del índice.
+- Archivos: `specs/workflow.md`, `specs/qa-policy.md`, `specs/definition-of-done.md`, `specs/templates/spec-template.md`, `docs/development/release-process.md`, `docs/development/validation.md`, `AGENTS.md`, `specs/roadmap.md`, `specs/index.md`
+- Implementación: añadir al flujo de trabajo una sección «Versionado» con la tabla de incrementos por tipo, las líneas de justificación, la asignación en el commit de convergencia, la conservación de la versión en los estados posteriores y su retirada por cancelación, el recálculo al integrar ramas paralelas con su ejemplo y la exclusión de los cambios editoriales, y los campos `Incremento` y `Versión` en el formato de la cabecera y en la fase 10. Declarar en la política de QA como administrativos y no invalidantes los cambios de FR-019. Añadir el criterio 13 a la Definition of Done y su recuento. Añadir los campos a la plantilla de especificación. Reescribir el apartado «Versión» y el paso 3 de la guía de publicación y añadir a `AGENTS.md` una línea que enlace la regla. Añadir a `validation.md` una nota fechada sobre el recuento de criterios, sin reescribir el registro. Retirar la decisión pendiente del roadmap y actualizar la nota de SPEC-004 del índice.
 - Aceptación: cada documento enlaza o repite la regla, la Definition of Done lista 13 criterios, el flujo asigna la versión en el commit de convergencia con su ejemplo de recálculo y ninguno de esos documentos dice que la versión no se incrementa. `CHANGELOG.md` conserva esa frase hasta T002.
 - Validación: `python3 -m unittest discover -s tests -p test_docs.py`
-- Evidencias: diff de los documentos y resultado de la suite documental.
+- Evidencias: diff de los documentos y resultado de la suite documental. AC-005 se observa en el commit de convergencia de esta especificación y lo comprueba la auditoría final.
 - Commit: pendiente
 - QA: pendiente
 
@@ -37,11 +37,11 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 ### [ ] T003 — Comprobar la coherencia de la versión en la suite
 
 - Estado: PENDING
-- Requisitos: SPEC-011-FR-002, SPEC-011-FR-003, SPEC-011-FR-004, SPEC-011-FR-005, SPEC-011-FR-009, SPEC-011-FR-010, SPEC-011-FR-011, SPEC-011-FR-012
-- Criterios asociados: SPEC-011-AC-002, SPEC-011-AC-003, SPEC-011-AC-004, SPEC-011-AC-008, SPEC-011-AC-009, SPEC-011-AC-010, SPEC-011-AC-011
+- Requisitos: SPEC-011-FR-002, SPEC-011-FR-003, SPEC-011-FR-004, SPEC-011-FR-005, SPEC-011-FR-009, SPEC-011-FR-010, SPEC-011-FR-011, SPEC-011-FR-012, SPEC-011-FR-017, SPEC-011-FR-018
+- Criterios asociados: SPEC-011-AC-002, SPEC-011-AC-003, SPEC-011-AC-004, SPEC-011-AC-007, SPEC-011-AC-008, SPEC-011-AC-009, SPEC-011-AC-010, SPEC-011-AC-011, SPEC-011-AC-016
 - Dependencias: T002
 - Archivos: `tests/test_docs.py`
-- Implementación: ampliar `HEADER_FIELDS` y `check_header` con `Incremento` y `Versión`, y añadir la comprobación de coherencia del plan con sus mensajes. Actualizar los árboles sintéticos de la suite con los campos nuevos. Añadir pruebas con árboles sintéticos para cada caso de AC-002 a AC-004 y AC-008 a AC-011, válidos e inválidos.
+- Implementación: ampliar `HEADER_FIELDS` y `check_header` con `Incremento` y `Versión`, y añadir la comprobación de coherencia del plan con sus mensajes. Actualizar los árboles sintéticos de la suite con los campos nuevos. Añadir pruebas con árboles sintéticos para cada caso de AC-002 a AC-004, AC-007 a AC-011 y AC-016, válidos e inválidos.
 - Aceptación: cada caso inválido falla con un mensaje que nombra el elemento, el valor esperado y el encontrado, los válidos pasan y el repositorio real pasa.
 - Validación: `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales.
 - Evidencias: salida de la suite y relación de los casos añadidos.

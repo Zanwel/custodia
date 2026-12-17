@@ -6,10 +6,10 @@ Desde la raíz, ejecutar `python3 -m unittest discover -s tests -p test_docs.py`
 
 | Medida | Resultado |
 | --- | --- |
-| Requisitos | 17 (16 funcionales y 1 no funcional) |
-| Con criterio | 17 de 17 |
-| Con tarea | 17 de 17 |
-| Criterios con tarea | 15 de 15 |
+| Requisitos | 20 (19 funcionales y 1 no funcional) |
+| Con criterio | 20 de 20 |
+| Con tarea | 20 de 20 |
+| Criterios con tarea | 16 de 16 |
 | Tareas sin requisitos o criterios | 0 de 3 |
 | Referencias inexistentes | 0 |
 | Criterios sin observación verificable | 0 |
@@ -34,6 +34,8 @@ AN-03. Las comprobaciones de T003 necesitan que SPEC-004 a SPEC-011 tengan `Incr
 AN-04. El recálculo en ramas paralelas es procedimental y la suite solo detecta sus consecuencias. Se declara como limitación en la especificación.
 
 Ronda 2. Se corrigen los hallazgos de la ronda 1: la versión se asigna en la convergencia, la justificación tiene líneas explícitas, la versión retroactiva parte del historial real (`2.1.0` y `2.2.0` agrupan SPEC-001, la orden `custodia update`, SPEC-002 y SPEC-003), los requisitos son atómicos, los casos límite se reescriben según el flujo real, la prueba de la API entra en T002 y el registro histórico de validación no se reescribe.
+
+Ronda 3. Se corrigen los hallazgos de la ronda 2: la versión asignada se conserva en los estados posteriores y solo la retira la cancelación, la cabecera se cruza con la línea de incremento de su sección, el registro define las líneas que interpreta la suite, la política de QA declara no invalidantes los cambios de versión, AC-005 y AC-006 tienen observación declarada, y el plan y la lista de calidad quedan alineados con la convergencia.
 
 ## Resultado
 

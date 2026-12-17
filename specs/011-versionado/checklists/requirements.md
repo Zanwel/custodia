@@ -2,7 +2,7 @@
 
 ## Claridad
 
-- [x] CHK-001 Cada requisito expresa una obligación con prioridad MUST: FR-001 la fuente de la versión, FR-002 y FR-003 los campos de la cabecera, FR-004 y FR-005 el incremento y su justificación, FR-006 y FR-007 la asignación y su conservación, FR-008 el registro, FR-009 a FR-012 cuatro comprobaciones de la suite, FR-013 la integración concurrente, FR-014 y FR-015 la documentación y la Definition of Done y FR-016 la asignación retroactiva.
+- [x] CHK-001 Cada requisito expresa una obligación con prioridad MUST: FR-001 la fuente de la versión, FR-002 y FR-003 los campos de la cabecera, FR-004 y FR-005 el incremento y su justificación, FR-006 y FR-007 la asignación y su conservación, FR-008 el registro, FR-009 a FR-012 cuatro comprobaciones de la suite, FR-013 la integración concurrente, FR-014 y FR-015 la documentación y la Definition of Done, FR-016 la asignación retroactiva, FR-017 y FR-018 dos comprobaciones más de la suite y FR-019 los cambios no invalidantes de la política de QA.
 - [x] CHK-002 Los términos propios están definidos: versión del producto frente a la de la constitución, legada, incremento, commit de convergencia, versión base y secciones que agrupan especificaciones legadas o cambios sin especificación.
 
 ## Consistencia
@@ -11,7 +11,7 @@
 
 ## Completitud
 
-- [x] CHK-004 Se cubren los casos límite (especificaciones canceladas, `MAJOR`, ramas paralelas, vuelta a revisión), los escenarios de error de cada comprobación y la compatibilidad de la API y de las cabeceras.
+- [x] CHK-004 Se cubren los casos límite (especificaciones canceladas, `MAJOR`, ramas paralelas, vuelta de la auditoría con cambios), los escenarios de error de cada comprobación y la compatibilidad de la API y de las cabeceras.
 
 ## Viabilidad
 

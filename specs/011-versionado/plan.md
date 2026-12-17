@@ -23,7 +23,7 @@ La versión del producto sigue siendo la constante `VERSION` de `core/common.py`
 | III. Seguridad y privacidad | Sin datos privados: solo versiones, identificadores de especificación y commits públicos. |
 | IV. Aislamiento de proyectos | No aplica: no toca proyectos gestionados. |
 | V. Resiliencia e integridad | No aplica: no cambia la recuperación ni los turnos. |
-| VI. Verificación independiente | La versión se asigna tras la auditoría final `APPROVED` y la comprueba la suite. |
+| VI. Verificación independiente | La versión se asigna en el commit de convergencia, que la auditoría final revisa, y la comprueba la suite. |
 | VII. Compatibilidad | Solo cambia el valor del campo `version`. La cabecera de las especificaciones no legadas gana dos campos. |
 | VIII. Calidad y pruebas | Pruebas con casos válidos e inválidos de cada comprobación. |
 | IX. Trazabilidad | Cada versión enlaza su especificación y sus commits. |
@@ -48,9 +48,9 @@ La versión del producto sigue siendo la constante `VERSION` de `core/common.py`
 
 1. **Regla.** El incremento mínimo es `MINOR` para Funcionalidad y Arquitectura, y `PATCH` para el resto. Una especificación puede subir el nivel con la línea `- Incremento justificado:` en Compatibilidad, y `MAJOR` además con `- Incompatibilidad:`. `MAJOR` pone a cero `MINOR` y `PATCH`, y `MINOR` pone a cero `PATCH`.
 2. **Cabecera.** Tras `Relacionadas`, las líneas `- Incremento: X` y `- Versión: pendiente` o `- Versión: X.Y.Z`. Las legadas (001 a 003, sin `spec.md`) no las llevan. SPEC-004 sí, porque su carpeta tiene `spec.md`.
-3. **Asignación.** El commit de convergencia, el que pasa a `IN_FINAL_REVIEW`, hace cuatro cosas: aplica el incremento a `VERSION`, escribe `Versión: X.Y.Z`, añade la sección al registro con la especificación y sus commits y actualiza la tabla de `configuration.md`. La auditoría final revisa ese diff como parte de lo auditado. El commit de registro de `VERIFIED` solo cambia estado e índice. Si la auditoría pide cambios, la versión se conserva. Si la especificación se cancela, un commit restaura `VERSION` y retira la sección.
-4. **Registro.** Secciones `## X.Y.Z · AAAA-MM-DD`, de la más reciente a la más antigua, cada una con la línea `Incremento: X.` y los enlaces. Las secciones de especificaciones legadas o sin especificación declaran su propio incremento. La base `2.0.0` es la más antigua y no lo declara.
-5. **Comprobaciones.** En una sola función de `tests/test_docs.py`, que recibe `VERSION`, el registro, las cabeceras y `configuration.md`: `VERSION` es SemVer y coincide con la sección más reciente, cada especificación no legada en `IN_FINAL_REVIEW` o `VERIFIED` tiene versión numérica y sección, el estado `CANCELLED` o anterior a la convergencia no la tiene, el incremento no es inferior al del tipo y lleva sus líneas de justificación, las secciones son estrictamente descendentes y sin repeticiones, cada salto coincide con el incremento de la sección más nueva y `configuration.md` cita `VERSION`.
+3. **Asignación.** El commit de convergencia, el que pasa a `IN_FINAL_REVIEW`, hace cuatro cosas: aplica el incremento a `VERSION`, escribe `Versión: X.Y.Z`, añade la sección al registro con la especificación y sus commits y actualiza la tabla de `configuration.md`. La auditoría final revisa ese diff como parte de lo auditado. El commit de registro de `VERIFIED` solo cambia estado e índice. La versión se conserva en cualquier estado posterior, y si la convergencia se repite no suma de nuevo. La cancelación la retira en su propio commit. El formato de la sección es `## X.Y.Z · AAAA-MM-DD` con las líneas `- Incremento: X` y `- Especificaciones: SPEC-NNN`, y solo esas se interpretan.
+4. **Registro.** Secciones `## X.Y.Z · AAAA-MM-DD`, de la más reciente a la más antigua, cada una con las líneas `- Incremento: X` y `- Especificaciones: SPEC-NNN`. Las secciones de especificaciones legadas o sin especificación declaran su propio incremento. La base `2.0.0` es la más antigua y no lo declara.
+5. **Comprobaciones.** En una sola función de `tests/test_docs.py`, que recibe `VERSION`, el registro, las cabeceras y `configuration.md`: `VERSION` es SemVer y coincide con la sección más reciente, cada especificación no legada en `IN_FINAL_REVIEW` o `VERIFIED` tiene versión numérica y sección, las que están en `DRAFT`, `IN_SPEC_REVIEW`, `CHANGES_REQUESTED`, `READY` o `CANCELLED` no la tienen, la cabecera y la sección coinciden en el incremento, el incremento no es inferior al del tipo y lleva sus líneas de justificación, las secciones son estrictamente descendentes y sin repeticiones, cada salto coincide con el incremento de la sección más nueva y `configuration.md` cita `VERSION`.
 6. **Concurrencia.** Si `main` avanza de versión antes de integrar, la rama que se integra después recalcula la suya en un commit propio, como la renumeración de [Numeración](../workflow.md#numeración). La suite detecta las consecuencias.
 7. **Retroactiva.** `2.1.0` (2026-12-13): SPEC-001 y la orden `custodia update`. `2.2.0` (2026-12-14): SPEC-002 y SPEC-003. `2.2.1` y `2.2.2` (2026-12-15): SPEC-005 y SPEC-006. `2.3.0`, `2.4.0` y `2.5.0` (2026-12-17): SPEC-009, SPEC-007 y SPEC-008, por el orden de sus auditorías finales. Al cerrar SPEC-011 su convergencia asigna `2.5.1`.
 
@@ -58,7 +58,7 @@ La versión del producto sigue siendo la constante `VERSION` de `core/common.py`
 
 ```mermaid
 flowchart LR
-    A[Auditoría final APPROVED] --> C[Commit de cierre]
+    A[Commit de convergencia, IN_FINAL_REVIEW] --> C[Aplica la versión]
     C --> V[VERSION en core/common.py]
     C --> H[Versión en spec.md]
     C --> L[Sección en CHANGELOG.md]
@@ -100,7 +100,7 @@ T001 escribe la regla y los formatos en el flujo de trabajo, la plantilla y los 
 ## Estrategia de pruebas
 
 - **Datos:** `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales sobre el repositorio real.
-- **Comprobaciones:** pruebas en `tests/test_docs.py` con árboles sintéticos para cada caso de AC-002, AC-003 y AC-006, válidos e inválidos, como ya hace la suite con otros artefactos.
+- **Comprobaciones:** pruebas en `tests/test_docs.py` con árboles sintéticos para cada caso de AC-002 a AC-004, AC-007 a AC-011 y AC-016, válidos e inválidos, como ya hace la suite con otros artefactos.
 - **API (AC-001, AC-015):** una prueba en `tests/test_core.py` comprueba que `/api/state` y `/api/ping` devuelven `VERSION` y que el resto de campos de `/api/ping` no cambia.
 - **Sin navegador:** no cambia `web/`.
 
@@ -118,7 +118,7 @@ Una lectura más de `CHANGELOG.md` y de las cabeceras en la suite documental, de
 
 ## Concurrencia
 
-No hay estado compartido. La asignación en ramas paralelas se resuelve al integrar (FR-008).
+No hay estado compartido. La asignación en ramas paralelas se resuelve al integrar (FR-013).
 
 ## Persistencia
 
