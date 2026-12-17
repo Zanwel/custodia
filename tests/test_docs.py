@@ -82,7 +82,9 @@ FENCE = re.compile(r"^\s*(```|~~~)")
 HIDDEN_MARKDOWN = re.compile(
     r"<!--.*?(?:-->|\Z)"
     r"|^[ \t]*(?P<fence>(?P<marker>[`~])(?P=marker){2,})[^\n]*\n"
-    r".*?(?:^[ \t]*(?P=fence)(?P=marker)*[ \t]*(?=\n|\Z)|\Z)",
+    r".*?(?:^[ \t]*(?P=fence)(?P=marker)*[ \t]*(?=\n|\Z)|\Z)"
+    r"|(?P<inline>(?<![`\\])(?P<ticks>`+)(?!`)"
+    r"(?:(?!\n[ \t]*(?:\n|#{1,6}[ \t]|```|~~~)).)*?(?<!`)(?P=ticks)(?!`))",
     re.M | re.S,
 )
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
@@ -216,7 +218,7 @@ def field(text, name):
 
 def document_text(text):
     """Texto de metadatos, sin bloques de código ni comentarios Markdown."""
-    return HIDDEN_MARKDOWN.sub(lambda match: "\n" * match[0].count("\n"), text)
+    return HIDDEN_MARKDOWN.sub(lambda match: match["inline"] or "\n" * match[0].count("\n"), text)
 
 
 def section_text(text, title):
@@ -798,6 +800,32 @@ def check_release_specs(root, names, sections):
     return problems
 
 
+def module_scope_nodes(node):
+    """Recorre las expresiones que pueden enlazar nombres en el ámbito del módulo."""
+    yield node
+    local = set()
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        local.update(node.body)
+    elif isinstance(node, ast.Lambda):
+        local.add(node.body)
+    elif isinstance(node, ast.comprehension):
+        local.add(node.target)
+    for child in ast.iter_child_nodes(node):
+        if child not in local:
+            yield from module_scope_nodes(child)
+
+
+def binds_version(node):
+    if isinstance(node, ast.Name):
+        return node.id == "VERSION" and isinstance(node.ctx, (ast.Store, ast.Del))
+    if isinstance(node, ast.alias):
+        return (node.asname or node.name.split(".")[0]) in {"VERSION", "*"}
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler,
+                         ast.MatchAs, ast.MatchStar)):
+        return node.name == "VERSION"
+    return isinstance(node, ast.MatchMapping) and node.rest == "VERSION"
+
+
 def product_version(source):
     """Lee la asignación literal de VERSION sin ejecutar el módulo."""
     try:
@@ -813,18 +841,18 @@ def product_version(source):
         else:
             continue
         if any(isinstance(target, ast.Name) and target.id == "VERSION" for target in targets):
-            node = statement.value
-            assignments.append(node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None)
-    mutations = sum(
-        isinstance(node, ast.Name) and node.id == "VERSION" and isinstance(node.ctx, (ast.Store, ast.Del))
-        for node in ast.walk(tree)
-    )
+            assignments.append(statement.value)
+    mutations = sum(binds_version(node) for node in module_scope_nodes(tree))
     if len(assignments) != 1 or mutations != 1:
-        found = ", ".join(repr(value) for value in assignments) or "ninguna"
+        found = ", ".join(repr(node.value) if isinstance(node, ast.Constant) else "expresión"
+                          for node in assignments) or "ninguna"
         raise ValueError(f"se esperaba una única asignación literal de VERSION, encontradas {found}")
-    if assignments[0] is None:
-        raise ValueError("VERSION exige una cadena literal")
-    return assignments[0]
+    value = assignments[0]
+    if not isinstance(value, ast.Constant):
+        raise ValueError("VERSION exige una cadena literal, encontrada una expresión")
+    if not isinstance(value.value, str):
+        raise ValueError(f"VERSION exige una cadena literal, encontrada {value.value!r}")
+    return value.value
 
 
 def check_versions(root, names):
@@ -1164,6 +1192,14 @@ class Detection(unittest.TestCase):
         self.write("CHANGELOG.md", CHANGELOG.replace("## 2.1.0", "```markdown\n<!--\n```\n\n## 2.1.0"))
         self.assertEqual(check_versions(self.root, self.names()), [])
 
+    def test_inline_code_keeps_changelog_sections(self):
+        introduction = (
+            "El marcador `<!--` abre un comentario Markdown. También se puede citar con ``<!--``.\n"
+            "La muestra `abrir\ncon <!--` ocupa dos líneas.\n\n"
+        )
+        self.write("CHANGELOG.md", CHANGELOG.replace("## 2.1.0", introduction + "## 2.1.0"))
+        self.assertEqual(check_versions(self.root, self.names()), [])
+
     def test_version_states(self):
         spec_path = "specs/001-ejemplo/spec.md"
         for state, version, problem in (
@@ -1242,6 +1278,9 @@ class Detection(unittest.TestCase):
                 self.write("core/common.py", f'VERSION = "{invalid}"\n')
                 self.assertDetects(check_versions(self.root, self.names()),
                                    f"VERSION no válida {invalid!r} para SemVer, última sección 2.1.0")
+        self.write("core/common.py", "VERSION = 2.1\n")
+        self.assertDetects(check_versions(self.root, self.names()),
+                           "VERSION exige una cadena literal, encontrada 2.1, última sección 2.1.0")
 
     def test_product_version_statically_checks_assignment(self):
         self.write("core/common.py", '# Documentación\nVERSION = "2.1.0"  # Versión del producto.\n')
@@ -1251,6 +1290,20 @@ class Detection(unittest.TestCase):
                 self.write("core/common.py", f'VERSION = "2.1.0"\nVERSION = "{new_value}"\n')
                 self.assertDetects(check_versions(self.root, self.names()),
                                    f"VERSION, encontradas '2.1.0', '{new_value}', última sección 2.1.0")
+
+    def test_product_version_checks_module_bindings(self):
+        constant = 'VERSION = "2.1.0"\n'
+        self.write("core/common.py", constant + '\ndef ejemplo():\n    VERSION = "local"\n    return VERSION\n')
+        self.assertEqual(check_versions(self.root, self.names()), [])
+        for binding in (
+            "from itertools import count as VERSION",
+            "import itertools as VERSION",
+            "if True:\n    VERSION = '2.1.1'",
+            "def VERSION():\n    return '2.1.1'",
+        ):
+            with self.subTest(binding=binding):
+                self.write("core/common.py", constant + "\n" + binding + "\n")
+                self.assertDetects(check_versions(self.root, self.names()), "se esperaba una única asignación literal")
 
     def test_spec_version_needs_its_section(self):
         spec_path = "specs/001-ejemplo/spec.md"
