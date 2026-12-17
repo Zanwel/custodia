@@ -6,6 +6,8 @@
 - Creada: 2026-12-15
 - Dependencias: SPEC-003
 - Relacionadas: SPEC-002, SPEC-004
+- Incremento: PATCH
+- Versión: 2.2.2
 
 [Plan](plan.md) · [Investigación](research.md) · [Modelo de datos](data-model.md) · [Tareas](tasks.md) · [Análisis](analysis.md) · [Requisitos](checklists/requirements.md)
 

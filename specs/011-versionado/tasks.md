@@ -22,7 +22,7 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 
 ### [ ] T002 — Asignar la versión retroactiva y actualizar VERSION
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-011-FR-001, SPEC-011-FR-008, SPEC-011-FR-016, SPEC-011-NFR-001
 - Criterios asociados: SPEC-011-AC-001, SPEC-011-AC-007, SPEC-011-AC-014, SPEC-011-AC-015
 - Dependencias: T001

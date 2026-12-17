@@ -6,6 +6,8 @@
 - Creada: 2026-12-17
 - Dependencias: SPEC-006
 - Relacionadas: SPEC-008
+- Incremento: MINOR
+- Versión: 2.3.0
 
 ## Contexto
 

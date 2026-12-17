@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from core import agents, legacy, providers, sandbox, spec, telemetry
-from core.common import BASE, DEFAULT, Fault, git, lock, now, settings, validate
+from core.common import BASE, DEFAULT, VERSION, Fault, git, lock, now, settings, validate
 from core.httpd import LocalServer
 from core.office import Office, checkpoint, notes, safe_folder
 
@@ -1154,6 +1154,42 @@ class Protocol(unittest.TestCase):
 
 
 class BrowserAPI(unittest.TestCase):
+    def test_api_version(self):
+        self.assertRegex(VERSION, r"^[0-9]+\.[0-9]+\.[0-9]+$")
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name)
+            office = Office(path, path / ".state", DEFAULT)
+            with (
+                patch.object(office, "snapshot", return_value={"projects": []}),
+                LocalServer(office, 0) as server,
+            ):
+                thread = threading.Thread(target=server.serve_forever)
+                thread.start()
+
+                def responses(expected):
+                    bodies = {}
+                    for route in ("/api/state", "/api/ping"):
+                        with self.subTest(route=route, version=expected):
+                            conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=2)
+                            try:
+                                conn.request("GET", route)
+                                reply = conn.getresponse()
+                                self.assertEqual(reply.status, 200)
+                                body = json.loads(reply.read())
+                            finally:
+                                conn.close()
+                            self.assertEqual(body.pop("version"), expected)
+                            bodies[route] = body
+                    return bodies
+
+                try:
+                    with patch("core.httpd.VERSION", "2.0.0"):
+                        before = responses("2.0.0")
+                    self.assertEqual(responses(VERSION), before)
+                finally:
+                    server.shutdown()
+                    thread.join()
+
     def test_boundary(self):
         with tempfile.TemporaryDirectory() as name:
             path = Path(name)

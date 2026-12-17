@@ -6,6 +6,8 @@
 - Creada: 2026-12-14
 - Dependencias: ninguna
 - Relacionadas: SPEC-001, SPEC-002, SPEC-003, SPEC-004
+- Incremento: PATCH
+- Versión: 2.2.1
 
 [Anexo de criterios](criteria.md) · [Plan](plan.md) · [Investigación](research.md) · [Tareas](tasks.md) · [Análisis](analysis.md) · [Comprobación manual](quickstart.md) · [Requisitos](checklists/requirements.md) · [Seguridad](checklists/security.md)
 

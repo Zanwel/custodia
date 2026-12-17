@@ -2,15 +2,33 @@
 
 Este registro resume el historial de Git de Custodia y solo recoge commits existentes. Para ver el detalle, ejecuta `git log --format='%h %ad %s' --date=short`.
 
-Custodia no publica etiquetas ni paquetes. Una versión es un commit de `main`, y `custodia update` distribuye lo que llega a `origin/main`. La constante `VERSION` de `core/common.py` sigue en `2.0.0`. La política de versiones es una [decisión pendiente](specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto).
+La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`.
 
-## 2026-12-17
+## 2.5.0 · 2026-12-17
+
+- Incremento: MINOR
+- Especificaciones: SPEC-008
+
+- [SPEC-008](specs/008-revision-eficiente/spec.md) afina la revisión independiente: `850019e` acota los motivos de rechazo, `b36fa34` evita contexto duplicado y notas de desarrollo heredadas, `56a3ed4` libera las copias temporales de QA en cuanto dejan de hacer falta y `afe9da1` añade un banco simulado para comparar esfuerzos de razonamiento. El ensayo con motor real no está implementado: queda en el borrador [SPEC-010](specs/010-ensayo-real-revision/spec.md).
+
+## 2.4.0 · 2026-12-17
+
+- Incremento: MINOR
+- Especificaciones: SPEC-007
 
 - [SPEC-007](specs/007-productividad/spec.md) mide tiempos y uso por turno, calcula el coste por aprobación y presenta los indicadores y la cobertura en Seguimiento. `d735d92` instrumenta los turnos, `810f9d6` guarda los acumulados y `0a087b2` incorpora la vista bilingüe.
-- [SPEC-008](specs/008-revision-eficiente/spec.md) afina la revisión independiente: `850019e` acota los motivos de rechazo, `b36fa34` evita contexto duplicado y notas de desarrollo heredadas, `56a3ed4` libera las copias temporales de QA en cuanto dejan de hacer falta y `afe9da1` añade un banco simulado para comparar esfuerzos de razonamiento. El ensayo con motor real no está implementado: queda en el borrador [SPEC-010](specs/010-ensayo-real-revision/spec.md).
+
+## 2.3.0 · 2026-12-17
+
+- Incremento: MINOR
+- Especificaciones: SPEC-009
+
 - [SPEC-009](specs/009-capturas/spec.md) incorpora un destino efímero para capturas y un diagnóstico Git por checkpoint. `a11d065` prepara el destino y `89be320` registra las imágenes versionadas.
 
-## 2026-12-15
+## 2.2.2 · 2026-12-15
+
+- Incremento: PATCH
+- Especificaciones: SPEC-006
 
 Rama `006-estabilidad-qa`, a partir de `506a9d2`.
 
@@ -22,6 +40,11 @@ Rama `006-estabilidad-qa`, a partir de `506a9d2`.
   - `ad351fe` Aviso informativo del crecimiento del repositorio gestionado. `6b2dfd7` Tolera un estado mal formado y precisa qué checkpoints se miden.
   - `92f9de0` Auditoría final: el tercer descarte conserva en el historial el dictamen perdido, los dos umbrales de crecimiento avisan por separado y una medición fallida no pierde el checkpoint.
 
+## 2.2.1 · 2026-12-15
+
+- Incremento: PATCH
+- Especificaciones: SPEC-005
+
 Rama `005-sdd-foundation`, a partir de `b15dae7`.
 
 - `1509bca` Traslada las propuestas de `docs/propuestas/` a `specs/`, que pasan a ser SPEC-001 a SPEC-004.
@@ -31,13 +54,22 @@ Rama `005-sdd-foundation`, a partir de `b15dae7`.
   - `docs/` se reorganiza por responsabilidades, con referencia, arquitectura, integraciones, guías de desarrollo, ADR y este registro.
   - `tests/test_docs.py` comprueba los enlaces, el índice de `docs/`, la sincronía de los README y los artefactos SDD.
 
-## 2026-12-14
+## 2.2.0 · 2026-12-14
 
-- `b15dae7` Mejora la recuperación y la integridad de las revisiones de QA. Incluye las propuestas que hoy son SPEC-002 y SPEC-003.
+- Incremento: MINOR
+- Especificaciones: SPEC-002, SPEC-003
 
-## 2026-12-13
+- `b15dae7` Mejora la recuperación y la integridad de las revisiones de QA. Incluye [SPEC-002](specs/002-recuperacion-qa/spec/overview.md) y [SPEC-003](specs/003-integridad-y-continuidad/spec/overview.md).
+
+## 2.1.0 · 2026-12-13
+
+- Incremento: MINOR
+- Especificaciones: SPEC-001
 
 - `6041679` Añade `custodia update` para actualizar desde `main` sin interrumpir sesiones.
 - `05f96f1` Documenta los permisos de Git y revisa las guías de Custodia.
-- `e9d24eb` Añade el razonamiento adaptativo y el relevo seguro para la inferencia local. Incluye la propuesta que hoy es SPEC-001.
+- `e9d24eb` Añade el razonamiento adaptativo y el relevo seguro para la inferencia local de [SPEC-001](specs/001-razonamiento-adaptativo/spec/overview.md).
+
+## 2.0.0 · 2026-12-13
+
 - `065e121` Publica Custodia 2.0.0 con supervisión local, revisión independiente y panel bilingüe.
