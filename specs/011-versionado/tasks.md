@@ -8,7 +8,7 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 
 ### [ ] T001 — Escribir la regla de versionado en el flujo y la documentación
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-011-FR-004, SPEC-011-FR-005, SPEC-011-FR-006, SPEC-011-FR-007, SPEC-011-FR-013, SPEC-011-FR-014, SPEC-011-FR-015, SPEC-011-FR-019
 - Criterios asociados: SPEC-011-AC-005, SPEC-011-AC-006, SPEC-011-AC-012, SPEC-011-AC-013, SPEC-011-AC-018
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 - Aceptación: los documentos del alcance satisfacen AC-005, AC-006, AC-012, AC-013 y AC-018 mediante el procedimiento escrito y la suite vigente.
 - Validación: `python3 -m unittest discover -s tests -p test_docs.py`
 - Evidencias: diff de los documentos y resultado de la suite documental. El criterio 13 de la Definition of Done encomienda a la auditoría final comprobar el diff de la primera convergencia.
-- Commit: pendiente
+- Commit: c09196ed8407
 - QA: pendiente
 
 ### [ ] T002 — Asignar la versión retroactiva y actualizar VERSION
