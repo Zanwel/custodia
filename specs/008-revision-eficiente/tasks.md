@@ -22,7 +22,7 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 
 ### [ ] T002 — Reducir duplicados de contexto
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-008-FR-003, SPEC-008-FR-004, SPEC-008-NFR-001
 - Criterios asociados: SPEC-008-AC-003, SPEC-008-AC-004, SPEC-008-AC-008
 - Dependencias: T001

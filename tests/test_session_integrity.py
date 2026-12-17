@@ -9,11 +9,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from test_core import Base, job
+from test_core import Base, job, repo, write_spec
 
-from core import sandbox
+from core import sandbox, spec
 from core.common import DEFAULT, git
-from core.office import CHANGES_KEPT, TRACKING, Change, Halt, brief, changed_review_files, dirty_event, dirty_hint, short_path
+from core.office import (CHANGES_KEPT, QA_LIMIT_GUIDANCE, TRACKING, Change, Halt, brief, changed_review_files,
+                         dirty_event, dirty_hint, nudge, short_path)
 
 
 class SessionIntegrity(Base):
@@ -488,3 +489,111 @@ class ReviewChanges(unittest.TestCase):
         self.assertEqual((len(changes), changes.total), (CHANGES_KEPT, CHANGES_KEPT + 51))
         self.assertEqual(tuple(changes[0]), ("src/a.ts", "producto"))
 
+
+
+class ReviewContext(Base):
+    """SPEC-008 T002: contexto de QA sin duplicados y sin notas de desarrollo."""
+
+    def sections(self, work, body=5000):
+        repo(work)
+        write_spec(work)
+        (work / "spec/requirements.md").write_text(
+            "# Requisitos\n\n### RF-001 · Contar\n" + "a" * body + "\n\n### RF-002 · Mostrar\nMuestra distinta.\n\n"
+            "### RF-003 · Variante\n" + "a" * body + "\n"
+        )
+
+    def test_dedupe_keeps_the_first_identical_block_and_lets_the_distinct_one_in(self):
+        work = self.root / "ctx"
+        self.sections(work)
+        task = dict(id="T001", refs=["RF-001", "RF-001", "RF-002"])
+        plain = spec.context(work, task)
+        self.assertEqual(plain.count("### RF-001"), 2)
+        self.assertNotIn("Muestra distinta", plain)
+        self.assertIn("[…recortado", plain)
+        reduced = spec.context(work, task, dedupe=True)
+        self.assertEqual(reduced.count("### RF-001"), 1)
+        self.assertLess(reduced.index("### RF-001"), reduced.index("### RF-002"))
+        self.assertIn("Muestra distinta", reduced)
+        self.assertNotIn("[…recortado", reduced)
+
+    def test_dedupe_keeps_almost_equal_blocks_and_the_limit_notice(self):
+        work = self.root / "ctx"
+        self.sections(work, 2000)
+        task = dict(id="T001", refs=["RF-001", "RF-003", "RF-001"])
+        reduced = spec.context(work, task, dedupe=True)
+        self.assertEqual((reduced.count("### RF-001"), reduced.count("### RF-003")), (1, 1))
+        self.sections(work, 6000)
+        long = spec.context(work, task, dedupe=True)
+        self.assertEqual(long.count("### RF-001"), 1)
+        self.assertTrue(long.endswith("consulta el documento completo si lo necesitas]"))
+        self.assertEqual(spec.context(work, task, dedupe=True), spec.context(work, task, dedupe=True))
+
+    def review_project(self):
+        return (dict(mode="spec", name="Plan", goal="Objetivo", head="1" * 40, check="python3 -m unittest"),
+                dict(id="T001", phase="QA", title="Validar", accept="Criterio completo. " + "x" * 9500,
+                     check="python3 -m unittest -v t", note="NOTA-DE-DESARROLLO", visual=True))
+
+    def test_new_review_after_fix_requires_current_evidence_without_development_notes(self):
+        p, t = self.review_project()
+        for turns, expected in ((0, "Revisión de la entrega actual"), (1, "tras 1 vuelta a corrección"),
+                                 (3, "tras 3 vueltas a corrección")):
+            with self.subTest(turns=turns):
+                text = brief(p, dict(t, qa=turns, reason=""), False, display=True, vision=True)
+                self.assertNotIn("NOTA-DE-DESARROLLO", text)
+                self.assertNotIn("Primer intento", text)
+                self.assertIn(expected, text)
+                for kept in ("Criterio completo. " + "x" * 9500, "Comando de comprobación: python3 -m unittest -v t",
+                             "Base Git: " + "1" * 40, "Playwright", "CUS|T001|",
+                             "Comprueba primero el criterio con una prueba focalizada",
+                             "nunca de notas de desarrollo", "solo si cambian las condiciones o falta evidencia"):
+                    self.assertIn(kept, text)
+        self.assertIn("NOTA-DE-DESARROLLO", brief(p, dict(t, phase="FIX"), False))
+        self.assertIn("Primer intento", brief(p, dict(t, phase="DEV", note=""), False))
+
+    def test_supervisor_instruction_for_the_same_delivery_is_kept(self):
+        p, t = self.review_project()
+        text = brief(p, dict(t, reason="QA_DIRTY", note="La revisión anterior modificó a.py", qa=1), False)
+        self.assertIn("La revisión anterior modificó a.py", text)
+        self.assertNotIn("NOTA-DE-DESARROLLO", text)
+
+    def test_continuations_keep_the_limit_guidance_and_the_independent_check(self):
+        p, t = self.review_project()
+        limit = nudge(p, t, "QA_LIMIT", QA_LIMIT_GUIDANCE)
+        self.assertIn(QA_LIMIT_GUIDANCE, limit)
+        silent = nudge(p, t, "SILENT", "")
+        self.assertIn("Ejecuta la comprobación en esta continuación antes de emitir OK", silent)
+        for text in (limit, silent):
+            self.assertIn("nunca de notas de desarrollo", text)
+            self.assertIn("solo si cambian las condiciones", text)
+        audit = dict(t, audit=True)
+        self.assertNotIn("nunca de notas de desarrollo", nudge(p, audit, "SILENT", ""))
+        self.assertIn("Primer intento", brief(p, dict(audit, note=""), False))
+
+    def test_execute_dedupes_only_ordinary_reviews_and_hides_development_notes(self):
+        work = self.root / "sdd"
+        repo(work)
+        write_spec(work)
+        (work / ".gitignore").write_text(".custodia/\n")
+        git(work, "add", "-A")
+        git(work, "commit", "-qm", "spec")
+        pid = self.o.change(dict(action="create", name="Plan", mode="spec", location="existing", path=str(work)))
+        self.o.change(dict(action="resume", id=pid))
+        seen = []
+
+        def invoke(target, *args):
+            seen.append(args[2])
+            if len(seen) == 1:
+                (target / "producto.txt").write_text("entrega")
+            return dict(result="OK", note="NOTA-DE-DESARROLLO", session="ses")
+
+        for phase in ("DEV", "QA"):
+            snapshot = self.claim()
+            with (patch("core.office.sandbox.invoke", side_effect=invoke),
+                  patch("core.office.sandbox.check"),
+                  patch("core.office.spec.context", wraps=spec.context) as context):
+                out = self.o.execute(snapshot)
+                self.o.finish(snapshot, out)
+            self.assertEqual(context.call_args.kwargs.get("dedupe"), phase == "QA")
+        self.assertIn("Revisión de la entrega actual", seen[1])
+        self.assertNotIn("NOTA-DE-DESARROLLO", seen[1])
+        self.assertEqual(self.item(pid)["tasks"][0]["status"], "done")

@@ -368,8 +368,10 @@ def tasks(m, *, adopt=False):
     return out
 
 
-def context(work, task, limit=9000):
-    """Solo las secciones de especificación que cita la tarea, no la documentación entera."""
+def context(work, task, limit=9000, dedupe=False):
+    """Solo las secciones de especificación que cita la tarea, no la documentación entera.
+
+    Con dedupe conserva la primera aparición de cada bloque idéntico, antes de aplicar el límite."""
     refs = list(task.get("refs") or [])
     if not refs and not task.get("id", "").startswith("T"):
         return ""
@@ -384,6 +386,8 @@ def context(work, task, limit=9000):
     for r in refs:
         if r in pool:
             blocks.append(pool[r])
+    if dedupe:
+        blocks = list(dict.fromkeys(blocks))
     text = "\n\n".join(blocks)
     if len(text) > limit:
         text = text[:limit] + "\n[…recortado: consulta el documento completo si lo necesitas]"

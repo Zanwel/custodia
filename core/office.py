@@ -727,6 +727,12 @@ QA_TASK_VERDICT = (
     "Si hay tanto una sugerencia como un defecto que cumple uno de los tres motivos, emite FAIL por ese defecto."
 )
 
+QA_METHOD = (
+    "Comprueba primero el criterio con una prueba focalizada y después las regresiones y las pruebas "
+    "obligatorias. La evidencia debe ser de esta entrega, nunca de notas de desarrollo ni de revisiones "
+    "anteriores. Repite una sonda voluntaria solo si cambian las condiciones o falta evidencia."
+)
+
 
 def ordinary_review(p, t):
     return t["phase"] == "QA" and not t.get("audit") and p.get("mode") in ("plan", "spec")
@@ -747,7 +753,7 @@ def brief(p, t, online, memory="", context="", display=False, vision=False):
             "Revisor independiente. Trabajas en una copia que se descartará. No edites el producto. "
             "Contrasta el criterio con el código, ejecuta las pruebas e intenta reproducir defectos. "
         )
-        role += QA_TASK_VERDICT if ordinary_review(p, t) else "Si algo falla devuelve FAIL con una reproducción precisa."
+        role += QA_TASK_VERDICT + " " + QA_METHOD if ordinary_review(p, t) else "Si algo falla devuelve FAIL con una reproducción precisa."
     elif phase == "FIX":
         role = (
             "Desarrollador en corrección. La revisión independiente encontró el defecto indicado abajo. "
@@ -805,6 +811,14 @@ siguiente paso. Actualízalo cada vez que avances: sobrevive a compactaciones, c
         if context:
             specs += "\n--- Especificación relevante ---\n" + context + "\n--- Fin ---\n"
     check = t.get("check") or p.get("check") or "(sin comando: verifica con las pruebas del proyecto)"
+    note = t.get("note") or "Primer intento"
+    if phase == "QA" and ordinary_review(p, t):
+        # Sin notas de desarrollo ni de sesiones ajenas: solo la indicación del supervisor de esta entrega.
+        kept = t.get("note") if t.get("reason") == "QA_DIRTY" else ""
+        turns = t.get("qa", 0)
+        note = (f"Nueva revisión tras {turns} {'vuelta' if turns == 1 else 'vueltas'} a corrección en esta ronda"
+                if turns > 0 else "Revisión de la entrega actual")
+        note = f"{note}. {kept}" if kept else note
     return f"""Custodia · {phase} · {t["id"]} · {p["name"]}
 {role}{visual}
 Proyecto: {p["goal"]}
@@ -813,7 +827,7 @@ Criterio obligatorio:
 {t["accept"]}
 Comando de comprobación: {check}
 Base Git: {p["head"]}. Fase: {phase}.
-Continuidad o defecto anterior: {t.get("note") or "Primer intento"}.
+Continuidad o defecto anterior: {note}.
 {specs}{network}
 {QA_ORDER if phase == "QA" else ""}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
@@ -855,7 +869,7 @@ def nudge(p, t, kind, note):
         if kind == "SILENT" or kind not in NUDGE:
             instruction = ("La sesión terminó sin un recibo válido. {note} "
                            "Ejecuta la comprobación en esta continuación antes de emitir OK. Completa la revisión.")
-        verdict = QA_TASK_VERDICT + "\n"
+        verdict = QA_TASK_VERDICT + " " + QA_METHOD + "\n"
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {instruction.format(note=stream.clean(note, 1800))}{repeat}
 {verdict}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
@@ -1983,7 +1997,8 @@ class Office:
                 and evidence.get("delivery") == self.delivery_identity(p, t)
                 and not git(work, "status", "--porcelain")):
             repair = evidence["outcome"]
-        context = spec.context(work, t) if p["mode"] == "spec" and not session else ""
+        context = (spec.context(work, t, dedupe=ordinary_review(p, t))
+                   if p["mode"] == "spec" and not session else "")
         prompt = (
             nudge(p, t, "QA_LIMIT" if guidance else t.get("reason", "SILENT"),
                   QA_LIMIT_GUIDANCE if guidance else t.get("note", ""))
