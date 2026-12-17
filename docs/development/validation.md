@@ -150,7 +150,7 @@ La simulación de [quickstart.md](../../specs/008-revision-eficiente/quickstart.
 
 ### Limitaciones
 
-El ensayo con motor local **no se ha ejecutado**: queda pendiente. Faltan los seis pares de repositorios sintéticos con su oráculo, la persona revisora independiente y la autorización para consumir el motor. `--local` solo valida las condiciones y se cierra sin recomendación. No se atribuye ahorro ni mejora de calidad a la política candidata. Las pruebas de copias simulan `sandbox.invoke` y `sandbox.check`, así que no se ejercitó Bubblewrap real, y el contenido de los recibos se probó con respuestas sintéticas.
+El ensayo con motor local **no se ha ejecutado y su ejecutor no está implementado**. Faltan los seis pares de repositorios sintéticos con su oráculo, el ejecutor en Bubblewrap con la separación de dictamen y comprobación, la lectura de la clasificación ciega por entrada estándar y una persona revisora independiente. Además exigirá tu autorización expresa para consumir el motor. `--local` solo valida las condiciones y se cierra sin recomendación. AC-006 y AC-007 se verifican con simulación. No se atribuye ahorro ni mejora de calidad a la política candidata. Las pruebas de copias simulan `sandbox.invoke` y `sandbox.check`, así que no se ejercitó Bubblewrap real, y el contenido de los recibos se probó con respuestas sintéticas.
 
 ## Capturas temporales y crecimiento de Git
 

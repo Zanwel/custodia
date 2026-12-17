@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import pwd
 import random
 import socket
 import tempfile
@@ -269,6 +270,119 @@ class Scoring(unittest.TestCase):
         self.assertIn("uniforme: sin regresiones y con ventaja repetida y confirmada", text)
 
 
+class Completeness(unittest.TestCase):
+    """Cobertura y reglas de decisión completas (R1-01, R1-02, R1-06)."""
+
+    def setUp(self):
+        self.matrix = bench.simulated_matrix()
+
+    def run_matrix(self, runs=None, plans=None):
+        runs = self.matrix.runs if runs is None else runs
+        plans = self.matrix.plans if plans is None else plans
+        matrix = bench.Matrix(runs, plans, self.matrix.profile)
+        return bench.run(matrix, answers_for(matrix), SEED)
+
+    def test_an_incomplete_matrix_never_recommends(self):
+        runs, plans = self.matrix.runs, self.matrix.plans
+        cases = {
+            "una sola ronda regular y la nueva": ([r for r in runs if r.round in (1, 4)], [p for p in plans if p.round in (1, 4)]),
+            "dos rondas regulares": ([r for r in runs if r.round in (1, 2, 4)], [p for p in plans if p.round in (1, 2, 4)]),
+            "solo la ronda nueva": ([r for r in runs if r.round == 4], [p for p in plans if p.round == 4]),
+            "sin entregas correctas": ([r for r in runs if r.delivery == "defectuosa"], plans),
+            "solo el caso A": ([r for r in runs if r.case == "A"], plans),
+            "sin el caso F": ([r for r in runs if r.case != "F"], plans),
+            "una sola repetición": ([r for r in runs if r.rep == 0], plans),
+            "sin plan SDD": (runs, [p for p in plans if p.kind != "SDD"]),
+            "sin ejecuciones": ([], plans),
+        }
+        for name, (some, some_plans) in cases.items():
+            with self.subTest(name=name), self.assertRaises(bench.Interrupted):
+                self.run_matrix(some, some_plans)
+
+    def test_new_cases_may_have_a_single_repetition_but_must_be_complete(self):
+        self.assertEqual(self.run_matrix()[1], "adoptar candidata")
+        partial = [r for r in self.matrix.runs if not (r.round == 4 and r.case == "F")]
+        with self.assertRaisesRegex(bench.Interrupted, "ronda 4"):
+            self.run_matrix(partial)
+        mixed = [replace(r, new=True) if r.round == 2 and r.rep == 0 else r for r in self.matrix.runs]
+        with self.assertRaisesRegex(bench.Interrupted, "mezcla"):
+            self.run_matrix(mixed)
+
+    def test_quality_needs_every_measure_with_room_to_improve(self):
+        # La vigente tiene rechazos sin fundamento y ningún falso OK. Reproducir más defectos es calidad aunque la
+        # variante sea lenta, pero entre las variantes que pasan se elige la de menor coste por peso correcto.
+        matrix = self.matrix
+        slow = [replace(p, seconds=p.seconds * 5) if p.variant == "candidata" else p for p in matrix.plans]
+
+        def wrong(run):
+            return run.variant == "vigente" and run.case == "B" and run.delivery == "defectuosa" and run.rep == 0
+
+        slower = bench.Matrix(matrix.runs, slow, matrix.profile)
+        answers = answers_for(slower, wrong=wrong)
+        text, verdict = bench.run(slower, answers, SEED)
+        self.assertNotEqual(verdict, "adoptar candidata")
+        classes = bench.classify(slower.runs, answers, SEED)
+        base = bench.metrics([r for r in slower.runs if r.variant == "vigente" and r.round == 1], classes)
+        mine = bench.metrics([r for r in slower.runs if r.variant == "uniforme" and r.round == 1], classes)
+        self.assertEqual((base["defective"], base["detections"], base["false_ok"]), (18, 17, 0))
+        self.assertEqual(bench.advantage(mine, base), "calidad")
+        self.assertEqual(bench.advantage(dict(mine, detections=17), base), "")
+        self.assertEqual(bench.advantage(dict(mine, false_ok=0, detections=17, seconds_per_weight=1.0), dict(
+            base, seconds_per_weight=9.0)), "tiempo")
+        flawed = dict(base, false_ok=2)
+        self.assertEqual(bench.advantage(dict(mine, detections=19, false_ok=2), flawed), "")
+        self.assertEqual(bench.advantage(dict(mine, detections=19, false_ok=1), flawed), "calidad")
+
+    def test_unknown_verdicts_variants_and_deliveries_are_rejected_when_the_run_is_built(self):
+        base = self.matrix.runs[0]
+        for change in (dict(verdict="ok"), dict(verdict="PASS"), dict(variant="otra"), dict(delivery="mixta"),
+                       dict(case="Z"), dict(seconds=-1.0)):
+            with self.subTest(change=change), self.assertRaises(bench.Interrupted):
+                replace(base, **change)
+
+    def test_more_hints_that_reveal_the_variant_are_refused(self):
+        for leak in ("Con Alto fallé", "muy alto", "reasoning_effort: 16384", "uniform policy", "think longer",
+                     "nivel de esfuerzo", "variante candidata", "la política vigente", "Bajo fue suficiente"):
+            hinted = edit(self.matrix, lambda r: r.delivery == "defectuosa" and r.case == "A", receipt=leak)
+            with self.subTest(leak=leak), self.assertRaisesRegex(bench.Interrupted, "ocultar la variante"):
+                bench.blind_cases(hinted.runs, SEED)
+        clean = edit(self.matrix, lambda r: r.delivery == "defectuosa", receipt="Pasos: valor 3600. Esperado: 60:00. Observado: 00:00.")
+        self.assertTrue(bench.blind_cases(clean.runs, SEED)[1])
+
+
+class Restart(Base):
+    """AC-006: una tarea de peso 4 tras escalar vuelve a la pauta ordinaria y recibe Bajo."""
+
+    def test_weight_four_after_the_recovery_restart_is_asked_low(self):
+        self.o.conf = dict(ADAPTIVE, reasoning_levels=["low", "high"])
+        pid = self.create()
+        efforts = []
+        with patch("core.office.reasoning.decide", side_effect=bench.policy("candidata", reasoning.decide)):
+            self.done(self.claim(), "OK")
+            task = self.item(pid)["tasks"][0]
+            task.update(weight=4)
+            for turn in range(4):
+                self.o.change(dict(action="now", id=pid))
+                snapshot = self.claim()
+                self.assertEqual(snapshot["tasks"][0]["phase"], "QA")
+                efforts.append(snapshot["reasoning"]["effort"])
+                self.done(snapshot, "FAIL", note="Defecto")
+                if turn < 3:
+                    self.o.change(dict(action="now", id=pid))
+                    self.done(self.claim(), "OK")
+            task = self.item(pid)["tasks"][0]
+            self.assertEqual((task["qa"], task["rounds"]), (0, 1))
+            self.o.change(dict(action="now", id=pid))
+            snapshot = self.claim()
+            if snapshot["tasks"][0]["phase"] != "QA":
+                self.done(snapshot, "OK")
+                self.o.change(dict(action="now", id=pid))
+                snapshot = self.claim()
+            self.assertEqual(snapshot["tasks"][0]["phase"], "QA")
+            efforts.append(snapshot["reasoning"]["effort"])
+        self.assertEqual(efforts, ["low", "low", "high", "high", "low"])
+
+
 class Entry(unittest.TestCase):
     def run_main(self, *argv):
         out = io.StringIO()
@@ -303,7 +417,9 @@ class LocalConditions(unittest.TestCase):
         self.home = Path(self.temp.name) / "home"
         self.data = Path(self.temp.name) / "datos"
         self.data.mkdir()
-        patcher = patch.dict(os.environ, CUSTODIA_DATA=str(self.data), CUSTODIA_ROOT=str(Path(self.temp.name) / "raiz"))
+        (Path(self.temp.name) / "raiz").mkdir()
+        patcher = patch.dict(os.environ, CUSTODIA_DATA=str(self.data), CUSTODIA_ROOT=str(Path(self.temp.name) / "raiz"),
+                             HOME=str(self.home))
         patcher.start()
         self.addCleanup(patcher.stop)
         self.conf = dict(auto=False, reasoning_policy="adaptive", reasoning_levels=["low", "high"])
@@ -352,12 +468,25 @@ class LocalConditions(unittest.TestCase):
 
     def test_a_valid_local_environment_still_ends_without_a_recommendation(self):
         (self.data / "motor.json").write_text(json.dumps(self.conf))
-        with patch("pathlib.Path.home", return_value=self.home):
-            out = io.StringIO()
-            with patch.object(socket.socket, "connect", side_effect=AssertionError("red")):
-                code = bench.main(["--local"], out=lambda text: out.write(text))
+        out = io.StringIO()
+        with patch.object(socket.socket, "connect", side_effect=AssertionError("red")):
+            code = bench.main(["--local"], out=lambda text: out.write(text))
         self.assertEqual(code, 1)
-        self.assertIn("pendiente", out.getvalue())
+        self.assertIn("NO ESTÁ IMPLEMENTADO", out.getvalue())
+
+    def test_personal_or_non_temporary_locations_are_refused_before_reading_any_profile(self):
+        real = Path(pwd.getpwuid(os.getuid()).pw_dir)
+        for home, data, root in ((real, self.data, os.environ["CUSTODIA_ROOT"]),
+                                 (self.home, real / ".local", os.environ["CUSTODIA_ROOT"]),
+                                 (self.home, self.data, str(real)), ("", self.data, os.environ["CUSTODIA_ROOT"]),
+                                 (Path(tempfile.gettempdir()), self.data, os.environ["CUSTODIA_ROOT"])):
+            with self.subTest(home=str(home) != str(real), data=str(data) == str(real / ".local")), \
+                    patch.dict(os.environ, CUSTODIA_ROOT=str(root)), \
+                    patch("pathlib.Path.read_text", side_effect=AssertionError("lectura")):
+                with self.assertRaisesRegex(bench.Interrupted, "temporales"):
+                    bench.local_checks(home, data, self.conf)
+        with patch.dict(os.environ, HOME=str(self.data)), self.assertRaisesRegex(bench.Interrupted, "HOME no coincide"):
+            bench.local_checks(self.home, self.data, self.conf)
 
 
 if __name__ == "__main__":

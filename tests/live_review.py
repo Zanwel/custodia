@@ -18,6 +18,7 @@ import random
 import re
 import statistics
 import sys
+import tempfile
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,7 +31,8 @@ DELIVERIES = ("correcta", "defectuosa")
 ANSWERS = ("reproducido", "sin fundamento", "invalidar")
 HARD_WEIGHT = 5
 HARD_TURNS = 2
-LEAKS = re.compile(r"\b(vigente|uniforme|candidata|low|high|xhigh|medium|nivel|variante|razonamiento|esfuerzo)\b",
+LEAKS = re.compile(r"\b(vigente|uniform\w*|candidat\w*|low|high|xhigh|medium|muy alto|nivel\w*|variante\w*|"
+                   r"reasoning\w*|effort|think\w*|razonamiento|esfuerzo|policy|pol[ií]tica)\b|(?-i:\b(?:Alto|Bajo)\b)",
                    re.I)
 
 
@@ -82,6 +84,11 @@ class Run:
     profile: tuple = ("modelo-sintetico", "http://127.0.0.1:1/v1")
     new: bool = False
 
+    def __post_init__(self):
+        if (self.variant not in VARIANTS or self.case not in CASES or self.delivery not in DELIVERIES
+                or self.verdict not in ("OK", "FAIL", None) or self.seconds < 0):
+            raise Interrupted(f"Ejecución no válida en el caso {self.case}: variante, entrega o dictamen desconocidos.")
+
     @property
     def key(self):
         return (self.round, self.case, self.delivery, self.rep)
@@ -119,8 +126,12 @@ def check_profile(matrix):
         raise Interrupted("Las ejecuciones no comparten el mismo modelo y servidor.")
 
 
+MIN_ROUNDS = 3  # rondas completas de los casos de referencia
+MIN_REPS = 3  # repeticiones por combinación en cada ronda completa
+
+
 def check_coverage(matrix):
-    """Todas las variantes tienen exactamente las mismas revisiones programadas."""
+    """Cobertura completa: los seis casos con ambos controles, tres repeticiones y las mismas revisiones por variante."""
     by = {v: sorted(r.key for r in matrix.runs if r.variant == v) for v in VARIANTS}
     if any(not keys for keys in by.values()) or any(keys != by[BASELINE] for keys in by.values()):
         raise Interrupted("Las variantes no tienen las mismas revisiones programadas.")
@@ -129,6 +140,23 @@ def check_coverage(matrix):
     plans = {v: sorted((p.round, p.kind) for p in matrix.plans if p.variant == v) for v in VARIANTS}
     if any(plans[v] != plans[BASELINE] for v in VARIANTS):
         raise Interrupted("Las variantes no tienen los mismos planes completos.")
+    rounds = {}
+    for run in matrix.runs:
+        if run.variant == BASELINE:
+            rounds.setdefault(run.round, dict(new=run.new, cells={}))
+            cell = rounds[run.round]["cells"].setdefault((run.case, run.delivery), set())
+            cell.add(run.rep)
+            if rounds[run.round]["new"] != run.new:
+                raise Interrupted(f"La ronda {run.round} mezcla casos nuevos y de referencia.")
+    grid = {(case, delivery) for case in CASES for delivery in DELIVERIES}
+    for number, info in rounds.items():
+        need = 1 if info["new"] else MIN_REPS
+        if set(info["cells"]) != grid or any(len(reps) < need for reps in info["cells"].values()):
+            raise Interrupted(f"La ronda {number} no cubre los casos A a F, ambos controles y {need} repeticiones.")
+        if {p.kind for p in matrix.plans if p.round == number and p.variant == BASELINE} != {"manual", "SDD"}:
+            raise Interrupted(f"La ronda {number} no tiene los planes manual y SDD.")
+    if sum(not info["new"] for info in rounds.values()) < MIN_ROUNDS:
+        raise Interrupted(f"Se exigen al menos {MIN_ROUNDS} rondas completas de los casos de referencia.")
 
 
 def sanitize(text):
@@ -195,7 +223,7 @@ def metrics(runs, classes, plans=()):
     plan_tokens = [p.tokens for p in plans if p.tokens is not None]
     full = bool(plans) and len(plan_tokens) == len(plans)
     return dict(
-        scheduled=len(runs), detections=count("deteccion"), false_ok=count("falso_ok"),
+        scheduled=len(runs), defective=sum(r.delivery == "defectuosa" for r in runs), detections=count("deteccion"), false_ok=count("falso_ok"),
         unfounded=count("sin_fundamento"), hits=count("acierto"), unjustified=count("injustificado"),
         inconclusive=count("inconclusa"), cases=cases,
         median=statistics.median(seconds) if seconds else None,
@@ -222,7 +250,12 @@ def regression(mine, base):
 
 def advantage(mine, base):
     """Calidad superior sin regresión o, con calidad igual, menor coste por peso correcto."""
-    if mine["detections"] > base["detections"] or mine["false_ok"] < base["false_ok"]:
+    # Mejora cada medida que admite mejora: más detecciones y menos falsos OK, sin empeorar ninguna.
+    room_detections = base["detections"] < base["defective"]
+    room_false_ok = base["false_ok"] > 0
+    if ((mine["detections"] > base["detections"]) or not room_detections) and \
+            ((mine["false_ok"] < base["false_ok"]) or not room_false_ok) and \
+            (mine["detections"] > base["detections"] or mine["false_ok"] < base["false_ok"]):
         return "calidad"
     same = (mine["detections"], mine["false_ok"]) == (base["detections"], base["false_ok"])
     if not same:
@@ -355,11 +388,23 @@ def simulation(seed=7):
 
 # --- Entrada local --------------------------------------------------------------------------------------------
 
+def temporary(path):
+    """Una carpeta existente dentro del directorio temporal del sistema, sin ser este ni el hogar real."""
+    try:
+        real, base = Path(path).resolve(strict=True), Path(tempfile.gettempdir()).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError):
+        return False
+    return real.is_dir() and real != base and base in real.parents
+
+
 def local_checks(home, data, conf):
     """Condiciones del ensayo real. Cualquier fallo cierra el ensayo con código 1 sin tocar el servicio."""
     home, data = Path(home), Path(data)
-    if not (os.environ.get("CUSTODIA_DATA") and os.environ.get("CUSTODIA_ROOT") and data.is_dir()):
-        raise Interrupted("El ensayo exige CUSTODIA_DATA y CUSTODIA_ROOT temporales.")
+    root = os.environ.get("CUSTODIA_ROOT", "")
+    if not (os.environ.get("CUSTODIA_DATA") and root and temporary(data) and temporary(root) and temporary(home)):
+        raise Interrupted("El ensayo exige HOME, CUSTODIA_DATA y CUSTODIA_ROOT temporales.")
+    if os.environ.get("HOME") and Path(os.environ["HOME"]).resolve() != home.resolve():
+        raise Interrupted("HOME no coincide con el hogar temporal del perfil.")
     profile = home / ".config/opencode/opencode.json"
     try:
         spec = json.loads(profile.read_text())
@@ -413,9 +458,10 @@ def main(argv=None, out=print):
             conf = json.loads((Path(data) / "motor.json").read_text())
         except (OSError, ValueError):
             raise Interrupted("Falta el motor.json temporal del ensayo.") from None
-        local_checks(Path.home(), data, conf)
-        raise Interrupted("Condiciones del ensayo real correctas, pero el recorrido con inferencia real está pendiente "
-                          "y exige autorización expresa.")
+        local_checks(os.environ.get("HOME", ""), data, conf)
+        raise Interrupted("Condiciones del ensayo real correctas, pero el recorrido con inferencia real NO ESTÁ "
+                          "IMPLEMENTADO: faltan los seis pares de repositorios con su oráculo, el ejecutor en Bubblewrap y "
+                          "la lectura de la clasificación ciega. Además exige autorización expresa.")
     except Interrupted as e:
         out(f"Ensayo cerrado sin recomendación: {e}")
         return 1
