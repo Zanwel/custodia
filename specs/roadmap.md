@@ -17,7 +17,7 @@ Propuestas y decisiones identificadas que todavía no tienen una especificación
 
 | Propuesta | Situación | Fuente |
 | --- | --- | --- |
-| Razonamiento del revisor en modo Adaptativo | SPEC-004 está pendiente de implementación y de medición con un motor real. Debe redactarse en el formato vigente | [Resumen de SPEC-004](004-razonamiento-qa/spec/overview.md) |
+| Razonamiento del revisor en modo Adaptativo | [SPEC-004](004-razonamiento-qa/spec.md) está redactada en el formato vigente y pendiente de su revisión. No se implementa hasta que SPEC-010 aporte la medición con un motor real | [Resumen de SPEC-004](004-razonamiento-qa/spec/overview.md) |
 | Medición del razonamiento adaptativo | La comparación de rendimiento con inferencia real de SPEC-001 sigue pendiente | [Resumen de SPEC-001](001-razonamiento-adaptativo/spec/overview.md) |
 | Detección de aprobaciones invalidadas | `./custodia test` no detecta cambios posteriores al commit revisado. Hoy se comprueban a mano | [Trazabilidad del flujo de trabajo](workflow.md#trazabilidad) |
 | Integración continua | No hay ejecución automática de `./custodia test` en GitHub | Hallazgo H8 de SPEC-005 |

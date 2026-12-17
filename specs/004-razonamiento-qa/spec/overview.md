@@ -1,6 +1,6 @@
 # ¿Cuánto razonamiento necesita el revisor de Custodia?
 
-**Propuesta para el modo Adaptativo · Pendiente de implementación y de medición con un motor real.**
+**Propuesta para el modo Adaptativo · Pendiente de implementación y de medición con un motor real.** Registro de la propuesta original. La especificación vigente es [spec.md](../spec.md).
 
 Probaría **`high` desde la primera revisión de cada tarea**, también tras una corrección. Mantendría `low` como punto de partida para desarrollar y corregir, y `high` para la auditoría final. Reservaría `xhigh` para la comparación controlada y la selección manual cuando el perfil lo admita.
 
