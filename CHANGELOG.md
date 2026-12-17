@@ -6,6 +6,7 @@ Custodia no publica etiquetas ni paquetes. Una versión es un commit de `main`, 
 
 ## 2026-12-17
 
+- [SPEC-007](specs/007-productividad/spec.md) mide tiempos y uso por turno, calcula el coste por aprobación y presenta los indicadores y la cobertura en Seguimiento. `d735d92` instrumenta los turnos, `810f9d6` guarda los acumulados y `0a087b2` incorpora la vista bilingüe.
 - [SPEC-009](specs/009-capturas/spec.md) incorpora un destino efímero para capturas y un diagnóstico Git por checkpoint. `a11d065` prepara el destino y `89be320` registra las imágenes versionadas.
 
 ## 2026-12-15
