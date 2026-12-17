@@ -429,19 +429,21 @@ def release_copy(tmp, name, report=lambda note: None):
         raise ValueError(name)
     path = Path(tmp) / name
 
-    def writable(function, target, error):
-        # Un proceso aislado pudo dejar carpetas sin permiso de escritura.
-        parent = os.path.dirname(target)
-        for item in (parent, target):
-            if not os.path.islink(item):
-                os.chmod(item, 0o700)
-        function(target)
-
     try:
         if path.is_symlink():
             path.unlink()
         elif path.exists():
-            shutil.rmtree(path, onexc=writable)
+            # Un proceso aislado pudo dejar carpetas sin permisos. Se abren antes de borrar, sin seguir enlaces.
+            pending = [path]
+            while pending:
+                folder = pending.pop()
+                try:
+                    os.chmod(folder, 0o700)
+                    with os.scandir(folder) as entries:
+                        pending.extend(Path(e.path) for e in entries if e.is_dir(follow_symlinks=False))
+                except OSError:
+                    pass
+            shutil.rmtree(path)
     except OSError:
         report(RELEASE_NOTE)
 

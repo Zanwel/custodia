@@ -548,10 +548,6 @@ class CaptureHistory(Base):
             self.o.change(dict(action="pause", id=pid))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 
 TREES = ("review", "gate-1", "gate-2", "light-git")
 
@@ -700,3 +696,31 @@ class Release(Base):
                 office.release_copy(tmp, bad)
         self.assertTrue((tmp / "light-git").is_dir())
         office.release_copy(tmp, "gate-2")
+
+    def test_release_copy_opens_folders_without_permissions_and_never_raises(self):
+        tmp = self.root / "libre"
+        for mode in (0o000, 0o100, 0o300, 0o500, 0o700):
+            with self.subTest(mode=oct(mode)):
+                (tmp / "review/a/b").mkdir(parents=True)
+                (tmp / "review/a/b/dato").write_text("x")
+                (tmp / "review/a/b").chmod(mode)
+                (tmp / "review/a").chmod(mode)
+                notes = []
+                office.release_copy(tmp, "review", notes.append)
+                self.assertFalse((tmp / "review").exists())
+                self.assertEqual(notes, [])
+        with patch("core.office.shutil.rmtree", side_effect=PermissionError("fallo")):
+            (tmp / "gate-1").mkdir()
+            notes = []
+            office.release_copy(tmp, "gate-1", notes.append)
+            self.assertEqual(notes, [office.RELEASE_NOTE])
+
+    def test_release_copy_does_not_use_the_python_3_12_only_callback(self):
+        calls = []
+        (self.root / "gate-2").mkdir()
+        with patch("core.office.shutil.rmtree", side_effect=lambda *a, **k: calls.append((a, k))):
+            office.release_copy(self.root, "gate-2")
+        self.assertEqual([k for _, k in calls], [{}])
+
+if __name__ == "__main__":
+    unittest.main()
