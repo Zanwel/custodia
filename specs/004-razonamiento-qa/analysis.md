@@ -37,6 +37,8 @@ Ronda 2. Se corrigen los hallazgos de la ronda 1 de la revisión de la especific
 
 Ronda 3. Se corrigen los hallazgos de la ronda 2: los 16 requisitos son atómicos y cada criterio observa un valor, la referencia del banco es una copia literal que sirve de oráculo independiente, un reinicio descarta el intento, un cierre sin recomendación equivale a no tener recomendación, y T001 se divide en registrar la variante, congelar el banco y aplicar la política.
 
+Ronda 4. Se corrigen los hallazgos de la ronda 3: una pausa termina el intento y la reanudación es una reserva nueva, solo el carril local reserva revisiones, el criterio de contadores se divide en tres, la base del diff es `8925a12` y la guía de uso tiene texto por variante. La revisión aprueba con seis hallazgos bajos. Se corrigen R4-02 y R4-06. Quedan como deuda aceptada R4-01 (la comparación del informe de `--simulate` no puede fallar, así que T002 y T003 la complementan con una prueba que cambie la producción y compruebe que `previous` no varía), R4-03 (la cláusula de supervisores externos de FR-006 no tiene observación propia), R4-04 (documentación local con un ajuste excluido, vigilancia y pausa inicial las cubren pruebas existentes) y R4-05 (AC-015 y AC-016 se concretan al implementar T003 y T004). Corregirlos tocaría criterios y exigiría otra ronda.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH abiertos en el análisis. Corresponde revisión independiente de los artefactos, sin dar por implementados los criterios.
