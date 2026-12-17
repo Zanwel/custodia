@@ -10,6 +10,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-004 | Razonamiento del revisor en modo Adaptativo | DRAFT | Funcionalidad | SPEC-001, SPEC-002 | [overview.md](004-razonamiento-qa/spec/overview.md) | — |
 | SPEC-005 | Adopción de SDD para el desarrollo de Custodia | VERIFIED | Proceso | ninguna | [spec.md](005-sdd-foundation/spec.md) | [revisión final](005-sdd-foundation/reviews/final-review.md) |
 | SPEC-006 | Estabilidad de las revisiones de QA | VERIFIED | Corrección | SPEC-003 | [spec.md](006-estabilidad-qa/spec.md) | [revisión final](006-estabilidad-qa/reviews/final-review.md) |
+| SPEC-007 | Productividad por trabajo aprobado | DRAFT | Funcionalidad | SPEC-006 | [spec.md](007-productividad/spec.md) | — |
 
 ## Notas
 
