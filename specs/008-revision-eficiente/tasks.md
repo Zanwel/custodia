@@ -36,7 +36,7 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 
 ### [ ] T003 — Reducir el máximo de copias simultáneas
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-008-FR-005, SPEC-008-NFR-001
 - Criterios asociados: SPEC-008-AC-005, SPEC-008-AC-008
 - Dependencias: T002
@@ -45,8 +45,8 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 - Aceptación: Ya no existe el árbol anterior, los adjuntos del primer error siguen disponibles si se guardaron y se verifican dos copias limpias. Se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
 - Validación: `./custodia test`. Contar árboles en modo ligero y completo y probar fallo de limpieza, enlace externo, gate repetido e interrupción.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
-- Commit: pendiente
-- QA: pendiente
+- Commit: 56a3ed47cdc0
+- QA: solicitada
 
 ### [ ] T004 — Comparar esfuerzo y calidad fuera del servicio
 
