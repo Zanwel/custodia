@@ -8,6 +8,7 @@ Solo se leen archivos versionados. Se descartan los enlaces simbólicos, las car
 CLAUDE.local.md y los informes privados docs/auditoria-*.md antes de abrir ningún archivo.
 """
 
+import ast
 import posixpath
 import re
 import shutil
@@ -78,6 +79,12 @@ ADR_FIELDS = ("Identificador", "Fecha", "Estado", "Especificaciones relacionadas
 ADR_SECTIONS = ("Contexto", "Decisión", "Alternativas", "Justificación", "Consecuencias", "Riesgos")
 
 FENCE = re.compile(r"^\s*(```|~~~)")
+HIDDEN_MARKDOWN = re.compile(
+    r"<!--.*?(?:-->|\Z)"
+    r"|^[ \t]*(?P<fence>(?P<marker>[`~])(?P=marker){2,})[^\n]*\n"
+    r".*?(?:^[ \t]*(?P=fence)(?P=marker)*[ \t]*(?=\n|\Z)|\Z)",
+    re.M | re.S,
+)
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 CODE_SPAN = re.compile(r"`[^`]*`")
 MD_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
@@ -205,6 +212,20 @@ def link_target(cell):
 def field(text, name):
     m = re.search(rf"^- {re.escape(name)}: *(.*?) *$", text, re.M)
     return m.group(1) if m else None
+
+
+def document_text(text):
+    """Texto de metadatos, sin bloques de código ni comentarios Markdown."""
+    return HIDDEN_MARKDOWN.sub(lambda match: "\n" * match[0].count("\n"), text)
+
+
+def section_text(text, title):
+    section = re.search(rf"^## {re.escape(title)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return section[1] if section else ""
+
+
+def spec_header(text):
+    return re.split(r"^## ", document_text(text), maxsplit=1, flags=re.M)[0]
 
 
 def spec_numbers(value):
@@ -487,7 +508,7 @@ def check_specs(root, names):
 
 
 def check_header(text, label, num, known):
-    header = re.split(r"^## ", text, maxsplit=1, flags=re.M)[0]
+    header = spec_header(text)
     problems, head = [], {f: field(header, f) for f in HEADER_FIELDS}
     if not re.match(rf"# SPEC-{num} · \S", text):
         problems.append(f"{label}/spec.md: el título no es «# SPEC-{num} · Título»")
@@ -535,14 +556,12 @@ def check_version_fields(text, label, head):
     if INCREMENTS.index(increment) < INCREMENTS.index(minimum):
         problems.append(f"{label}: Incremento mínimo {minimum} para {kind}, encontrado {increment}")
     elif increment != minimum:
-        outside_code = re.sub(r"<!--.*?-->", "", "\n".join(line for _, line in visible(text)), flags=re.S)
-        compatibility = re.search(r"^## Compatibilidad[ \t]*\n(.*?)(?=^## |\Z)", outside_code, re.M | re.S)
-        body = compatibility[1] if compatibility else ""
+        body = section_text(document_text(text), "Compatibilidad")
         fields = ["Incremento justificado"]
         if increment == "MAJOR":
             fields.append("Incompatibilidad")
         for key in fields:
-            if not field(body, key):
+            if not (field(body, key) or "").strip():
                 problems.append(f"{label}: Incremento {increment} exige «- {key}:» con contenido en Compatibilidad")
     return problems
 
@@ -686,7 +705,7 @@ def check_spec(root, folder, own, num, row, known):
 def parse_changelog(text):
     """Secciones de versión y metadatos estructurados fuera de los bloques de código."""
     problems, sections = [], []
-    body = "\n".join(line for _, line in visible(text))
+    body = document_text(text)
     for section in re.split(r"^## ", body, flags=re.M)[1:]:
         title, _, content = section.partition("\n")
         heading = VERSION_HEADING.fullmatch(title)
@@ -755,7 +774,7 @@ def check_release_specs(root, names, sections):
         ident = f"SPEC-{folder[1]}"
         known.add(ident)
         if parts[2:] == ["spec.md"]:
-            head = re.split(r"^## ", read(root, name), maxsplit=1, flags=re.M)[0]
+            head = spec_header(read(root, name))
             headers[ident] = (field(head, "Versión"), field(head, "Incremento"))
     for version, increment, refs in sections:
         listed.setdefault(version, set()).update(refs)
@@ -779,26 +798,58 @@ def check_release_specs(root, names, sections):
     return problems
 
 
+def product_version(source):
+    """Lee la asignación literal de VERSION sin ejecutar el módulo."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        raise ValueError("no se pudo interpretar la asignación de VERSION") from exc
+    assignments = []
+    for statement in tree.body:
+        if isinstance(statement, ast.Assign):
+            targets = statement.targets
+        elif isinstance(statement, ast.AnnAssign):
+            targets = [statement.target]
+        else:
+            continue
+        if any(isinstance(target, ast.Name) and target.id == "VERSION" for target in targets):
+            node = statement.value
+            assignments.append(node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None)
+    mutations = sum(
+        isinstance(node, ast.Name) and node.id == "VERSION" and isinstance(node.ctx, (ast.Store, ast.Del))
+        for node in ast.walk(tree)
+    )
+    if len(assignments) != 1 or mutations != 1:
+        found = ", ".join(repr(value) for value in assignments) or "ninguna"
+        raise ValueError(f"se esperaba una única asignación literal de VERSION, encontradas {found}")
+    if assignments[0] is None:
+        raise ValueError("VERSION exige una cadena literal")
+    return assignments[0]
+
+
 def check_versions(root, names):
     """Coherencia de la constante, Configuración, el registro y las cabeceras."""
     changelog = read(root, "CHANGELOG.md") if "CHANGELOG.md" in names else ""
     problems, sections = parse_changelog(changelog)
     common = read(root, "core/common.py") if "core/common.py" in names else ""
-    assignment = re.search(r"^VERSION[ \t]*=[ \t]*(.+)$", common, re.M)
-    raw_version = assignment[1].strip() if assignment else "ausente"
-    quoted = re.fullmatch(r"""(["'])(.*?)\1""", raw_version)
-    value = quoted[2] if quoted else raw_version
     latest = sections[0][0] if sections else "ausente"
-    if not quoted or not SEMVER.fullmatch(value):
-        problems.append(f"core/common.py: VERSION no válida {value!r} para SemVer, última sección {latest}")
-    elif value != latest:
-        problems.append(f"core/common.py: VERSION {value}, última sección del registro {latest}")
+    try:
+        value = product_version(common)
+    except ValueError as exc:
+        value = None
+        problems.append(f"core/common.py: {exc}, última sección {latest}")
+    else:
+        if not SEMVER.fullmatch(value):
+            problems.append(f"core/common.py: VERSION no válida {value!r} para SemVer, última sección {latest}")
+        elif value != latest:
+            problems.append(f"core/common.py: VERSION {value}, última sección del registro {latest}")
     config_path = "docs/reference/configuration.md"
     config = read(root, config_path) if config_path in names else ""
-    row = re.search(r"^\| Versión \| `([^`]+)` \|", config, re.M)
-    documented = row[1] if row else "ausente"
-    if not row or documented != value:
-        problems.append(f"{config_path}: Versión documentada {documented}, VERSION {value}")
+    defaults = section_text(document_text(config), "Valores por defecto y límites")
+    rows = re.findall(r"^\| Versión \| `([^`]+)` \|", defaults, re.M)
+    if len(rows) != 1 or (value is not None and rows[0] != value):
+        documented = ", ".join(rows) or "ausente"
+        problems.append(f"{config_path}: Versión documentada {documented}, VERSION {value or 'sin valor válido'}")
     return problems + check_version_steps(sections) + check_release_specs(root, names, sections)
 
 
@@ -1029,7 +1080,8 @@ FILES = {
     "docs/README.md": "# Documentación\n\n- [Guía](guide.md)\n- [ADR](adr/README.md)\n"
                       "- [Configuración](reference/configuration.md)\n",
     "docs/guide.md": "# Guía\n\n## Uso\n\nTexto de la guía.\n",
-    "docs/reference/configuration.md": "# Configuración\n\n| Valor | Predeterminado | Fuente |\n"
+    "docs/reference/configuration.md": "# Configuración\n\n## Valores por defecto y límites\n\n"
+                                       "| Valor | Predeterminado | Fuente |\n"
                                        "| --- | --- | --- |\n| Versión | `2.1.0` | `VERSION` |\n",
     "docs/panel.png": "png\n",
     "docs/panel.en.png": "png\n",
@@ -1097,6 +1149,21 @@ class Detection(unittest.TestCase):
         self.write(spec_path, SPEC)
         self.assertEqual(check_specs(self.root, self.names()), [])
 
+    def test_commented_spec_and_release_fields(self):
+        spec_path = "specs/001-ejemplo/spec.md"
+        original = "- Incremento: MINOR\n- Versión: pendiente"
+        self.write(spec_path, SPEC.replace(original, f"<!--\n```\n{original}\n-->"))
+        problems = check_specs(self.root, self.names())
+        self.assertDetects(problems, "falta el campo Incremento")
+        self.assertDetects(problems, "falta el campo Versión")
+        metadata = "- Incremento: MINOR\n- Especificaciones: SPEC-002"
+        self.write("CHANGELOG.md", CHANGELOG.replace(metadata, f"<!--\n{metadata}\n-->"))
+        problems = check_versions(self.root, self.names())
+        for key in ("Incremento", "Especificaciones"):
+            self.assertDetects(problems, f"2.1.0: se esperaba una línea «- {key}:")
+        self.write("CHANGELOG.md", CHANGELOG.replace("## 2.1.0", "```markdown\n<!--\n```\n\n## 2.1.0"))
+        self.assertEqual(check_versions(self.root, self.names()), [])
+
     def test_version_states(self):
         spec_path = "specs/001-ejemplo/spec.md"
         for state, version, problem in (
@@ -1145,8 +1212,10 @@ class Detection(unittest.TestCase):
             ("Funcionalidad", "PATCH", "", "Incremento mínimo MINOR"),
             ("Corrección", "MINOR", "", "«- Incremento justificado:» con contenido"),
             ("Corrección", "MINOR", "- Incremento justificado: \n", "«- Incremento justificado:» con contenido"),
+            ("Corrección", "MINOR", "- Incremento justificado: \t\n", "«- Incremento justificado:» con contenido"),
             ("Corrección", "MAJOR", justification, "«- Incompatibilidad:» con contenido"),
             ("Corrección", "MAJOR", justification + "- Incompatibilidad: \n", "«- Incompatibilidad:» con contenido"),
+            ("Corrección", "MAJOR", justification + "- Incompatibilidad: \t\n", "«- Incompatibilidad:» con contenido"),
             ("Corrección", "MAJOR", "Sin cambios incompatibles.\n", "«- Incompatibilidad:» con contenido"),
             ("Corrección", "MAJOR", justification + f"<!--\n{incompatibility}-->\n",
              "«- Incompatibilidad:» con contenido"),
@@ -1174,6 +1243,15 @@ class Detection(unittest.TestCase):
                 self.assertDetects(check_versions(self.root, self.names()),
                                    f"VERSION no válida {invalid!r} para SemVer, última sección 2.1.0")
 
+    def test_product_version_statically_checks_assignment(self):
+        self.write("core/common.py", '# Documentación\nVERSION = "2.1.0"  # Versión del producto.\n')
+        self.assertEqual(check_versions(self.root, self.names()), [])
+        for new_value in ("2.1.1", "2.1"):
+            with self.subTest(new_value=new_value):
+                self.write("core/common.py", f'VERSION = "2.1.0"\nVERSION = "{new_value}"\n')
+                self.assertDetects(check_versions(self.root, self.names()),
+                                   f"VERSION, encontradas '2.1.0', '{new_value}', última sección 2.1.0")
+
     def test_spec_version_needs_its_section(self):
         spec_path = "specs/001-ejemplo/spec.md"
         for state in ("IN_PROGRESS", "VERIFIED"):
@@ -1197,6 +1275,14 @@ class Detection(unittest.TestCase):
         self.assertDetects(check_versions(self.root, self.names()), "Versión documentada 2.0.0, VERSION 2.1.0")
         self.edit(config, "`2.0.0`", "`2.1.0`")
         self.assertEqual(check_versions(self.root, self.names()), [])
+
+    def test_configuration_reads_the_visible_default(self):
+        config = "docs/reference/configuration.md"
+        example = "| Versión | `2.1.0` | `VERSION` |"
+        self.edit(config, example, "\n".join((
+            "```markdown", example, "```", "<!--", example, "-->", example.replace("2.1.0", "2.0.0"),
+        )))
+        self.assertDetects(check_versions(self.root, self.names()), "Versión documentada 2.0.0, VERSION 2.1.0")
 
     def test_release_metadata(self):
         for line, invalid in (
