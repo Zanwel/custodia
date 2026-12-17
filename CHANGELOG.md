@@ -7,6 +7,7 @@ Custodia no publica etiquetas ni paquetes. Una versión es un commit de `main`, 
 ## 2026-12-17
 
 - [SPEC-007](specs/007-productividad/spec.md) mide tiempos y uso por turno, calcula el coste por aprobación y presenta los indicadores y la cobertura en Seguimiento. `d735d92` instrumenta los turnos, `810f9d6` guarda los acumulados y `0a087b2` incorpora la vista bilingüe.
+- [SPEC-008](specs/008-revision-eficiente/spec.md) afina la revisión independiente: `850019e` acota los motivos de rechazo, `b36fa34` evita contexto duplicado y notas de desarrollo heredadas, `56a3ed4` libera las copias temporales de QA en cuanto dejan de hacer falta y `afe9da1` añade un banco simulado para comparar esfuerzos de razonamiento. El ensayo con motor real no está implementado: queda en el borrador [SPEC-010](specs/010-ensayo-real-revision/spec.md).
 - [SPEC-009](specs/009-capturas/spec.md) incorpora un destino efímero para capturas y un diagnóstico Git por checkpoint. `a11d065` prepara el destino y `89be320` registra las imágenes versionadas.
 
 ## 2026-12-15

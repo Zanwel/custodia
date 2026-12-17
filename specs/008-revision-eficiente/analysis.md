@@ -31,6 +31,8 @@ Ronda 2. El contrato define el dictamen independiente de las reproducciones y el
 
 Ronda 3. Cambio de alcance de FR-007: el ejecutor real pasa a SPEC-010. Contrato, quickstart, investigación, plan y T004 se acotan. Se añade AC-009 para FR-007. Los 9 criterios tienen tarea y observación verificable. Se invalida la ronda 2 de la revisión de la especificación.
 
+Convergencia. T001 a T004 están `VERIFIED` y cubren los 8 requisitos y los 9 criterios. T004 necesitó cinco rondas y un cambio de alcance aprobado por el responsable. Pasan las 342 pruebas de `./custodia test` con raíz y datos temporales, sin inferencia real. Los tres hallazgos bajos de la quinta ronda de T004 se corrigieron en `2955e83`, posterior a la aprobación, y los cubre la auditoría final. Quedan como deuda aceptada la profundidad de recursión de `rmtree` en Python 3.11 (T003), los dos detalles menores de T002 y la lista cerrada de pistas de variante del banco. Ningún hallazgo CRITICAL ni HIGH sigue abierto.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH abiertos en el análisis. Corresponde revisión independiente de los artefactos, sin dar por implementados los criterios.

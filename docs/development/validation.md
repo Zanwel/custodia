@@ -137,7 +137,7 @@ Ninguna respuesta incorrecta o incompleta: cada una cita archivo y sección, y c
 
 ## Precisión y coste de la revisión independiente (SPEC-008)
 
-Rama `008-revision-eficiente`. Cada tarea tuvo su revisión independiente en [`specs/008-revision-eficiente/reviews/`](../../specs/008-revision-eficiente/reviews/). T001 y T003 necesitaron una segunda ronda. La suite pasó con 297 pruebas al verificar T003, también con un Python 3.11.17 instalado en el entorno, y con el recuento final indicado en la revisión final.
+Rama `008-revision-eficiente`. Cada tarea tuvo su revisión independiente en [`specs/008-revision-eficiente/reviews/`](../../specs/008-revision-eficiente/reviews/). T001 y T003 necesitaron una segunda ronda. La suite pasó con 297 pruebas al verificar T003, también con un Python 3.11.17 instalado en el entorno, y con 342 pruebas correctas al cerrar la convergencia, sin inferencia real. T004 necesitó cinco rondas, todas centradas en el borde de `--local`, y la quinta quedó `APPROVED` con tres hallazgos bajos que se corrigieron después y cubre la auditoría final.
 
 | Tarea | Qué se comprobó | Pruebas |
 | --- | --- | --- |
