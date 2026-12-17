@@ -6,10 +6,10 @@ Desde la raíz, ejecutar `python3 -m unittest discover -s tests -p test_docs.py`
 
 | Medida | Resultado |
 | --- | --- |
-| Requisitos | 11 (10 funcionales y 1 no funcional) |
-| Con criterio | 11 de 11 |
-| Con tarea | 11 de 11 |
-| Criterios con tarea | 10 de 10 |
+| Requisitos | 17 (16 funcionales y 1 no funcional) |
+| Con criterio | 17 de 17 |
+| Con tarea | 17 de 17 |
+| Criterios con tarea | 15 de 15 |
 | Tareas sin requisitos o criterios | 0 de 3 |
 | Referencias inexistentes | 0 |
 | Criterios sin observación verificable | 0 |
@@ -17,7 +17,7 @@ Desde la raíz, ejecutar `python3 -m unittest discover -s tests -p test_docs.py`
 
 ## Consistencia entre artefactos
 
-La regla vive en el flujo de trabajo y no en la constitución, así que no requiere enmienda. La versión del producto y la de la constitución son independientes y la especificación lo dice en tres sitios. La asignación retroactiva (FR-010) coincide con el orden de los commits de auditoría final y con el registro de cambios actual. El valor de cada versión sale de aplicar el incremento mínimo del tipo: SPEC-002 y SPEC-003 Funcionalidad (`MINOR`), SPEC-005 Proceso y SPEC-006 Corrección (`PATCH`), y SPEC-009, SPEC-007 y SPEC-008 Funcionalidad (`MINOR`).
+La regla vive en el flujo de trabajo y no en la constitución, así que no requiere enmienda. La versión del producto y la de la constitución son independientes y la especificación lo dice en tres sitios. La asignación retroactiva (FR-016) coincide con el orden de integración del historial de Git y con el registro de cambios actual. Cada versión sale de aplicar el incremento mínimo del tipo, con SPEC-001, la orden `custodia update`, SPEC-002 y SPEC-003 como Funcionalidad. La versión se asigna en el commit de convergencia, que la auditoría revisa, y el commit de `VERIFIED` conserva su carácter administrativo según la política de QA.
 
 ## Dependencias
 
@@ -25,11 +25,15 @@ Sin dependencias de especificación. T001 → T002 → T003 en cadena. No hay ci
 
 ## Hallazgos
 
-AN-01. FR-005 exige que el cierre y la versión viajen en el mismo commit, pero la auditoría final revisa un commit anterior. La suite comprueba la coherencia del conjunto y la auditoría comprueba el incremento declarado, de modo que ambos se complementan.
+AN-01. Asignar la versión en el commit de cierre habría cambiado `VERSION`, el registro y la configuración después de la auditoría, y la política de QA solo admite cambios administrativos en ese commit. FR-006 la mueve al commit de convergencia, donde ya se actualizan el registro de cambios y la documentación.
 
-AN-02. SPEC-011 es la primera especificación que se verifica tras la regla, así que su versión será `2.4.1` (`PATCH`, por ser de Proceso). SPEC-004 y SPEC-010 recibirán la suya al verificarse.
+AN-02. SPEC-011 es la primera especificación que se verifica tras la regla: su convergencia asigna `2.5.1` (`PATCH`, por ser de Proceso) sobre la `2.5.0` que deja T002.
 
-AN-03. Las comprobaciones de T003 necesitan que SPEC-004 a SPEC-010 tengan `Incremento`. T002 las añade antes, para que T003 pase sobre datos coherentes.
+AN-03. Las comprobaciones de T003 necesitan que SPEC-004 a SPEC-011 tengan `Incremento`. T002 las añade antes, para que T003 pase sobre datos coherentes.
+
+AN-04. El recálculo en ramas paralelas es procedimental y la suite solo detecta sus consecuencias. Se declara como limitación en la especificación.
+
+Ronda 2. Se corrigen los hallazgos de la ronda 1: la versión se asigna en la convergencia, la justificación tiene líneas explícitas, la versión retroactiva parte del historial real (`2.1.0` y `2.2.0` agrupan SPEC-001, la orden `custodia update`, SPEC-002 y SPEC-003), los requisitos son atómicos, los casos límite se reescriben según el flujo real, la prueba de la API entra en T002 y el registro histórico de validación no se reescribe.
 
 ## Resultado
 

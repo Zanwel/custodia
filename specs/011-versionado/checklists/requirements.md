@@ -2,8 +2,8 @@
 
 ## Claridad
 
-- [x] CHK-001 Cada requisito expresa una obligación con prioridad MUST: FR-001 la fuente de la versión, FR-002 los campos de la cabecera, FR-003 y FR-004 el incremento, FR-005 el momento de asignación, FR-006 el registro, FR-007 las comprobaciones, FR-008 la integración concurrente, FR-009 la documentación y FR-010 la asignación retroactiva.
-- [x] CHK-002 Los términos propios están definidos: incremento, versión, tipo, commit de cierre, versión base y especificaciones legadas que comparten versión.
+- [x] CHK-001 Cada requisito expresa una obligación con prioridad MUST: FR-001 la fuente de la versión, FR-002 y FR-003 los campos de la cabecera, FR-004 y FR-005 el incremento y su justificación, FR-006 y FR-007 la asignación y su conservación, FR-008 el registro, FR-009 a FR-012 cuatro comprobaciones de la suite, FR-013 la integración concurrente, FR-014 y FR-015 la documentación y la Definition of Done y FR-016 la asignación retroactiva.
+- [x] CHK-002 Los términos propios están definidos: versión del producto frente a la de la constitución, legada, incremento, commit de convergencia, versión base y secciones que agrupan especificaciones legadas o cambios sin especificación.
 
 ## Consistencia
 
