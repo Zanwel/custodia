@@ -35,3 +35,39 @@
 El commit contiene la propuesta. Las pruebas de productividad y el recorrido ampliado de navegador se crearán en las tareas. Node tampoco resolvió el módulo Playwright en el entorno actual. Estas limitaciones no bloquean la revisión de diseño. Se deberá comprobar el recorrido en la fase de implementación. No se usaron motores reales ni datos privados.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-17
+
+- Especificación: SPEC-007
+- Alcance: revisión de especificación, fases 1 a 6 y resolución de los tres hallazgos previos
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto independiente del autor, mismo revisor de la ronda 1
+- Modelo: GPT-6
+- Documentos evaluados: `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/definition-of-ready.md`, `specs/index.md` y, bajo `specs/007-productividad/`, `spec.md`, `plan.md`, `tasks.md`, `data-model.md`, `contracts/state.md`, `quickstart.md`, `checklists/requirements.md`, `checklists/riesgos.md`, `analysis.md` y la ronda 1 de `reviews/spec-review.md`.
+- Commit revisado: 960e74b0a718
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git log --oneline -15`, `git diff --check 351d13cbae5d..HEAD` y comparación entre rondas | Commit solicitado, árbol limpio al inicio, sin errores de formato. Los artefactos de SPEC-007 coinciden con los de 1d15f1d. La normativa, el código, las pruebas y la documentación técnica revisados en la primera ronda no cambiaron. Las propuestas posteriores quedan fuera de esta revisión. |
+| `./custodia test` con raíz y datos temporales | 253 pruebas superadas. |
+| `python3 -m unittest discover -s tests -p test_docs.py`, recuentos con `grep -c`, cruce de tareas y `node --check web/app.js` | 31 pruebas documentales superadas y sintaxis válida. Los siete requisitos y siete criterios tienen cobertura en las tres tareas. La dependencia SPEC-006 sigue verificada. |
+| Cálculos independientes en Python de AC-001 a AC-006 y lectura de `Stream.feed` con una prueba de reloj simulado | Se reproducen tiempos y cocientes. Las dos variantes de AC-006 arrojan cobertura global 1/2 y cobertura QA 0/1 y 1/1 respectivamente. El descarte queda indefinido en la primera y vale 0 % en la segunda. El contenido vacío activa la medición antigua, lo que justifica medir aparte el primer delta útil. |
+| Contraste con AC-007, la constitución y la Definition of Ready | El diseño mantiene la reserva de turno, la persistencia atómica y los límites de datos. Se prevén pruebas de duplicados, reinicio, rotación y corrupción. El alcance y las autorizaciones se mantienen. |
+
+### Hallazgos
+
+- R1-01 corregido. AC-006 y `contracts/state.md` separan la cobertura global de la de QA y especifican las dos distribuciones de datos ausentes.
+- R1-02 corregido. El plan define el primer delta útil y conserva la detección de velocidades. AC-002 y T001 incluyen los eventos vacíos y los metadatos previos.
+- R1-03 corregido. T001 comprueba el registro efímero, T002 vincula FR-006 y AC-006 al estado público y T003 verifica ambas variantes en la vista bilingüe.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| — | — | — | — | Sin hallazgos nuevos | — |
+
+### Limitaciones
+
+La aprobación cubre el diseño. Las pruebas específicas y el recorrido ampliado en navegador corresponden a la implementación y aún no existen en el commit. Esto no bloquea la revisión de especificación. No se usaron inferencia real ni datos privados.
+
+- Veredicto: APPROVED
