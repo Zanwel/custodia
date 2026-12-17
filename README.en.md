@@ -69,6 +69,8 @@ Generated plans start with no approvals. When [importing an existing specificati
 
 For manual and SDD plans, Custodia runs the check offline on a temporary copy of the working directory, saves a Git checkpoint and asks a separate session to review the result. It checks the result again after review. Progress reflects the weight of approved tasks. In watch mode you can supply a Markdown checklist and an optional validation command.
 
+Diagnostic screenshots have a temporary directory. The history for each development or correction turn reports images included in its checkpoint. [Screenshots and checkpoints](docs/architecture/orchestration.md#imágenes-versionadas-por-checkpoint).
+
 ## Pausing and recovery
 
 | Situation | What to expect |

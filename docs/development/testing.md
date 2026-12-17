@@ -29,6 +29,10 @@ Si dispones de Ubuntu y quieres incluir la prueba opcional de pantalla virtual, 
 | Inferencia | Cancelación antes y durante la respuesta, descarte de peticiones pendientes, razonamiento y separación de motores | [Transporte](../../tests/test_transport.py) |
 | Razonamiento adaptativo | Esfuerzo por intento, compatibilidad, relevo, persistencia y cobertura | [Política y medición](../../tests/test_reasoning.py) y [panel](../../tests/panel_reasoning.cjs) |
 
+## Validar las capturas y el historial
+
+El [recorrido de SPEC-009](../../specs/009-capturas/quickstart.md) compara dos repositorios sintéticos. Los generadores se ejecutan en Bubblewrap. Comprueba los blobs alcanzables y el evento de cada checkpoint. La prueba `ImageCheckpoints` cubre además el recuento de contenido compartido y los errores de medición. El [transporte](../../tests/test_transport.py) verifica que OpenCode con visión puede leer la copia auxiliar de QA.
+
 ## Pruebas con inferencia real
 
 Estas pruebas opcionales usan el motor local configurado y consumen tiempo de inferencia. Crea una copia de seguridad de los informes anteriores si quieres conservarlos. Al terminar correctamente, cada prueba reemplaza su informe en el directorio de datos.

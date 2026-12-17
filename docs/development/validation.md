@@ -127,3 +127,16 @@ Ninguna respuesta incorrecta o incompleta: cada una cita archivo y sección, y c
 - La prueba de reanudación usó un subagente del mismo entorno que la coordinación, con un modelo distinto del coordinador. La independencia es de sesión y contexto (qa-policy.md).
 - Las pruebas con inferencia real (`./custodia live`) no se ejecutaron: son optativas y requieren el motor libre.
 - Los diagramas Mermaid no se renderizaron localmente: se comprobaron estructuralmente.
+
+
+## Capturas temporales y crecimiento de Git
+
+[SPEC-009](../../specs/009-capturas/spec.md) se validó con repositorios sintéticos.
+
+| Tarea | Evidencia |
+| --- | --- |
+| T001 | OpenCode con Xvfb y un modelo simulado recibe el PNG de la copia de revisión. La lectura directa externa sigue denegada. La prueba independiente comprobó el aviso ante una lectura fallida y la separación entre la revisión, el original y la comprobación |
+| T002 | Git SHA-1 y SHA-256, rutas con saltos de línea, blobs compartidos, enlaces, límite de registros y bytes, plazo y cancelación. Los avisos de crecimiento y el diagnóstico de imágenes se mantienen separados |
+| T003 | Tres ejecuciones en Bubblewrap y un turno sin cambios. Ambas variantes versionaron el recurso de producto. La variante temporal conservó una versión de la referencia. El control acumuló cuatro, incluida la inicial, pese a la exclusión |
+
+La suite final ejecutó 261 pruebas. El recorrido con OpenCode usa respuestas simuladas y el historial usa imágenes sintéticas. Estos resultados no miden la adopción en proyectos gestionados.

@@ -4,6 +4,10 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 Custodia no publica etiquetas ni paquetes. Una versión es un commit de `main`, y `custodia update` distribuye lo que llega a `origin/main`. La constante `VERSION` de `core/common.py` sigue en `2.0.0`. La política de versiones es una [decisión pendiente](specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto).
 
+## 2026-12-17
+
+- [SPEC-009](specs/009-capturas/spec.md) incorpora un destino efímero para capturas y un diagnóstico Git por checkpoint. `a11d065` prepara el destino y `89be320` registra las imágenes versionadas.
+
 ## 2026-12-15
 
 Rama `006-estabilidad-qa`, a partir de `506a9d2`.

@@ -368,9 +368,6 @@ class Growth(Base):
         self.assertGreater(packed, 100 * KIB)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class ImageCheckpoints(Base):
     def test_counts_unique_destination_blobs_and_preserves_binary_paths(self):
         for fmt in ("sha1", "sha256"):
@@ -481,3 +478,66 @@ class ImageCheckpoints(Base):
                         git_read_limited(self.root, "diff-tree", deadline=start + (5 if cancel else 0.1),
                                          limit=8, stop=stop)
                     self.assertLess(time.monotonic() - start, 3)
+
+
+class CaptureHistory(Base):
+    def test_temporary_output_preserves_assets_and_avoids_new_capture_blobs(self):
+        base = make_repo(self.root / "base", commits=0)
+        commit_file(base, "referencia.png", b"referencia inicial", "imagen de referencia")
+        initial = git(base, "rev-parse", "HEAD")
+
+        def counts(work):
+            paths = git(work, "ls-files", "referencia.png", "recurso.png").splitlines()
+            reachable = git(work, "rev-list", "--objects", "HEAD").splitlines()
+            blobs = {line.split()[0] for line in reachable if line.endswith((" referencia.png", " recurso.png"))}
+            return len(paths), len(blobs)
+
+        for name, output in (
+            ("temporal", '"$CUSTODIA_SCREENSHOTS_DIR/diagnostico.png"'),
+            ("control", "referencia.png"),
+        ):
+            work = self.root / name
+            shutil.copytree(base, work)
+            pid = self.create(name, location="existing", path=str(work))
+            with (work / ".git/info/exclude").open("a") as rules:
+                rules.write("/referencia.png\n")
+            self.assertEqual(git(work, "rev-parse", "HEAD"), initial)
+            self.assertEqual(git(work, "check-ignore", "--no-index", "referencia.png"), "referencia.png")
+            history = [counts(work)]
+
+            for step in (1, 2, 3, 4):
+                snapshot = self.claim()
+                command = f"printf 'captura-{step}' > {output}" if step < 4 else "true"
+                if step == 1:
+                    command += " && printf 'recurso estable' > recurso.png"
+
+                def invoke(target, *args):
+                    office.sandbox.check(target, self.root / "generador.log", command, threading.Event())
+                    return dict(result="YIELD", session="ses_dev", note="Listo")
+
+                with patch("core.office.sandbox.invoke", side_effect=invoke):
+                    result = self.o.execute(snapshot)
+                self.o.finish(snapshot, result)
+                history.append(counts(work))
+                self.assertEqual(result["head"] == snapshot["head"], step == 4 or (name == "temporal" and step > 1))
+            self.assertEqual(git(work, "show", "HEAD:recurso.png"), "recurso estable")
+            self.assertFalse((work / "diagnostico.png").exists())
+            events = [row["text"] for row in self.item(pid)["events"]
+                      if row["text"].startswith("Imágenes versionadas")]
+            if name == "temporal":
+                self.assertEqual(git(work, "show", "HEAD:referencia.png"), "referencia inicial")
+                self.assertEqual(history, [(1, 1), (2, 2), (2, 2), (2, 2), (2, 2)])
+                self.assertEqual(len(events), 1)
+                self.assertIn("1 nueva, 0 actualizadas", events[0])
+            else:
+                self.assertEqual(git(work, "show", "HEAD:referencia.png"), "captura-3")
+                self.assertEqual(history, [(1, 1), (2, 3), (2, 4), (2, 5), (2, 5)])
+                self.assertEqual(len(events), 3)
+                self.assertIn("1 nueva, 1 actualizada", events[0])
+                self.assertTrue(all("0 nuevas, 1 actualizada" in event for event in events[1:]))
+            print(f"{name}: (rutas, blobs) {history}. Eventos: {len(events)}", flush=True)
+            self.o.change(dict(action="pause", id=pid))
+
+
+if __name__ == "__main__":
+    unittest.main()

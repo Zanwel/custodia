@@ -78,3 +78,18 @@ El aviso es informativo: no bloquea ni cambia la tarea. Se emite una vez por tar
 El historial de un turno ordinario de desarrollo o corrección resume las rutas de imágenes nuevas y actualizadas en su commit. Cuenta una sola vez el tamaño lógico de cada blob de destino, aunque esté en varias rutas o ya existiera en Git. Una imagen eliminada queda fuera del recuento. El aviso de crecimiento del almacén mide bytes físicos y aplica sus propios umbrales.
 
 Si Git falla, la operación se interrumpe o la consulta supera sus límites, aparece «Medición de imágenes versionadas incompleta». El checkpoint conserva su resultado.
+
+### Separar diagnósticos y referencias visuales
+
+Adapta los generadores de diagnóstico para que escriban en el [directorio temporal del agente](../reference/agent-environment.md#qué-ve-el-agente). Fuera de Custodia, crea un directorio con `tempfile.TemporaryDirectory()` y mantenlo abierto hasta terminar de leer la evidencia. Usa un nombre exclusivo por prueba concurrente. Mantén en sus rutas previstas los recursos del producto y las referencias que las pruebas comparan. Actualiza estas referencias deliberadamente cuando cambie el resultado esperado.
+
+En el [ejemplo reproducible](../../specs/009-capturas/quickstart.md), ambos repositorios arrancan con `referencia.png` seguida e incorporan `recurso.png` como parte del producto. Para comprobar qué ha entrado en Git, ejecuta estas consultas de solo lectura en el repositorio sintético.
+
+```bash
+git ls-files -- referencia.png recurso.png diagnostico.png
+git diff-tree --name-status --no-commit-id -r HEAD
+git log --oneline -- referencia.png
+git count-objects -vH
+```
+
+`ls-files` distingue archivos seguidos de capturas efímeras. `diff-tree` muestra el cambio del último commit. El control reescribe `referencia.png` y la marca como modificada aunque la ruta esté excluida. En la variante temporal, el último commit añade el recurso y el historial de la referencia conserva una sola versión. `count-objects` mide el espacio del almacén, que incluye los objetos históricos. Mover la salida del generador reduce incorporaciones futuras. Una regla de exclusión solo afecta a archivos sin seguimiento y deja los objetos existentes en Git.
