@@ -36,3 +36,44 @@
 Las comprobaciones nuevas se ejecutaron con árboles temporales y documentos sintéticos. Las fechas históricas de las versiones se verificaron en T002. El alcance se limita a las pruebas documentales y se revisó sin navegador ni inferencia real.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-17
+
+- Especificación: SPEC-011
+- Alcance: T003 — Comprobar la coherencia de la versión en la suite. Commits de implementación `286b7f86c0a1` y `cc761d84ed3a`.
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto nuevo
+- Modelo: GPT-6
+- Documentos evaluados: `AGENTS.md`, `specs/{constitution.md,workflow.md,qa-policy.md,index.md}`, `specs/011-versionado/{spec.md,plan.md,tasks.md,analysis.md,checklists/requirements.md,reviews/spec-review.md,reviews/T002-review.md,reviews/T003-review.md}`, `CHANGELOG.md`, `docs/reference/configuration.md`, `core/common.py` y `tests/test_docs.py`.
+- Commit revisado: 6c5351596020a20fba29d61c0b63c8977b9c9142
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git merge-base --is-ancestor` para ambos commits y `git diff --check 286b7f86c0a1^ HEAD` | HEAD coincide y el árbol estaba limpio. El commit revisado contiene ambas entregas. El diff se limita a las pruebas documentales, el estado de la tarea y su informe. |
+| `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales | 357 pruebas pasan. |
+| `python3 -m unittest -v tests.test_docs` con raíz y datos temporales | 45 pruebas pasan. |
+| Repetición independiente de los casos de la ronda 1 | Se rechazan los campos ocultos en comentarios, los tabuladores solos, las dos asignaciones literales consecutivas y la discrepancia de Configuración que antes ocultaba el ejemplo. Una asignación literal anotada o con comentario se acepta. El validador reconoce los metadatos visibles tras un ejemplo en un bloque de código. |
+| Casos sintéticos adicionales de Markdown y enlaces de nombres en Python | Un marcador de comentario dentro de código en línea elimina secciones válidas. La lectura de `VERSION` rechaza una variable local homónima y acepta una importación con alias que reemplaza la constante por otro objeto. Véanse R2-01 y R2-02. |
+| Lectura comparada del resto de las comprobaciones y del diff | Se conservan las comprobaciones de fases y auditorías históricas, los incrementos mínimos, los saltos de versión y los cruces entre cabecera, registro y configuración. Los cambios se limitan a archivos de la tarea y el análisis estático no ejecuta el módulo revisado. |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado en esta ronda |
+| --- | --- |
+| R1-01 | Corregido en los casos originales. La cabecera y el registro omiten metadatos en comentarios o bloques de código. La eliminación de texto válido al leer código en línea queda en R2-01. |
+| R1-02 | Corregido. Las dos líneas de Compatibilidad deben conservar contenido tras recortar el espacio en blanco. |
+| R1-03 | Corregido en los casos originales. Una segunda asignación literal se detecta y la asignación válida con comentario al final pasa. La distinción entre enlaces locales y de módulo queda en R2-02. |
+| R1-04 | Corregido. El validador busca la fila visible en la sección de valores por defecto y detecta la diferencia frente a `VERSION`. |
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `tests/test_docs.py:82`, `tests/test_docs.py:217` | SPEC-011-FR-008, SPEC-011-AC-017 | Añadir al prólogo de un registro válido la frase «El marcador `<!--` abre un comentario Markdown» provoca que el validador descarte todo lo que sigue. El delimitador está dentro de un fragmento de código en línea. El diagnóstico afirma que faltan la última sección y la base, aunque ambas están presentes. | Reconocer los fragmentos de código en línea antes de interpretar los delimitadores de comentario de su interior. Conservar los valores entre comillas invertidas que forman parte de la fila de Configuración. Añadir la reproducción con un registro válido. |
+| R2-02 | HIGH | `tests/test_docs.py:818` | SPEC-011-FR-009, SPEC-011-AC-008 | El recuento de nodos mezcla los ámbitos y omite enlaces de nombre que el AST representa sin `ast.Name`. Después de `VERSION = "2.1.0"`, `from itertools import count as VERSION` deja en el módulo un objeto no SemVer y la comprobación pasa. A la inversa, una función con una variable local llamada `VERSION` dispara el error de asignación duplicada aunque la constante de módulo conserve el valor correcto. | Distinguir los nombres locales del nombre de módulo y detectar las importaciones que vuelven a ligar el identificador de módulo. Añadir ambos casos sintéticos y mantener la lectura sin ejecutar el módulo. |
+
+### Limitaciones
+
+Los casos adicionales se verificaron con árboles temporales y documentos sintéticos. El alcance se limita a las pruebas documentales y se revisó sin navegador ni inferencia real.
+
+- Veredicto: CHANGES_REQUESTED
