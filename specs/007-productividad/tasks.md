@@ -22,7 +22,7 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ### [ ] T002 — Consolidar el coste al cerrar la tarea
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-007-FR-003, SPEC-007-FR-004, SPEC-007-FR-005, SPEC-007-FR-006, SPEC-007-NFR-001
 - Criterios asociados: SPEC-007-AC-003, SPEC-007-AC-004, SPEC-007-AC-005, SPEC-007-AC-006, SPEC-007-AC-007
 - Dependencias: T001
@@ -31,8 +31,8 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Aceptación: Aparecen 4 unidades/h, 45 min y 1500/300 tokens por aprobación. Se muestran 1/2 y una vuelta por aprobación en promedio. El descarte es 30 % y los FAIL no lo incrementan. Queda una sesión medida, sin texto ni identificadores nuevos, y las decisiones y estadísticas previas coinciden con las de control.
 - Validación: `./custodia test`. Comparar estado con control y recargar tras duplicados, corrupción y 1000 cierres.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
-- Commit: pendiente
-- QA: pendiente
+- Commit: 810f9d62dc6b
+- QA: solicitada
 
 ### [ ] T003 — Presentar los resultados en Seguimiento
 
