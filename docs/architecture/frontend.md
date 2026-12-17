@@ -23,6 +23,8 @@ La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el 
 | `#gear` | `settings()` | Motor local, razonamiento, Internet, carriles y supervisor de escalado |
 | `#help` | `help()` | Guía de uso |
 
+En un proyecto manual o SDD, **Seguimiento** muestra el periodo de productividad, las aprobaciones y su coste, la cobertura de tokens global y de QA y los tiempos por fase. El desglose dentro del agente se muestra cuando todos los turnos de esa fase tienen medición completa. Un guion indica una base insuficiente para el dato. La vista usa los cierres publicados en la [API de estado](../reference/api.md#get-apistate).
+
 Las ventanas modales (`editor`, `inspect`, `session`) cubren el alta y la edición de proyectos y tareas, la elección de agente para documentar, el detalle de una tarea y el visor de sesión en solo lectura. Con anchos de 960 px o menos la barra lateral se oculta y se abre con el botón de menú (`data-do="menu"`), que alterna la clase `navopen`.
 
 El cliente consulta tres rutas por sondeo y se detiene mientras la pestaña está oculta.

@@ -1344,6 +1344,14 @@ label.check input[type='checkbox'] {
 .detailhead { flex-wrap: wrap; }
 dl.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
 .twocol.detail dl.grid { grid-template-columns: 1fr; }
+.productivity dl div { align-items: baseline; }
+.productivity dt, .productivity dd { min-width: 0; overflow-wrap: anywhere; }
+.productivity-phase { border-top: 1px solid var(--line); padding-top: 10px; }
+.productivity-phase h4 {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 4px 10px; margin: 0; font-size: 13px;
+}
+.productivity-phase h4 span { font-size: 12px; font-weight: normal; color: var(--sub); }
 ul.issues { margin: 6px 0 12px; padding-left: 18px; color: #c0394c; font-size: 13px; }
 [data-theme='dark'] ul.issues { color: #ff9aa6; }
 ul.issues.soft { color: var(--sub); }

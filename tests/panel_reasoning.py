@@ -1,5 +1,6 @@
 """Recorrido opcional de Chromium. Requiere Playwright para Node. Sin agentes ni motor real."""
 
+import json
 import subprocess
 import tempfile
 import threading
@@ -9,7 +10,7 @@ from test_core import sample
 
 from core.common import DEFAULT
 from core.httpd import LocalServer
-from core.office import Office
+from core.office import PRODUCTIVITY_PHASES, PRODUCTIVITY_ROW, PRODUCTIVITY_TOTALS, Office
 
 
 class PanelOffice(Office):
@@ -26,6 +27,41 @@ class PanelOffice(Office):
         return result
 
 
+def productivity_projects(office):
+    def row(**values):
+        return dict(dict.fromkeys(PRODUCTIVITY_ROW, 0), **values)
+
+    def project(name, **values):
+        totals = dict(dict.fromkeys(PRODUCTIVITY_TOTALS, 0), since_ms=1_798_000_000_000)
+        p = office.blank({}, name, office.root / name, "plan")
+        p["head"] = ""
+        p["stats"]["productivity"] = dict(totals, **{phase: row() for phase in PRODUCTIVITY_PHASES})
+        p["stats"]["productivity"].update(values)
+        office.items.append(p)
+        return p["id"]
+
+    timings = project("Tiempos", QA=row(turns=1, active_ms=100000, copy_ms=10000, agent_ms=60000, check_ms=15000,
+                                       retry_ms=5000, other_ms=10000, attempts=2, tools=3, requests=1,
+                                       known_in=1, known_out=1, input=50, output=25,
+                                       split_turns=1, wait_first_ms=12000, generation_ms=33000, outside_ms=15000))
+    costs = project("Costes", approved=2, weight=6, eligible_first=2, first=1, fixes=2, dirty_out=30,
+                    DEV=row(turns=2, active_ms=3000000, other_ms=3000000, requests=2,
+                            known_in=2, known_out=2, input=1500, output=300),
+                    FIX=row(turns=2, active_ms=1200000, other_ms=1200000, requests=2,
+                            known_in=2, known_out=2, input=700, output=200),
+                    QA=row(turns=4, active_ms=1200000, other_ms=1200000, requests=4,
+                           known_in=4, known_out=4, input=800, output=100))
+    coverage = [
+        project("Cobertura-" + str(int(dev_known)),
+                DEV=row(turns=1, active_ms=1000, other_ms=1000, requests=1,
+                        known_in=1, known_out=int(dev_known), output=20 if dev_known else 0),
+                QA=row(turns=1, active_ms=1000, other_ms=1000, requests=1,
+                       known_in=0, known_out=int(not dev_known), output=0 if dev_known else 20))
+        for dev_known in (True, False)
+    ]
+    return [timings, costs, *coverage]
+
+
 def check(width, language):
     with tempfile.TemporaryDirectory() as name:
         root = Path(name)
@@ -37,6 +73,7 @@ def check(width, language):
         ]
         pid = office.change(sample("Demo"))
         office.change(dict(action="resume", id=pid))
+        projects = productivity_projects(office) if width in (360, 1280) else []
         trace = office.busy[pid]["activity"].reasoning
         for count in (20, 0, None, 100, 6280):
             trace.event(dict(type="step_finish", reason="stop", reasoning=count))
@@ -46,7 +83,7 @@ def check(width, language):
             try:
                 subprocess.run([
                     "node", str(Path(__file__).with_suffix(".cjs")), f"http://127.0.0.1:{server.server_port}",
-                    str(width), language, pid,
+                    str(width), language, pid, json.dumps(projects),
                 ], check=True, timeout=60)
                 assert office.conf["reasoning_policy"] == "configured"
                 assert office.conf["reasoning_effort"] == "high"
@@ -59,6 +96,6 @@ def check(width, language):
 
 if __name__ == "__main__":
     for language in ("es", "en"):
-        for width in (320, 390, 1280):
+        for width in (320, 360, 390, 1280):
             check(width, language)
             print(language, width, "OK", flush=True)

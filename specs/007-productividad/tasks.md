@@ -36,7 +36,7 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ### [ ] T003 — Presentar los resultados en Seguimiento
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-007-FR-001, SPEC-007-FR-002, SPEC-007-FR-003, SPEC-007-FR-004, SPEC-007-FR-005, SPEC-007-FR-006
 - Criterios asociados: SPEC-007-AC-001, SPEC-007-AC-002, SPEC-007-AC-003, SPEC-007-AC-004, SPEC-007-AC-005, SPEC-007-AC-006
 - Dependencias: T002

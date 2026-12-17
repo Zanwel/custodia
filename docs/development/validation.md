@@ -2,6 +2,12 @@
 
 Cada sección registra la validación de un cambio concreto. Los recuentos corresponden al momento de cada registro: la suite tenía 117 pruebas en `065e121`, 142 en `e9d24eb`, 154 en `6041679` y 171 en `b15dae7`. Para ejecutar las pruebas, consulta [Pruebas](testing.md).
 
+## Productividad por trabajo aprobado
+
+El [recorrido de SPEC-007](../../specs/007-productividad/quickstart.md) pasó en Chromium 149.0.7827.55 a 360 y 1280 píxeles, en español e inglés. Se comprobaron los tiempos por fase, el coste por aprobación, la muestra de primera QA, el descarte y ambas coberturas de salida de AC-006. También se verificaron la carga inicial, la recuperación tras una respuesta 503 simulada y la estabilidad al refrescar. La página no desbordó el ancho y la consola solo registró el fallo inducido.
+
+Los proyectos, los intervalos y las respuestas del recorrido son sintéticos. Se ejercitaron la API local y la vista de Seguimiento. El recorrido no mide el rendimiento de un motor de inferencia real.
+
 ## Actualización desde GitHub
 
 Pasaron las 154 pruebas de `./custodia test`, incluida la de pantalla virtual. Las 12 pruebas de actualización usan repositorios temporales, Git real y respuestas simuladas del panel y de systemd. Comprueban que una descarga fallida no aplica una referencia antigua y que una sesión activa impide modificar la instalación.

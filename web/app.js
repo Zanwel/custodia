@@ -163,6 +163,22 @@ const EN = {
   'Para importar un spec/custodia.json válido, elige Carpeta existente y OpenCode y deja vacía la descripción.':
     'To import a valid spec/custodia.json, choose Existing folder and OpenCode and leave the description blank.',
   'Pasos': 'Steps', 'Tiempo': 'Time', 'Estado del agente': 'Agent state',
+  'Productividad': 'Productivity', 'Sin mediciones': 'No measurements', 'Medición desde': 'Measured since',
+  'Aprobaciones': 'Approvals', 'Peso aprobado por hora activa': 'Approved weight per active hour',
+  'Tiempo por aprobación': 'Time per approval', 'Entrada neta por aprobación': 'Net input per approval',
+  'Salida por aprobación': 'Output per approval', 'Aprobadas en la primera QA': 'Approved in first QA',
+  'Vueltas a corrección por aprobación': 'Rounds of fixes per approval',
+  'Salida QA descartada por cambios en la copia': 'QA output discarded due to changes in the copy',
+  'Ciclos completos': 'Complete cycles', 'Entrada global medida': 'Overall input coverage',
+  'Salida global medida': 'Overall output coverage', 'Entrada QA medida': 'QA input coverage',
+  'Salida QA medida': 'QA output coverage', 'turnos medidos': 'measured turns', 'turno medido': 'measured turn',
+  'unidades/h': 'units/h', 'Copia': 'Copy', 'Comprobación': 'Check', 'Segunda comprobación': 'Second check',
+  'Checkpoint Git': 'Git checkpoint', 'Resto del turno': 'Rest of turn', 'Intentos de comprobación': 'Check attempts',
+  'Usos de herramienta': 'Tool uses', 'Turnos con desglose del agente': 'Turns with agent time breakdown',
+  'Espera del primer fragmento': 'Wait for first fragment', 'Generación posterior': 'Subsequent generation',
+  'Agente fuera de petición': 'Agent time outside requests',
+  'El coste incluye los intentos fallidos y el trabajo pendiente. La cobertura indica cuántas peticiones tienen recuento de tokens.':
+    'Cost includes failed attempts and pending work. Coverage shows how many requests have token counts.',
 };
 const t = (s) => (lang === 'en' && EN[s]) || s;
 function applyTheme() {
@@ -548,6 +564,59 @@ function docCard(p) {
     '<details><summary>' + esc(t('Describe el proyecto')) + '</summary><pre>' + esc(d.prompt) + (d.extra ? '\n\n' + esc(d.extra) : '') + '</pre></details>' +
     (d.note ? '<details><summary>' + esc(t('Último resultado')) + '</summary><pre>' + esc(d.note) + '</pre></details>' : '') + '</section>';
 }
+function productivityStats(data, cell) {
+  const heading = '<h3 class="sub">' + esc(t('Productividad')) + '</h3>';
+  if (!data) return '<div class="productivity">' + heading + '<p class="hint">' + esc(t('Sin mediciones')) + '</p></div>';
+  const fmt = (n, unit = '') =>
+    Number.isFinite(n) ? esc(n.toLocaleString(locale(), { maximumFractionDigits: 2 }) + unit) : '—';
+  const fraction = (known, total) => esc(num(known) + '/' + num(total));
+  const phases = ['DEV', 'FIX', 'QA'];
+  const total = (key) => phases.reduce((sum, keyPhase) => sum + data[keyPhase][key], 0);
+  const qa = data.QA, ratios = data.ratios;
+  const since = new Date(data.since_ms);
+  const start = Number.isFinite(+since)
+    ? esc(since.toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }))
+    : '—';
+  const first = fmt(ratios.first_pct, ' %') +
+    (data.eligible_first ? ' (' + fraction(data.first, data.eligible_first) + ')' : '');
+  const summary = [
+    cell('Medición desde', start), cell('Aprobaciones', fmt(data.approved)),
+    cell('Peso aprobado por hora activa', fmt(ratios.weight_hour, ' ' + t('unidades/h'))),
+    cell('Tiempo por aprobación', fmt(ratios.minutes, ' min')),
+    cell('Entrada neta por aprobación', fmt(ratios.input, ' tokens')),
+    cell('Salida por aprobación', fmt(ratios.output, ' tokens')),
+    cell('Aprobadas en la primera QA', first),
+    cell('Vueltas a corrección por aprobación', fmt(ratios.fixes)),
+    cell('Salida QA descartada por cambios en la copia', fmt(ratios.dirty_pct, ' %')),
+    cell('Ciclos completos', fraction(data.eligible_first, data.approved)),
+    cell('Entrada global medida', fraction(total('known_in'), total('requests'))),
+    cell('Salida global medida', fraction(total('known_out'), total('requests'))),
+    cell('Entrada QA medida', fraction(qa.known_in, qa.requests)),
+    cell('Salida QA medida', fraction(qa.known_out, qa.requests)),
+  ];
+  const timings = [
+    ['Tiempo activo', 'active_ms'], ['Copia', 'copy_ms'], ['Agente', 'agent_ms'], ['Comprobación', 'check_ms'],
+    ['Segunda comprobación', 'retry_ms'], ['Checkpoint Git', 'git_ms'], ['Resto del turno', 'other_ms'],
+  ];
+  const split = [
+    ['Espera del primer fragmento', 'wait_first_ms'], ['Generación posterior', 'generation_ms'],
+    ['Agente fuera de petición', 'outside_ms'],
+  ];
+  const byPhase = phases.filter((key) => data[key].turns).map((key) => {
+    const row = data[key];
+    const complete = row.requests && row.split_turns === row.turns;
+    return '<section class="productivity-phase" data-phase="' + key + '"><h4>' + esc(t(phase[key])) +
+      ' <span>' + fmt(row.turns) + ' ' + esc(t(row.turns === 1 ? 'turno medido' : 'turnos medidos')) + '</span></h4><dl>' +
+      timings.map(([label, field]) => cell(label, fmt(row[field] / 1000, ' s'))).join('') +
+      cell('Intentos de comprobación', fmt(row.attempts)) + cell('Usos de herramienta', fmt(row.tools)) +
+      cell('Turnos con desglose del agente', fraction(row.split_turns, row.turns)) +
+      split.map(([label, field]) => cell(label, complete ? fmt(row[field] / 1000, ' s') : '—')).join('') +
+      '</dl></section>';
+  });
+  return '<div class="productivity">' + heading + '<p class="hint">' +
+    esc(t('El coste incluye los intentos fallidos y el trabajo pendiente. La cobertura indica cuántas peticiones tienen recuento de tokens.')) +
+    '</p><dl class="productivity-summary">' + summary.join('') + '</dl>' + byPhase.join('') + '</div>';
+}
 function statsCard(p) {
   const st = p.stats || {}, g = p.progress || {};
   const cell = (k, v) => '<div><dt>' + esc(t(k)) + '</dt><dd>' + v + '</dd></div>';
@@ -557,7 +626,7 @@ function statsCard(p) {
     cell('Restante estimado', g.eta_ms ? span(g.eta_ms) : '—') + cell('Tiempo activo', span(st.active_ms)) +
     cell('Tiempo en espera', span(st.wait_ms)) + cell('Sesiones', num(st.sessions)) + cell('Errores', num(st.errors)) +
     cell('Tokens de entrada', num(tokenCount(p, 'tokens_in'))) + cell('Tokens de salida', num(tokenCount(p, 'tokens_out'))) + '</dl>' +
-    '</section>';
+    (['plan', 'spec'].includes(p.mode) ? productivityStats(st.productivity, cell) : '') + '</section>';
 }
 function detail(p) {
   if (!p) return empty('folder', 'Proyecto no encontrado', 'Vuelve a la lista para seleccionar un proyecto.', btn('folder', 'Volver'));

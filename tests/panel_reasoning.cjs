@@ -1,19 +1,25 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const [url, width, lang, id] = process.argv.slice(2);
+const [url, width, lang, id, projects] = process.argv.slice(2);
 const en = lang === 'en';
+const [timings, costs, withoutQA, withoutDev] = JSON.parse(projects);
 
 async function check(browser) {
   const page = await browser.newPage({ viewport: { width: Number(width), height: 844 } });
   const errors = [];
+  const consoleErrors = [];
   page.on('pageerror', (err) => errors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push({ text: msg.text(), url: msg.location().url });
+  });
   page.setDefaultTimeout(7500);
   await page.addInitScript((value) => localStorage.setItem('custodia.lang', value), lang);
   const locate = (selector) => page.locator(selector);
   const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   const go = async (target) => {
     await page.goto(url + '/#' + target);
-    await page.waitForFunction((v) => typeof S !== 'undefined' && S && view === v, target.split('/')[0]);
+    await page.waitForFunction(([expectedView, expectedId]) =>
+      typeof S !== 'undefined' && S && view === expectedView && (!expectedId || focusId === expectedId), target.split('/'));
     await fits();
   };
   const click = (action) => locate('#page [data-do=' + action + ']').first().click();
@@ -40,6 +46,7 @@ async function check(browser) {
   await page.waitForFunction(() => document.querySelector('#telemetrylive')?.innerText.includes('4/5'));
   await fits();
   await go('detail/' + id);
+  if (timings) assert.equal(await locate('.productivity .hint').innerText(), en ? 'No measurements' : 'Sin mediciones');
   await session();
   assert.ok((await locate('#logeffort').innerText()).includes(en ? 'Disabled' : 'Desactivado'));
   assert.ok((await locate('#logcounts').innerText()).includes(en ? 'partial' : 'parciales'));
@@ -63,6 +70,82 @@ async function check(browser) {
   await select.selectOption('high');
   await save.click();
   await page.waitForFunction(() => S.config.reasoning_policy === 'configured' && S.config.reasoning_effort === 'high');
+  assert.deepEqual(errors, []);
+
+  if (!timings) return;
+  const metric = async (label, expected, scope = '.productivity') => {
+    const row = locate(scope + ' dl > div').filter({ has: page.getByText(label, { exact: true }) });
+    assert.equal(await row.locator('dd').innerText(), expected, label);
+  };
+  await go('detail/' + timings);
+  const qa = '.productivity [data-phase=QA]';
+  assert.match(await locate(qa + ' h4').innerText(), en ? /Review.*1 measured turn/s : /Revisión.*1 turno medido/s);
+  for (const [es, english, value] of [
+    ['Tiempo activo', 'Active time', '100 s'], ['Copia', 'Copy', '10 s'], ['Agente', 'Agent', '60 s'],
+    ['Comprobación', 'Check', '15 s'], ['Segunda comprobación', 'Second check', '5 s'],
+    ['Resto del turno', 'Rest of turn', '10 s'], ['Intentos de comprobación', 'Check attempts', '2'],
+    ['Usos de herramienta', 'Tool uses', '3'], ['Espera del primer fragmento', 'Wait for first fragment', '12 s'],
+    ['Generación posterior', 'Subsequent generation', '33 s'],
+    ['Agente fuera de petición', 'Agent time outside requests', '15 s'],
+  ]) await metric(en ? english : es, value, qa);
+  await go('detail/' + costs);
+  for (const [es, english, value] of [
+    ['Aprobaciones', 'Approvals', '2'],
+    ['Peso aprobado por hora activa', 'Approved weight per active hour', en ? '4 units/h' : '4 unidades/h'],
+    ['Tiempo por aprobación', 'Time per approval', '45 min'],
+    ['Entrada neta por aprobación', 'Net input per approval', en ? '1,500 tokens' : '1500 tokens'],
+    ['Salida por aprobación', 'Output per approval', '300 tokens'],
+    ['Aprobadas en la primera QA', 'Approved in first QA', '50 % (1/2)'],
+    ['Vueltas a corrección por aprobación', 'Rounds of fixes per approval', '1'],
+    ['Salida QA descartada por cambios en la copia', 'QA output discarded due to changes in the copy', '30 %'],
+  ]) await metric(en ? english : es, value);
+  const date = await page.evaluate((locale) => new Date(1798000000000).toLocaleString(locale, {
+    dateStyle: 'medium', timeStyle: 'short',
+  }), en ? 'en-GB' : 'es-ES');
+  await metric(en ? 'Measured since' : 'Medición desde', date);
+  await page.evaluate(() => refresh(true));
+  await metric(en ? 'Approvals' : 'Aprobaciones', '2');
+
+  for (const [projectId, qaCoverage, dirty] of [[withoutQA, '0/1', '—'], [withoutDev, '1/1', '0 %']]) {
+    await go('detail/' + projectId);
+    await metric(en ? 'Overall output coverage' : 'Salida global medida', '1/2');
+    await metric(en ? 'QA output coverage' : 'Salida QA medida', qaCoverage);
+    await metric(en ? 'Overall input coverage' : 'Entrada global medida', '1/2');
+    await metric(en ? 'QA input coverage' : 'Entrada QA medida', '0/1');
+    await metric(en ? 'QA output discarded due to changes in the copy' : 'Salida QA descartada por cambios en la copia', dirty);
+    await metric(en ? 'Time per approval' : 'Tiempo por aprobación', '—');
+    await metric(en ? 'Net input per approval' : 'Entrada neta por aprobación', '—');
+    await metric(en ? 'Output per approval' : 'Salida por aprobación', '—');
+    await metric(en ? 'Wait for first fragment' : 'Espera del primer fragmento', '—', qa);
+  }
+
+  assert.deepEqual(consoleErrors, []);
+  let release;
+  const pending = new Promise((resolve) => { release = resolve; });
+  await page.route('**/api/state', async (route) => {
+    await pending;
+    await route.continue();
+  }, { times: 1 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  try {
+    assert.match(await locate('#page').innerText(), /Conectando con Custodia/);
+  } finally {
+    release();
+  }
+  await metric(en ? 'Overall output coverage' : 'Salida global medida', '1/2');
+  const marker = 'Estado temporalmente indisponible';
+  await page.route('**/api/state', (route) => route.fulfill({ status: 503, json: { error: marker } }), { times: 1 });
+  await page.evaluate(() => refresh(true));
+  await locate('#offline').waitFor({ state: 'visible' });
+  await page.evaluate(() => refresh(true));
+  await locate('#offline').waitFor({ state: 'hidden' });
+  await metric(en ? 'Overall output coverage' : 'Salida global medida', '1/2');
+  await metric(en ? 'QA output coverage' : 'Salida QA medida', '1/1');
+  await fits();
+  assert.ok(consoleErrors.some(({ text }) => text.includes(marker)));
+  assert.deepEqual(consoleErrors.filter(({ text, url }) => !text.includes(marker) && !(
+    text.includes('503') && url.endsWith('/api/state')
+  )), []);
   assert.deepEqual(errors, []);
 }
 
