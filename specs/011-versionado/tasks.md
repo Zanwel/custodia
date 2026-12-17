@@ -36,7 +36,7 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 
 ### [ ] T003 — Comprobar la coherencia de la versión en la suite
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-011-FR-002, SPEC-011-FR-003, SPEC-011-FR-004, SPEC-011-FR-005, SPEC-011-FR-008, SPEC-011-FR-009, SPEC-011-FR-010, SPEC-011-FR-011, SPEC-011-FR-012, SPEC-011-FR-017, SPEC-011-FR-018
 - Criterios asociados: SPEC-011-AC-002, SPEC-011-AC-003, SPEC-011-AC-004, SPEC-011-AC-008, SPEC-011-AC-009, SPEC-011-AC-010, SPEC-011-AC-011, SPEC-011-AC-016, SPEC-011-AC-017
 - Dependencias: T002
@@ -45,5 +45,5 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 - Aceptación: cada caso inválido falla con el mensaje que exige su criterio. Los casos válidos y el repositorio real pasan.
 - Validación: `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales.
 - Evidencias: salida de la suite y relación de los casos añadidos.
-- Commit: 286b7f86c0a1
+- Commit: 286b7f86c0a1, cc761d84ed3a
 - QA: [revisión](reviews/T003-review.md)
