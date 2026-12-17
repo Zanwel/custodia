@@ -31,3 +31,38 @@
 Se usaron proyectos y respuestas sintéticos. Se verificaron el texto entregado y las transiciones del supervisor. El ensayo con inferencia real corresponde a la evaluación opcional de T004.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-17
+
+- Especificación: SPEC-008
+- Alcance: T001 — Precisar el encargo de QA
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto independiente del autor, mismo revisor de la ronda 1
+- Modelo: GPT-6
+- Documentos evaluados: los de la ronda 1 en la versión del commit revisado y la primera ronda de este informe.
+- Commit revisado: babaf3412c58
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git log -15 --oneline` y `git diff --check 59141cff312c..HEAD` | Árbol limpio al inicio, commit solicitado y diff sin errores de formato. Los requisitos, plan y normativa conservan las versiones de la ronda anterior. |
+| `./custodia test` con raíz y datos temporales | 281 pruebas superadas. Se comprueba la pauta de rechazo en planes manuales y SDD, la conservación de las instrucciones de comprobación, los casos mixtos y los resultados de integridad, interrupción y descarte. |
+| `python3 -m unittest discover -s tests -p test_qa_recovery.py -v` | 23 pruebas superadas. Pasan el HEAD externo, la comprobación repetida e interrumpida, el descarte de cambios y la conservación del recibo. |
+| Comparación independiente de `brief`, `nudge` y `receipt_prompt` con `891aba1` | Los 18 encargos ordinarios de la muestra vinculan el caso mixto con los tres motivos admitidos, piden evidencia de cumplimiento antes de OK y conservan el recibo. Se preservan íntegramente los 144 textos fuera de alcance y las 54 variantes probadas de reparación. |
+| Ensayo independiente de `Office.execute` y `Office.finish` sobre planes manuales y SDD sintéticos | La pauta aparece al iniciar QA, continuar tras un recibo ausente y volver tras FIX. Un incumplimiento del criterio acompañado de una sugerencia pasó a FIX. Una revisión favorable con una preferencia y un fallo preexistente ajeno al criterio pasó la comprobación independiente y se aprobó. |
+| Inspección del diff de la corrección | El cambio de producción modifica el texto de la pauta común. La reserva, la fase QA en copia y el cierre por recibo, pausa, cambios de producto o HEAD externo siguen las rutas probadas en la primera ronda. La documentación coincide con la pauta. |
+
+### Hallazgos
+
+- R1-01 corregido. La instrucción del caso mixto exige que el defecto corresponda a uno de los tres motivos de rechazo. La pauta permite dejar los hallazgos ajenos como observaciones opcionales, con evidencia de cumplimiento antes de emitir OK.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| — | — | — | — | Sin hallazgos nuevos | — |
+
+### Limitaciones
+
+Se usaron proyectos y respuestas sintéticos. Se verificaron la instrucción y las transiciones del supervisor. El efecto sobre el comportamiento de un modelo real corresponde al ensayo opcional de T004.
+
+- Veredicto: APPROVED
