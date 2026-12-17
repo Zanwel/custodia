@@ -1,7 +1,7 @@
 # SPEC-007 · Productividad por trabajo aprobado
 
 - Identificador: SPEC-007
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-006
@@ -73,7 +73,7 @@ Los datos ausentes se indican como tales. Una medición corrupta no debe bloquea
 
 - **SPEC-007-AC-001** (SPEC-007-FR-001) Given un turno de QA de 100 s con 10 de copia, 60 de agente, 15 de comprobación y 5 de repetición, When cierra, Then se registran esos cuatro tiempos, 10 s restantes y dos intentos.
 
-- **SPEC-007-AC-002** (SPEC-007-FR-002) Given 60 s de agente con una petición de 45 s cuyo primer fragmento llega a los 12 s, When se cierra, Then se muestran 12, 33 y 15 s respectivamente, sin sumarlos otra vez al turno.
+- **SPEC-007-AC-002** (SPEC-007-FR-002) Given 60 s de agente con una petición de 45 s con metadatos y contenido vacío antes del primer fragmento útil que llega a los 12 s, When se cierra, Then se muestran 12, 33 y 15 s respectivamente, sin sumarlos otra vez al turno.
 
 - **SPEC-007-AC-003** (SPEC-007-FR-003) Given dos aprobaciones de pesos 2 y 4 en 90 min activos con 3000 tokens de entrada neta y 600 de salida, When se consulta el proyecto, Then aparecen 4 unidades/h, 45 min y 1500/300 tokens por aprobación.
 
@@ -81,7 +81,7 @@ Los datos ausentes se indican como tales. Una medición corrupta no debe bloquea
 
 - **SPEC-007-AC-005** (SPEC-007-FR-005) Given 100 tokens de salida QA con 30 en QA_DIRTY incluido un tercer descarte convertido a HALT y 20 en FAIL, When se agrega, Then el descarte es 30 % y los FAIL no lo incrementan.
 
-- **SPEC-007-AC-006** (SPEC-007-FR-006) Given una de dos peticiones sin datos de salida y ninguna aprobación, When se abre el panel en escritorio y a 360 px, Then se ve cobertura de salida 1/2 y guiones para descarte y costes, sin desbordamiento ni errores de consola.
+- **SPEC-007-AC-006** (SPEC-007-FR-006) Given una petición DEV con salida y otra QA sin salida conocida y ninguna aprobación, When se abre el panel en escritorio y a 360 px, Then se ve cobertura de salida global 1/2 y QA 0/1 y guiones para descarte y costes, sin desbordamiento ni errores de consola. Given la misma pareja con salida desconocida en DEV y QA con 20 tokens y FAIL, When se consulta el estado y la vista, Then la cobertura global sigue en 1/2, QA muestra 1/1 y el descarte vale 0 %.
 
 - **SPEC-007-AC-007** (SPEC-007-NFR-001) Given un estado antiguo, una sesión cerrada, un cierre duplicado y 201 eventos posteriores, When se reinicia, Then queda una sesión medida, sin texto ni identificadores nuevos, y las decisiones y estadísticas previas coinciden con las de control.
 

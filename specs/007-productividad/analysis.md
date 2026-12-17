@@ -27,6 +27,8 @@ SPEC-006 como requisito previo de implementación. Las tareas dependen solo de l
 
 AN-01. Resuelto en el modelo el sesgo de tomar una QA ya iniciada como primera revisión mediante ciclos con cobertura explícita.
 
+Ronda 2. R1-01 separa cobertura de QA y global en el contrato y AC-006. R1-02 precisa el primer fragmento útil y su prueba. R1-03 distingue los niveles de evidencia de cada tarea. Se repitió el cruce sin cambios en los totales.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH abiertos en el análisis. Corresponde revisión independiente de los artefactos, sin dar por implementados los criterios.
