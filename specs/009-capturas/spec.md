@@ -1,7 +1,7 @@
 # SPEC-009 · Capturas temporales y crecimiento de Git
 
 - Identificador: SPEC-009
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-006
@@ -69,9 +69,9 @@ Si la medición no está disponible, informar del límite sin cambiar el resulta
 
 ## Criterios de aceptación
 
-- **SPEC-009-AC-001** (SPEC-009-FR-001) Given un agente y una comprobación independiente, When ambos escriben una captura con el mismo nombre en ese destino, Then cada uno puede leer la suya y ninguno ve la del otro ni deja la captura en el repositorio.
+- **SPEC-009-AC-001** (SPEC-009-FR-001) Given un agente y una comprobación independiente, When ambos escriben una captura con el mismo nombre en ese destino, Then cada uno puede leer la suya desde shell y ninguno ve la del otro ni deja la captura en el repositorio.
 
-- **SPEC-009-AC-002** (SPEC-009-FR-002) Given encargos DEV, FIX, vigilancia, QA ordinaria y auditoría con y sin visión, When se preparan las instrucciones, Then se reserva la variable para diagnósticos y se preservan recursos y referencias exigidos por el criterio.
+- **SPEC-009-AC-002** (SPEC-009-FR-002) Given encargos DEV, FIX, vigilancia, QA ordinaria y auditoría con y sin visión, When se preparan las instrucciones, Then se reserva la variable para diagnósticos y se preservan recursos y referencias exigidos por el criterio. Given QA visual en Bubblewrap con OpenCode, pantalla y visión y un modelo simulado, When se lee la copia auxiliar exclusiva de QA, Then el modelo recibe la imagen esperada, el original y su índice quedan intactos, la copia de comprobación no hereda la imagen y no cambian los permisos.
 
 - **SPEC-009-AC-003** (SPEC-009-FR-003) Given un commit con un PNG nuevo y un JPG actualizado de contenido idéntico entre sí de 1024 bytes, una imagen borrada y un cambio de código, When se calcula el resumen, Then se cuentan una alta, una actualización y 1024 bytes, excluyendo borrado y código.
 
@@ -86,6 +86,8 @@ Si la medición no está disponible, informar del límite sin cambiar el resulta
 Variable aditiva de entorno y texto de eventos git existentes. Sin cambios de API estructural, CLI, configuración, archivos de estado ni custodia-sdd/1.
 
 ## Aclaraciones
+
+2026-12-17. La recepción visual requiere una copia auxiliar exclusiva de la revisión desechable por la restricción de lectura externa de OpenCode. La escritura temporal de diagnóstico se mantiene fuera de /work.
 
 2026-12-17. El alcance es genérico. El proyecto decide si adopta el destino y qué imágenes debe versionar. Cualquier migración de un proyecto real necesita una intervención aparte de su responsable. No se precisa autorización adicional según X.2. Se conservan permisos y turno único y se excluyen operaciones destructivas y publicaciones.
 

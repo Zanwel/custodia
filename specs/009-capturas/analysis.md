@@ -27,6 +27,8 @@ SPEC-006 como requisito previo de implementación. Las tareas dependen solo de l
 
 AN-01. La comparación de blobs únicos y el control con un archivo seguido resuelven la ambigüedad entre imágenes presentes y crecimiento real.
 
+Ronda 2. R1-01 queda cubierto por la lectura visual en la copia QA, la prueba de transporte y AC-002. R1-02 delimita el alcance de quickstart. Se repitió el cruce sin variación de cobertura.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH abiertos en el análisis. Corresponde revisión independiente de los artefactos, sin dar por implementados los criterios.

@@ -12,7 +12,7 @@ Con raíz y datos temporales según [entorno](../../docs/development/setup.md), 
 
 ## Resultado esperado
 
-AC-001 y AC-003 a AC-006. El recurso nuevo se guarda en ambos repositorios. El control acumula tres versiones nuevas de la referencia y el otro ninguna. La guía de T003 explica cómo contrastar el historial sin modificarlo.
+Este recorrido cubre AC-005 y la comparación de versiones de AC-004. La separación de entornos y la recepción visual se comprueban en T001. T002 cubre los blobs compartidos, los umbrales, el turno sin commit y las consultas fallidas. El recurso nuevo se guarda en ambos repositorios. El control acumula tres versiones nuevas de la referencia y el otro ninguna. La guía de T003 explica cómo contrastar el historial sin modificarlo.
 
 ## Límites y cierre
 

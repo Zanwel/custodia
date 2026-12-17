@@ -12,10 +12,10 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Requisitos: SPEC-009-FR-001, SPEC-009-FR-002
 - Criterios asociados: SPEC-009-AC-001, SPEC-009-AC-002
 - Dependencias: ninguna
-- Archivos: `core/sandbox.py`, `core/office.py`, `core/spec.py`, `tests/test_transport.py`, `tests/test_core.py`, `docs/architecture/sandbox-and-security.md`
-- Implementación: Preparar la variable en isolated y actualizar los encargos y la plantilla SDD. Conservar reparación, imágenes requeridas y adjuntos.
-- Aceptación: Cada uno puede leer la suya y ninguno ve la del otro ni deja la captura en el repositorio. Se reserva la variable para diagnósticos y se preservan recursos y referencias exigidos por el criterio.
-- Validación: `./custodia test`. Ejecutar tres escrituras en procesos Bubblewrap independientes. Inspeccionar árbol, índice y objetos alcanzables tras cada checkpoint.
+- Archivos: `core/sandbox.py`, `core/office.py`, `core/spec.py`, `tests/test_transport.py`, `tests/test_core.py`, `docs/architecture/sandbox-and-security.md`, `docs/reference/agent-environment.md`
+- Implementación: Preparar la variable en isolated y actualizar los encargos y la plantilla SDD. Describir la copia auxiliar solo en QA visual. Conservar reparación, imágenes requeridas y adjuntos.
+- Aceptación: Cada uno puede leer la suya y ninguno ve la del otro ni deja la captura en el repositorio. Se reserva la variable para diagnósticos y se preservan recursos y referencias exigidos por el criterio. El modelo recibe la imagen sintética de la copia QA sin afectar al original ni a gate.
+- Validación: `./custodia test`. Ejecutar tres escrituras en procesos Bubblewrap independientes. Con servidor simulado y visión, usar shell y read en la revisión y contrastar el contenido de imagen recibido con el PNG sintético. Verificar que read externo sigue denegado y gate y original quedan intactos. Probar también el aviso en caso de lectura fallida. Inspeccionar árbol, índice y objetos alcanzables tras cada checkpoint.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: pendiente
 - QA: pendiente
