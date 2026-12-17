@@ -20,9 +20,9 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Commit: a11d0651bebb
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Medir imágenes versionadas sin alterar el checkpoint
+### [x] T002 — Medir imágenes versionadas sin alterar el checkpoint
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-009-FR-003, SPEC-009-FR-004, SPEC-009-NFR-001
 - Criterios asociados: SPEC-009-AC-003, SPEC-009-AC-004, SPEC-009-AC-006
 - Dependencias: T001
@@ -32,11 +32,11 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Validación: `./custodia test`. Probar duplicados, salto de línea, mayúsculas, renombre, enlace, plazo, exceso, error, parada y cero cambios.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: 89be320724f5
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
 ### [ ] T003 — Documentar y validar la adopción en repositorios existentes
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-009-FR-005, SPEC-009-NFR-001
 - Criterios asociados: SPEC-009-AC-005, SPEC-009-AC-006
 - Dependencias: T002
