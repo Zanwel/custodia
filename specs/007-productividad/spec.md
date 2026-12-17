@@ -1,7 +1,7 @@
 # SPEC-007 · Productividad por trabajo aprobado
 
 - Identificador: SPEC-007
-- Estado: IN_SPEC_REVIEW
+- Estado: CHANGES_REQUESTED
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-006
