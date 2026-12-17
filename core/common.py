@@ -6,6 +6,7 @@ import http.client
 import json
 import os
 import re
+import selectors
 import shutil
 import subprocess
 import tempfile
@@ -269,7 +270,7 @@ def lock(path, create=True, *, shared=False):
         os.close(fd)
 
 
-def git(folder, *args, timeout=90, raw=False):
+def _git_command(args):
     # Sin credenciales, reglas globales ni ganchos del anfitrión.
     env = dict(
         PATH="/usr/bin:/bin",
@@ -279,27 +280,65 @@ def git(folder, *args, timeout=90, raw=False):
         GIT_TERMINAL_PROMPT="0",
         GIT_ALLOW_PROTOCOL="file",
     )
-    cp = subprocess.run(
-        [
-            "git",
-            "-c",
-            "core.hooksPath=/dev/null",
-            "-c",
-            "user.name=Custodia",
-            "-c",
-            "user.email=custodia@localhost",
-            "-c",
-            "commit.gpgsign=false",
-            *args,
-        ],
-        cwd=folder,
-        env=env,
-        capture_output=True,
-        timeout=timeout,
-    )
+    command = [
+        "git",
+        "-c", "core.hooksPath=/dev/null",
+        "-c", "user.name=Custodia",
+        "-c", "user.email=custodia@localhost",
+        "-c", "commit.gpgsign=false",
+        *args,
+    ]
+    return command, env
+
+
+def git(folder, *args, timeout=90, raw=False):
+    command, env = _git_command(args)
+    cp = subprocess.run(command, cwd=folder, env=env, capture_output=True, timeout=timeout)
     if cp.returncode:
         raise Fault(cp.stderr.decode(errors="replace")[-350:] or "Git falló")
     return cp.stdout if raw else cp.stdout.decode(errors="replace").strip()
+
+
+def git_read_limited(folder, *args, deadline, limit, stop, stdin=subprocess.DEVNULL):
+    """Lee una consulta de Git con un plazo absoluto y un máximo de bytes."""
+    command, env = _git_command(args)
+    env.update(GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="")
+    error = "Consulta de Git incompleta"
+
+    def wait_time():
+        remaining = deadline - time.monotonic()
+        if stop.is_set() or remaining <= 0:
+            raise Fault(error)
+        return min(remaining, 0.1)
+
+    wait_time()
+    with subprocess.Popen(command, cwd=folder, env=env, stdin=stdin,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
+        try:
+            output = bytearray()
+            with selectors.DefaultSelector() as selector:
+                selector.register(process.stdout, selectors.EVENT_READ)
+                while True:
+                    if not selector.select(wait_time()):
+                        continue
+                    chunk = os.read(process.stdout.fileno(), min(65536, limit - len(output) + 1))
+                    if not chunk:
+                        break
+                    output.extend(chunk)
+                    if len(output) > limit:
+                        raise Fault(error)
+            while process.poll() is None:
+                try:
+                    process.wait(wait_time())
+                except subprocess.TimeoutExpired:
+                    continue
+            wait_time()
+            if process.returncode:
+                raise Fault(error)
+            return bytes(output)
+        finally:
+            if process.poll() is None:
+                process.kill()
 
 
 def dependencies():

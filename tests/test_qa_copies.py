@@ -1,6 +1,9 @@
 import os
 import shutil
+import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -8,7 +11,7 @@ from unittest.mock import patch
 from test_core import Base, job
 
 from core import office
-from core.common import Fault, git
+from core.common import Fault, git, git_read_limited
 from core.office import copy_repository
 
 KIB = 1024
@@ -367,3 +370,114 @@ class Growth(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ImageCheckpoints(Base):
+    def test_counts_unique_destination_blobs_and_preserves_binary_paths(self):
+        for fmt in ("sha1", "sha256"):
+            with self.subTest(format=fmt):
+                work = self.root / fmt
+                work.mkdir()
+                git(work, "init", "-q", "--object-format=" + fmt)
+                for name in ("viejo.JPG", "borrar.webp", "mover.gif"):
+                    (work / name).write_bytes(name.encode())
+                before = office.checkpoint(work, "base")
+                identical = b"a" * 1024
+                (work / "nueva\n.PNG").write_bytes(identical)
+                (work / "viejo.JPG").write_bytes(identical)
+                (work / "borrar.webp").unlink()
+                (work / "código.py").write_text("print(1)")
+                (work / "enlace.avif").symlink_to(self.root / "ausente")
+                after = office.checkpoint(work, "cambio")
+                self.assertEqual(office.checkpoint_images(work, before, after, threading.Event()),
+                                 dict(added=1, updated=1, size=1024))
+                (work / "mover.gif").rename(work / "movida.gif")
+                moved = office.checkpoint(work, "renombre")
+                self.assertEqual(office.checkpoint_images(work, after, moved, threading.Event()),
+                                 dict(added=1, updated=0, size=len(b"mover.gif")))
+
+    def test_two_diagnostics_with_independent_growth_warning_and_no_empty_commit(self):
+        pid = self.create()
+        work = self.root / "uno"
+
+        def turn(data):
+            def develop(target, *args):
+                if data:
+                    (target / "secreto-sintético.png").write_bytes(data)
+                return dict(result="YIELD", session="ses_dev", note="Listo")
+
+            snapshot = self.claim()
+            with patch("core.office.sandbox.invoke", side_effect=develop):
+                result = self.o.execute(snapshot)
+            self.o.finish(snapshot, result)
+            return result
+
+        with patch("core.office.GROWTH_LIMIT", 0), patch("core.office.GROWTH_TOTAL", 1 << 60):
+            first = turn(b"uno")
+            second = turn(b"segundo")
+            with patch("core.office.git_read_limited") as read:
+                empty = turn(b"")
+            read.assert_not_called()
+        self.assertNotEqual(first["head"], second["head"])
+        self.assertEqual(second["head"], empty["head"])
+        messages = [row["text"] for row in self.item(pid)["events"] if row["kind"] == "git"]
+        images = [msg for msg in messages if msg.startswith("Imágenes versionadas")]
+        self.assertEqual(len(images), 2)
+        self.assertIn("1 nueva, 0 actualizadas · 3 bytes", images[0])
+        self.assertIn("0 nuevas, 1 actualizada · 7 bytes", images[1])
+        self.assertEqual(sum("creció" in msg for msg in messages), 1)
+        self.assertNotIn("secreto-sintético", " ".join(messages))
+        self.assertEqual((work / "secreto-sintético.png").read_bytes(), b"segundo")
+
+    def test_diagnostic_error_preserves_checkpoint_and_verdict(self):
+        pid = self.create()
+        snapshot = self.claim()
+
+        def develop(work, *args):
+            (work / "ejemplo.png").write_bytes(b"legitima")
+            return dict(result="YIELD", session="ses_dev", note="Listo")
+
+        with patch("core.office.sandbox.invoke", side_effect=develop), \
+                patch("core.office.git_read_limited", side_effect=Fault("ruta-sintética privada")):
+            out = self.o.execute(snapshot)
+        self.assertEqual(out["result"], "YIELD")
+        self.assertEqual(git(self.root / "uno", "show", "HEAD:ejemplo.png"), "legitima")
+        self.o.finish(snapshot, out)
+        git_events = [e["text"] for e in self.item(pid)["events"] if e["kind"] == "git"]
+        self.assertIn("Medición de imágenes versionadas incompleta", git_events)
+        self.assertNotIn("ruta-sintética", " ".join(git_events))
+        self.assertEqual(self.item(pid)["head"], out["head"])
+
+    def test_record_limit_and_batch_format(self):
+        work = make_repo(self.root / "uno", commits=0)
+        before = git(work, "rev-parse", "HEAD")
+        (work / "uno.png").write_bytes(b"imagen")
+        (work / "dos").write_text("código")
+        after = office.checkpoint(work, "cambio")
+        stop = threading.Event()
+        with patch("core.office.IMAGE_RECORD_LIMIT", 1):
+            self.assertIsNone(office.checkpoint_images(work, before, after, stop))
+        with patch("core.office.IMAGE_LIMIT", 30):
+            self.assertIsNone(office.checkpoint_images(work, before, after, stop))
+        blob = git(work, "rev-parse", "HEAD:uno.png").encode()
+        raw = git(work, "diff-tree", "-r", "--raw", "--no-commit-id", "-z", before, after, raw=True)
+        for response in (b"", blob + b" tree 6\n", blob + b" blob -6\n"):
+            with patch("core.office.git_read_limited", side_effect=[raw, response]):
+                self.assertIsNone(office.checkpoint_images(work, before, after, stop))
+        stop.set()
+        self.assertIsNone(office.checkpoint_images(work, before, after, stop))
+
+    def test_reader_times_out_without_stdout_and_cancels(self):
+        for cancel in (False, True):
+            with self.subTest(cancel=cancel):
+                stop = threading.Event()
+                timer = threading.Timer(0.1, stop.set)
+                if cancel:
+                    timer.start()
+                self.addCleanup(timer.cancel)
+                with patch("core.common._git_command",
+                           return_value=([sys.executable, "-c", "import time; time.sleep(20)"], {})):
+                    start = time.monotonic()
+                    with self.assertRaises(Fault):
+                        git_read_limited(self.root, "diff-tree", deadline=start + (5 if cancel else 0.1),
+                                         limit=8, stop=stop)
+                    self.assertLess(time.monotonic() - start, 3)

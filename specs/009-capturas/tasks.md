@@ -22,7 +22,7 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ### [ ] T002 — Medir imágenes versionadas sin alterar el checkpoint
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-009-FR-003, SPEC-009-FR-004, SPEC-009-NFR-001
 - Criterios asociados: SPEC-009-AC-003, SPEC-009-AC-004, SPEC-009-AC-006
 - Dependencias: T001

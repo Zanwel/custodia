@@ -34,6 +34,7 @@ from .common import (
     dependencies,
     flag,
     git,
+    git_read_limited,
     health,
     lock,
     now,
@@ -413,6 +414,84 @@ def store_bytes(work):
     """Bytes que ocupa el almacén de objetos, sueltos y empaquetados, según git count-objects."""
     values = dict(line.split(": ", 1) for line in git(work, "count-objects", "-v").splitlines() if ": " in line)
     return (int(values.get("size", 0)) + int(values.get("size-pack", 0))) * 1024
+
+
+IMAGE_SUFFIXES = (b".png", b".jpg", b".jpeg", b".gif", b".webp", b".avif")
+IMAGE_LIMIT = 2 << 20
+IMAGE_RECORD_LIMIT = 4096
+IMAGE_TIMEOUT = 5
+
+
+def checkpoint_images(work, before, after, stop):
+    """Cuenta rutas de imágenes y bytes lógicos de blobs únicos; None si la medición queda incompleta."""
+    deadline = time.monotonic() + IMAGE_TIMEOUT
+    try:
+        if len(before) not in (40, 64):
+            return None
+        oid = rb"[0-9a-f]{%d}" % len(before)
+        if any(not re.fullmatch(oid, rev.encode("ascii")) for rev in (before, after)):
+            return None
+        changes = git_read_limited(
+            work, "diff-tree", "-r", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id",
+            "--no-ext-diff", "--no-textconv", "-z", before, after, "--",
+            deadline=deadline, limit=IMAGE_LIMIT, stop=stop,
+        )
+        if not changes:
+            return dict(added=0, updated=0, size=0)
+        fields = changes.split(b"\0", 2 * IMAGE_RECORD_LIMIT + 1)
+        if fields[-1] or len(fields) % 2 == 0 or len(fields) > 2 * IMAGE_RECORD_LIMIT + 1:
+            return None
+
+        metadata = re.compile(rb":[0-7]{6} ([0-7]{6}) " + oid + rb" (" + oid + rb") ([ADMT])")
+        blobs = set()
+        added = updated = 0
+        for header, path in zip(fields[0:-1:2], fields[1::2]):
+            match = metadata.fullmatch(header)
+            if not match or not path:
+                return None
+            mode, blob, status = match.groups()
+            if status == b"D" or mode not in (b"100644", b"100755") or not path.lower().endswith(IMAGE_SUFFIXES):
+                continue
+            blobs.add(blob)
+            added += status == b"A"
+            updated += status != b"A"
+
+        size = 0
+        if blobs:
+            ordered = sorted(blobs)
+            with tempfile.TemporaryFile() as batch:
+                batch.write(b"\n".join(ordered) + b"\n")
+                batch.seek(0)
+                data = git_read_limited(work, "cat-file", "--batch-check",
+                                        deadline=deadline, limit=IMAGE_LIMIT - len(changes), stop=stop, stdin=batch)
+            rows = data.split(b"\n")
+            if rows[-1] or len(rows) != len(ordered) + 1:
+                return None
+            for blob, row in zip(ordered, rows[:-1]):
+                match = re.fullmatch(blob + rb" blob ([0-9]{1,20})", row)
+                if not match:
+                    return None
+                size += int(match[1])
+        if stop.is_set() or time.monotonic() >= deadline:
+            return None
+        return dict(added=added, updated=updated, size=size)
+    except (OSError, Fault, ValueError):
+        return None
+
+
+def image_note(images):
+    if images is None:
+        return "Medición de imágenes versionadas incompleta"
+    added, updated = images["added"], images["updated"]
+    if not added and not updated:
+        return ""
+    return (
+        f"Imágenes versionadas · {added} {'nueva' if added == 1 else 'nuevas'}, "
+        f"{updated} {'actualizada' if updated == 1 else 'actualizadas'} · "
+        f"{images['size']} bytes lógicos de contenido único en el cambio. "
+        "Para capturas temporales usa CUSTODIA_SCREENSHOTS_DIR. "
+        "Revisa si las pruebas regeneran imágenes ya seguidas."
+    )
 
 
 def growth_note(growth):
@@ -1847,6 +1926,8 @@ class Office:
                 out["growth"] = dict(delta=max(0, after - before), total=after)
         except (OSError, Fault, subprocess.SubprocessError, ValueError):
             pass
+        if phase in ("DEV", "FIX") and out["head"] != p["head"]:
+            out["image_note"] = image_note(checkpoint_images(work, p["head"], out["head"], self.stopper(p)))
         return out
 
     def finish(self, snapshot, out):
@@ -1939,6 +2020,8 @@ class Office:
             if changed:
                 p["progressed"] = now()
                 record(p, "git", "Checkpoint · " + head[:8])
+                if out.get("image_note"):
+                    record(p, "git", out["image_note"])
             if out.get("compactions"):
                 t["compactions"] += out["compactions"]
                 record(p, "rotate", f"{t['id']} · {out['compactions']} compactaciones de contexto")
