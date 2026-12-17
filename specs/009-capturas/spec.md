@@ -1,7 +1,7 @@
 # SPEC-009 · Capturas temporales y crecimiento de Git
 
 - Identificador: SPEC-009
-- Estado: READY
+- Estado: IN_PROGRESS
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-006

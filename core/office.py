@@ -507,6 +507,14 @@ def dirty_halt(changes, count):
             f"Últimas rutas: {listed_paths(changes, 3)}. Corrige la causa y desbloquea la tarea.")
 
 
+SCREENSHOT_ORDER = (
+    "Guarda las capturas de exploración y depuración en $CUSTODIA_SCREENSHOTS_DIR. "
+    "Conserva las rutas de los recursos y las referencias visuales exigidos. "
+    "Salvo la copia auxiliar en una revisión desechable indicada expresamente, "
+    "no copies capturas de diagnóstico a /work.\n"
+)
+
+
 QA_ORDER = (
     "En esta revisión no modifiques ningún archivo versionado de la copia. Esto incluye los relevos, decisiones, "
     "evidencias, informes y notas que las instrucciones del proyecto te pidan actualizar durante el desarrollo: "
@@ -558,11 +566,15 @@ def brief(p, t, online, memory="", context="", display=False, vision=False):
         else "No hay acceso a Internet."
     )
     visual = ""
-    if t.get("visual") and phase == "QA":
+    if phase == "QA" and (t.get("visual") or (t.get("audit") and display and vision)):
         visual = (
-            "\nTarea visual: además de las pruebas, abre el producto en el navegador de la pantalla virtual "
-            "(Playwright), toma capturas en /tmp y examínalas con la herramienta de lectura de imágenes. "
-            "Comprueba que lo visible cumple el criterio y el diseño."
+            "\nAbre el producto en el navegador de la pantalla virtual (Playwright). "
+            "Toma la captura en $CUSTODIA_SCREENSHOTS_DIR. Para examinarla con read, "
+            "crea un directorio exclusivo con mktemp -d /work/.captura-qa.XXXXXXXX dentro de esta "
+            "copia desechable. Duplica allí solo tu captura como archivo regular nuevo, "
+            "sin enlaces ni sobrescritura, y léela. Comprueba el criterio y el diseño. "
+            "Si falla la lectura, indica la falta de evidencia en el recibo y no des por verificada "
+            "la parte visual."
             if display and vision
             else "\nTarea visual: valida el resultado con pruebas de navegador si el proyecto las tiene."
         )
@@ -594,7 +606,7 @@ Comando de comprobación: {check}
 Base Git: {p["head"]}. Fase: {phase}.
 Continuidad o defecto anterior: {t.get("note") or "Primer intento"}.
 {specs}{network}
-{QA_ORDER if phase == "QA" else ""}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
+{QA_ORDER if phase == "QA" else ""}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
 No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
 grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.
@@ -630,7 +642,7 @@ def nudge(p, t, kind, note):
         repeat = f"\nEste mismo error se ha repetido {t['same']} veces: no insistas en el mismo enfoque."
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {NUDGE.get(kind, NUDGE["SILENT"]).format(note=stream.clean(note, 1800))}{repeat}
-{receipt(t["id"], outcomes(p))}"""
+{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
 
 
 def receipt_prompt(t, outcome):

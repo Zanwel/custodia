@@ -130,3 +130,7 @@ El panel muestra rutas del equipo, ajustes y mensajes de los agentes. Revisa cua
 - La detección de secretos por nombre no revisa contenido ni registros.
 - Los registros de sesión y las notas pueden contener datos del proyecto.
 - El aislamiento no protege de un agente que use legítimamente las credenciales que se le montan.
+
+## Capturas efímeras
+
+Las capturas de diagnóstico usan el [directorio temporal del agente](../reference/agent-environment.md#qué-ve-el-agente). En QA visual con pantalla y visión, OpenCode puede examinar una copia auxiliar de su captura dentro de un directorio exclusivo de la revisión desechable. El original y la copia de comprobación permanecen separados. El permiso de lectura externa sigue denegado.

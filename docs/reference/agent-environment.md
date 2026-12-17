@@ -26,6 +26,7 @@ El proxy limita los destinos de las conexiones. Un agente con salida a Internet 
 | `/usr`, `/node`, `/tools` | Utilidades del sistema, instalación de Node cuando corresponde y ejecutables seleccionados, en solo lectura |
 | `/etc` | Archivos seleccionados del sistema, entre ellos certificados, fuentes, zona horaria, `hosts` y `nsswitch.conf` |
 | `/tmp` | Espacio temporal privado de cada ejecución |
+| `$CUSTODIA_SCREENSHOTS_DIR` | Directorio de diagnóstico en `/tmp/custodia-capturas`, creado en cada sesión y comprobación |
 
 Bubblewrap parte de un entorno vacío con `--clearenv`. Custodia establece el directorio personal, rutas de ejecutables, idioma, terminal, variables de Git y de automatización. Añade las variables de proxy, pantalla o agente que correspondan. OpenCode recibe un perfil generado para el proyecto. El supervisor puede leer el perfil personal para detectar el modelo y configurar Context7.
 

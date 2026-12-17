@@ -552,6 +552,8 @@ def isolated(
             "/relay",
         ]
         args = ["python3", "-I", "/tools/bridge.py", *args]
+    env["CUSTODIA_SCREENSHOTS_DIR"] = "/tmp/custodia-capturas"
+    command += ["--dir", env["CUSTODIA_SCREENSHOTS_DIR"]]
     for k, v in env.items():
         command += ["--setenv", k, v]
     if display:

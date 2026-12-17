@@ -5,6 +5,7 @@ comprobación falla, Custodia pide corregir en la misma sesión; QA revisa con c
 """
 
 import json
+import re
 import socket
 import tempfile
 import threading
@@ -16,7 +17,7 @@ from unittest.mock import patch
 
 from core import reasoning, sandbox
 from core.common import DEFAULT, git, lock
-from core.office import Office
+from core.office import Office, brief, changed_review_files, checkpoint, copy_repository, nudge
 
 
 def text_of(message):
@@ -78,6 +79,34 @@ class Model(BaseHTTPRequestHandler):
         frame["timings"] = dict(prompt_per_second=1500.0, predicted_per_second=60.0)
         self.wfile.write(("data: " + json.dumps(frame) + "\n\n").encode())
         self.wfile.write(b"data: [DONE]\n\n")
+
+
+PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+
+
+class CaptureModel(Model):
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        messages = data["messages"]
+        replies = [message for message in messages if message["role"] == "tool"]
+        self.server.captures.append(json.dumps(messages))
+        steps = [
+            call("shell", command=(
+                'test ! -e "$CUSTODIA_SCREENSHOTS_DIR/prueba.png" && '
+                f'printf %s {PNG} | base64 -d > "$CUSTODIA_SCREENSHOTS_DIR/prueba.png" && '
+                'directory=$(mktemp -d /work/.captura-qa.XXXXXXXX) && '
+                'cp "$CUSTODIA_SCREENSHOTS_DIR/prueba.png" "$directory/prueba.png" && '
+                'printf "%s" "$directory/prueba.png"'
+            )),
+            call("read", path="/tmp/custodia-capturas/prueba.png"),
+        ]
+        if len(replies) >= 2:
+            path = re.search(r"/work/\.captura-qa\.[a-zA-Z0-9]+/prueba\.png", json.dumps(replies[0]))
+            steps.append(call("read", path=path[0] if path else "/work/ausente.png"))
+        if len(replies) >= 3:
+            answer = "OK|Captura recibida" if "data:image/png;base64," + PNG in json.dumps(messages) else "FAIL|Falta evidencia visual"
+            steps.append(say("CUS|T001|" + answer))
+        self.respond(data["model"], steps[min(len(replies), len(steps) - 1)])
 
 
 class HangingModel(Model):
@@ -229,6 +258,61 @@ class Docs(BaseHTTPRequestHandler):
 
 
 class Transport(unittest.TestCase):
+    def test_capture_is_private_and_reaches_the_visual_review(self):
+        with tempfile.TemporaryDirectory() as name, ThreadingHTTPServer(("127.0.0.1", 0), CaptureModel) as local:
+            local.captures = []
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            try:
+                root = Path(name)
+                work = root / "original"
+                work.mkdir()
+                git(work, "init", "-q")
+                (work / "producto.txt").write_text("sintético")
+                head = checkpoint(work, "base")
+                index = (work / ".git/index").read_bytes()
+                review = root / "review"
+                copy_repository(work, review, lambda *_: (), root)
+                conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False, vision=True)
+                project = dict(mode="plan", name="Captura", goal="Visual", head=head)
+                task = dict(id="T001", title="Vista", accept="Visible", phase="QA", visual=True)
+                prompt = brief(project, task, False, display=True, vision=True)
+                self.assertIn("no des por verificada la parte visual", prompt)
+                log = root / "review.log"
+                stop = threading.Event()
+                result = sandbox.invoke(review, log, conf, prompt, "T001", stop)
+                self.assertEqual(result["result"], "OK", log.read_text())
+                self.assertIn("external_directory", local.captures[2].lower())
+                self.assertIn("data:image/png;base64," + PNG, local.captures[-1])
+                self.assertEqual(changed_review_files(work, review), [])
+                self.assertEqual((work / ".git/index").read_bytes(), index)
+                self.assertFalse(list(work.rglob("*.png")))
+                gate = root / "gate"
+                copy_repository(work, gate, lambda *_: (), root)
+                self.assertFalse(list(gate.rglob("*.png")))
+                for turn in range(2):
+                    sandbox.check(gate, root / f"gate-{turn}.log",
+                                  'path="$CUSTODIA_SCREENSHOTS_DIR/prueba.png"; test ! -e "$path" && '
+                                  f'echo {turn} > "$path" && test "$(cat "$path")" = {turn}', stop)
+                self.assertEqual(checkpoint(work, "sin captura"), head)
+                self.assertEqual(git(work, "ls-tree", "-r", "--name-only", "HEAD"), "producto.txt")
+            finally:
+                local.shutdown()
+
+    def test_capture_instructions_preserve_product_references(self):
+        p = dict(mode="plan", name="Captura", goal="Visual", head="base")
+        for phase, audit, vision, mode in [
+            ("DEV", False, True, "plan"), ("FIX", False, True, "plan"), ("DEV", False, True, "watch"),
+            ("QA", False, True, "plan"), ("QA", False, False, "plan"), ("QA", True, True, "spec"),
+        ]:
+            with self.subTest(phase=phase, audit=audit, vision=vision, mode=mode):
+                t = dict(id="T001", phase=phase, audit=audit, visual=not audit, title="Vista", accept="Visible")
+                p["mode"] = mode
+                prompt = brief(p, t, False, display=True, vision=vision)
+                self.assertIn("$CUSTODIA_SCREENSHOTS_DIR", prompt)
+                self.assertIn("referencias visuales exigidos", prompt)
+                self.assertEqual("mktemp -d /work" in prompt, phase == "QA" and vision)
+                self.assertIn("$CUSTODIA_SCREENSHOTS_DIR", nudge(p, t, "SILENT", ""))
+
     def test_receipt_repair_without_reexecuting_commands(self):
         with tempfile.TemporaryDirectory() as name, ThreadingHTTPServer(("127.0.0.1", 0), ReceiptRepairModel) as local:
             local.requests = []

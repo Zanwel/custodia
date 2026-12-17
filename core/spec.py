@@ -497,7 +497,9 @@ REGLAS DEL PLAN
    (node_modules, .venv…) si hacen falta. Incluye pruebas reales de la tarea además de la compilación.
 5. Cada requisito "must" debe estar cubierto por al menos una tarea (campo requirements).
 6. visual: true en tareas con resultado visible (interfaz, render, juego); su revisión usará navegador
-   y capturas. Pon project.display a true si hacen falta navegador o WebGL.
+   y capturas. Pon project.display a true si hacen falta navegador o WebGL. Diseña las pruebas para usar
+   CUSTODIA_SCREENSHOTS_DIR para capturas de diagnóstico cuando exista y un directorio temporal propio
+   fuera de Custodia. Conserva los recursos del producto y las referencias visuales en sus rutas previstas.
 7. Nada de secretos, cuentas externas, pagos ni servicios que el implementador no pueda usar sin
    credenciales. Prefiere bibliotecas maduras y documentadas. El acceso a Context7 es opcional.
 8. El encargo del implementador incluye su tarea y las secciones que cite (requirements, decisions).

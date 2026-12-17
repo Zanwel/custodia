@@ -8,7 +8,7 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ### [ ] T001 — Proporcionar el destino efímero e instruir a los agentes
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-009-FR-001, SPEC-009-FR-002
 - Criterios asociados: SPEC-009-AC-001, SPEC-009-AC-002
 - Dependencias: ninguna
