@@ -1,7 +1,7 @@
 # SPEC-008 · Precisión y coste de la revisión independiente
 
 - Identificador: SPEC-008
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-007
@@ -21,7 +21,7 @@ Reducir correcciones sin fundamento y tiempo de revisión manteniendo la detecci
 
 ## Objetivos
 
-Delimitar defectos y sugerencias, eliminar duplicados del contexto, liberar copias agotadas y comparar esfuerzos de razonamiento con controles de calidad.
+Delimitar defectos y sugerencias, eliminar duplicados del contexto, liberar copias agotadas y comparar en simulación esfuerzos de razonamiento con controles de calidad. La comparación con inferencia real pasa a SPEC-010.
 
 ## Alcance
 
@@ -91,6 +91,8 @@ Si el modelo devuelve FAIL pese a las instrucciones se mantiene FAIL. Los proble
 
 - **SPEC-008-AC-008** (SPEC-008-NFR-001) Given un FAIL con sugerencia, una modificación de código, una interrupción y un cambio externo de HEAD en casos separados, When termina cada sesión, Then se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
 
+- **SPEC-008-AC-009** (SPEC-008-FR-007) Given un entorno con HOME, datos y raíz temporales, un perfil temporal válido y un motor simulado, y otro con el hogar real, un perfil enlazado, un perfil incompatible o un motor ocupado, When se ejecuta el banco con `--local`, Then en ambos casos termina con código 1, sin recomendación ni conexiones externas, y en el válido declara que el recorrido real no está implementado. Sin opción o con ambas termina con código 2.
+
 ## Compatibilidad
 
 Sin cambios de CLI, configuración, panel, API, estado ni custodia-sdd/1. Los modos manual y adaptativo instalados conservan su política de niveles.
@@ -101,7 +103,7 @@ Sin cambios de CLI, configuración, panel, API, estado ni custodia-sdd/1. Los mo
 
 2026-12-17. SPEC-004 sigue como propuesta de Alto uniforme. Aquí se contrasta además un candidato por riesgo con las métricas de SPEC-007 antes de recomendar su adopción. Cambiar la política operativa requerirá revisión propia. No se precisa autorización adicional según X.2. Se conservan permisos y turno único y se excluyen operaciones destructivas y publicaciones.
 
-2026-12-17. Cambio de alcance decidido por el responsable tras la segunda ronda de QA de T004. El ejecutor del ensayo real con motor local sale de SPEC-008 y pasa a SPEC-010. Motivo: exige repositorios de referencia, un oráculo, ejecución aislada y una persona clasificadora que no pueden verificarse sin un motor libre, y el MUST original no precisaba esa frontera. Se acotan FR-007, el contrato `ensayo.md`, `quickstart.md`, `research.md`, el plan y T004. AC-006 y AC-007 no cambian, porque ya se verifican con una matriz sintética. `--local` solo valida condiciones, se cierra con código 1 y no emite recomendación. Mientras no exista SPEC-010 no hay recomendación operativa. No se necesita autorización adicional: no se consume cuota ni se cambia la política.
+2026-12-17. Cambio de alcance decidido por el responsable tras la segunda ronda de QA de T004. El ejecutor del ensayo real con motor local sale de SPEC-008 y pasa a SPEC-010. Motivo: exige repositorios de referencia, un oráculo, ejecución aislada y una persona clasificadora que no pueden verificarse sin un motor libre, y el MUST original no precisaba esa frontera. Se acotan FR-007, el contrato `ensayo.md`, `quickstart.md`, `research.md`, el plan y T004. AC-006 y AC-007 no cambian, porque ya se verifican con una matriz sintética. Se añade AC-009 para observar la comprobación de las condiciones de `--local`. Aprobaciones afectadas: la ronda 2 de la revisión de la especificación (`5836f4018ae2`) queda invalidada hasta una nueva ronda. T001 a T003 siguen verificadas porque no tocan el ensayo, y T004 sigue en `IN_PROGRESS`. `--local` solo valida condiciones, se cierra con código 1 y no emite recomendación. Mientras no exista SPEC-010 no hay recomendación operativa. No se necesita autorización adicional: no se consume cuota ni se cambia la política.
 
 ## Suposiciones
 

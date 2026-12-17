@@ -2,7 +2,7 @@
 
 ## Preparación
 
-Desde la raíz, usar datos y raíz temporales según [entorno](../../docs/development/setup.md). El banco creará repositorios sintéticos y aislados. El motor local solo se necesita para el ensayo opcional. Para ese modo preparar el [perfil temporal](contracts/ensayo.md#preparación-del-perfil) antes de ejecutar el banco y contar con una persona independiente para clasificar los rechazos a ciegas.
+Desde la raíz, usar datos y raíz temporales según [entorno](../../docs/development/setup.md). La simulación no necesita motor ni repositorios. Para comprobar las condiciones de `--local` preparar el [perfil temporal](contracts/ensayo.md#preparación-del-perfil) antes de ejecutar el banco. El ensayo real, con su persona clasificadora, pertenece a SPEC-010.
 
 ## Pasos
 

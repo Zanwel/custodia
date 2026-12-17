@@ -46,6 +46,8 @@ Cambiar la política de producción, activar niveles por defecto, usar proveedor
 - **SPEC-010-FR-002** (MUST) Presentar los rechazos a una persona independiente sin revelar la variante y recibir su clasificación por entrada estándar.
 - **SPEC-010-FR-003** (MUST) Repetir los planes manual y SDD completos por variante y calcular el peso correcto aprobado frente al oráculo.
 
+- **SPEC-010-FR-004** (MUST) Ejecutar con un solo carril, un máximo de 45 minutos por revisión y cuatro horas por plan completo, con la configuración fija registrada antes de empezar, el oráculo fuera de los montajes del agente y cobertura completa: tres rondas de referencia más una de casos nuevos.
+
 ## Requisitos no funcionales
 
 - **SPEC-010-NFR-001** (MUST) No intervenir en el servicio activo, no usar la nube y publicar solo agregados.
@@ -67,6 +69,8 @@ Un fallo de ejecución cierra el ensayo sin recomendación y conserva solo los a
 - **SPEC-010-AC-001** (SPEC-010-FR-001) Given un motor local libre y compatible, When se ejecuta el ensayo, Then cada par se revisa por variante desde una copia limpia con los resultados registrados por separado del dictamen y la comprobación.
 - **SPEC-010-AC-002** (SPEC-010-FR-002) Given los rechazos de un ensayo, When se presentan a la persona clasificadora, Then no aparece la variante y la entrada inválida interrumpe el ensayo.
 - **SPEC-010-AC-003** (SPEC-010-FR-003) Given los planes completos de cada variante, When terminan, Then se publica el peso correcto y el coste por peso con su cobertura.
+- **SPEC-010-AC-005** (SPEC-010-FR-004) Given un ensayo en curso, When se supera un plazo o falta cobertura, Then se cierra sin recomendación, con la configuración registrada y sin que el oráculo sea visible para el agente.
+
 - **SPEC-010-AC-004** (SPEC-010-NFR-001) Given un servicio activo, When se intenta ejecutar el ensayo, Then se cierra sin intervenir y sin recomendación.
 
 ## Compatibilidad
@@ -75,7 +79,7 @@ Sin cambios de CLI, configuración, panel, API, estado ni `custodia-sdd/1`.
 
 ## Aclaraciones
 
-2026-12-17. Se abre como borrador al acotar SPEC-008. Requiere autorización expresa del responsable para consumir el motor antes de ejecutarse. Los artefactos de las fases 1 a 6 están pendientes.
+2026-12-17. Se abre como borrador al acotar SPEC-008. Hereda del contrato y del quickstart de SPEC-008 las exigencias de carril, plazos, configuración fija, oráculo aislado y cobertura (FR-004). Requiere autorización expresa del responsable para consumir el motor antes de ejecutarse. Los artefactos de las fases 1 a 6 están pendientes.
 
 ## Suposiciones
 

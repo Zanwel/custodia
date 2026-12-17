@@ -2,7 +2,7 @@
 
 ## Resumen técnico
 
-Delimitar defectos y sugerencias, eliminar duplicados del contexto, liberar copias agotadas y comparar esfuerzos de razonamiento con controles de calidad.
+Delimitar defectos y sugerencias, eliminar duplicados del contexto, liberar copias agotadas y comparar en simulación esfuerzos de razonamiento con controles de calidad. El ensayo real pertenece a SPEC-010.
 
 ## Contexto arquitectónico
 
