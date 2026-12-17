@@ -11,7 +11,7 @@
 
 ## Completitud
 
-- [x] CHK-004 Se cubren la cancelación con y sin versiones posteriores, `MAJOR` para cualquier tipo con cambios incompatibles, las ramas paralelas, el regreso a revisión de requisitos tras una auditoría y las reglas de compatibilidad de la API y de las cabeceras.
+- [x] CHK-004 Se cubren la cancelación con y sin versiones posteriores, `MAJOR` para cualquier tipo con cambios incompatibles, las ramas paralelas, la reapertura tras una auditoría con el mismo incremento o con otro y las reglas de compatibilidad de la API y de las cabeceras.
 
 ## Viabilidad
 

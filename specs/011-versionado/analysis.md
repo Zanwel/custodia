@@ -9,7 +9,7 @@ Desde la raíz, ejecutar `python3 -m unittest discover -s tests -p test_docs.py`
 | Requisitos | 20 (19 funcionales y 1 no funcional) |
 | Con criterio | 20 de 20 |
 | Con tarea | 20 de 20 |
-| Criterios con tarea | 17 de 17 |
+| Criterios con tarea | 18 de 18 |
 | Tareas sin requisitos o criterios | 0 de 3 |
 | Referencias inexistentes | 0 |
 | Criterios sin observación verificable | 0 |
@@ -40,6 +40,8 @@ Ronda 3. Se corrigen los hallazgos de la ronda 2: la versión asignada se conser
 Ronda 4. La revisión de estados distingue los valores de la cabecera y comprueba la ida de `IN_FINAL_REVIEW` a `IN_PROGRESS` y de ahí a `IN_SPEC_REVIEW`, `CHANGES_REQUESTED` y `READY`. FR-010 abarca la conservación de los informes históricos para ese recorrido, que la suite actual rechazaría por la presencia de una auditoría en una fase anterior. T001 acredita procedimientos con documentos, T002 la migración con sus datos y pruebas de API, y T003 el validador con los casos sintéticos. El diff de `2.5.1` corresponde al criterio 13 de la auditoría final.
 
 El formato del registro usa la fecha ya conocida en la primera convergencia, mantiene las fechas retroactivas y distingue las referencias estructuradas de los enlaces descriptivos. Se revisó el recálculo ante dos casos: retirar la última sección y restaurar el predecesor, o reaplicar los incrementos de las secciones posteriores sobre ese predecesor. Las dos opciones sincronizan la constante y la configuración. Las excepciones de invalidación cubren el recálculo de metadatos y la retirada prevista. El revisor comprueba los contratos incompatibles y la prueba HTTP fija las condiciones de ambas respuestas al cambiar el valor leído por el servidor.
+
+Ronda 5. Si la auditoría lleva a reabrir requisitos, mantener el incremento mantiene la versión. Cambiarlo activa FR-013 en el mismo commit. Aplicar `MAJOR` sobre el predecesor `2.5.0` da `3.0.0` y reaplicar un `PATCH` posterior da `3.0.1`. AC-018 comprueba el procedimiento por inspección en T001. La auditoría final incluye el nuevo incremento y su recálculo. La excepción de QA se limita a las asignaciones que conservan sus incrementos y solo cambian de número.
 
 ## Resultado
 
