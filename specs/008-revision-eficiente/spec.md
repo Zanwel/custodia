@@ -1,7 +1,7 @@
 # SPEC-008 · Precisión y coste de la revisión independiente
 
 - Identificador: SPEC-008
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-007
@@ -85,7 +85,7 @@ Si el modelo devuelve FAIL pese a las instrucciones se mantiene FAIL. Los proble
 
 - **SPEC-008-AC-006** (SPEC-008-FR-006) Given perfil Bajo/Alto y tareas ordinaria, peso 5, visual y con dos vueltas a FIX, When se reserva QA candidata, Then solicita respectivamente Bajo, Alto, Alto y Alto, con Bajo si falta Alto y auto si falta Bajo o se rechazó el parámetro.
 
-- **SPEC-008-AC-007** (SPEC-008-FR-007) Given una matriz sintética con un falso OK adicional y menor tiempo de la candidata, When se calcula la recomendación, Then se rechaza la recomendación de la candidata y se publican por separado calidad, tiempo, cobertura y coste por peso correcto.
+- **SPEC-008-AC-007** (SPEC-008-FR-007) Given una matriz sintética con un falso OK adicional y menor tiempo de la candidata, When se calcula la recomendación, Then se rechaza la recomendación de la candidata y se publican por separado calidad, tiempo, cobertura y coste por peso correcto. Given dos FAIL sobre el mismo defecto del caso B, uno reproducido y otro estético sin fundamento, When se introducen las dos clasificaciones a ciegas, Then solo el primero suma detección y el segundo impide recomendar la variante si empeora el control. Sin clasificación o perfil comparable no hay recomendación.
 
 - **SPEC-008-AC-008** (SPEC-008-NFR-001) Given un FAIL con sugerencia, una modificación de código, una interrupción y un cambio externo de HEAD en casos separados, When termina cada sesión, Then se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
 
@@ -94,6 +94,8 @@ Si el modelo devuelve FAIL pese a las instrucciones se mantiene FAIL. Los proble
 Sin cambios de CLI, configuración, panel, API, estado ni custodia-sdd/1. Los modos manual y adaptativo instalados conservan su política de niveles.
 
 ## Aclaraciones
+
+2026-12-17. La selección por dificultad usa las vueltas de la ronda vigente. La evaluación del fundamento de los rechazos requiere validación ciega independiente en el ensayo real.
 
 2026-12-17. SPEC-004 sigue como propuesta de Alto uniforme. Aquí se contrasta además un candidato por riesgo con las métricas de SPEC-007 antes de recomendar su adopción. Cambiar la política operativa requerirá revisión propia. No se precisa autorización adicional según X.2. Se conservan permisos y turno único y se excluyen operaciones destructivas y publicaciones.
 

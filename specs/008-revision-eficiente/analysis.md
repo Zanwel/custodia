@@ -27,6 +27,8 @@ SPEC-007 como requisito previo de implementación. Las tareas dependen solo de l
 
 AN-01. El riesgo de confundir la vuelta a FIX con un fallo del modelo se resuelve separando el gate del dictamen en el ensayo.
 
+Ronda 2. El contrato define el dictamen independiente de las reproducciones y el perfil temporal de R1-01 y R1-02. El plan fija la ronda como alcance de qa para R1-03. Repetido el cruce sin variación de cobertura.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH abiertos en el análisis. Corresponde revisión independiente de los artefactos, sin dar por implementados los criterios.
