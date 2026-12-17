@@ -1,0 +1,63 @@
+# Tareas · SPEC-008
+
+## Orden y paralelismo
+
+T001 → T002 → T003 → T004. Integración secuencial para comprobar cada paso sobre el anterior. Evitar escrituras paralelas en módulos y documentación compartidos.
+
+## Implementación
+
+### [ ] T001 — Precisar el encargo de QA
+
+- Estado: PENDING
+- Requisitos: SPEC-008-FR-001, SPEC-008-FR-002, SPEC-008-NFR-001
+- Criterios asociados: SPEC-008-AC-001, SPEC-008-AC-002, SPEC-008-AC-008
+- Dependencias: ninguna
+- Archivos: `core/office.py`, `tests/test_qa_recovery.py`, `docs/architecture/orchestration.md`
+- Implementación: Incluir la pauta en la revisión ordinaria inicial y continuada. Conservar recibos y transición por resultado.
+- Aceptación: Ambos exigen para FAIL el criterio incumplido, regresión demostrada o defecto de seguridad verificable, con pasos, resultado esperado y observado. La preferencia sola se informa como opcional sin pedir FIX y el defecto del caso mixto exige FAIL. Se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
+- Validación: `./custodia test`. Comparar encargos de auditoría y reparación con los vigentes y simular defectos aislados y mixtos.
+- Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T002 — Reducir duplicados de contexto
+
+- Estado: PENDING
+- Requisitos: SPEC-008-FR-003, SPEC-008-FR-004, SPEC-008-NFR-001
+- Criterios asociados: SPEC-008-AC-003, SPEC-008-AC-004, SPEC-008-AC-008
+- Dependencias: T001
+- Archivos: `core/office.py`, `core/spec.py`, `tests/test_session_integrity.py`, `docs/architecture/orchestration.md`
+- Implementación: Deduplicar en QA antes del corte, aislar notas y orientar tras FIX sin relajar la recuperación.
+- Aceptación: Aparece una sola copia del bloque, entra el distinto y permanecen criterio completo, comando, HEAD, reglas visuales y recibo. Se exige evidencia actual sin heredar notas de desarrollo, se conserva la guía del límite y se mantiene la comprobación independiente. Se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
+- Validación: `./custodia test`. Cubrir bloques iguales y casi iguales, límites, QA_LIMIT, SILENT y sesiones nuevas.
+- Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T003 — Reducir el máximo de copias simultáneas
+
+- Estado: PENDING
+- Requisitos: SPEC-008-FR-005, SPEC-008-NFR-001
+- Criterios asociados: SPEC-008-AC-005, SPEC-008-AC-008
+- Dependencias: T002
+- Archivos: `core/office.py`, `tests/test_qa_copies.py`, `docs/architecture/orchestration.md`
+- Implementación: Acortar la vida de review y gate manteniendo light-git y adjuntos fuera de los árboles liberados.
+- Aceptación: Ya no existe el árbol anterior, los adjuntos del primer error siguen disponibles si se guardaron y se verifican dos copias limpias. Se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
+- Validación: `./custodia test`. Contar árboles en modo ligero y completo y probar fallo de limpieza, enlace externo, gate repetido e interrupción.
+- Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T004 — Comparar esfuerzo y calidad fuera del servicio
+
+- Estado: PENDING
+- Requisitos: SPEC-008-FR-006, SPEC-008-FR-007, SPEC-008-NFR-001
+- Criterios asociados: SPEC-008-AC-006, SPEC-008-AC-007, SPEC-008-AC-008
+- Dependencias: T003
+- Archivos: `tests/test_review_cost.py`, `tests/live_review.py`, `docs/development/testing.md`, `docs/development/validation.md`
+- Implementación: Crear banco simulado y entrada optativa local según research.md y quickstart.md. Implementar elección por riesgo, controles y puntuación.
+- Aceptación: Solicita respectivamente Bajo, Alto, Alto y Alto, con Bajo si falta Alto y auto si falta Bajo o se rechazó el parámetro. Se rechaza la recomendación de la candidata y se publican por separado calidad, tiempo, cobertura y coste por peso correcto. Se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
+- Validación: `./custodia test`. Ejecutar la simulación de quickstart.md y documentar por separado cualquier ensayo real autorizado.
+- Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
+- Commit: pendiente
+- QA: pendiente
