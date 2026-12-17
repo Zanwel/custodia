@@ -12,3 +12,11 @@
 | `<proyecto>/.custodia/notas` | Notas del agente, excluidas de Git |
 
 Por defecto, la raíz de proyectos es la carpeta superior a Custodia. `CUSTODIA_ROOT` cambia esa raíz para las altas nuevas y las rutas relativas. Las fichas existentes guardan rutas absolutas. `CUSTODIA_DATA` cambia la ubicación del registro, la configuración, las sesiones y los registros de ejecución. La pantalla virtual permanece en `.local/x11` dentro de Custodia.
+
+## Productividad
+
+El primer cierre de una tarea ordinaria de un plan manual o SDD inicia el periodo de medición del proyecto. Cada cierre guarda en `stats.productivity` el tiempo activo, los intentos y la cobertura de uso por fase. Se cuentan los turnos fallidos y las interrupciones cuyo cierre llega a guardarse. Al aprobar en QA se añade el peso de la tarea. Los acumulados siguen disponibles al rotar el historial o retirar tareas del plan.
+
+El campo temporal de cada tarea, `productivity_cycle`, permite medir la primera sesión de QA y las vueltas a corrección de los ciclos observados desde el inicio. Se borra al aprobar. Una reapertura explícita inicia un ciclo nuevo. Un cambio de criterio o comando durante el trabajo excluye ese ciclo de ambos indicadores. Si los acumulados resultan inválidos, se descartan y el siguiente cierre empieza otro periodo. La transición de la tarea y su medición se guardan juntas.
+
+Los cocientes se calculan para la [API de estado](../reference/api.md#get-apistate). El registro solo guarda recuentos, tiempos e indicadores de cobertura de ciclo. El [modelo de datos](../../specs/007-productividad/data-model.md) detalla los campos y sus límites.

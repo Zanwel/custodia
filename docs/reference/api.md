@@ -69,6 +69,10 @@ Campos de `Office.snapshot` (`core/office.py`):
 
 Los campos de cada proyecto se guardan en `projects.json`. Consulta [Datos](../architecture/state-and-persistence.md).
 
+En proyectos con sesiones medidas, `stats.productivity` incluye el inicio del periodo (`since_ms`), el recuento y peso de las aprobaciones y los totales por fase (`DEV`, `FIX`, `QA`). Los campos `known_in` y `known_out` cuentan las peticiones con uso conocido, sobre el total `requests` de la fase. `split_turns` cuenta los turnos con desglose completo de tiempo de agente.
+
+`stats.productivity.ratios` ofrece peso aprobado por hora activa, minutos y tokens por aprobación, porcentaje aprobado en la primera QA, media de vueltas a corrección y porcentaje de salida QA descartada por cambios en la copia. Una base vacía o con cobertura insuficiente devuelve `null`. El [contrato de lectura](../../specs/007-productividad/contracts/state.md) define los cocientes y su cobertura.
+
 ## POST `/api/action`
 
 El cuerpo es un objeto JSON con el campo `action` y los campos de esa acción. Una acción solo se ejecuta si el estado del proyecto lo permite. Si no, responde con el error «Acción no disponible para el estado actual.».

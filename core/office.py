@@ -44,7 +44,7 @@ from .common import (
     validate,
 )
 from .providers import EFFORTS, Watcher
-from .telemetry import Meter, Turn
+from .telemetry import Meter, Turn, valid_count
 
 IGNORE = """node_modules/
 .venv/
@@ -76,6 +76,13 @@ ALLOWED = (Path.home(), Path("/mnt"), Path("/media"), Path("/srv"), Path("/data"
 # Extensiones cuyo cambio en la copia de QA es de seguimiento (documentos y capturas), no del producto.
 TRACKING = frozenset({".md", ".markdown", ".rst", ".adoc", ".png", ".jpg", ".jpeg", ".gif", ".webp"})
 CHANGES_KEPT = 200
+PRODUCTIVITY_PHASES = ("DEV", "FIX", "QA")
+PRODUCTIVITY_TIME = ("copy_ms", "agent_ms", "check_ms", "retry_ms", "git_ms", "other_ms")
+PRODUCTIVITY_SPLIT = ("wait_first_ms", "generation_ms", "outside_ms")
+PRODUCTIVITY_ROW = ("turns", "active_ms", *PRODUCTIVITY_TIME, "attempts", "tools", *PRODUCTIVITY_SPLIT,
+                    "split_turns", "requests", "known_in", "known_out", "input", "output")
+PRODUCTIVITY_TOTALS = ("since_ms", "approved", "weight", "eligible_first", "first", "fixes", "dirty_out")
+PRODUCTIVITY_CYCLE = ("since_ms", "qa_turns", "fixes")
 
 
 def text(value, name, limit):
@@ -546,6 +553,116 @@ def weight(tasks, done=True):
     return sum(t.get("weight", 1) for t in tasks if (t["status"] == "done") == done or done is None)
 
 
+def valid_productivity_row(row):
+    return (isinstance(row, dict) and len(row) == len(PRODUCTIVITY_ROW)
+            and all(valid_count(row.get(k)) for k in PRODUCTIVITY_ROW)
+            and sum(row[k] for k in PRODUCTIVITY_TIME) == row["active_ms"]
+            and sum(row[k] for k in PRODUCTIVITY_SPLIT) <= row["agent_ms"]
+            and row["split_turns"] <= min(row["turns"], row["requests"])
+            and max(row["known_in"], row["known_out"]) <= row["requests"])
+
+
+def valid_productivity(data):
+    return (isinstance(data, dict) and len(data) == len(PRODUCTIVITY_TOTALS) + len(PRODUCTIVITY_PHASES)
+            and all(valid_count(data.get(k)) for k in PRODUCTIVITY_TOTALS)
+            and all(valid_productivity_row(data.get(phase)) for phase in PRODUCTIVITY_PHASES)
+            and data["first"] <= data["eligible_first"] <= data["approved"]
+            and data["dirty_out"] <= data["QA"]["output"])
+
+
+def productivity_cycle(since=0, complete=False):
+    return dict(since_ms=since, qa_turns=0, fixes=0, complete=complete)
+
+
+def valid_productivity_cycle(data):
+    return (isinstance(data, dict) and len(data) == len(PRODUCTIVITY_CYCLE) + 1
+            and type(data.get("complete")) is bool and all(valid_count(data.get(k)) for k in PRODUCTIVITY_CYCLE)
+            and data["fixes"] <= data["qa_turns"])
+
+
+def productivity_started(task):
+    return "productivity_cycle" in task or task["phase"] != "DEV" or task.get("handoff") or task.get("wip")
+
+
+def discard_productivity(p):
+    p["stats"].pop("productivity", None)
+    for task in p["tasks"]:
+        if "productivity_cycle" in task:
+            task["productivity_cycle"] = productivity_cycle()
+
+
+def current_productivity(p):
+    data = p["stats"].get("productivity")
+    if "productivity" in p["stats"] and not valid_productivity(data):
+        discard_productivity(p)
+        return None
+    return data
+
+
+def record_productivity(p, t, phase, qa_before, dirty, row):
+    data = current_productivity(p)
+    if not valid_productivity_row(row):
+        t["productivity_cycle"] = productivity_cycle()
+        return
+    if data is None:
+        data = dict.fromkeys(PRODUCTIVITY_TOTALS, 0)
+        data["since_ms"] = now()
+        data.update((key, dict.fromkeys(PRODUCTIVITY_ROW, 0)) for key in PRODUCTIVITY_PHASES)
+    else:
+        data = data.copy()
+    data[phase] = {k: data[phase][k] + row[k] for k in PRODUCTIVITY_ROW}
+    if dirty:
+        data["dirty_out"] += row["output"]
+
+    since = data["since_ms"]
+    previous = t.get("productivity_cycle")
+    if valid_productivity_cycle(previous) and previous["since_ms"] == since:
+        cycle = previous.copy()
+    else:
+        complete = "productivity_cycle" not in t and phase == "DEV" and qa_before == 0
+        cycle = productivity_cycle(since, complete)
+    if phase == "QA":
+        cycle["qa_turns"] += 1
+        cycle["fixes"] += t["phase"] == "FIX"
+    approved = phase == "QA" and t["status"] == "done"
+    if approved:
+        data["approved"] += 1
+        data["weight"] += t.get("weight", 1)
+        if cycle["complete"]:
+            data["eligible_first"] += 1
+            data["first"] += cycle["qa_turns"] == 1
+            data["fixes"] += cycle["fixes"]
+
+    if not valid_productivity(data) or not valid_productivity_cycle(cycle):
+        discard_productivity(p)
+        t["productivity_cycle"] = productivity_cycle()
+        return
+    p["stats"]["productivity"] = data
+    if approved:
+        t.pop("productivity_cycle", None)
+    else:
+        t["productivity_cycle"] = cycle
+
+
+def productivity_ratios(data):
+    active, requests, known_in, known_out, tokens_in, tokens_out = (
+        sum(data[phase][k] for phase in PRODUCTIVITY_PHASES)
+        for k in ("active_ms", "requests", "known_in", "known_out", "input", "output")
+    )
+    qa = data["QA"]
+    approved = data["approved"]
+    eligible = data["eligible_first"]
+    return dict(
+        weight_hour=data["weight"] * 3_600_000 / active if active else None,
+        minutes=active / 60_000 / approved if approved else None,
+        input=tokens_in / approved if approved and requests and known_in == requests else None,
+        output=tokens_out / approved if approved and requests and known_out == requests else None,
+        first_pct=100 * data["first"] / eligible if eligible else None,
+        fixes=data["fixes"] / eligible if eligible else None,
+        dirty_pct=100 * data["dirty_out"] / qa["output"] if qa["output"] and qa["known_out"] == qa["requests"] else None,
+    )
+
+
 def receipt(key, outcomes=("OK", "FAIL", "YIELD")):
     rows = dict(
         OK="resultado y pruebas verificables",
@@ -833,8 +950,11 @@ class Office:
         p.setdefault("stats", {})
         for k in ("active_ms", "build_ms", "wait_ms", "sessions", "tokens_in", "tokens_out", "errors", "done_weight"):
             p["stats"].setdefault(k, 0)
+        current_productivity(p)
         for t in p["tasks"]:
             migrate_task(t)
+            if "productivity_cycle" in t and not valid_productivity_cycle(t["productivity_cycle"]):
+                t["productivity_cycle"] = productivity_cycle()
         return p
 
     def recover(self, p):
@@ -936,6 +1056,9 @@ class Office:
         with self.mu:
             projects = copy.deepcopy(self.items)
             for p in projects:
+                productivity = current_productivity(p)
+                if productivity is not None:
+                    productivity["ratios"] = productivity_ratios(productivity)
                 p["progress"] = self.progress(next(q for q in self.items if q["id"] == p["id"]))
                 if p["status"] == "queued":
                     # Una dependencia pendiente no adelanta el turno de la tarea que la necesita.
@@ -1231,14 +1354,22 @@ class Office:
         fingerprints = spec.fingerprints(work, m)
         old = {t["id"]: t for t in p["tasks"]}
         tasks = make_tasks([dict(r, accept=r["accept"] or "-") for r in rows], from_spec=True)
+        productivity = current_productivity(p)
         for t in tasks:
             prev = old.get(t["id"])
             t["fingerprint"] = fingerprints[t["id"]]
             if prev and prev.get("fingerprint") == t["fingerprint"]:
                 # Una relectura sin cambios conserva también QA, sesiones y esperas pendientes.
                 t.update(prev, check=t["check"], weight=t["weight"], refs=t["refs"], deps=t["deps"], files=t["files"])
-            elif prev and prev.get("escalated"):
-                t.update(escalated=True, rounds=prev.get("rounds", 0))
+            elif prev:
+                if prev.get("escalated"):
+                    t.update(escalated=True, rounds=prev.get("rounds", 0))
+                if not t.get("audit"):
+                    if prev["status"] == "done":
+                        if productivity is not None:
+                            t["productivity_cycle"] = productivity_cycle(productivity["since_ms"], complete=True)
+                    elif productivity_started(prev):
+                        t["productivity_cycle"] = productivity_cycle()
         if p["status"] == "done" and any(t["status"] != "done" for t in tasks):
             p["status"] = "paused"
             p["stats"].pop("finished", None)
@@ -1487,6 +1618,8 @@ class Office:
                 raise Fault("El criterio ha cambiado. Vuelve a abrir la tarea.")
             check = text(d.get("check"), "Prueba", 1000)
             accept = text(d.get("accept"), "Criterio", 2800)
+            if (accept != task["accept"] or check != (task.get("check") or p["check"])) and productivity_started(task):
+                task["productivity_cycle"] = productivity_cycle()
             reasoning.reset(task)
             task.pop("qa_output", None)
             task.update(check=check, accept=accept, revision=revision + 1, phase="QA" if task.get("audit") else "DEV",
@@ -1954,8 +2087,10 @@ class Office:
             if p is None:
                 return
             t = next(x for x in p["tasks"] if x["id"] == snapshot["active"])
+            qa_before = t.get("qa", 0)
             t.pop("receipt_repair", None)
             result, note = out["result"], out.get("note", "")
+            dirty = result == "QA_DIRTY"
             head = out.get("head") or p["head"]
             changed = head != p["head"]
             gate = t.pop("qa_gate", None)
@@ -2157,6 +2292,9 @@ class Office:
                 if result == "QA_DIRTY" and out.get("qa_changes"):
                     note = dirty_event(out.get("qa_verdict"), out["qa_changes"])
                 record(p, "error", f"{t['id']} · {label} · {note}")
+            if busy["measurement"] is not None:
+                record_productivity(p, t, busy["phase"], qa_before, dirty and busy["phase"] == "QA",
+                                    busy["measurement"])
             if result != "REFOCUS" and t["status"] != "blocked" and any(t.get(k, 0) >= v for k, v in LIMITS.items()):
                 self.escalate(p, t)
             self.settle(p)

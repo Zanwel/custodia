@@ -22,7 +22,7 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ### [ ] T002 — Consolidar el coste al cerrar la tarea
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-007-FR-003, SPEC-007-FR-004, SPEC-007-FR-005, SPEC-007-FR-006, SPEC-007-NFR-001
 - Criterios asociados: SPEC-007-AC-003, SPEC-007-AC-004, SPEC-007-AC-005, SPEC-007-AC-006, SPEC-007-AC-007
 - Dependencias: T001
