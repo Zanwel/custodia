@@ -8,7 +8,7 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 
 ### [ ] T001 — Precisar el encargo de QA
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-008-FR-001, SPEC-008-FR-002, SPEC-008-NFR-001
 - Criterios asociados: SPEC-008-AC-001, SPEC-008-AC-002, SPEC-008-AC-008
 - Dependencias: ninguna
@@ -18,7 +18,7 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 - Validación: `./custodia test`. Comparar encargos de auditoría y reparación con los vigentes y simular defectos aislados y mixtos.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: 850019e94e68
-- QA: solicitada
+- QA: [CHANGES_REQUESTED](reviews/T001-review.md)
 
 ### [ ] T002 — Reducir duplicados de contexto
 
