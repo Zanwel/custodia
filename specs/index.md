@@ -11,7 +11,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-005 | Adopción de SDD para el desarrollo de Custodia | VERIFIED | Proceso | ninguna | [spec.md](005-sdd-foundation/spec.md) | [revisión final](005-sdd-foundation/reviews/final-review.md) |
 | SPEC-006 | Estabilidad de las revisiones de QA | VERIFIED | Corrección | SPEC-003 | [spec.md](006-estabilidad-qa/spec.md) | [revisión final](006-estabilidad-qa/reviews/final-review.md) |
 | SPEC-007 | Productividad por trabajo aprobado | VERIFIED | Funcionalidad | SPEC-006 | [spec.md](007-productividad/spec.md) | [revisión final](007-productividad/reviews/final-review.md) |
-| SPEC-008 | Precisión y coste de la revisión independiente | IN_SPEC_REVIEW | Funcionalidad | SPEC-007 | [spec.md](008-revision-eficiente/spec.md) | — |
+| SPEC-008 | Precisión y coste de la revisión independiente | CHANGES_REQUESTED | Funcionalidad | SPEC-007 | [spec.md](008-revision-eficiente/spec.md) | — |
 | SPEC-009 | Capturas temporales y crecimiento de Git | VERIFIED | Funcionalidad | SPEC-006 | [spec.md](009-capturas/spec.md) | [revisión final](009-capturas/reviews/final-review.md) |
 | SPEC-010 | Ensayo real del esfuerzo de razonamiento en QA | DRAFT | Funcionalidad | SPEC-008 | [spec.md](010-ensayo-real-revision/spec.md) | — |
 
