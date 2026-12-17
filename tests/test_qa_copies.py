@@ -536,6 +536,15 @@ class CaptureHistory(Base):
                 self.assertIn("1 nueva, 1 actualizada", events[0])
                 self.assertTrue(all("0 nuevas, 1 actualizada" in event for event in events[1:]))
             print(f"{name}: (rutas, blobs) {history}. Eventos: {len(events)}", flush=True)
+            if "CUSTODIA_CAPTURE_HISTORY_DETAIL" in os.environ:
+                for query in (
+                    ("ls-files", "--", "referencia.png", "recurso.png", "diagnostico.png"),
+                    ("diff-tree", "--name-status", "--no-commit-id", "-r", "HEAD"),
+                    ("log", "--oneline", "--", "referencia.png"),
+                    ("count-objects", "-vH"),
+                ):
+                    print("git", *query)
+                    print(git(work, *query))
             self.o.change(dict(action="pause", id=pid))
 
 
