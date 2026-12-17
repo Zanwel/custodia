@@ -50,7 +50,7 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 
 ### [ ] T004 — Comparar esfuerzo y calidad fuera del servicio
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-008-FR-006, SPEC-008-FR-007, SPEC-008-NFR-001
 - Criterios asociados: SPEC-008-AC-006, SPEC-008-AC-007, SPEC-008-AC-008
 - Dependencias: T003
@@ -59,5 +59,5 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 - Aceptación: Solicita respectivamente Bajo, Alto, Alto y Alto, con Bajo si falta Alto y auto si falta Bajo o se rechazó el parámetro. Se rechaza la recomendación de la candidata y se publican por separado calidad, tiempo, cobertura y coste por peso correcto. Se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
 - Validación: `./custodia test`. Comprobar el par de FAIL de AC-007, falta de clasificación, orden permutado, perfil temporal ausente o incompatible y peso 4 tras reinicio. Ejecutar la simulación de quickstart.md y documentar por separado cualquier ensayo real autorizado.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
-- Commit: pendiente
-- QA: pendiente
+- Commit: afe9da1347e0
+- QA: solicitada
