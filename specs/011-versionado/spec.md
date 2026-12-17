@@ -1,7 +1,7 @@
 # SPEC-011 · Versionado coherente de Custodia
 
 - Identificador: SPEC-011
-- Estado: IN_FINAL_REVIEW
+- Estado: VERIFIED
 - Tipo: Proceso
 - Creada: 2026-12-17
 - Dependencias: ninguna
