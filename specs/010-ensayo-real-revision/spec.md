@@ -1,0 +1,86 @@
+# SPEC-010 · Ensayo real del esfuerzo de razonamiento en QA
+
+- Identificador: SPEC-010
+- Estado: DRAFT
+- Tipo: Funcionalidad
+- Creada: 2026-12-17
+- Dependencias: SPEC-008
+- Relacionadas: SPEC-004, SPEC-008
+
+## Contexto
+
+[SPEC-008](../008-revision-eficiente/spec.md) entrega un banco simulado que puntúa con oráculo, clasifica a ciegas los rechazos y aplica la regla de decisión. Su entrada `--local` solo valida las condiciones del ensayo y se cierra sin recomendación. El [contrato](../008-revision-eficiente/contracts/ensayo.md) y el [quickstart](../008-revision-eficiente/quickstart.md) describen el recorrido real.
+
+## Problema
+
+No existe un ejecutor que lleve el banco hasta una recomendación con inferencia real. Sin él, la política candidata de SPEC-008 y el Alto uniforme de SPEC-004 siguen sin evidencia sobre un motor real.
+
+## Motivación
+
+Decidir con datos si un esfuerzo mayor en QA compensa su tiempo, sin activar nada por intuición.
+
+## Objetivos
+
+- O1. Ejecutar el ensayo de los seis casos A a F con controles correctos y defectuosos contra un motor local libre.
+- O2. Producir una recomendación solo a partir de resultados contrastados con el oráculo y la clasificación ciega.
+
+## Alcance
+
+Repositorios sintéticos de referencia con su prueba reservada, ejecutor de revisiones y planes completos en Bubblewrap con separación de dictamen y comprobación, lectura por entrada estándar de la clasificación ciega y registro de agregados.
+
+## Fuera de alcance
+
+Cambiar la política de producción, activar niveles por defecto, usar proveedores de nube y publicar sesiones o recibos.
+
+## Comportamiento existente relevante
+
+`tests/live_review.py` contiene la puntuación, la clasificación y la decisión, y `--local` valida las condiciones. `reasoning.decide` fija la política vigente.
+
+## Historias de usuario
+
+- HU1. Como responsable, quiero un ensayo real reproducible, para decidir con evidencia si cambio la política de QA.
+
+## Requisitos funcionales
+
+- **SPEC-010-FR-001** (MUST) Ejecutar los seis pares de casos con las variantes vigente, uniforme y candidata, con rotación de orden y tres repeticiones, desde copias limpias y sesiones independientes.
+- **SPEC-010-FR-002** (MUST) Presentar los rechazos a una persona independiente sin revelar la variante y recibir su clasificación por entrada estándar.
+- **SPEC-010-FR-003** (MUST) Repetir los planes manual y SDD completos por variante y calcular el peso correcto aprobado frente al oráculo.
+
+## Requisitos no funcionales
+
+- **SPEC-010-NFR-001** (MUST) No intervenir en el servicio activo, no usar la nube y publicar solo agregados.
+
+## Invariantes
+
+El oráculo nunca es visible para el agente. La recomendación no activa cambios.
+
+## Casos límite
+
+Un motor ocupado, un perfil incompatible o una clasificación ausente cierran el ensayo con código 1.
+
+## Escenarios de error
+
+Un fallo de ejecución cierra el ensayo sin recomendación y conserva solo los agregados ya calculados.
+
+## Criterios de aceptación
+
+- **SPEC-010-AC-001** (SPEC-010-FR-001) Given un motor local libre y compatible, When se ejecuta el ensayo, Then cada par se revisa por variante desde una copia limpia con los resultados registrados por separado del dictamen y la comprobación.
+- **SPEC-010-AC-002** (SPEC-010-FR-002) Given los rechazos de un ensayo, When se presentan a la persona clasificadora, Then no aparece la variante y la entrada inválida interrumpe el ensayo.
+- **SPEC-010-AC-003** (SPEC-010-FR-003) Given los planes completos de cada variante, When terminan, Then se publica el peso correcto y el coste por peso con su cobertura.
+- **SPEC-010-AC-004** (SPEC-010-NFR-001) Given un servicio activo, When se intenta ejecutar el ensayo, Then se cierra sin intervenir y sin recomendación.
+
+## Compatibilidad
+
+Sin cambios de CLI, configuración, panel, API, estado ni `custodia-sdd/1`.
+
+## Aclaraciones
+
+2026-12-17. Se abre como borrador al acotar SPEC-008. Requiere autorización expresa del responsable para consumir el motor antes de ejecutarse. Los artefactos de las fases 1 a 6 están pendientes.
+
+## Suposiciones
+
+Se dispone de un motor local con los niveles Bajo y Alto y de una persona que clasifique a ciegas. Se confirmará con las comprobaciones de `--local`.
+
+## Criterios de éxito
+
+Una recomendación o la conclusión de conservar la política vigente, con cobertura completa y sin resultados contradictorios.

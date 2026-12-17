@@ -45,7 +45,7 @@ En execute soltar review tras salir de invoke, verificar la base y materializar 
 
 ### Experimento
 
-Banco aislado en tests, por defecto simulado. En el ensayo inyectar solo en el proceso de prueba una variante de decide que delega en la decisión original y sustituye exclusivamente la elección ordinaria adaptativa compatible. Alto cuando weight ≥ 5, visual verdadero o qa ≥ 2. Bajo en los demás casos. Respetar rejected, unknown, manual, docs, auditoría y niveles admitidos. Nunca enviar xhigh automáticamente. Sin opciones nuevas en producción. La variante uniforme solicita Alto para toda QA ordinaria compatible. Detalles en [ensayo](research.md).
+Banco aislado en tests, por defecto simulado. En el ensayo inyectar solo en el proceso de prueba una variante de decide que delega en la decisión original y sustituye exclusivamente la elección ordinaria adaptativa compatible. Alto cuando weight ≥ 5, visual verdadero o qa ≥ 2. Bajo en los demás casos. Respetar rejected, unknown, manual, docs, auditoría y niveles admitidos. Nunca enviar xhigh automáticamente. Sin opciones nuevas en producción. La variante uniforme solicita Alto para toda QA ordinaria compatible. Detalles en [ensayo](research.md). El recorrido con motor real y su ejecutor pertenecen a SPEC-010. Aquí la entrada local solo valida las condiciones y se cierra sin recomendación.
 
 ## Flujo de datos
 

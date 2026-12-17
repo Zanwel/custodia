@@ -55,9 +55,9 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 - Criterios asociados: SPEC-008-AC-006, SPEC-008-AC-007, SPEC-008-AC-008
 - Dependencias: T003
 - Archivos: `tests/test_review_cost.py`, `tests/live_review.py`, `docs/development/testing.md`, `docs/development/validation.md`
-- Implementación: Crear banco simulado y entrada optativa local según research.md y quickstart.md. Implementar elección por riesgo, controles y puntuación ciega según contracts/ensayo.md.
+- Implementación: Crear banco simulado y entrada local que solo valida las condiciones del ensayo, según research.md y quickstart.md. Implementar elección por riesgo, controles y puntuación ciega según contracts/ensayo.md.
 - Aceptación: Solicita respectivamente Bajo, Alto, Alto y Alto, con Bajo si falta Alto y auto si falta Bajo o se rechazó el parámetro. Se rechaza la recomendación de la candidata y se publican por separado calidad, tiempo, cobertura y coste por peso correcto. Se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
-- Validación: `./custodia test`. Comprobar el par de FAIL de AC-007, falta de clasificación, orden permutado, perfil temporal ausente o incompatible y peso 4 tras reinicio. Ejecutar la simulación de quickstart.md y documentar por separado cualquier ensayo real autorizado.
+- Validación: `./custodia test`. Comprobar el par de FAIL de AC-007, falta de clasificación, orden permutado, perfil temporal ausente o incompatible y peso 4 tras reinicio. Ejecutar la simulación de quickstart.md. El ensayo real queda para SPEC-010.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: b9cf305fabee
 - QA: [CHANGES_REQUESTED](reviews/T004-review.md)

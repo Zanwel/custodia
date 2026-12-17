@@ -29,6 +29,8 @@ AN-01. El riesgo de confundir la vuelta a FIX con un fallo del modelo se resuelv
 
 Ronda 2. El contrato define el dictamen independiente de las reproducciones y el perfil temporal de R1-01 y R1-02. El plan fija la ronda como alcance de qa para R1-03. Repetido el cruce sin variación de cobertura.
 
+Ronda 3. Cambio de alcance de FR-007: el ejecutor real pasa a SPEC-010. Contrato, quickstart, investigación, plan y T004 se acotan. Los 8 criterios siguen con tarea y observación verificable y no varía la cobertura.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH abiertos en el análisis. Corresponde revisión independiente de los artefactos, sin dar por implementados los criterios.

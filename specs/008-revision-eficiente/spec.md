@@ -1,11 +1,11 @@
 # SPEC-008 · Precisión y coste de la revisión independiente
 
 - Identificador: SPEC-008
-- Estado: IN_PROGRESS
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-007
-- Relacionadas: SPEC-004, SPEC-006
+- Relacionadas: SPEC-004, SPEC-006, SPEC-010
 
 ## Contexto
 
@@ -25,11 +25,13 @@ Delimitar defectos y sugerencias, eliminar duplicados del contexto, liberar copi
 
 ## Alcance
 
-QA de tarea manual y SDD. Optimización de la vida de las copias temporales también en auditoría. Candidato adaptativo en el banco de pruebas local.
+QA de tarea manual y SDD. Optimización de la vida de las copias temporales también en auditoría. Candidato adaptativo en el banco de pruebas local, con su simulación y la comprobación de las condiciones de la entrada local.
 
 ## Fuera de alcance
 
 Activar niveles nuevos por defecto, aprobar automáticamente, abreviar la auditoría final, compartir sesiones DEV con QA, cambiar recibos o reutilizar pruebas de otra entrega.
+
+Ejecutar el ensayo real con motor local: repositorios de referencia con oráculo, ejecutor en Bubblewrap y lectura de la clasificación ciega. Lo cubre [SPEC-010](../010-ensayo-real-revision/spec.md).
 
 ## Comportamiento existente relevante
 
@@ -53,7 +55,7 @@ Como responsable quiero que un rechazo indique qué se incumple y cómo reproduc
 
 - **SPEC-008-FR-006** (MUST) Implementar en el ensayo una política adaptativa por riesgo con degradación compatible.
 
-- **SPEC-008-FR-007** (MUST) Comparar la política actual, Alto uniforme y la candidata con una referencia oculta.
+- **SPEC-008-FR-007** (MUST) Comparar en el banco simulado la política actual, Alto uniforme y la candidata con una referencia oculta, y comprobar las condiciones de la entrada local antes de cualquier ensayo real.
 
 ## Requisitos no funcionales
 
@@ -98,6 +100,8 @@ Sin cambios de CLI, configuración, panel, API, estado ni custodia-sdd/1. Los mo
 2026-12-17. La selección por dificultad usa las vueltas de la ronda vigente. La evaluación del fundamento de los rechazos requiere validación ciega independiente en el ensayo real.
 
 2026-12-17. SPEC-004 sigue como propuesta de Alto uniforme. Aquí se contrasta además un candidato por riesgo con las métricas de SPEC-007 antes de recomendar su adopción. Cambiar la política operativa requerirá revisión propia. No se precisa autorización adicional según X.2. Se conservan permisos y turno único y se excluyen operaciones destructivas y publicaciones.
+
+2026-12-17. Cambio de alcance decidido por el responsable tras la segunda ronda de QA de T004. El ejecutor del ensayo real con motor local sale de SPEC-008 y pasa a SPEC-010. Motivo: exige repositorios de referencia, un oráculo, ejecución aislada y una persona clasificadora que no pueden verificarse sin un motor libre, y el MUST original no precisaba esa frontera. Se acotan FR-007, el contrato `ensayo.md`, `quickstart.md`, `research.md`, el plan y T004. AC-006 y AC-007 no cambian, porque ya se verifican con una matriz sintética. `--local` solo valida condiciones, se cierra con código 1 y no emite recomendación. Mientras no exista SPEC-010 no hay recomendación operativa. No se necesita autorización adicional: no se consume cuota ni se cambia la política.
 
 ## Suposiciones
 
