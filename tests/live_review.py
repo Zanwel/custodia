@@ -32,7 +32,7 @@ ANSWERS = ("reproducido", "sin fundamento", "invalidar")
 HARD_WEIGHT = 5
 HARD_TURNS = 2
 LEAKS = re.compile(r"\b(vigente|uniform\w*|candidat\w*|low|high|xhigh|medium|muy alto|nivel\w*|variante\w*|"
-                   r"reasoning\w*|effort|think\w*|razonamiento|esfuerzo|policy|pol[ií]tica)\b|(?-i:\b(?:Alto|Bajo)\b)",
+                   r"reasoning\w*|effort|think\w*|cot|chain.of.thought|razonamiento|esfuerzo|policy|pol[ií]tica)\b|(?-i:\b(?:Alto|Bajo)\b)",
                    re.I)
 
 
@@ -104,6 +104,11 @@ class Plan:
     tokens: int | None
     new: bool = False
 
+    def __post_init__(self):
+        if (self.variant not in VARIANTS or self.kind not in ("manual", "SDD") or self.weight < 0
+                or self.seconds < 0 or (self.tokens is not None and self.tokens < 0)):
+            raise Interrupted(f"Plan no válido en la ronda {self.round}: variante, tipo, peso o medidas desconocidos.")
+
 
 @dataclass
 class Matrix:
@@ -142,12 +147,14 @@ def check_coverage(matrix):
         raise Interrupted("Las variantes no tienen los mismos planes completos.")
     rounds = {}
     for run in matrix.runs:
+        rounds.setdefault(run.round, dict(new=run.new, cells={}))
+        if rounds[run.round]["new"] != run.new:
+            raise Interrupted(f"La ronda {run.round} mezcla casos nuevos y de referencia.")
         if run.variant == BASELINE:
-            rounds.setdefault(run.round, dict(new=run.new, cells={}))
-            cell = rounds[run.round]["cells"].setdefault((run.case, run.delivery), set())
-            cell.add(run.rep)
-            if rounds[run.round]["new"] != run.new:
-                raise Interrupted(f"La ronda {run.round} mezcla casos nuevos y de referencia.")
+            rounds[run.round]["cells"].setdefault((run.case, run.delivery), set()).add(run.rep)
+    for plan in matrix.plans:
+        if plan.round not in rounds or rounds[plan.round]["new"] != plan.new:
+            raise Interrupted(f"El plan de la ronda {plan.round} no coincide con sus revisiones.")
     grid = {(case, delivery) for case in CASES for delivery in DELIVERIES}
     for number, info in rounds.items():
         need = 1 if info["new"] else MIN_REPS
@@ -161,7 +168,7 @@ def check_coverage(matrix):
 
 def sanitize(text):
     """Texto no fiable: sin caracteres de control. Si delata la variante o el nivel, la comparación no es ciega."""
-    clean = "".join(c for c in unicodedata.normalize("NFC", str(text)) if c in "\n " or unicodedata.category(c)[0] != "C")
+    clean = "".join(c for c in unicodedata.normalize("NFKC", str(text)) if c in "\n " or unicodedata.category(c)[0] != "C")
     clean = " ".join(clean.split())[:900]
     if LEAKS.search(clean):
         raise Interrupted("No se puede ocultar la variante en el recibo de un rechazo.")
@@ -323,20 +330,35 @@ def number(value, unit=""):
     return "indefinido" if value is None else f"{value:.1f}{unit}"
 
 
+def span(m):
+    return f"{m['median']:.0f} ({m['range'][0]:.0f}-{m['range'][1]:.0f})" if m["range"] else "—"
+
+
 def render(matrix, classes, verdict, report, simulated):
     rounds, table = tabulate(matrix, classes)
     lines = ["| Variante | Ronda | Detecciones | Falsos OK | Rechazos injustificados | Sin fundamento | Inconclusas | "
-             "Mediana (rango) s | Cobertura de tokens | Peso correcto | s por peso | Tokens por peso |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+             "Mediana (rango) s | Cobertura de tokens | Peso correcto | s por peso | Tokens por peso | "
+             "Gasto total s | Gasto total tokens |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for v in VARIANTS:
         for n in rounds:
             m = table[(v, n)]
-            span = f"{m['median']:.0f} ({m['range'][0]:.0f}-{m['range'][1]:.0f})" if m["range"] else "—"
             tag = f"{n}{' (nuevos)' if m['new'] else ''}"
             lines.append(
-                f"| {v} | {tag} | {m['detections']}/{m['scheduled']} | {m['false_ok']} | {m['unjustified']} | "
-                f"{m['unfounded']} | {m['inconclusive']} | {span} | {m['token_coverage']:.0%} | {m['weight']} | "
-                f"{number(m['seconds_per_weight'])} | {number(m['tokens_per_weight'])} |")
+                f"| {v} | {tag} | {m['detections']}/{m['defective']} | {m['false_ok']} | {m['unjustified']} | "
+                f"{m['unfounded']} | {m['inconclusive']}/{m['scheduled']} | {span(m)} | {m['token_coverage']:.0%} | "
+                f"{m['weight']} | {number(m['seconds_per_weight'])} | {number(m['tokens_per_weight'])} | "
+                f"{number(m['plan_seconds'])} | {'indefinido' if m['plan_tokens'] is None else m['plan_tokens']} |")
+    lines += ["", "| Variante | Fase | Caso | Detecciones | Falsos OK | Rechazos injustificados | Sin fundamento | "
+              "Inconclusas | Mediana (rango) s | Cobertura de tokens |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for v in VARIANTS:
+        for case, phase in CASES.items():
+            runs = [r for r in matrix.runs if r.variant == v and r.case == case]
+            m = metrics(runs, classes)
+            lines.append(f"| {v} | {phase} | {case} | {m['detections']}/{m['defective']} | {m['false_ok']} | "
+                         f"{m['unjustified']} | {m['unfounded']} | {m['inconclusive']}/{m['scheduled']} | {span(m)} | "
+                         f"{m['token_coverage']:.0%} |")
     lines.append("")
     for v, notes in report.items():
         lines.append(f"- {v}: " + ("; ".join(notes) if notes else "sin regresiones y con ventaja repetida y confirmada"))
@@ -397,15 +419,27 @@ def temporary(path):
     return real.is_dir() and real != base and base in real.parents
 
 
-def local_checks(home, data, conf):
+def local_environment(environ=os.environ):
+    """HOME, datos y raíz definidos y dentro del directorio temporal. Se valida antes de leer nada."""
+    names = ("HOME", "CUSTODIA_DATA", "CUSTODIA_ROOT")
+    values = {name: environ.get(name, "") for name in names}
+    if not all(values.values()) or not all(temporary(value) for value in values.values()):
+        raise Interrupted("El ensayo exige HOME, CUSTODIA_DATA y CUSTODIA_ROOT definidos y temporales.")
+    return {name: Path(value) for name, value in values.items()}
+
+
+def local_checks(home, data, conf, probe=None):
     """Condiciones del ensayo real. Cualquier fallo cierra el ensayo con código 1 sin tocar el servicio."""
+    env = local_environment()
     home, data = Path(home), Path(data)
-    root = os.environ.get("CUSTODIA_ROOT", "")
-    if not (os.environ.get("CUSTODIA_DATA") and root and temporary(data) and temporary(root) and temporary(home)):
-        raise Interrupted("El ensayo exige HOME, CUSTODIA_DATA y CUSTODIA_ROOT temporales.")
-    if os.environ.get("HOME") and Path(os.environ["HOME"]).resolve() != home.resolve():
-        raise Interrupted("HOME no coincide con el hogar temporal del perfil.")
-    profile = home / ".config/opencode/opencode.json"
+    if not (temporary(home) and temporary(data)) or home.resolve() != env["HOME"].resolve() \
+            or data.resolve() != env["CUSTODIA_DATA"].resolve():
+        raise Interrupted("HOME o los datos no coinciden con el entorno temporal del ensayo.")
+    config = home / ".config"
+    profile = config / "opencode/opencode.json"
+    if any(path.is_symlink() for path in (config, config / "opencode", profile)) \
+            or home.resolve() not in profile.resolve().parents:
+        raise Interrupted("El perfil temporal no puede ser un enlace ni salir del hogar temporal.")
     try:
         spec = json.loads(profile.read_text())
     except (OSError, ValueError):
@@ -432,10 +466,29 @@ def local_checks(home, data, conf):
         raise Interrupted("El motor temporal debe tener auto desactivado y política adaptativa.")
     if not {"low", "high"} <= set(conf.get("reasoning_levels") or ()):
         raise Interrupted("La configuración no resuelve los dos niveles.")
+    state = (probe or engine_probe)(conf)
+    if Path(state["opencode"]).resolve() != profile.resolve():
+        raise Interrupted("providers.OPENCODE no apunta al perfil temporal.")
+    if not state["ok"]:
+        raise Interrupted("El motor local no está disponible o no anuncia el modelo configurado.")
+    if not state["free"]:
+        raise Interrupted("El motor o el repositorio están ocupados por el operador.")
     return name
 
 
-def main(argv=None, out=print):
+def engine_probe(conf):
+    """Con HOME ya temporal importa core, comprueba el motor y que nadie más tenga los bloqueos del servicio."""
+    from core import common, providers
+    free = True
+    try:
+        with common.lock(Path(common.DATA) / "server.lock"), common.lock(common.ROOT, False):
+            pass
+    except (common.Occupied, OSError):
+        free = False
+    return dict(opencode=providers.OPENCODE, ok=common.health(conf)["ok"], free=free)
+
+
+def main(argv=None, out=print, probe=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], add_help=True)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--simulate", action="store_true")
@@ -453,12 +506,12 @@ def main(argv=None, out=print):
             text, _ = run(matrix, answers, seed=7, simulated=True)
             out(text)
             return 0
-        data = os.environ.get("CUSTODIA_DATA", "")
+        env = local_environment()
         try:
-            conf = json.loads((Path(data) / "motor.json").read_text())
+            conf = json.loads((env["CUSTODIA_DATA"] / "motor.json").read_text())
         except (OSError, ValueError):
             raise Interrupted("Falta el motor.json temporal del ensayo.") from None
-        local_checks(os.environ.get("HOME", ""), data, conf)
+        local_checks(env["HOME"], env["CUSTODIA_DATA"], conf, probe)
         raise Interrupted("Condiciones del ensayo real correctas, pero el recorrido con inferencia real NO ESTÁ "
                           "IMPLEMENTADO: faltan los seis pares de repositorios con su oráculo, el ejecutor en Bubblewrap y "
                           "la lectura de la clasificación ciega. Además exige autorización expresa.")

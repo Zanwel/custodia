@@ -99,8 +99,6 @@ Sin cambios de CLI, configuración, panel, API, estado ni custodia-sdd/1. Los mo
 
 2026-12-17. SPEC-004 sigue como propuesta de Alto uniforme. Aquí se contrasta además un candidato por riesgo con las métricas de SPEC-007 antes de recomendar su adopción. Cambiar la política operativa requerirá revisión propia. No se precisa autorización adicional según X.2. Se conservan permisos y turno único y se excluyen operaciones destructivas y publicaciones.
 
-2026-12-17. T004 entrega el banco simulado y las condiciones de la entrada local. El ejecutor del ensayo real (repositorios de referencia, oráculo, Bubblewrap y lectura de la clasificación ciega) no forma parte de esta especificación y queda sin implementar. Requerirá una especificación propia y la autorización expresa para usar el motor. No hay recomendación operativa mientras no exista.
-
 ## Suposiciones
 
 Peso, carácter visual y vueltas a FIX son aproximaciones a dificultad. El ensayo estratifica por caso para poder descartarlas.

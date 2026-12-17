@@ -340,8 +340,31 @@ class Completeness(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(bench.Interrupted):
                 replace(base, **change)
 
+    def test_the_report_has_rows_per_variant_phase_and_case_and_the_total_spend(self):
+        weightless = [replace(p, weight=0) for p in self.matrix.plans]
+        text, verdict = bench.run(bench.Matrix(self.matrix.runs, weightless, self.matrix.profile),
+                                  answers_for(self.matrix), SEED)
+        self.assertEqual(verdict, "conservar la vigente")
+        for case, phase in bench.CASES.items():
+            self.assertIn(f"| candidata | {phase} | {case} | 10/10 |", text)
+        row = next(line for line in text.splitlines() if line.startswith("| candidata | 1 "))
+        self.assertIn("| 1040.0 | 10000 |", row)
+        self.assertEqual(row.count("indefinido"), 2)
+
+    def test_invalid_plans_and_mixed_round_markers_are_rejected(self):
+        plan = self.matrix.plans[0]
+        for change in (dict(kind="otro"), dict(variant="otra"), dict(weight=-1), dict(seconds=-1.0), dict(tokens=-5)):
+            with self.subTest(change=change), self.assertRaises(bench.Interrupted):
+                replace(plan, **change)
+        mixed = [replace(r, new=True) if r.variant == "candidata" and r.round == 2 else r for r in self.matrix.runs]
+        with self.assertRaisesRegex(bench.Interrupted, "mezcla"):
+            self.run_matrix(mixed)
+        orphan = self.matrix.plans + [replace(p, round=9) for p in self.matrix.plans if p.round == 1]
+        with self.assertRaisesRegex(bench.Interrupted, "no coincide"):
+            self.run_matrix(plans=orphan)
+
     def test_more_hints_that_reveal_the_variant_are_refused(self):
-        for leak in ("Con Alto fallé", "muy alto", "reasoning_effort: 16384", "uniform policy", "think longer",
+        for leak in ("ｈｉｇｈ", "CoT largo", "chain-of-thought", "Con Alto fallé", "muy alto", "reasoning_effort: 16384", "uniform policy", "think longer",
                      "nivel de esfuerzo", "variante candidata", "la política vigente", "Bajo fue suficiente"):
             hinted = edit(self.matrix, lambda r: r.delivery == "defectuosa" and r.case == "A", receipt=leak)
             with self.subTest(leak=leak), self.assertRaisesRegex(bench.Interrupted, "ocultar la variante"):
@@ -437,8 +460,18 @@ class LocalConditions(unittest.TestCase):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(data))
 
+    def probe(self, **changes):
+        state = dict(opencode=self.home / ".config/opencode/opencode.json", ok=True, free=True)
+        return lambda conf: dict(state, **changes)
+
+    def test_the_engine_must_be_free_available_and_use_the_temporary_profile(self):
+        for change, text in ((dict(ok=False), "no está disponible"), (dict(free=False), "ocupados"),
+                             (dict(opencode=Path("/nada/opencode.json")), "no apunta")):
+            with self.subTest(change=list(change)), self.assertRaisesRegex(bench.Interrupted, text):
+                bench.local_checks(self.home, self.data, self.conf, self.probe(**change))
+
     def test_a_complete_temporary_profile_is_accepted(self):
-        self.assertEqual(bench.local_checks(self.home, self.data, self.conf), "local")
+        self.assertEqual(bench.local_checks(self.home, self.data, self.conf, self.probe()), "local")
 
     def test_incomplete_or_incompatible_profiles_are_refused(self):
         bad = [
@@ -450,27 +483,27 @@ class LocalConditions(unittest.TestCase):
             with self.subTest(data=data):
                 self.write(data)
                 with self.assertRaises(bench.Interrupted):
-                    bench.local_checks(self.home, self.data, self.conf)
+                    bench.local_checks(self.home, self.data, self.conf, self.probe())
         (self.home / ".config/opencode/opencode.json").unlink()
         with self.assertRaisesRegex(bench.Interrupted, "perfil"):
-            bench.local_checks(self.home, self.data, self.conf)
+            bench.local_checks(self.home, self.data, self.conf, self.probe())
 
     def test_the_engine_configuration_must_be_adaptive_without_auto(self):
         for change in (dict(auto=True), dict(reasoning_policy="configured"), dict(reasoning_levels=["low"])):
             with self.subTest(change=change), self.assertRaises(bench.Interrupted):
-                bench.local_checks(self.home, self.data, dict(self.conf, **change))
+                bench.local_checks(self.home, self.data, dict(self.conf, **change), self.probe())
 
     def test_without_temporary_variables_the_bench_does_not_start(self):
         with patch.dict(os.environ):
             os.environ.pop("CUSTODIA_ROOT")
             with self.assertRaisesRegex(bench.Interrupted, "temporales"):
-                bench.local_checks(self.home, self.data, self.conf)
+                bench.local_checks(self.home, self.data, self.conf, self.probe())
 
     def test_a_valid_local_environment_still_ends_without_a_recommendation(self):
         (self.data / "motor.json").write_text(json.dumps(self.conf))
         out = io.StringIO()
         with patch.object(socket.socket, "connect", side_effect=AssertionError("red")):
-            code = bench.main(["--local"], out=lambda text: out.write(text))
+            code = bench.main(["--local"], out=lambda text: out.write(text), probe=self.probe())
         self.assertEqual(code, 1)
         self.assertIn("NO ESTÁ IMPLEMENTADO", out.getvalue())
 
@@ -483,10 +516,28 @@ class LocalConditions(unittest.TestCase):
             with self.subTest(home=str(home) != str(real), data=str(data) == str(real / ".local")), \
                     patch.dict(os.environ, CUSTODIA_ROOT=str(root)), \
                     patch("pathlib.Path.read_text", side_effect=AssertionError("lectura")):
-                with self.assertRaisesRegex(bench.Interrupted, "temporales"):
-                    bench.local_checks(home, data, self.conf)
-        with patch.dict(os.environ, HOME=str(self.data)), self.assertRaisesRegex(bench.Interrupted, "HOME no coincide"):
-            bench.local_checks(self.home, self.data, self.conf)
+                with self.assertRaisesRegex(bench.Interrupted, "temporales|coinciden"):
+                    bench.local_checks(home, data, self.conf, self.probe())
+        with patch.dict(os.environ, HOME=str(self.data)), self.assertRaisesRegex(bench.Interrupted, "coinciden"):
+            bench.local_checks(self.home, self.data, self.conf, self.probe())
+
+    def test_an_undefined_home_or_a_linked_profile_is_refused(self):
+        with patch.dict(os.environ):
+            os.environ.pop("HOME")
+            with self.assertRaisesRegex(bench.Interrupted, "definidos"):
+                bench.local_checks(self.home, self.data, self.conf, self.probe())
+        real = Path(self.temp.name) / "real-config"
+        (self.home / ".config").rename(real)
+        (self.home / ".config").symlink_to(real)
+        with self.assertRaisesRegex(bench.Interrupted, "enlace"):
+            bench.local_checks(self.home, self.data, self.conf, self.probe())
+
+    def test_the_environment_is_validated_before_reading_motor_json(self):
+        with patch.dict(os.environ, CUSTODIA_DATA=pwd.getpwuid(os.getuid()).pw_dir), \
+                patch("pathlib.Path.read_text", side_effect=AssertionError("lectura")):
+            out = io.StringIO()
+            self.assertEqual(bench.main(["--local"], out=out.write, probe=self.probe()), 1)
+        self.assertIn("temporales", out.getvalue())
 
 
 if __name__ == "__main__":
