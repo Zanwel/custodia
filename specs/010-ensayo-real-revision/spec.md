@@ -70,10 +70,9 @@ Un fallo de ejecución cierra el ensayo sin recomendación y conserva solo los a
 - **SPEC-010-AC-001** (SPEC-010-FR-001) Given un motor local libre y compatible, When se ejecuta el ensayo, Then cada par se revisa por variante desde una copia limpia con los resultados registrados por separado del dictamen y la comprobación.
 - **SPEC-010-AC-002** (SPEC-010-FR-002) Given los rechazos de un ensayo, When se presentan a la persona clasificadora, Then no aparece la variante y la entrada inválida interrumpe el ensayo.
 - **SPEC-010-AC-003** (SPEC-010-FR-003) Given los planes completos de cada variante, When terminan, Then se publica el peso correcto y el coste por peso con su cobertura.
-- **SPEC-010-AC-005** (SPEC-010-FR-004) Given un ensayo en curso, When se supera un plazo o falta cobertura, Then se cierra sin recomendación, con la configuración registrada y sin que el oráculo sea visible para el agente.
-
-- **SPEC-010-AC-006** (SPEC-010-FR-005) Given un ensayo con cobertura completa y un veredicto del banco, When se cierra, Then el registro de validación contiene el veredicto, la cobertura y los agregados por variante, sin contenidos de sesión, y con el veredicto `conservar la vigente` ante resultados contradictorios o cobertura incompleta.
 - **SPEC-010-AC-004** (SPEC-010-NFR-001) Given un servicio activo, When se intenta ejecutar el ensayo, Then se cierra sin intervenir y sin recomendación.
+- **SPEC-010-AC-005** (SPEC-010-FR-004) Given un ensayo en curso, When se supera un plazo o falta cobertura, Then se cierra sin recomendación, con la configuración registrada y sin que el oráculo sea visible para el agente.
+- **SPEC-010-AC-006** (SPEC-010-FR-005) Given un ensayo con cobertura completa, When el banco emite su veredicto, Then el registro de validación contiene el veredicto (`adoptar uniforme`, `adoptar candidata` o `conservar la vigente`), la cobertura y los agregados por variante, sin contenidos de sesión. Given un ensayo con cobertura incompleta, When se cierra, Then se registra el cierre sin recomendación y sin veredicto.
 
 ## Compatibilidad
 

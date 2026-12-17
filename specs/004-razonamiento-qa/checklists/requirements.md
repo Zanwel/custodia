@@ -2,7 +2,7 @@
 
 ## Claridad
 
-- [x] CHK-001 Cada requisito expresa una obligación con prioridad MUST: FR-001 el nivel de la revisión ordinaria, FR-002 quién elige la variante, FR-003 las capacidades, FR-004 los carriles de nube, FR-005 las demás decisiones, FR-006 los contadores y la recuperación, FR-007 la conservación del nivel por intento, FR-008 la referencia del banco y FR-009 la explicación. Las dos variantes están definidas en la tabla de la especificación.
+- [x] CHK-001 Cada requisito expresa una obligación con prioridad MUST, del FR-001 al FR-015: nivel de la revisión ordinaria, elección de la variante, convencional y rechazo, perfiles sin Bajo o sin Alto, `xhigh`, carriles de nube, auditoría, desarrollo y corrección, contadores, umbrales, intento reservado, reservas posteriores, referencia del banco, ayuda y sesión. Las dos variantes están definidas en la tabla de la especificación.
 - [x] CHK-002 Los términos propios están definidos: revisión ordinaria frente a auditoría final, política anterior, variantes uniforme y candidata con sus motivos `uniform` y `risk`, `qa` como vueltas a corrección por `FAIL` o `QA_GATE`, y recomendación como veredicto del banco real registrado en la revisión final de SPEC-010.
 
 ## Consistencia
