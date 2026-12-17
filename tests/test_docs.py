@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 import unicodedata
 import unittest
+from datetime import date
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
@@ -36,7 +37,8 @@ NEEDS_SPEC_REVIEW = ("READY", "IN_PROGRESS", "IN_FINAL_REVIEW", "VERIFIED")
 BEFORE_IMPLEMENTATION = ("DRAFT", "IN_SPEC_REVIEW", "CHANGES_REQUESTED", "READY")
 EXTRA_HEADER = {"BLOCKED": "Bloqueo", "SUPERSEDED": "Sustituida por", "CANCELLED": "Cancelación"}
 MANDATORY = ("spec.md", "plan.md", "tasks.md", "analysis.md", "checklists/requirements.md")
-HEADER_FIELDS = ("Identificador", "Estado", "Tipo", "Creada", "Dependencias", "Relacionadas")
+HEADER_FIELDS = ("Identificador", "Estado", "Tipo", "Creada", "Dependencias", "Relacionadas", "Incremento",
+                 "Versión")
 TASK_FIELDS = ("Estado", "Requisitos", "Criterios asociados", "Dependencias", "Archivos", "Implementación",
                "Aceptación", "Validación", "Evidencias", "Commit", "QA")
 REVIEW_FIELDS = ("Especificación", "Alcance", "Fecha", "Revisor", "Modelo", "Documentos evaluados",
@@ -84,6 +86,15 @@ ANCHOR_TAG = re.compile(r"""<a\s+(?:id|name)\s*=\s*["']([^"']+)["']""")
 SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
 SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+SEMVER_COMPONENT = r"(?:0|[1-9][0-9]*)"
+SEMVER = re.compile(rf"{SEMVER_COMPONENT}(?:\.{SEMVER_COMPONENT}){{2}}")
+VERSION_HEADING = re.compile(rf"({SEMVER.pattern}) · ({DATE.pattern})")
+VERSION_BASE = "2.0.0"
+INCREMENTS = ("PATCH", "MINOR", "MAJOR")
+MINOR_TYPES = {"Funcionalidad", "Arquitectura"}
+VERSION_REQUIRED = {"IN_FINAL_REVIEW", "VERIFIED"}
+VERSION_PENDING = {"DRAFT", "CANCELLED"}
+RELEASE_REFS = re.compile(r"SPEC-[0-9]{3,}(?:, SPEC-[0-9]{3,})*")
 DEF = re.compile(r"^- \*\*(SPEC-(\d{3,})-(FR|NFR|AC)-\d{3,})\*\* \(([^)]*)\)", re.M)
 RETIRED = re.compile(r"^- ~~(SPEC-(\d{3,})-(?:FR|NFR|AC)-\d{3,})~~ Retirado el (\d{4}-\d{2}-\d{2}): \S", re.M)
 REQ = re.compile(r"SPEC-\d{3,}-N?FR-\d{3,}")
@@ -476,7 +487,8 @@ def check_specs(root, names):
 
 
 def check_header(text, label, num, known):
-    problems, head = [], {f: field(text, f) for f in HEADER_FIELDS}
+    header = re.split(r"^## ", text, maxsplit=1, flags=re.M)[0]
+    problems, head = [], {f: field(header, f) for f in HEADER_FIELDS}
     if not re.match(rf"# SPEC-{num} · \S", text):
         problems.append(f"{label}/spec.md: el título no es «# SPEC-{num} · Título»")
     problems += [f"{label}/spec.md: falta el campo {f}" for f, v in head.items() if v is None]
@@ -497,9 +509,42 @@ def check_header(text, label, num, known):
             problems.append(f"{label}: {key} no válidas: {value}")
         problems += [f"{label}: {key} cita SPEC-{r}, que no existe" for r in refs if r not in known or r == num]
     extra = EXTRA_HEADER.get(head["Estado"])
-    if extra and not field(text, extra):
+    if extra and not field(header, extra):
         problems.append(f"{label}: {head['Estado']} sin el campo {extra}")
+    problems += check_version_fields(text, label, head)
     return problems, head
+
+
+def check_version_fields(text, label, head):
+    problems = []
+    version, state, increment, kind = (head[key] for key in ("Versión", "Estado", "Incremento", "Tipo"))
+    if version is not None:
+        if version != "pendiente" and not SEMVER.fullmatch(version):
+            problems.append(f"{label}: Versión esperada X.Y.Z o pendiente, encontrada {version!r}")
+        elif state in VERSION_REQUIRED and version == "pendiente":
+            problems.append(f"{label}: {state} exige Versión numérica, encontrada pendiente")
+        elif state in VERSION_PENDING and version != "pendiente":
+            problems.append(f"{label}: {state} exige Versión pendiente, encontrada {version}")
+    if increment is None:
+        return problems
+    if increment not in INCREMENTS:
+        return problems + [f"{label}: Incremento esperado PATCH, MINOR o MAJOR, encontrado {increment!r}"]
+    if kind not in TYPES:
+        return problems
+    minimum = "MINOR" if kind in MINOR_TYPES else "PATCH"
+    if INCREMENTS.index(increment) < INCREMENTS.index(minimum):
+        problems.append(f"{label}: Incremento mínimo {minimum} para {kind}, encontrado {increment}")
+    elif increment != minimum:
+        outside_code = re.sub(r"<!--.*?-->", "", "\n".join(line for _, line in visible(text)), flags=re.S)
+        compatibility = re.search(r"^## Compatibilidad[ \t]*\n(.*?)(?=^## |\Z)", outside_code, re.M | re.S)
+        body = compatibility[1] if compatibility else ""
+        fields = ["Incremento justificado"]
+        if increment == "MAJOR":
+            fields.append("Incompatibilidad")
+        for key in fields:
+            if not field(body, key):
+                problems.append(f"{label}: Incremento {increment} exige «- {key}:» con contenido en Compatibilidad")
+    return problems
 
 
 def check_spec(root, folder, own, num, row, known):
@@ -564,7 +609,8 @@ def check_spec(root, folder, own, num, row, known):
             problems.append(f"{label}/reviews/{name} no corresponde a ninguna tarea")
     if "spec-review.md" in reviews and state == "DRAFT":
         problems.append(f"{label}: revisión de especificación antes de su fase")
-    if "final-review.md" in reviews and state in BEFORE_IMPLEMENTATION:
+    has_previous_version = state not in VERSION_PENDING and SEMVER.fullmatch(head["Versión"] or "")
+    if "final-review.md" in reviews and state in BEFORE_IMPLEMENTATION and not has_previous_version:
         problems.append(f"{label}: auditoría final antes de su fase")
     if state in NEEDS_SPEC_REVIEW and verdicts.get("spec-review.md") != "APPROVED":
         problems.append(f"{label}: {state} sin revisión de especificación APPROVED")
@@ -635,6 +681,125 @@ def check_spec(root, folder, own, num, row, known):
         if any(states[tid] != "VERIFIED" for tid in mandatory):
             problems.append(f"{label}: VERIFIED con tareas obligatorias sin verificar")
     return problems
+
+
+def parse_changelog(text):
+    """Secciones de versión y metadatos estructurados fuera de los bloques de código."""
+    problems, sections = [], []
+    body = "\n".join(line for _, line in visible(text))
+    for section in re.split(r"^## ", body, flags=re.M)[1:]:
+        title, _, content = section.partition("\n")
+        heading = VERSION_HEADING.fullmatch(title)
+        if not heading:
+            problems.append(f"CHANGELOG.md: encabezado esperado X.Y.Z · AAAA-MM-DD, encontrado {title!r}")
+            continue
+        version, day = heading.groups()
+        try:
+            date.fromisoformat(day)
+        except ValueError:
+            problems.append(f"CHANGELOG.md, {version}: fecha no válida {day}")
+        increments = re.findall(r"^- Incremento:([^\n]*)$", content, re.M)
+        refs = re.findall(r"^- Especificaciones:([^\n]*)$", content, re.M)
+        if version == VERSION_BASE:
+            if increments or refs:
+                problems.append(f"CHANGELOG.md, {version}: la base carece de Incremento y Especificaciones")
+            sections.append((version, None, ()))
+            continue
+        label = f"CHANGELOG.md, {version}"
+        increment = increments[0][1:] if len(increments) == 1 and increments[0].startswith(" ") else None
+        if increment not in INCREMENTS:
+            problems.append(f"{label}: se esperaba una línea «- Incremento: MAJOR, MINOR o PATCH», "
+                            f"encontradas {increments!r}")
+            increment = None
+        if len(refs) != 1 or not refs[0].startswith(" ") or not RELEASE_REFS.fullmatch(refs[0][1:]):
+            problems.append(f"{label}: se esperaba una línea «- Especificaciones: SPEC-NNN, …», encontradas {refs!r}")
+            references = ()
+        else:
+            references = tuple(refs[0][1:].split(", "))
+            if len(set(references)) != len(references):
+                problems.append(f"{label}: identificadores repetidos en Especificaciones {refs[0].strip()!r}")
+        sections.append((version, increment, references))
+    if not sections or sections[-1][0] != VERSION_BASE:
+        found = sections[-1][0] if sections else "ausente"
+        problems.append(f"CHANGELOG.md: versión base esperada {VERSION_BASE}, encontrada {found}")
+    return problems, sections
+
+
+def version_parts(version):
+    return tuple(int(component) for component in version.split("."))
+
+
+def check_version_steps(sections):
+    problems = []
+    for (newer, increment, _), (older, _, _) in zip(sections, sections[1:]):
+        previous = version_parts(older)
+        if increment is None:
+            if version_parts(newer) <= previous:
+                problems.append(f"CHANGELOG.md: anterior {older}, esperada una versión mayor, encontrada {newer}")
+            continue
+        component = 2 - INCREMENTS.index(increment)
+        expected = (*previous[:component], previous[component] + 1, *([0] * (2 - component)))
+        if version_parts(newer) != expected:
+            target = ".".join(str(value) for value in expected)
+            problems.append(f"CHANGELOG.md: incremento {increment}, anterior {older}, "
+                            f"esperada {target}, encontrada {newer}")
+    return problems
+
+
+def check_release_specs(root, names, sections):
+    problems, known, headers, listed, assigned = [], set(), {}, {}, {}
+    for name in names:
+        parts = name.split("/")
+        if len(parts) < 3 or parts[0] != "specs" or not (folder := FOLDER.fullmatch(parts[1])):
+            continue
+        ident = f"SPEC-{folder[1]}"
+        known.add(ident)
+        if parts[2:] == ["spec.md"]:
+            head = re.split(r"^## ", read(root, name), maxsplit=1, flags=re.M)[0]
+            headers[ident] = (field(head, "Versión"), field(head, "Incremento"))
+    for version, increment, refs in sections:
+        listed.setdefault(version, set()).update(refs)
+        for ident in refs:
+            label = f"CHANGELOG.md, {version}, {ident}"
+            if ident in assigned and assigned[ident] != version:
+                problems.append(f"{label}: figura en dos versiones, {assigned[ident]} y {version}")
+            assigned[ident] = version
+            if ident not in known:
+                problems.append(f"{label}: especificación desconocida")
+            elif ident in headers:
+                spec_version, spec_increment = headers[ident]
+                if spec_version != version:
+                    problems.append(f"{label}: Versión de cabecera {spec_version or 'ausente'}, sección {version}")
+                if spec_increment != increment:
+                    problems.append(f"{label}: Incremento de cabecera {spec_increment or 'ausente'}, "
+                                    f"sección {increment or 'ausente'}")
+    for ident, (version, _) in headers.items():
+        if SEMVER.fullmatch(version or "") and ident not in listed.get(version, ()):
+            problems.append(f"{ident}: Versión {version} sin sección correspondiente en CHANGELOG.md")
+    return problems
+
+
+def check_versions(root, names):
+    """Coherencia de la constante, Configuración, el registro y las cabeceras."""
+    changelog = read(root, "CHANGELOG.md") if "CHANGELOG.md" in names else ""
+    problems, sections = parse_changelog(changelog)
+    common = read(root, "core/common.py") if "core/common.py" in names else ""
+    assignment = re.search(r"^VERSION[ \t]*=[ \t]*(.+)$", common, re.M)
+    raw_version = assignment[1].strip() if assignment else "ausente"
+    quoted = re.fullmatch(r"""(["'])(.*?)\1""", raw_version)
+    value = quoted[2] if quoted else raw_version
+    latest = sections[0][0] if sections else "ausente"
+    if not quoted or not SEMVER.fullmatch(value):
+        problems.append(f"core/common.py: VERSION no válida {value!r} para SemVer, última sección {latest}")
+    elif value != latest:
+        problems.append(f"core/common.py: VERSION {value}, última sección del registro {latest}")
+    config_path = "docs/reference/configuration.md"
+    config = read(root, config_path) if config_path in names else ""
+    row = re.search(r"^\| Versión \| `([^`]+)` \|", config, re.M)
+    documented = row[1] if row else "ausente"
+    if not row or documented != value:
+        problems.append(f"{config_path}: Versión documentada {documented}, VERSION {value}")
+    return problems + check_version_steps(sections) + check_release_specs(root, names, sections)
 
 
 def check_evidence(root, names):
@@ -743,6 +908,9 @@ class Repository(unittest.TestCase):
     def test_specs(self):
         self.assertClean(check_specs(BASE, self.names))
 
+    def test_versions(self):
+        self.assertClean(check_versions(BASE, self.names))
+
     def test_templates(self):
         self.assertClean(check_templates(BASE, self.names))
 
@@ -762,6 +930,8 @@ SPEC = """# SPEC-001 · Ejemplo
 - Creada: 2026-01-01
 - Dependencias: ninguna
 - Relacionadas: ninguna
+- Incremento: MINOR
+- Versión: pendiente
 
 ## Requisitos funcionales
 
@@ -833,14 +1003,34 @@ INDEX = """# Índice
 ADR = ("# {title}\n\n- Identificador: {ident}\n- Fecha: {date}\n- Estado: {state}\n"
        "- Especificaciones relacionadas: ninguna\n\n" + "".join(f"## {s}\n\nTexto.\n\n" for s in ADR_SECTIONS))
 
+CHANGELOG = """# Cambios
+
+## 2.1.0 · 2026-01-02
+
+- Incremento: MINOR
+- Especificaciones: SPEC-002
+
+- Se retiró `docs/operacion.md`.
+- Se trasladó constitution.md.
+- Se menciona SPEC-001 en el texto.
+
+## 2.0.0 · 2026-01-01
+
+Versión base.
+"""
+
 FILES = {
     "README.md": "# Proyecto\n\n## Uso\n\n[Guía](docs/guide.md#uso), [inicio](#uso) y [English](README.en.md).\n\n"
                  "![Panel](docs/panel.png)\n",
     "README.en.md": "# Project\n\n## Usage\n\n[Guide](docs/guide.md#uso), [start](#usage) and [Español](README.md).\n\n"
                     "![Panel](docs/panel.en.png)\n",
-    "CHANGELOG.md": "# Cambios\n\n- Se retiró `docs/operacion.md`.\n- Se trasladó constitution.md.\n",
-    "docs/README.md": "# Documentación\n\n- [Guía](guide.md)\n- [ADR](adr/README.md)\n",
+    "CHANGELOG.md": CHANGELOG,
+    "core/common.py": 'VERSION = "2.1.0"\n',
+    "docs/README.md": "# Documentación\n\n- [Guía](guide.md)\n- [ADR](adr/README.md)\n"
+                      "- [Configuración](reference/configuration.md)\n",
     "docs/guide.md": "# Guía\n\n## Uso\n\nTexto de la guía.\n",
+    "docs/reference/configuration.md": "# Configuración\n\n| Valor | Predeterminado | Fuente |\n"
+                                       "| --- | --- | --- |\n| Versión | `2.1.0` | `VERSION` |\n",
     "docs/panel.png": "png\n",
     "docs/panel.en.png": "png\n",
     "docs/adr/README.md": "# Decisiones\n\n- [Plantilla](0000-template.md)\n- [ADR-0001](0001-decision.md)\n\n"
@@ -891,9 +1081,159 @@ class Detection(unittest.TestCase):
     def test_sample_is_valid(self):
         names = self.names()
         for check in (check_links, check_retired, check_content, check_docs_index, check_adr, check_readmes,
-                      check_specs):
+                      check_specs, check_versions):
             self.assertEqual(check(self.root, names), [], check.__name__)
         self.assertEqual(check_private(names), [])
+
+    def test_increment_field(self):
+        spec_path = "specs/001-ejemplo/spec.md"
+        for line, message in (
+            ("", "falta el campo Incremento"),
+            ("- Incremento: HOTFIX\n", "Incremento esperado PATCH, MINOR o MAJOR"),
+        ):
+            with self.subTest(line=line):
+                self.write(spec_path, SPEC.replace("- Incremento: MINOR\n", line))
+                self.assertDetects(check_specs(self.root, self.names()), message)
+        self.write(spec_path, SPEC)
+        self.assertEqual(check_specs(self.root, self.names()), [])
+
+    def test_version_states(self):
+        spec_path = "specs/001-ejemplo/spec.md"
+        for state, version, problem in (
+            ("DRAFT", "2.1.0", "DRAFT exige Versión pendiente"),
+            ("CANCELLED", "2.1.0", "CANCELLED exige Versión pendiente"),
+            ("IN_FINAL_REVIEW", "pendiente", "IN_FINAL_REVIEW exige Versión numérica"),
+            ("VERIFIED", "pendiente", "VERIFIED exige Versión numérica"),
+            ("IN_PROGRESS", "2.01.0", "Versión esperada X.Y.Z o pendiente"),
+        ):
+            with self.subTest(state=state, version=version):
+                self.write(spec_path, SPEC.replace("IN_PROGRESS", state).replace("pendiente", version))
+                self.write("specs/index.md", INDEX.replace("IN_PROGRESS", state))
+                self.assertDetects(check_specs(self.root, self.names()), problem)
+        self.write(spec_path, SPEC.replace("IN_PROGRESS", "DRAFT"))
+        self.write("specs/index.md", INDEX.replace("IN_PROGRESS", "DRAFT"))
+        (self.root / "specs/001-ejemplo/reviews/spec-review.md").unlink()
+        self.assertEqual(check_specs(self.root, self.names()), [])
+
+    def assign_example_version(self):
+        self.edit("specs/001-ejemplo/spec.md", "- Versión: pendiente", "- Versión: 2.2.0")
+        self.edit("CHANGELOG.md", "## 2.1.0", "## 2.2.0 · 2026-01-03\n\n"
+                  "- Incremento: MINOR\n- Especificaciones: SPEC-001\n\n## 2.1.0")
+        for name in ("core/common.py", "docs/reference/configuration.md"):
+            self.edit(name, "2.1.0", "2.2.0")
+
+    def test_assigned_version_keeps_audit_history(self):
+        self.assign_example_version()
+        spec_path = "specs/001-ejemplo/spec.md"
+        report = "001-ejemplo/reviews/final-review.md"
+        self.write(f"specs/{report}", REVIEW.format(scope="auditoría final"))
+        self.edit("specs/001-ejemplo/tasks.md", "- QA: pendiente", "- QA: pendiente\n- Obligatoria: no")
+        spec = read(self.root, spec_path)
+        for state in ("IN_PROGRESS", "IN_SPEC_REVIEW", "CHANGES_REQUESTED", "READY", "IN_FINAL_REVIEW", "VERIFIED"):
+            with self.subTest(state=state):
+                self.write(spec_path, spec.replace("IN_PROGRESS", state))
+                index = INDEX.replace("IN_PROGRESS", state)
+                self.write("specs/index.md", index.replace("| — |\n| SPEC-002", f"| [final]({report}) |\n| SPEC-002"))
+                self.assertEqual(check_specs(self.root, self.names()), [])
+                self.assertEqual(check_versions(self.root, self.names()), [])
+
+    def test_increment_minimum_and_compatibility_fields(self):
+        spec_path = "specs/001-ejemplo/spec.md"
+        justification = "- Incremento justificado: amplía una operación.\n"
+        incompatibility = "- Incompatibilidad: cambia la API.\n"
+        for kind, increment, body, problem in (
+            ("Funcionalidad", "PATCH", "", "Incremento mínimo MINOR"),
+            ("Corrección", "MINOR", "", "«- Incremento justificado:» con contenido"),
+            ("Corrección", "MINOR", "- Incremento justificado: \n", "«- Incremento justificado:» con contenido"),
+            ("Corrección", "MAJOR", justification, "«- Incompatibilidad:» con contenido"),
+            ("Corrección", "MAJOR", justification + "- Incompatibilidad: \n", "«- Incompatibilidad:» con contenido"),
+            ("Corrección", "MAJOR", "Sin cambios incompatibles.\n", "«- Incompatibilidad:» con contenido"),
+            ("Corrección", "MAJOR", justification + f"<!--\n{incompatibility}-->\n",
+             "«- Incompatibilidad:» con contenido"),
+            ("Corrección", "MINOR", justification, None),
+            ("Corrección", "MAJOR", justification + incompatibility, None),
+            ("Funcionalidad", "MINOR", "", None),
+        ):
+            with self.subTest(kind=kind, increment=increment, body=body):
+                spec = SPEC.replace("Tipo: Funcionalidad", f"Tipo: {kind}")
+                spec = spec.replace("Incremento: MINOR", f"Incremento: {increment}")
+                self.write(spec_path, spec + f"\n## Compatibilidad\n\n{body}")
+                self.write("specs/index.md", INDEX.replace("| IN_PROGRESS | Funcionalidad |", f"| IN_PROGRESS | {kind} |"))
+                problems = check_specs(self.root, self.names())
+                if problem:
+                    self.assertDetects(problems, problem)
+                else:
+                    self.assertEqual(problems, [])
+
+    def test_product_version_matches_latest_section(self):
+        self.write("core/common.py", 'VERSION = "2.1.1"\n')
+        self.assertDetects(check_versions(self.root, self.names()), "VERSION 2.1.1, última sección del registro 2.1.0")
+        for invalid in ("2.1", "02.1.0", "2.1.0-rc.1"):
+            with self.subTest(invalid=invalid):
+                self.write("core/common.py", f'VERSION = "{invalid}"\n')
+                self.assertDetects(check_versions(self.root, self.names()),
+                                   f"VERSION no válida {invalid!r} para SemVer, última sección 2.1.0")
+
+    def test_spec_version_needs_its_section(self):
+        spec_path = "specs/001-ejemplo/spec.md"
+        for state in ("IN_PROGRESS", "VERIFIED"):
+            with self.subTest(state=state):
+                self.write(spec_path, SPEC.replace("IN_PROGRESS", state).replace("pendiente", "2.2.0"))
+                self.assertDetects(check_versions(self.root, self.names()), "SPEC-001: Versión 2.2.0 sin sección")
+        self.write("CHANGELOG.md", CHANGELOG.replace("Especificaciones: SPEC-002", "Especificaciones: SPEC-001"))
+        self.assertDetects(check_versions(self.root, self.names()),
+                           "2.1.0, SPEC-001: Versión de cabecera 2.2.0, sección 2.1.0")
+
+    def test_release_increment_matches_spec(self):
+        self.assign_example_version()
+        self.assertEqual(check_versions(self.root, self.names()), [])
+        self.edit("CHANGELOG.md", "Incremento: MINOR", "Incremento: PATCH")
+        self.assertDetects(check_versions(self.root, self.names()),
+                           "SPEC-001: Incremento de cabecera MINOR, sección PATCH")
+
+    def test_configuration_matches_product_version(self):
+        config = "docs/reference/configuration.md"
+        self.edit(config, "`2.1.0`", "`2.0.0`")
+        self.assertDetects(check_versions(self.root, self.names()), "Versión documentada 2.0.0, VERSION 2.1.0")
+        self.edit(config, "`2.0.0`", "`2.1.0`")
+        self.assertEqual(check_versions(self.root, self.names()), [])
+
+    def test_release_metadata(self):
+        for line, invalid in (
+            ("- Incremento: MINOR", ""),
+            ("- Incremento: MINOR", "- Incremento: MINOR\n- Incremento: PATCH"),
+            ("- Incremento: MINOR", "- Incremento: MINOR."),
+            ("- Especificaciones: SPEC-002", ""),
+            ("- Especificaciones: SPEC-002", "- Especificaciones: SPEC-002\n- Especificaciones: SPEC-001"),
+            ("- Especificaciones: SPEC-002", "- Especificaciones: [SPEC-002](ejemplo.md)"),
+        ):
+            with self.subTest(invalid=invalid):
+                self.write("CHANGELOG.md", CHANGELOG.replace(line, invalid))
+                problems = check_versions(self.root, self.names())
+                self.assertDetects(problems, f"CHANGELOG.md, 2.1.0: se esperaba una línea «{line.split(':')[0]}:")
+        self.write("CHANGELOG.md", CHANGELOG.replace("Versión base.", "- Incremento: PATCH"))
+        self.assertDetects(check_versions(self.root, self.names()), "2.0.0: la base carece")
+        self.write("CHANGELOG.md", CHANGELOG)
+        self.assertEqual(check_versions(self.root, self.names()), [])
+
+    def test_release_steps(self):
+        for newer, increment, older, expected in (
+            ("2.3.0", "MINOR", "2.1.1", "2.2.0"),
+            ("2.2.0", "MINOR", "2.2.0", "2.3.0"),
+            ("2.1.1", "PATCH", "2.2.0", "2.2.1"),
+            ("3.2.0", "MAJOR", "2.1.1", "3.0.0"),
+        ):
+            with self.subTest(newer=newer, increment=increment, older=older):
+                self.write("CHANGELOG.md", CHANGELOG.replace("2.1.0", older).replace(
+                    "# Cambios\n", f"# Cambios\n\n## {newer} · 2026-01-03\n\n"
+                    f"- Incremento: {increment}\n- Especificaciones: SPEC-002\n", 1))
+                self.assertDetects(check_versions(self.root, self.names()),
+                                   f"anterior {older}, esperada {expected}, encontrada {newer}")
+        text = "# Cambios\n"
+        for version, increment in (("3.0.0", "MAJOR"), ("2.2.0", "MINOR"), ("2.1.1", "PATCH"), ("2.1.0", "MINOR")):
+            text += f"\n## {version} · 2026-01-02\n\n- Incremento: {increment}\n- Especificaciones: SPEC-002\n"
+        problems, sections = parse_changelog(text + "\n## 2.0.0 · 2026-01-01\n")
+        self.assertEqual(problems + check_version_steps(sections), [])
 
     def test_broken_link_anchor_escape_and_unversioned(self):
         self.edit("docs/guide.md", "Texto de la guía.",
