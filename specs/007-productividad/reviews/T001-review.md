@@ -31,3 +31,39 @@
 Las mediciones emplearon datos sintéticos y un motor simulado. La comprobación de API y navegador corresponde a T002 y T003. Estas limitaciones permiten evaluar T001.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-17
+
+- Especificación: SPEC-007
+- Alcance: T001 — Medir intervalos y uso por turno
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto independiente del autor, mismo revisor de la ronda 1
+- Modelo: GPT-6
+- Documentos evaluados: los de la ronda 1 en la versión del commit revisado, con atención a `specs/007-productividad/tasks.md`, `docs/integrations/inference-engines.md` y la ronda 1 de este informe.
+- Commit revisado: 4b8e2ec13d29
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git log -15 --oneline` y `git diff --check 727b1ebf1a3d..HEAD` | El árbol estaba limpio y el commit coincide con el encargo. Los requisitos, el plan y la normativa coinciden con la ronda anterior. El diff pasa la comprobación de formato. |
+| `./custodia test` con raíz y datos temporales | 267 pruebas superadas. Se mantienen los cuatro intervalos, el resto y los dos intentos de AC-001. La regresión de AC-002 cubre un evento con varias líneas, comentario y CRLF. También pasan los casos de uso repetido, cero explícito, falta de primer delta, solape, petición fuera de intervalo, excepción y petición tardía. |
+| Ensayo independiente de `Stream` y `Activity` con reloj simulado | Se obtienen 12, 33 y 15 s al dividir una línea entre paquetes y al dividir el evento entre varias líneas LF o CRLF. Con CR aislado se registra `split_turns=0`. La prueba de una primera línea con marca UTF-8 inicial tampoco detecta el delta útil. |
+| Ensayo independiente de `gateway` con un servidor HTTP sintético en loopback | La pasarela entrega las variantes y registra una petición y 12 tokens de salida en cada una. Se obtiene el desglose con LF y CRLF. Con CR aislado queda incompleto. |
+| Inspección y alimentación sintética del acumulador de líneas | El búfer de líneas de productividad conserva todas las líneas `data:` del evento pendiente y su tamaño crece con cada línea. Se libera al encontrar el separador. La ruta anterior libera las líneas a medida que las procesa. |
+| Comparación de la implementación con el plan y con la ruta anterior | Las llamadas de reserva, comprobación y cierre y las garantías de aislamiento se conservan. La rama de velocidades, uso previo y razonamiento sigue leyendo las mismas líneas. Los nuevos riesgos se concentran en la delimitación del evento y la memoria de la medición. |
+
+### Hallazgos
+
+- R1-01 corregido. Un delta útil repartido en varias líneas LF o CRLF se detecta al cerrar el evento. El reloj produce los tiempos esperados y la pasarela conserva el recuento de uso.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `core/telemetry.py:324`, `core/telemetry.py:362` | SPEC-007-FR-002, SPEC-007-AC-002 | El medidor omite eventos SSE válidos con CR aislado como fin de línea. La marca UTF-8 inicial también oculta la primera línea si contiene el delta útil. En la variante de CR se pierde el desglose de AC-002 aunque la pasarela entregue el evento y registre tokens. | Reconocer LF, CRLF y CR aislado para la medición y aceptar la marca UTF-8 inicial. Probar CRLF partido entre lecturas, CR aislado y un primer delta precedido por esa marca. Conservar la detección anterior de velocidades. |
+| R2-02 | MEDIUM | `core/telemetry.py:361` | SPEC-007-FR-002, rendimiento de `plan.md` | Antes del primer delta útil, el acumulador retiene todas las líneas `data:` de cada evento hasta encontrar el separador. Si la respuesta tarda en cerrar un evento, la memoria de la medición crece con el tamaño del evento. Al unir las líneas se crea otra copia de su contenido. | Acotar la memoria temporal por evento de la medición. Si se supera el límite, tratar el desglose como incompleto y conservar el reenvío y la telemetría previa. Comprobar el no crecimiento tras alcanzar el límite. |
+
+### Limitaciones
+
+Se usaron datos sintéticos y un motor simulado. La comprobación de API y navegador corresponde a T002 y T003. Estas limitaciones permiten evaluar T001.
+
+- Veredicto: CHANGES_REQUESTED
