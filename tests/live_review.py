@@ -106,7 +106,8 @@ class Plan:
     new: bool = False
 
     def __post_init__(self):
-        if (self.variant not in VARIANTS or self.kind not in ("manual", "SDD") or self.weight < 0
+        if (self.variant not in VARIANTS or self.kind not in ("manual", "SDD") or not isinstance(self.weight, int) or isinstance(self.weight, bool)
+                or self.weight < 0
                 or not math.isfinite(self.seconds) or self.seconds < 0 or (self.tokens is not None and self.tokens < 0)):
             raise Interrupted(f"Plan no válido en la ronda {self.round}: variante, tipo, peso o medidas desconocidos.")
 
@@ -445,7 +446,9 @@ def local_checks(home, data, conf, probe=None):
         raise Interrupted("El perfil temporal no puede ser un enlace ni salir del hogar temporal.")
     try:
         spec = json.loads(profile.read_text())
-        providers = spec.get("provider") or spec.get("providers") or {}
+        if "provider" in spec and "providers" in spec:
+            raise Interrupted("El perfil no puede declarar provider y providers a la vez.")
+        providers = spec.get("providers") or spec.get("provider") or {}
         if not isinstance(providers, dict) or len(providers) != 1:
             raise Interrupted("El perfil debe tener un único proveedor de loopback.")
         (name, provider), = providers.items()
@@ -457,7 +460,7 @@ def local_checks(home, data, conf, probe=None):
         served = {f"{name}/{model_id}" for model_id in models}
         if conf.get("model") not in served or loopback(conf.get("endpoint")) != loopback(options.get("baseURL")):
             raise Interrupted("El modelo o el servidor de motor.json no coinciden con el perfil temporal.")
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         raise Interrupted("Falta el perfil temporal de OpenCode o no es JSON.") from None
     except (AttributeError, TypeError):
         raise Interrupted("El perfil temporal o motor.json tienen una estructura no válida.") from None
@@ -528,7 +531,7 @@ def main(argv=None, out=print, probe=None):
         env = local_environment()
         try:
             conf = json.loads((env["CUSTODIA_DATA"] / "motor.json").read_text())
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             raise Interrupted("Falta el motor.json temporal del ensayo.") from None
         if not isinstance(conf, dict):
             raise Interrupted("motor.json no es un objeto.")

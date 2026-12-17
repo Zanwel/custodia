@@ -365,7 +365,8 @@ class Completeness(unittest.TestCase):
 
     def test_invalid_plans_and_mixed_round_markers_are_rejected(self):
         plan = self.matrix.plans[0]
-        for change in (dict(kind="otro"), dict(variant="otra"), dict(weight=-1), dict(seconds=-1.0), dict(tokens=-5)):
+        for change in (dict(kind="otro"), dict(variant="otra"), dict(weight=-1), dict(weight=float("inf")),
+                       dict(weight=float("nan")), dict(weight=True), dict(weight=2.5), dict(seconds=-1.0), dict(tokens=-5)):
             with self.subTest(change=change), self.assertRaises(bench.Interrupted):
                 replace(plan, **change)
         mixed = [replace(r, new=True) if r.variant == "candidata" and r.round == 2 else r for r in self.matrix.runs]
@@ -556,6 +557,21 @@ class LocalConditions(unittest.TestCase):
                 self.real_probe(dict(self.conf, window=window))
 
     def test_unexpected_structures_close_with_a_controlled_error(self):
+        deep = "[" * 100000 + "]" * 100000
+        self.write(dict(provider={}))
+        (self.home / ".config/opencode/opencode.json").write_text(deep)
+        with self.assertRaises(bench.Interrupted):
+            bench.local_checks(self.home, self.data, self.conf, self.probe())
+        both = self.profile()
+        both["providers"] = {"externo": {}}
+        self.write(both)
+        with self.assertRaisesRegex(bench.Interrupted, "a la vez"):
+            bench.local_checks(self.home, self.data, self.conf, self.probe())
+        self.write(self.profile())
+        (self.data / "motor.json").write_text(deep)
+        out = io.StringIO()
+        self.assertEqual(bench.main(["--local"], out=out.write, probe=self.probe()), 1)
+        self.assertIn("Falta el motor.json", out.getvalue())
         for variants in ("texto", 5, ["low"], None):
             with self.subTest(variants=variants), self.assertRaises(bench.Interrupted):
                 self.real_probe(models={"modelo": dict(variants=variants)})
