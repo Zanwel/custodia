@@ -9,7 +9,7 @@ Desde la raíz, ejecutar `python3 -m unittest discover -s tests -p test_docs.py`
 | Requisitos | 16 (15 funcionales y 1 no funcional) |
 | Con criterio | 16 de 16 |
 | Con tarea | 16 de 16 |
-| Criterios con tarea | 14 de 14 |
+| Criterios con tarea | 16 de 16 |
 | Tareas sin requisitos o criterios | 0 de 4 |
 | Referencias inexistentes | 0 |
 | Criterios sin observación verificable | 0 |
@@ -25,17 +25,17 @@ SPEC-008 está `VERIFIED` y aporta el banco. SPEC-010 está `DRAFT`, y esta espe
 
 ## Hallazgos
 
-AN-01. Cambiar `reasoning.decide` altera la política que usa el banco de SPEC-008 como referencia. FR-008 y AC-008 exigen congelar `anterior` y construir las tres políticas sobre ella, de modo que el informe del banco no cambie.
+AN-01. Cambiar `reasoning.decide` altera la política que usa el banco de SPEC-008 como referencia. FR-013 y AC-013 exigen congelar `previous` y construir las tres políticas sobre ella, de modo que el informe del banco no cambie.
 
 AN-02. El campo `qa` sube con `FAIL` y con `QA_GATE`, como registra la investigación de SPEC-008. La especificación lo declara así y la variante candidata lo usa tal cual.
 
 AN-03. Si SPEC-010 concluye conservar la política anterior, las tareas no se implementan y el coordinador propone al responsable cancelar la especificación, que es quien decide. Es un resultado válido, descrito en O3, los escenarios de error y los criterios de éxito.
 
-AN-04. Cada reserva, también las continuaciones y las sesiones nuevas, vuelve a decidir. FR-007 distingue el intento reservado, que conserva su nivel, de las reservas posteriores, que aplican la política vigente.
+AN-04. Cada reserva, también las continuaciones y las sesiones nuevas, vuelve a decidir. FR-011 distingue el intento reservado, que conserva su nivel, de las reservas posteriores (FR-012), que aplican la política vigente. Una pausa termina el intento y la reanudación es una reserva nueva.
 
 Ronda 2. Se corrigen los hallazgos de la ronda 1 de la revisión de la especificación: variantes definidas, autorización del responsable, referencia del banco, definición de recomendación y cancelación, obligaciones recuperadas de la propuesta original (`xhigh`, nube, no regresión, secuencia de contadores) y criterios con valores. SPEC-010 incorpora el registro de la recomendación.
 
-Ronda 3. Se corrigen los hallazgos de la ronda 2: los 15 requisitos son atómicos y cada criterio observa un valor, la referencia del banco es una copia literal que sirve de oráculo independiente, un reinicio descarta el intento, un cierre sin recomendación equivale a no tener recomendación, y T001 se divide en registrar la variante, congelar el banco y aplicar la política.
+Ronda 3. Se corrigen los hallazgos de la ronda 2: los 16 requisitos son atómicos y cada criterio observa un valor, la referencia del banco es una copia literal que sirve de oráculo independiente, un reinicio descarta el intento, un cierre sin recomendación equivale a no tener recomendación, y T001 se divide en registrar la variante, congelar el banco y aplicar la política.
 
 ## Resultado
 
