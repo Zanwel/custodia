@@ -6,9 +6,9 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ## Implementación
 
-### [ ] T001 — Proporcionar el destino efímero e instruir a los agentes
+### [x] T001 — Proporcionar el destino efímero e instruir a los agentes
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-009-FR-001, SPEC-009-FR-002
 - Criterios asociados: SPEC-009-AC-001, SPEC-009-AC-002
 - Dependencias: ninguna
@@ -18,11 +18,11 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Validación: `./custodia test`. Ejecutar tres escrituras en procesos Bubblewrap independientes. Con servidor simulado y visión, usar shell y read en la revisión y contrastar el contenido de imagen recibido con el PNG sintético. Verificar que read externo sigue denegado y gate y original quedan intactos. Probar también el aviso en caso de lectura fallida. Inspeccionar árbol, índice y objetos alcanzables tras cada checkpoint.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: a11d0651bebb
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Medir imágenes versionadas sin alterar el checkpoint
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-009-FR-003, SPEC-009-FR-004, SPEC-009-NFR-001
 - Criterios asociados: SPEC-009-AC-003, SPEC-009-AC-004, SPEC-009-AC-006
 - Dependencias: T001
