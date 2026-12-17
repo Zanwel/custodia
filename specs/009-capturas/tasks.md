@@ -34,9 +34,9 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Commit: 89be320724f5
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Documentar y validar la adopción en repositorios existentes
+### [x] T003 — Documentar y validar la adopción en repositorios existentes
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-009-FR-005, SPEC-009-NFR-001
 - Criterios asociados: SPEC-009-AC-005, SPEC-009-AC-006
 - Dependencias: T002
@@ -46,4 +46,4 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Validación: `./custodia test`. Reproducir quickstart.md mediante la clase CaptureHistory y la guía en repositorios temporales y comparar la lista de blobs alcanzables antes y después sin reescritura.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: 610bb4b5c074
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)

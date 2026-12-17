@@ -31,3 +31,35 @@
 La comparación usa contenidos sintéticos y repositorios temporales. El hallazgo afecta a la reproducción de las instrucciones publicadas. El arnés de revisión confirmó los resultados técnicos de las consultas.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-17
+
+- Especificación: SPEC-009
+- Alcance: segunda revisión de T003, SPEC-009-FR-005, SPEC-009-NFR-001 y sus criterios asociados.
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto nuevo respecto del implementador, continuidad de la primera ronda.
+- Modelo: GPT-6
+- Documentos evaluados: `AGENTS.md`, `specs/{constitution,workflow,index,qa-policy}.md`, `specs/009-capturas/{spec,plan,tasks,quickstart}.md`, la primera ronda de este informe y `docs/architecture/orchestration.md`.
+- Commit revisado: e6d93ef09499
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git log` y `git diff --check e878114..HEAD` | El commit solicitado tenía el árbol limpio. La corrección sincroniza el recorrido con la guía y añade una salida detallada en la prueba. El código de ejecución conserva el aislamiento, el checkpoint y los avisos ya revisados. |
+| `./custodia test` con raíz y datos temporales | 261 pruebas superadas. |
+| `CUSTODIA_CAPTURE_HISTORY_DETAIL=1 PYTHONPATH=. python3 -m unittest discover -s tests -p test_qa_copies.py -k CaptureHistory` | Un caso ejecutado. El recorrido imprimió las cuatro consultas en cada repositorio antes de limpiar los temporales. En ambos se siguieron `recurso.png` y `referencia.png`. El último commit dio el alta del recurso en la variante temporal y una modificación de la referencia en el control. El historial de la referencia mostró una y cuatro versiones, respectivamente. Ambos repositorios mostraron el tamaño del almacén. |
+| Comparación independiente de los conjuntos de blobs entre checkpoints | Se consultó el tipo de cada objeto alcanzable. Todos los blobs iniciales siguieron alcanzables. La variante temporal sumó un blob para el recurso y el control sumó uno para ese recurso y tres para la referencia. El cuarto turno conservó el mismo conjunto en ambas variantes. |
+| `PYTHONPATH=. python3 tests/test_qa_copies.py ImageCheckpoints` | Cinco pruebas superadas, incluidas las comprobaciones de fallo, límite, parada, rutas adversas y enlaces. El punto de entrada directo conserva la corrección de T002 R1-01. |
+
+### Hallazgos
+
+- R1-01 corregido. El comando de `quickstart.md` permite reproducir las consultas descritas por la guía y contrastar su salida en ambos repositorios mientras están disponibles.
+
+Sin hallazgos nuevos.
+
+### Limitaciones
+
+Se usaron datos sintéticos y repositorios temporales. La comprobación de los historiales y sus consultas se ejecutó con Git real. Estas limitaciones no impiden aprobar T003.
+
+- Veredicto: APPROVED
