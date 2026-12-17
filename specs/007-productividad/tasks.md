@@ -36,7 +36,7 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ### [ ] T003 — Presentar los resultados en Seguimiento
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-007-FR-001, SPEC-007-FR-002, SPEC-007-FR-003, SPEC-007-FR-004, SPEC-007-FR-005, SPEC-007-FR-006
 - Criterios asociados: SPEC-007-AC-001, SPEC-007-AC-002, SPEC-007-AC-003, SPEC-007-AC-004, SPEC-007-AC-005, SPEC-007-AC-006
 - Dependencias: T002
@@ -45,5 +45,5 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Aceptación: En Seguimiento se presentan los tiempos y cocientes de AC-001 a AC-005, y ambas variantes de AC-006 en ES y EN sin desbordamientos ni errores de consola.
 - Validación: `./custodia test`. Ejecutar `node --check web/app.js` y quickstart.md.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
-- Commit: pendiente
-- QA: pendiente
+- Commit: 0a087b239b2d
+- QA: solicitada
