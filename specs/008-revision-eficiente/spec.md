@@ -1,7 +1,7 @@
 # SPEC-008 · Precisión y coste de la revisión independiente
 
 - Identificador: SPEC-008
-- Estado: READY
+- Estado: IN_PROGRESS
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-007
@@ -111,4 +111,4 @@ Peso, carácter visual y vueltas a FIX son aproximaciones a dificultad. El ensay
 
 ## Criterios de éxito
 
-Menos caracteres en entradas redundantes y una sola copia de trabajo desechable activa en el caso normal. La ventaja en calidad o velocidad requiere el ensayo comparativo.
+Menos caracteres en entradas redundantes y una sola copia de trabajo desechable activa en el caso normal. La ventaja en calidad o velocidad requiere el ensayo comparativo real de SPEC-010. Aquí se verifica la comparación simulada.

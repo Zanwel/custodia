@@ -57,7 +57,7 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 - Archivos: `tests/test_review_cost.py`, `tests/live_review.py`, `docs/development/testing.md`, `docs/development/validation.md`
 - Implementación: Crear banco simulado y entrada local que solo valida las condiciones del ensayo, según research.md y quickstart.md. Implementar elección por riesgo, controles y puntuación ciega según contracts/ensayo.md.
 - Aceptación: Solicita respectivamente Bajo, Alto, Alto y Alto, con Bajo si falta Alto y auto si falta Bajo o se rechazó el parámetro. Se rechaza la recomendación de la candidata y se publican por separado calidad, tiempo, cobertura y coste por peso correcto. `--local` con entorno válido o inválido termina con código 1 sin recomendación y declara que el recorrido real no está implementado. Se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
-- Validación: `./custodia test`. Comprobar el par de FAIL de AC-007, falta de clasificación, orden permutado, perfil temporal ausente o incompatible y peso 4 tras reinicio. Ejecutar la simulación de quickstart.md. El ensayo real queda para SPEC-010.
+- Validación: `./custodia test`. Comprobar el par de FAIL de AC-007, falta de clasificación, orden permutado, perfil temporal ausente o incompatible y peso 4 tras reinicio. Comprobar AC-009 con el entorno válido y con el hogar real, el perfil enlazado o incompatible y el motor ocupado. Ejecutar la simulación de quickstart.md. El ensayo real queda para SPEC-010.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: b9cf305fabee
 - QA: [CHANGES_REQUESTED](reviews/T004-review.md)
