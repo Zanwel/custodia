@@ -54,6 +54,8 @@ Cada sesión usa su propia pasarela. Dos proyectos locales a la vez significan d
 
 `Meter.target` reinicia las lecturas cuando cambia el puerto o el modelo. `valid_metric` descarta valores negativos o no finitos. `Office.telemetry` añade las sesiones en curso, y `GET /api/telemetry` lo entrega al panel.
 
+Para medir el tiempo de una tarea ordinaria, la pasarela toma el primer fragmento SSE con texto, razonamiento o contenido de una llamada a herramienta. Los metadatos de rol y los fragmentos vacíos no terminan la espera. El intervalo desde ese fragmento hasta el cierre incluye el transporte de la respuesta. El tiempo del agente fuera de petición incluye las herramientas y la orquestación. Los usos de herramienta observados se cuentan aparte. Si falta el primer fragmento útil, una petición queda abierta o los intervalos se solapan o salen del tiempo del agente, el desglose interior del turno queda incompleto. La medición de velocidades conserva su propio reloj.
+
 ## Límites
 
 - Custodia no gestiona los motores. No los instala, no los arranca ni cambia su configuración.

@@ -13,6 +13,7 @@ import math
 import re
 import threading
 import time
+from contextlib import contextmanager
 from urllib.parse import urlparse
 
 COUNTERS = dict(
@@ -22,6 +23,104 @@ COUNTERS = dict(
     decode_s="llamacpp:tokens_predicted_seconds_total",
 )
 BUSY = ("llamacpp:requests_processing",)
+NS_PER_MS = 1_000_000
+MAX_COUNT = 2**53 - 1
+
+
+def valid_count(value):
+    return type(value) is int and 0 <= value <= MAX_COUNT
+
+
+def useful_delta(event):
+    """Identifica el primer fragmento con texto o una llamada en construcción."""
+    choices = event.get("choices")
+    if not isinstance(choices, list):
+        return False
+    for choice in choices:
+        delta = choice.get("delta") if isinstance(choice, dict) else None
+        if not isinstance(delta, dict):
+            continue
+        if any(isinstance(delta.get(key), str) and delta[key] for key in ("content", "reasoning", "reasoning_content")):
+            return True
+        calls = delta.get("tool_calls")
+        for call in calls if isinstance(calls, list) else ():
+            function = call.get("function") if isinstance(call, dict) else None
+            if isinstance(function, dict) and any(
+                isinstance(function.get(key), str) and function[key] for key in ("name", "arguments")
+            ):
+                return True
+    return False
+
+
+class Turn:
+    """Medición efímera de un turno. Activity protege las cifras de la pasarela."""
+
+    def __init__(self, enabled):
+        self.enabled = enabled
+        self.start = time.monotonic_ns() if enabled else None
+        self.blocks = dict(copy=0, agent=0, check=0, retry=0, git=0)
+        self.attempts = self.tools = 0
+        self.usage = dict(requests=0, known_in=0, known_out=0, input=0, output=0)
+        self.pending = self.wait = self.generation = 0
+        self.first_request = self.last_end = self.agent_start = self.agent_end = None
+        self.complete = True
+        self.sealed = False
+
+    @contextmanager
+    def measure(self, key):
+        if not self.enabled:
+            yield
+            return
+        start = time.monotonic_ns()
+        if key == "agent":
+            self.agent_start = start
+        if key in ("check", "retry"):
+            self.attempts += 1
+        try:
+            yield
+        finally:
+            end = time.monotonic_ns()
+            self.blocks[key] += end - start
+            if key == "agent":
+                self.agent_end = end
+
+    def complete_request(self, stats, interval):
+        self.pending -= 1
+        start, first, end = interval
+        self.usage["requests"] += 1
+        prompt = stats.get("prompt")
+        cached = stats.get("cached", 0)
+        completion = stats.get("completion")
+        if valid_count(prompt) and valid_count(cached):
+            self.usage["known_in"] += 1
+            self.usage["input"] += max(0, prompt - cached)
+        if valid_count(completion):
+            self.usage["known_out"] += 1
+            self.usage["output"] += completion
+        if first is None or not start <= first <= end or (self.last_end is not None and start < self.last_end):
+            self.complete = False
+        else:
+            self.wait += first - start
+            self.generation += end - first
+        if self.first_request is None:
+            self.first_request = start
+        self.last_end = end
+
+    def close(self, end):
+        if not self.enabled:
+            return None
+        blocks = {f"{key}_ms": value // NS_PER_MS for key, value in self.blocks.items()}
+        active = (end - self.start) // NS_PER_MS
+        row = dict(blocks, turns=1, active_ms=active, other_ms=active - sum(blocks.values()),
+                   attempts=self.attempts, tools=self.tools,
+                   split_turns=0, wait_first_ms=0, generation_ms=0, outside_ms=0, **self.usage)
+        if (self.complete and not self.pending and self.usage["requests"] and self.agent_end is not None
+                and self.agent_start <= self.first_request <= self.last_end <= self.agent_end):
+            wait = self.wait // NS_PER_MS
+            generation = self.generation // NS_PER_MS
+            row.update(split_turns=1, wait_first_ms=wait, generation_ms=generation,
+                       outside_ms=blocks["agent_ms"] - wait - generation)
+        return row
 
 
 def valid_metric(value):
@@ -201,13 +300,15 @@ class Meter:
 class Stream:
     """Analiza al vuelo la respuesta SSE de chat/completions: primer token, uso y tiempos."""
 
-    def __init__(self, meter, observe=None, period=None, reasoning=None):
+    def __init__(self, meter, observe=None, period=None, reasoning=None, *, measure=False):
         self.meter = meter
         self.period = meter.period if meter and period is None else period
         self.observe = observe
         self.reasoning = reasoning
         self.start = time.monotonic()
         self.first = None
+        self.measured_start = time.monotonic_ns() if measure else None
+        self.first_useful = None
         self.buf = b""
         self.event_complete = False
         self.done = False
@@ -235,7 +336,9 @@ class Stream:
                 continue
             if self.first is None and (b'"content"' in payload or b'"reasoning' in payload or b'"tool_calls"' in payload):
                 self.first = time.monotonic()
-            if self.reasoning or b'"usage"' in payload or b'"timings"' in payload:
+            measure = self.measured_start is not None and self.first_useful is None
+            legacy_parse = self.reasoning or b'"usage"' in payload or b'"timings"' in payload
+            if legacy_parse or measure:
                 try:
                     event = json.loads(payload)
                 except (ValueError, RecursionError):
@@ -246,6 +349,10 @@ class Stream:
                     self.reasoning.observe(event)
                 if not isinstance(event, dict):
                     continue
+                if measure and useful_delta(event):
+                    self.first_useful = time.monotonic_ns()
+                if not legacy_parse:
+                    continue
                 self.usage = event.get("usage") or self.usage
                 timings = event.get("timings")
                 if isinstance(timings, dict) and timings:
@@ -253,6 +360,10 @@ class Stream:
                     if self.observe:
                         self.observe(timings)
         return bool(self.reasoning and self.event_complete and not self.buf and self.reasoning.check())
+
+    def measured_interval(self):
+        if self.measured_start is not None:
+            return self.measured_start, self.first_useful, time.monotonic_ns()
 
     def output_limit(self, *, end=False):
         return (self.reasoning and (end or self.done) and self.event_complete and not self.buf

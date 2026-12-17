@@ -136,14 +136,17 @@ class Gateway(http.server.BaseHTTPRequestHandler):
     def forward(self, data, interactive=False):
         conn = http.client.HTTPConnection("127.0.0.1", self.server.port, timeout=3)
         meter = self.server.meter
-        trace = self.server.activity.reasoning
+        activity = self.server.activity
+        trace = activity.reasoning
         if trace and data is not None and not interactive:
             trace.auxiliary = True
         reading = reasoning.Request(trace) if interactive and trace else None
-        probe = Stream(meter, self.server.activity.observe, self.server.period, reading) if data is not None else None
+        measure = bool(data is not None and activity.turn and activity.turn.enabled)
+        probe = (Stream(meter, activity.observe, self.server.period, reading, measure=measure)
+                 if data is not None else None)
         if probe and meter:
             meter.begin(probe.period)
-        self.server.activity.request()
+        activity.request(measure)
         try:
             conn.connect()
             conn.sock.settimeout(890)
@@ -175,22 +178,24 @@ class Gateway(http.server.BaseHTTPRequestHandler):
         except (OSError, http.client.HTTPException):
             self.close_connection = True
         finally:
+            interval = probe.measured_interval() if measure else None
             conn.close()
-            self.server.activity.done()
+            activity.done()
             if reading:
                 reading.close()
             if probe:
                 stats = probe.stats()
                 if meter:
                     meter.end(stats, probe.period)
-                self.server.activity.count(stats)
+                activity.count(stats, interval)
 
 
 class Activity:
     """Señales de vida de una sesión para el vigilante y la telemetría."""
 
-    def __init__(self, period=None):
+    def __init__(self, period=None, turn=None):
         self.period = period
+        self.turn = turn
         self.reasoning = None
         self.rejected_effort = False
         self.mu = threading.Lock()
@@ -210,11 +215,13 @@ class Activity:
         self.cached = 0
         self.speeds = {}
 
-    def request(self):
+    def request(self, measure=False):
         with self.mu:
             self.flight += 1
             self.since = time.monotonic()
             self.last_request = self.since
+            if measure and not self.turn.sealed:
+                self.turn.pending += 1
 
     def byte(self):
         self.last_byte = time.monotonic()
@@ -267,8 +274,23 @@ class Activity:
                 saved["total"] += rates["total"]
                 saved["peak"] = max(saved["peak"], rates["peak"])
 
-    def count(self, stats):
+    @contextlib.contextmanager
+    def measure_agent(self):
+        with self.turn.measure("agent"):
+            try:
+                yield
+            finally:
+                with self.mu:
+                    self.turn.sealed = True
+
+    def measurement(self, end):
         with self.mu:
+            return self.turn.close(end)
+
+    def count(self, stats, interval=None):
+        with self.mu:
+            if interval is not None and not self.turn.sealed:
+                self.turn.complete_request(stats, interval)
             self._rates(stats.get("prefill"), stats.get("decode"))
             self.generating = self.processing = 0
             self.requests += 1
@@ -853,6 +875,8 @@ def invoke(
     repair_kind = None
     with tempfile.TemporaryDirectory(prefix="cus-") as name, contextlib.ExitStack() as stack:
         temp = Path(name)
+        if activity.turn and activity.turn.enabled:
+            stack.callback(lambda: setattr(activity.turn, "tools", reply.tools))
         relay = stack.enter_context(gateway(temp, conf, meter, activity, stop))
         if conf.get("internet"):
             stack.enter_context(net.services(relay, log.with_suffix(".net.log"), context7_secret()))

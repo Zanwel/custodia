@@ -44,7 +44,7 @@ from .common import (
     validate,
 )
 from .providers import EFFORTS, Watcher
-from .telemetry import Meter
+from .telemetry import Meter, Turn
 
 IGNORE = """node_modules/
 .venv/
@@ -1563,6 +1563,7 @@ class Office:
                         self.persist()
                         continue
 
+                    turn = Turn(p["mode"] in ("plan", "spec") and not t.get("audit")) if kind == "build" else None
                     if kind == "docs":
                         doc["status"] = "running"
                         label = f"Documentando con {agents.LABEL[doc['agent']]} · intento {doc.get('attempts', 0) + 1}"
@@ -1589,7 +1590,7 @@ class Office:
                             p["events"][-1].update(decision=decision, task=task)
                     p["reasoning"] = decision
                     p.pop("reasoning_stats", None)
-                    activity = sandbox.Activity(self.meter.period) if lane == "local" else None
+                    activity = sandbox.Activity(self.meter.period, turn) if lane == "local" else None
                     if kind == "build":
                         activity.reasoning = reasoning.Trace(decision)
                     record(p, "run", label)
@@ -1712,6 +1713,7 @@ class Office:
         """Comprueba una entrega y, tras un fallo de QA, prueba una vez sobre otra copia."""
         qa = t["phase"] == "QA"
         stop = self.stopper(p)
+        turn = self.busy[p["id"]]["activity"].turn
         first_error = ""
         for attempt in range(1, (2 if qa else 1) + 1):
             gate = Path(tmp) / f"gate-{attempt}"
@@ -1724,8 +1726,10 @@ class Office:
             try:
                 if stop.is_set():
                     raise sandbox.Stop()
-                copy_repository(work, gate, skip, tmp, out.setdefault("copy_notes", []).append)
-                sandbox.check(gate, check_log, command, stop, self.agent(p, "cache"), p.get("display", False))
+                with turn.measure("copy"):
+                    copy_repository(work, gate, skip, tmp, out.setdefault("copy_notes", []).append)
+                with turn.measure("check" if attempt == 1 else "retry"):
+                    sandbox.check(gate, check_log, command, stop, self.agent(p, "cache"), p.get("display", False))
             except sandbox.Stop:
                 result, note = "STOP", "Comprobación interrumpida"
             except sandbox.CheckFailed as e:
@@ -1843,13 +1847,15 @@ class Office:
         copy_notes = []
         running = self.busy[p["id"]]
         activity = running["activity"]
+        turn = activity.turn
         with tempfile.TemporaryDirectory(prefix="cus-review-") as tmp:
             target = work
             if phase == "QA":
                 if git(work, "status", "--porcelain"):
                     raise Halt("Hay cambios externos antes de QA. Revisa el repositorio.")
                 target = Path(tmp) / "review"
-                copy_repository(work, target, skip, tmp, copy_notes.append)
+                with turn.measure("copy"):
+                    copy_repository(work, target, skip, tmp, copy_notes.append)
             role = "qa" if phase == "QA" else "dev"
             if running["decision"]["reason"] == "refocus":
                 with self.mu:
@@ -1866,12 +1872,13 @@ class Office:
             if phase == "QA":
                 trace.reserve_output = lambda: self._reserve_qa_output(p)
             try:
-                out = sandbox.invoke(
-                    target, path, conf, prompt, t["id"], self.stopper(p),
-                    self.agent(p, role), self.agent(p, "cache"), session, p.get("display", False),
-                    self.meter, activity, outcomes(p),
-                    **({"receipt_repair": repair} if repair else {}),
-                )
+                with activity.measure_agent():
+                    out = sandbox.invoke(
+                        target, path, conf, prompt, t["id"], self.stopper(p),
+                        self.agent(p, role), self.agent(p, "cache"), session, p.get("display", False),
+                        self.meter, activity, outcomes(p),
+                        **({"receipt_repair": repair} if repair else {}),
+                    )
             finally:
                 trace.reserve = None
                 trace.reserve_output = None
@@ -1906,7 +1913,8 @@ class Office:
             try:
                 if git(work, "rev-parse", "HEAD") != p["head"]:
                     raise Halt("El repositorio cambió durante el relevo. Revisa los cambios.")
-                out["head"] = checkpoint(work, f"Custodia · {t['id']} · {phase} · REFOCUS")
+                with turn.measure("git"):
+                    out["head"] = checkpoint(work, f"Custodia · {t['id']} · {phase} · REFOCUS")
             except Halt:
                 raise
             except (OSError, Fault, subprocess.SubprocessError) as exc:
@@ -1919,7 +1927,8 @@ class Office:
             before = store_bytes(work)
         except (OSError, Fault, subprocess.SubprocessError, ValueError):
             before = None
-        out["head"] = checkpoint(work, f"Custodia · {t['id']} · {phase} · {out['result']}")
+        with turn.measure("git"):
+            out["head"] = checkpoint(work, f"Custodia · {t['id']} · {phase} · {out['result']}")
         try:
             after = store_bytes(work)
             if before is not None:
@@ -1932,6 +1941,7 @@ class Office:
 
     def finish(self, snapshot, out):
         """Aplica el resultado de una sesión de implementación o revisión."""
+        end = time.monotonic_ns()
         offline = False
         if out["result"] == "RETRY":
             with self.mu:
@@ -1987,6 +1997,7 @@ class Office:
                 if "adaptive" in t:
                     t["adaptive"]["profile"] = reasoning.profile(busy["conf"])
             activity = busy["activity"]
+            busy["measurement"] = activity.measurement(end)
             activity.add_totals(st)
             elapsed = max(0, now() - busy["since"])
             # Mismo intervalo para coste y peso. Excluye la documentación y el trabajo anterior a la medición.

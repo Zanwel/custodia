@@ -8,7 +8,7 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 
 ### [ ] T001 — Medir intervalos y uso por turno
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-007-FR-001, SPEC-007-FR-002
 - Criterios asociados: SPEC-007-AC-001, SPEC-007-AC-002
 - Dependencias: ninguna
