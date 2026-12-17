@@ -20,9 +20,9 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 - Commit: c09196ed8407, 29ed68fb1f3e
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Asignar la versión retroactiva y actualizar VERSION
+### [x] T002 — Asignar la versión retroactiva y actualizar VERSION
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-011-FR-001, SPEC-011-FR-008, SPEC-011-FR-016, SPEC-011-NFR-001
 - Criterios asociados: SPEC-011-AC-001, SPEC-011-AC-007, SPEC-011-AC-014, SPEC-011-AC-015
 - Dependencias: T001
@@ -32,11 +32,11 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 - Validación: `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales, y diff textual de la tarea en `core/`.
 - Evidencias: salida de la suite y de `git grep`, secciones y cabeceras inspeccionadas y diff textual de `core/`.
 - Commit: bd8dd2eaec7c
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
 ### [ ] T003 — Comprobar la coherencia de la versión en la suite
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-011-FR-002, SPEC-011-FR-003, SPEC-011-FR-004, SPEC-011-FR-005, SPEC-011-FR-008, SPEC-011-FR-009, SPEC-011-FR-010, SPEC-011-FR-011, SPEC-011-FR-012, SPEC-011-FR-017, SPEC-011-FR-018
 - Criterios asociados: SPEC-011-AC-002, SPEC-011-AC-003, SPEC-011-AC-004, SPEC-011-AC-008, SPEC-011-AC-009, SPEC-011-AC-010, SPEC-011-AC-011, SPEC-011-AC-016, SPEC-011-AC-017
 - Dependencias: T002
