@@ -28,10 +28,23 @@ Si dispones de Ubuntu y quieres incluir la prueba opcional de pantalla virtual, 
 | Red | Filtros de destino, proxy, perfiles con y sin Internet y pasarela de Context7 | [Red](../../tests/test_net.py) |
 | Inferencia | Cancelación antes y durante la respuesta, descarte de peticiones pendientes, razonamiento y separación de motores | [Transporte](../../tests/test_transport.py) |
 | Razonamiento adaptativo | Esfuerzo por intento, compatibilidad, relevo, persistencia y cobertura | [Política y medición](../../tests/test_reasoning.py) y [panel](../../tests/panel_reasoning.cjs) |
+| Revisión eficiente | Pauta de rechazo, contexto sin duplicados, liberación de copias y banco de comparación de esfuerzos con puntuación ciega | [Sesiones](../../tests/test_session_integrity.py), [copias](../../tests/test_qa_copies.py) y [banco](../../tests/test_review_cost.py) |
 
 ## Validar las capturas y el historial
 
 El [recorrido de SPEC-009](../../specs/009-capturas/quickstart.md) compara dos repositorios sintéticos. Los generadores se ejecutan en Bubblewrap. Comprueba los blobs alcanzables y el evento de cada checkpoint. La prueba `ImageCheckpoints` cubre además el recuento de contenido compartido y los errores de medición. El [transporte](../../tests/test_transport.py) verifica que OpenCode con visión puede leer la copia auxiliar de QA.
+
+## Comparar esfuerzos de razonamiento en QA
+
+El [banco de SPEC-008](../../tests/live_review.py) compara la política vigente, Alto uniforme y una candidata por riesgo que pide Alto con peso 5 o más, carácter visual o dos vueltas a corrección. Es una herramienta de pruebas: no cambia la CLI ni la política de producción. Exige exactamente una opción y termina con código 0 si el ensayo es correcto, incluso sin ventaja, 1 si se cierra sin recomendación y 2 si se usa mal.
+
+```bash
+PYTHONPATH=. python3 tests/live_review.py --simulate
+```
+
+La simulación usa datos prefijados y reloj inyectado, sin motor ni red. Publica por separado detecciones, falsos OK, rechazos injustificados y sin fundamento, inconclusas, tiempo, cobertura de tokens y coste por peso correcto. La recomendación solo sale de los resultados contrastados con el oráculo y de la clasificación ciega de cada rechazo: una persona independiente, sin conocer la variante, marca cada FAIL como «reproducido», «sin fundamento» o «invalidar». Sin clasificación completa, con un perfil ausente o incompatible, con cobertura desigual o con un rechazo reproducido sobre un control correcto, el ensayo se cierra sin recomendación. Se descarta cualquier variante que empeore un contador de errores, reduzca las detecciones de un caso o reduzca el peso correcto. Solo se recomienda una variante con ventaja en dos de cada tres rondas y confirmada en casos nuevos. Una recomendación orienta una decisión y no activa nada.
+
+`--local` comprueba las condiciones del ensayo real: datos y raíz temporales, un único proveedor de loopback con los niveles Bajo y Alto, y un `motor.json` adaptativo con `auto` desactivado. Después se cierra sin recomendación, porque el recorrido con inferencia real queda pendiente y exige tu autorización expresa. No lo inicies con el motor ocupado ni sin una persona que clasifique los rechazos a ciegas.
 
 ## Pruebas con inferencia real
 

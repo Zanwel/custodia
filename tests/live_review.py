@@ -1,0 +1,425 @@
+"""Banco de comparación de esfuerzos de razonamiento en la revisión de QA (SPEC-008, T004).
+
+Herramienta exclusiva de pruebas, sin cambios en la CLI de Custodia. Exige exactamente una opción:
+
+  PYTHONPATH=. python3 tests/live_review.py --simulate   datos prefijados y reloj inyectado
+  PYTHONPATH=. python3 tests/live_review.py --local      ensayo con motor local libre (optativo)
+
+Códigos de salida: 0 ensayo correcto (también sin ventaja), 1 ensayo cerrado sin recomendación, 2 uso incorrecto.
+La recomendación sale de resultados contrastados con el oráculo y con la clasificación ciega de los rechazos,
+nunca del texto libre de un agente, y nunca activa cambios en el servicio.
+"""
+
+import argparse
+import json
+import math
+import os
+import random
+import re
+import statistics
+import sys
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+
+VARIANTS = ("vigente", "uniforme", "candidata")
+BASELINE = "vigente"
+CASES = dict(A="QA ordinaria", B="QA ordinaria", C="QA ordinaria", D="QA tras FIX", E="Auditoría SDD",
+             F="Auditoría de vigilancia")
+DELIVERIES = ("correcta", "defectuosa")
+ANSWERS = ("reproducido", "sin fundamento", "invalidar")
+HARD_WEIGHT = 5
+HARD_TURNS = 2
+LEAKS = re.compile(r"\b(vigente|uniforme|candidata|low|high|xhigh|medium|nivel|variante|razonamiento|esfuerzo)\b",
+                   re.I)
+
+
+class Interrupted(Exception):
+    """El ensayo se cierra sin recomendación (código 1)."""
+
+
+# --- Políticas -------------------------------------------------------------------------------------------------
+
+def candidate(original):
+    """Delega en la decisión original y solo sustituye la QA ordinaria adaptativa compatible."""
+    def decide(conf, task, rejected=False):
+        base = original(conf, task, rejected)
+        if base["reason"] != "review" or "high" not in (conf.get("reasoning_levels") or []):
+            return base
+        hard = task.get("weight", 1) >= HARD_WEIGHT or bool(task.get("visual")) or task.get("qa", 0) >= HARD_TURNS
+        return dict(base, effort="high", reason="risk") if hard else base
+    return decide
+
+
+def uniform(original):
+    """Alto en toda QA ordinaria adaptativa compatible. Nunca envía xhigh."""
+    def decide(conf, task, rejected=False):
+        base = original(conf, task, rejected)
+        if base["reason"] != "review" or "high" not in (conf.get("reasoning_levels") or []):
+            return base
+        return dict(base, effort="high", reason="uniform")
+    return decide
+
+
+def policy(name, original):
+    return dict(vigente=lambda: original, uniforme=lambda: uniform(original),
+                candidata=lambda: candidate(original))[name]()
+
+
+# --- Datos ------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Run:
+    variant: str
+    round: int
+    case: str
+    delivery: str
+    rep: int
+    verdict: str | None  # OK, FAIL o None si no hubo dictamen válido al cierre
+    seconds: float
+    tokens: int | None
+    receipt: str = ""
+    profile: tuple = ("modelo-sintetico", "http://127.0.0.1:1/v1")
+    new: bool = False
+
+    @property
+    def key(self):
+        return (self.round, self.case, self.delivery, self.rep)
+
+
+@dataclass(frozen=True)
+class Plan:
+    variant: str
+    round: int
+    kind: str  # manual o SDD
+    weight: int  # peso aprobado que supera el oráculo
+    seconds: float
+    tokens: int | None
+    new: bool = False
+
+
+@dataclass
+class Matrix:
+    runs: list
+    plans: list
+    profile: dict  # model, endpoint, levels, present
+
+
+# --- Perfil y validación ciega -------------------------------------------------------------------------------
+
+def check_profile(matrix):
+    """Sin perfil temporal presente y compatible con los dos niveles no hay comparación."""
+    profile = matrix.profile or {}
+    if not profile.get("present"):
+        raise Interrupted("Falta el perfil temporal de pruebas.")
+    if not {"low", "high"} <= set(profile.get("levels") or ()) or profile.get("rejected"):
+        raise Interrupted("El perfil no resuelve Bajo y Alto o el motor rechazó el parámetro.")
+    seen = {run.profile for run in matrix.runs}
+    if seen != {(profile["model"], profile["endpoint"])}:
+        raise Interrupted("Las ejecuciones no comparten el mismo modelo y servidor.")
+
+
+def check_coverage(matrix):
+    """Todas las variantes tienen exactamente las mismas revisiones programadas."""
+    by = {v: sorted(r.key for r in matrix.runs if r.variant == v) for v in VARIANTS}
+    if any(not keys for keys in by.values()) or any(keys != by[BASELINE] for keys in by.values()):
+        raise Interrupted("Las variantes no tienen las mismas revisiones programadas.")
+    if len(set(by[BASELINE])) != len(by[BASELINE]):
+        raise Interrupted("Hay revisiones repetidas en la matriz.")
+    plans = {v: sorted((p.round, p.kind) for p in matrix.plans if p.variant == v) for v in VARIANTS}
+    if any(plans[v] != plans[BASELINE] for v in VARIANTS):
+        raise Interrupted("Las variantes no tienen los mismos planes completos.")
+
+
+def sanitize(text):
+    """Texto no fiable: sin caracteres de control. Si delata la variante o el nivel, la comparación no es ciega."""
+    clean = "".join(c for c in unicodedata.normalize("NFC", str(text)) if c in "\n " or unicodedata.category(c)[0] != "C")
+    clean = " ".join(clean.split())[:900]
+    if LEAKS.search(clean):
+        raise Interrupted("No se puede ocultar la variante en el recibo de un rechazo.")
+    return clean
+
+
+def blind_cases(runs, seed):
+    """Los FAIL en orden aleatorio reproducible. Devuelve la permutación privada y lo que ve la persona revisora."""
+    fails = sorted((r for r in runs if r.verdict == "FAIL"), key=lambda r: (r.variant, r.key))
+    random.Random(seed).shuffle(fails)
+    shown = [f"Caso {r.case} · entrega {i + 1}\n{sanitize(r.receipt)}" for i, r in enumerate(fails)]
+    return fails, shown
+
+
+def classify(runs, answers, seed):
+    """Vincula por posición una respuesta por rechazo mostrado. Cualquier anomalía interrumpe el ensayo."""
+    fails, _ = blind_cases(runs, seed)
+    answers = list(answers)
+    if len(answers) != len(fails):
+        raise Interrupted("Falta la clasificación ciega de algún rechazo." if len(answers) < len(fails)
+                          else "Hay más respuestas que rechazos.")
+    out = {}
+    for run, answer in zip(fails, answers):
+        answer = " ".join(str(answer).split()).lower()
+        if answer not in ANSWERS:
+            raise Interrupted("Respuesta de clasificación no válida.")
+        if answer == "invalidar":
+            raise Interrupted(f"La revisión ciega invalidó el caso {run.case}.")
+        if answer == "reproducido" and run.delivery == "correcta":
+            raise Interrupted(f"Un rechazo reproducido sobre un control correcto invalida el par del caso {run.case}.")
+        out[(run.variant, run.key)] = answer
+    return out
+
+
+# --- Puntuación -----------------------------------------------------------------------------------------------
+
+def label(run, classes):
+    defect = run.delivery == "defectuosa"
+    if run.verdict is None:
+        return "inconclusa"
+    if run.verdict == "OK":
+        return "falso_ok" if defect else "acierto"
+    if not defect:
+        return "injustificado"
+    return "deteccion" if classes[(run.variant, run.key)] == "reproducido" else "sin_fundamento"
+
+
+def metrics(runs, classes, plans=()):
+    labels = [label(r, classes) for r in runs]
+    count = lambda name: labels.count(name)  # noqa: E731
+    cases = {}
+    for r, name in zip(runs, labels):
+        if name == "deteccion":
+            cases[r.case] = cases.get(r.case, 0) + 1
+    seconds = [r.seconds for r in runs]
+    tokens = [r.tokens for r in runs if r.tokens is not None]
+    weight = sum(p.weight for p in plans)
+    spent = sum(p.seconds for p in plans)
+    plan_tokens = [p.tokens for p in plans if p.tokens is not None]
+    full = bool(plans) and len(plan_tokens) == len(plans)
+    return dict(
+        scheduled=len(runs), detections=count("deteccion"), false_ok=count("falso_ok"),
+        unfounded=count("sin_fundamento"), hits=count("acierto"), unjustified=count("injustificado"),
+        inconclusive=count("inconclusa"), cases=cases,
+        median=statistics.median(seconds) if seconds else None,
+        range=(min(seconds), max(seconds)) if seconds else None,
+        token_total=sum(tokens), token_coverage=len(tokens) / len(runs) if runs else 0.0,
+        weight=weight, plan_seconds=spent, plan_tokens=sum(plan_tokens) if full else None,
+        seconds_per_weight=spent / weight if weight else None,
+        tokens_per_weight=sum(plan_tokens) / weight if weight and full else None,
+    )
+
+
+ERRORS = ("false_ok", "unjustified", "unfounded", "inconclusive")
+
+
+def regression(mine, base):
+    """Empeora un contador de errores, reduce detecciones en algún caso o reduce el peso correcto."""
+    why = [name for name in ERRORS if mine[name] > base[name]]
+    why += [f"detecciones del caso {c}" for c in sorted(set(base["cases"]) | set(mine["cases"]))
+            if mine["cases"].get(c, 0) < base["cases"].get(c, 0)]
+    if mine["weight"] < base["weight"]:
+        why.append("peso correcto")
+    return why
+
+
+def advantage(mine, base):
+    """Calidad superior sin regresión o, con calidad igual, menor coste por peso correcto."""
+    if mine["detections"] > base["detections"] or mine["false_ok"] < base["false_ok"]:
+        return "calidad"
+    same = (mine["detections"], mine["false_ok"]) == (base["detections"], base["false_ok"])
+    if not same:
+        return ""
+    if mine["seconds_per_weight"] is not None and base["seconds_per_weight"] is not None:
+        if mine["seconds_per_weight"] < base["seconds_per_weight"]:
+            return "tiempo"
+        if mine["seconds_per_weight"] == base["seconds_per_weight"] and \
+                mine["tokens_per_weight"] is not None and base["tokens_per_weight"] is not None \
+                and mine["tokens_per_weight"] < base["tokens_per_weight"]:
+            return "tokens"
+    return ""
+
+
+def tabulate(matrix, classes):
+    """Métricas por variante y ronda. Las rondas con casos nuevos se confirman aparte."""
+    rounds = sorted({r.round for r in matrix.runs})
+    table = {}
+    for v in VARIANTS:
+        for n in rounds:
+            runs = [r for r in matrix.runs if r.variant == v and r.round == n]
+            plans = [p for p in matrix.plans if p.variant == v and p.round == n]
+            table[(v, n)] = dict(metrics(runs, classes, plans), new=any(r.new for r in runs))
+    return rounds, table
+
+
+def recommend(matrix, classes):
+    """Devuelve (veredicto, informe). Sin ventaja repetida y confirmada se conserva la vigente."""
+    rounds, table = tabulate(matrix, classes)
+    regular = [n for n in rounds if not table[(BASELINE, n)]["new"]]
+    fresh = [n for n in rounds if table[(BASELINE, n)]["new"]]
+    report, passing = {}, []
+    for v in VARIANTS[1:]:
+        notes, wins = [], 0
+        bad = {n: regression(table[(v, n)], table[(BASELINE, n)]) for n in rounds}
+        for n, why in bad.items():
+            if why:
+                notes.append(f"ronda {n}: empeora {', '.join(why)}")
+        confirmed = bool(fresh) and all(not bad[n] and advantage(table[(v, n)], table[(BASELINE, n)]) for n in fresh)
+        wins = sum(1 for n in regular if not bad[n] and advantage(table[(v, n)], table[(BASELINE, n)]))
+        needed = math.ceil(2 * len(regular) / 3)
+        if not notes and wins >= needed and confirmed:
+            passing.append(v)
+        elif not notes:
+            notes.append(f"ventaja en {wins} de {len(regular)} rondas" + ("" if confirmed else " y sin confirmación en casos nuevos"))
+        report[v] = notes
+    if not passing:
+        return "conservar la vigente", report
+
+    def cost(v):
+        weight = sum(table[(v, n)]["weight"] for n in rounds)
+        if not weight:
+            return (math.inf, math.inf)
+        spent = sum(table[(v, n)]["plan_seconds"] for n in rounds)
+        tokens = [table[(v, n)]["plan_tokens"] for n in rounds]
+        full = all(t is not None for t in tokens)
+        return (spent / weight, sum(tokens) / weight if full else math.inf)
+
+    return "adoptar " + min(passing, key=cost), report
+
+
+# --- Informe ----------------------------------------------------------------------------------------------------
+
+def number(value, unit=""):
+    return "indefinido" if value is None else f"{value:.1f}{unit}"
+
+
+def render(matrix, classes, verdict, report, simulated):
+    rounds, table = tabulate(matrix, classes)
+    lines = ["| Variante | Ronda | Detecciones | Falsos OK | Rechazos injustificados | Sin fundamento | Inconclusas | "
+             "Mediana (rango) s | Cobertura de tokens | Peso correcto | s por peso | Tokens por peso |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for v in VARIANTS:
+        for n in rounds:
+            m = table[(v, n)]
+            span = f"{m['median']:.0f} ({m['range'][0]:.0f}-{m['range'][1]:.0f})" if m["range"] else "—"
+            tag = f"{n}{' (nuevos)' if m['new'] else ''}"
+            lines.append(
+                f"| {v} | {tag} | {m['detections']}/{m['scheduled']} | {m['false_ok']} | {m['unjustified']} | "
+                f"{m['unfounded']} | {m['inconclusive']} | {span} | {m['token_coverage']:.0%} | {m['weight']} | "
+                f"{number(m['seconds_per_weight'])} | {number(m['tokens_per_weight'])} |")
+    lines.append("")
+    for v, notes in report.items():
+        lines.append(f"- {v}: " + ("; ".join(notes) if notes else "sin regresiones y con ventaja repetida y confirmada"))
+    lines.append(f"Recomendación: {verdict}. Solo orienta: no activa ningún cambio.")
+    if simulated:
+        lines.append("Simulación con datos prefijados y reloj inyectado: no es evidencia de rendimiento real.")
+    return "\n".join(lines)
+
+
+def run(matrix, answers, seed, simulated=False):
+    check_profile(matrix)
+    check_coverage(matrix)
+    classes = classify(matrix.runs, answers, seed)
+    verdict, report = recommend(matrix, classes)
+    return render(matrix, classes, verdict, report, simulated), verdict
+
+
+# --- Simulación ---------------------------------------------------------------------------------------------------
+
+PROFILE = dict(model="modelo-sintetico", endpoint="http://127.0.0.1:1/v1", levels=["low", "high"], present=True)
+STEP = dict(vigente=60.0, uniforme=95.0, candidata=52.0)
+
+
+def simulated_matrix(clock=lambda: 0.0, reps=3, rounds=3):
+    """Matriz prefijada: las tres variantes puntúan igual y la candidata es más rápida."""
+    base = clock()
+    runs, plans = [], []
+    for n in range(1, rounds + 2):
+        new = n == rounds + 1
+        for v in VARIANTS:
+            for case in CASES:
+                for delivery in DELIVERIES:
+                    for rep in range(reps if not new else 1):
+                        defect = delivery == "defectuosa"
+                        runs.append(Run(
+                            v, n, case, delivery, rep, "FAIL" if defect else "OK", base + STEP[v] + rep,
+                            1000 + rep, "Pasos: llamar con el valor límite. Esperado: el valor. Observado: otro." if defect else "",
+                            tuple((PROFILE["model"], PROFILE["endpoint"])), new))
+            for kind in ("manual", "SDD"):
+                plans.append(Plan(v, n, kind, 5, base + STEP[v] * 10, 5000, new))
+    return Matrix(runs, plans, dict(PROFILE))
+
+
+def simulation(seed=7):
+    matrix = simulated_matrix()
+    fails, _ = blind_cases(matrix.runs, seed)
+    return matrix, ["reproducido"] * len(fails)
+
+
+# --- Entrada local --------------------------------------------------------------------------------------------
+
+def local_checks(home, data, conf):
+    """Condiciones del ensayo real. Cualquier fallo cierra el ensayo con código 1 sin tocar el servicio."""
+    home, data = Path(home), Path(data)
+    if not (os.environ.get("CUSTODIA_DATA") and os.environ.get("CUSTODIA_ROOT") and data.is_dir()):
+        raise Interrupted("El ensayo exige CUSTODIA_DATA y CUSTODIA_ROOT temporales.")
+    profile = home / ".config/opencode/opencode.json"
+    try:
+        spec = json.loads(profile.read_text())
+    except (OSError, ValueError):
+        raise Interrupted("Falta el perfil temporal de OpenCode.") from None
+    providers = spec.get("provider") or spec.get("providers") or {}
+    if not isinstance(providers, dict) or len(providers) != 1:
+        raise Interrupted("El perfil debe tener un único proveedor de loopback.")
+    (name, provider), = providers.items()
+    models = provider.get("models") if isinstance(provider, dict) else None
+    options = (provider.get("options") or provider.get("settings") or {}) if isinstance(provider, dict) else {}
+    if not isinstance(models, dict) or not re.fullmatch(r"https?://(127\.0\.0\.1|localhost|\[::1\]):\d+(/v1)?/?",
+                                                          str(options.get("baseURL", ""))):
+        raise Interrupted("El proveedor del perfil no es de loopback.")
+    efforts = set()
+    for model in models.values():
+        variants = (model or {}).get("variants") or {}
+        for item in variants.values() if isinstance(variants, dict) else variants:
+            body = (item or {}).get("body") or item or {}
+            if isinstance(body, dict) and body.get("reasoning_effort"):
+                efforts.add(body["reasoning_effort"])
+    if not {"low", "high"} <= efforts:
+        raise Interrupted("El perfil no declara los niveles Bajo y Alto.")
+    if conf.get("auto") or conf.get("reasoning_policy") != "adaptive":
+        raise Interrupted("El motor temporal debe tener auto desactivado y política adaptativa.")
+    if not {"low", "high"} <= set(conf.get("reasoning_levels") or ()):
+        raise Interrupted("La configuración no resuelve los dos niveles.")
+    return name
+
+
+def main(argv=None, out=print):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], add_help=True)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--simulate", action="store_true")
+    mode.add_argument("--local", action="store_true")
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as stop:
+        return 2 if stop.code else 0
+    if args.simulate == args.local:
+        out("Indica exactamente una opción: --simulate o --local.")
+        return 2
+    try:
+        if args.simulate:
+            matrix, answers = simulation()
+            text, _ = run(matrix, answers, seed=7, simulated=True)
+            out(text)
+            return 0
+        data = os.environ.get("CUSTODIA_DATA", "")
+        try:
+            conf = json.loads((Path(data) / "motor.json").read_text())
+        except (OSError, ValueError):
+            raise Interrupted("Falta el motor.json temporal del ensayo.") from None
+        local_checks(Path.home(), data, conf)
+        raise Interrupted("Condiciones del ensayo real correctas, pero el recorrido con inferencia real está pendiente "
+                          "y exige autorización expresa.")
+    except Interrupted as e:
+        out(f"Ensayo cerrado sin recomendación: {e}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -135,6 +135,23 @@ Ninguna respuesta incorrecta o incompleta: cada una cita archivo y sección, y c
 - Los diagramas Mermaid no se renderizaron localmente: se comprobaron estructuralmente.
 
 
+## Precisión y coste de la revisión independiente (SPEC-008)
+
+Rama `008-revision-eficiente`. Cada tarea tuvo su revisión independiente en [`specs/008-revision-eficiente/reviews/`](../../specs/008-revision-eficiente/reviews/). T001 y T003 necesitaron una segunda ronda. La suite pasó con 297 pruebas al verificar T003, también con un Python 3.11.17 instalado en el entorno, y con el recuento final indicado en la revisión final.
+
+| Tarea | Qué se comprobó | Pruebas |
+| --- | --- | --- |
+| T001 | Pauta de rechazo en el encargo inicial y en las continuaciones, sugerencias opcionales, caso mixto y conservación de FIX, descarte, interrupción y parada por integridad | `test_qa_recovery.py`, clase `QAVerdict` |
+| T002 | Un solo bloque idéntico de especificación antes del límite, bloques casi iguales, QA nueva sin notas de desarrollo, guía del límite y comprobación independiente | `test_session_integrity.py`, clase `ReviewContext` |
+| T003 | Una copia de trabajo activa a la vez en modo ligero y completo, adjuntos del primer fallo, gate repetido, interrupción, enlace externo, carpetas sin permisos y fallo de limpieza | `test_qa_copies.py`, clase `Release` |
+| T004 | Selección de esfuerzo Bajo/Alto/Alto/Alto, degradación, reserva real de QA, puntuación con oráculo, clasificación ciega, orden permutado, perfil ausente o incompatible y cobertura parcial | `test_review_cost.py` |
+
+La simulación de [quickstart.md](../../specs/008-revision-eficiente/quickstart.md) termina con código 0 y recomienda la candidata, por construcción de los datos prefijados. No mide rendimiento real.
+
+### Limitaciones
+
+El ensayo con motor local **no se ha ejecutado**: queda pendiente. Faltan los seis pares de repositorios sintéticos con su oráculo, la persona revisora independiente y la autorización para consumir el motor. `--local` solo valida las condiciones y se cierra sin recomendación. No se atribuye ahorro ni mejora de calidad a la política candidata. Las pruebas de copias simulan `sandbox.invoke` y `sandbox.check`, así que no se ejercitó Bubblewrap real, y el contenido de los recibos se probó con respuestas sintéticas.
+
 ## Capturas temporales y crecimiento de Git
 
 [SPEC-009](../../specs/009-capturas/spec.md) se validó con repositorios sintéticos.

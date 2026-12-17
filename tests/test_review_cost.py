@@ -1,0 +1,364 @@
+"""Banco de comparación de esfuerzos de QA (SPEC-008, T004). Solo simulación: sin motor, red ni inferencia real."""
+
+import contextlib
+import io
+import json
+import os
+import random
+import socket
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
+
+import live_review as bench
+from test_core import Base
+
+from core import reasoning
+from core.common import DEFAULT
+
+ADAPTIVE = dict(DEFAULT, reasoning_policy="adaptive", reasoning_levels=["off", "low", "high", "xhigh"])
+SEED = 7
+
+
+def qa(**extra):
+    return dict(dict(phase="QA", weight=1, visual=False, qa=0), **extra)
+
+
+def answers_for(matrix, seed=SEED, wrong=lambda run: False):
+    fails, _ = bench.blind_cases(matrix.runs, seed)
+    return ["sin fundamento" if wrong(r) else "reproducido" for r in fails]
+
+
+def evaluate(matrix, seed=SEED, wrong=lambda run: False):
+    return bench.run(matrix, answers_for(matrix, seed, wrong), seed)
+
+
+def edit(matrix, where, **changes):
+    runs = [replace(r, **changes) if where(r) else r for r in matrix.runs]
+    return bench.Matrix(runs, matrix.plans, matrix.profile)
+
+
+class Selection(unittest.TestCase):
+    """AC-006."""
+
+    def decide(self, name, task, levels=("low", "high"), rejected=False, **conf):
+        original = reasoning.decide
+        return bench.policy(name, original)(dict(ADAPTIVE, reasoning_levels=list(levels), **conf), task, rejected)
+
+    def test_candidate_asks_low_high_high_high(self):
+        cases = [(qa(), "low"), (qa(weight=5), "high"), (qa(visual=True), "high"), (qa(qa=2), "high"),
+                 (qa(weight=4), "low"), (qa(weight=4, qa=1), "low")]
+        for task, effort in cases:
+            with self.subTest(task=task):
+                self.assertEqual(self.decide("candidata", task)["effort"], effort)
+
+    def test_degradation_without_high_without_low_and_after_rejection(self):
+        hard = qa(weight=9, visual=True, qa=3)
+        self.assertEqual(self.decide("candidata", hard, levels=("low",))["effort"], "low")
+        self.assertEqual(self.decide("candidata", hard, levels=("high",))["effort"], "auto")
+        self.assertEqual(self.decide("candidata", hard, levels=())["effort"], "auto")
+        self.assertEqual(self.decide("candidata", hard, rejected=True)["effort"], "auto")
+
+    def test_everything_else_delegates_to_the_current_decision(self):
+        original = reasoning.decide
+        other = [dict(phase="DEV", adaptive=dict(rejections=2)), dict(phase="FIX"), dict(phase="QA", audit=True), None]
+        for name in ("candidata", "uniforme"):
+            for task in other:
+                for levels in (("low", "high", "xhigh"), ("low",), ()):
+                    with self.subTest(name=name, task=task, levels=levels):
+                        conf = dict(ADAPTIVE, reasoning_levels=list(levels))
+                        self.assertEqual(bench.policy(name, original)(conf, task), original(conf, task))
+        manual = dict(DEFAULT, reasoning_effort="low")
+        self.assertEqual(bench.policy("candidata", original)(manual, qa(weight=9)), original(manual, qa(weight=9)))
+
+    def test_never_sends_xhigh_automatically(self):
+        for name in ("candidata", "uniforme"):
+            for task in (qa(), qa(weight=9), qa(visual=True), qa(qa=3), dict(phase="QA", audit=True)):
+                self.assertNotEqual(self.decide(name, task, levels=("low", "high", "xhigh"))["effort"], "xhigh")
+
+    def test_uniform_asks_high_for_every_compatible_ordinary_review(self):
+        for task in (qa(), qa(weight=9)):
+            self.assertEqual(self.decide("uniforme", task)["effort"], "high")
+        self.assertEqual(self.decide("uniforme", qa(), levels=("low",))["effort"], "low")
+        self.assertEqual(self.decide("uniforme", qa(), levels=("high",))["effort"], "auto")
+        self.assertEqual(self.decide("vigente", qa(weight=9))["effort"], "low")
+
+    def test_production_decision_is_untouched(self):
+        self.assertEqual(reasoning.decide(ADAPTIVE, qa(weight=9))["effort"], "low")
+        self.assertEqual(reasoning.decide(ADAPTIVE, qa(weight=9))["reason"], "review")
+
+
+class Reservation(Base):
+    def reserve(self, name, weight=1, qa_turns=0, visual=False):
+        self.o.conf = dict(ADAPTIVE, reasoning_levels=["low", "high"])
+        pid = self.create()
+        with patch("core.office.reasoning.decide", side_effect=bench.policy(name, reasoning.decide)):
+            self.done(self.claim(), "OK")
+            task = self.item(pid)["tasks"][0]
+            task.update(weight=weight, qa=qa_turns, visual=visual)
+            self.assertEqual(task["phase"], "QA")
+            snapshot = self.claim()
+        current = self.o.busy[pid]
+        self.assertEqual(current["conf"]["reasoning_effort"], snapshot["reasoning"]["effort"])
+        return snapshot["reasoning"]
+
+    def test_the_reserved_review_carries_the_candidate_decision(self):
+        for kwargs, effort in (({}, "low"), (dict(weight=5), "high"), (dict(visual=True), "high"),
+                               (dict(qa_turns=2), "high"), (dict(weight=4), "low")):
+            with self.subTest(kwargs=kwargs):
+                self.setUp()
+                self.assertEqual(self.reserve("candidata", **kwargs)["effort"], effort)
+
+    def test_the_current_policy_keeps_requesting_low(self):
+        self.assertEqual(self.reserve("vigente", weight=9, visual=True)["effort"], "low")
+
+
+class Scoring(unittest.TestCase):
+    """AC-007."""
+
+    def setUp(self):
+        self.matrix = bench.simulated_matrix()
+
+    def test_a_false_ok_rejects_a_faster_candidate_and_publishes_each_dimension(self):
+        edited = edit(self.matrix, lambda r: (r.variant, r.round, r.case, r.delivery, r.rep) ==
+                      ("candidata", 2, "C", "defectuosa", 0), verdict="OK", receipt="")
+        text, verdict = evaluate(edited)
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("candidata: ronda 2: empeora false_ok", text)
+        self.assertIn("Recomendación: conservar la vigente", text)
+        for column in ("Detecciones", "Falsos OK", "Mediana (rango) s", "Cobertura de tokens", "s por peso", "Tokens por peso"):
+            self.assertIn(column, text)
+        row = next(line for line in text.splitlines() if line.startswith("| candidata | 2 "))
+        self.assertIn("| 1 |", row)
+        self.assertIn("104.0", row)
+        self.assertEqual(evaluate(self.matrix)[1], "adoptar candidata")
+
+    def test_two_fails_on_the_same_defect_count_only_the_reproduced_one(self):
+        def wrong(run):
+            return (run.variant, run.case, run.round, run.rep) == ("candidata", "B", 1, 0)
+
+        matrix = self.matrix
+        classes = bench.classify(matrix.runs, answers_for(matrix, wrong=wrong), SEED)
+        mine = bench.metrics([r for r in matrix.runs if r.variant == "candidata" and r.round == 1], classes)
+        base = bench.metrics([r for r in matrix.runs if r.variant == "vigente" and r.round == 1], classes)
+        self.assertEqual((base["detections"], mine["detections"]), (18, 17))
+        self.assertEqual((mine["unfounded"], base["unfounded"]), (1, 0))
+        self.assertEqual((mine["cases"]["B"], base["cases"]["B"]), (2, 3))
+        text, verdict = evaluate(matrix, wrong=wrong)
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("empeora unfounded", text)
+        self.assertIn("detecciones del caso B", text)
+
+    def test_an_unfounded_rejection_of_a_correct_control_is_an_error(self):
+        edited = edit(self.matrix, lambda r: (r.variant, r.round, r.case, r.delivery, r.rep) ==
+                      ("candidata", 1, "A", "correcta", 0), verdict="FAIL", receipt="Pasos: x. Esperado: a. Observado: b.")
+        with self.assertRaisesRegex(bench.Interrupted, "control correcto"):
+            evaluate(edited)
+        answers = answers_for(edited)
+        fails, _ = bench.blind_cases(edited.runs, SEED)
+        index = next(i for i, r in enumerate(fails) if r.delivery == "correcta")
+        answers[index] = "sin fundamento"
+        classes = bench.classify(edited.runs, answers, SEED)
+        candidate = bench.metrics([r for r in edited.runs if r.variant == "candidata" and r.round == 1], classes)
+        self.assertEqual(candidate["unjustified"], 1)
+        self.assertEqual(bench.run(edited, answers, SEED)[1], "conservar la vigente")
+
+    def test_missing_extra_invalid_and_invalidating_classifications_stop_without_recommendation(self):
+        answers = answers_for(self.matrix)
+        for bad, text in ((answers[:-1], "Falta"), (answers + ["reproducido"], "más respuestas"),
+                          (["quizá"] + answers[1:], "no válida"), (["invalidar"] + answers[1:], "invalidó"),
+                          ([], "Falta")):
+            with self.subTest(text=text), self.assertRaisesRegex(bench.Interrupted, text):
+                bench.run(self.matrix, bad, SEED)
+
+    def test_blind_mapping_does_not_depend_on_the_order_or_the_permutation(self):
+        wrong = lambda r: (r.variant, r.case, r.round, r.rep) == ("candidata", "B", 1, 0)  # noqa: E731
+        reference = None
+        for seed in range(1, 6):
+            shuffled = list(self.matrix.runs)
+            random.Random(seed).shuffle(shuffled)
+            matrix = bench.Matrix(shuffled, self.matrix.plans, self.matrix.profile)
+            classes = bench.classify(matrix.runs, answers_for(matrix, seed, wrong), seed)
+            reference = reference or classes
+            self.assertEqual(classes, reference)
+            self.assertEqual(evaluate(matrix, seed, wrong)[1], "conservar la vigente")
+        orders = {tuple(r.key for r in bench.blind_cases(self.matrix.runs, s)[0]) for s in range(1, 6)}
+        self.assertGreater(len(orders), 1)
+
+    def test_what_the_reviewer_sees_hides_variant_and_control_characters(self):
+        fails, shown = bench.blind_cases(self.matrix.runs, SEED)
+        self.assertEqual(len(shown), len(fails))
+        for text in shown:
+            self.assertNotRegex(text, r"vigente|uniforme|candidata|defectuosa|correcta|ronda")
+        dirty = edit(self.matrix, lambda r: r.variant == "vigente" and r.round == 1 and r.case == "A" and r.delivery == "defectuosa" and r.rep == 0,
+                     receipt="Pasos:\x1b[31m rojo\x00 Esperado: a. Observado: b.")
+        shown = bench.blind_cases(dirty.runs, SEED)[1]
+        self.assertTrue(all("\x1b" not in s and "\x00" not in s for s in shown))
+        for leak in ("Con el nivel alto fallé.", "variante candidata", "reasoning_effort low"):
+            hinted = edit(self.matrix, lambda r: r.delivery == "defectuosa" and r.case == "A", receipt=leak)
+            with self.subTest(leak=leak), self.assertRaisesRegex(bench.Interrupted, "ocultar la variante"):
+                bench.blind_cases(hinted.runs, SEED)
+
+    def test_profile_absent_incompatible_or_mixed_stops_without_recommendation(self):
+        answers = answers_for(self.matrix)
+        profiles = [dict(self.matrix.profile, present=False), dict(self.matrix.profile, levels=["low"]),
+                    dict(self.matrix.profile, levels=["high"]), dict(self.matrix.profile, rejected=True),
+                    dict(self.matrix.profile, model="otro"), {}]
+        for profile in profiles:
+            with self.subTest(profile=profile), self.assertRaises(bench.Interrupted):
+                bench.run(bench.Matrix(self.matrix.runs, self.matrix.plans, profile), answers, SEED)
+        mixed = edit(self.matrix, lambda r: r.variant == "candidata" and r.round == 1, profile=("otro", "http://127.0.0.1:2/v1"))
+        with self.assertRaisesRegex(bench.Interrupted, "mismo modelo"):
+            evaluate(mixed)
+
+    def test_unequal_schedules_are_not_compared(self):
+        missing = bench.Matrix(self.matrix.runs[:-1], self.matrix.plans, self.matrix.profile)
+        with self.assertRaisesRegex(bench.Interrupted, "mismas revisiones"):
+            evaluate(missing)
+        plans = [p for p in self.matrix.plans if not (p.variant == "candidata" and p.kind == "SDD")]
+        with self.assertRaisesRegex(bench.Interrupted, "mismos planes"):
+            evaluate(bench.Matrix(self.matrix.runs, plans, self.matrix.profile))
+
+    def test_partial_token_coverage_and_zero_correct_weight_are_published_as_undefined(self):
+        runs = [replace(r, tokens=None) if r.variant == "candidata" and r.rep == 0 else r for r in self.matrix.runs]
+        plans = [replace(p, tokens=None) if p.variant == "candidata" and p.round == 1 else p for p in self.matrix.plans]
+        text, verdict = evaluate(bench.Matrix(runs, plans, self.matrix.profile))
+        row = next(line for line in text.splitlines() if line.startswith("| candidata | 1 "))
+        self.assertIn("67%", row)
+        self.assertTrue(row.rstrip(" |").endswith("indefinido"))
+        self.assertEqual(verdict, "adoptar candidata")
+        weightless = [replace(p, weight=0) for p in self.matrix.plans]
+        text, verdict = evaluate(bench.Matrix(self.matrix.runs, weightless, self.matrix.profile))
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("indefinido", text)
+        row = next(line for line in text.splitlines() if line.startswith("| vigente | 1 "))
+        self.assertEqual(row.count("indefinido"), 2)
+
+    def test_a_lost_correct_weight_discards_the_variant_and_inconclusive_runs_count(self):
+        plans = [replace(p, weight=4) if p.variant == "candidata" and p.round == 3 else p for p in self.matrix.plans]
+        text, verdict = evaluate(bench.Matrix(self.matrix.runs, plans, self.matrix.profile))
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("empeora peso correcto", text)
+        stalled = edit(self.matrix, lambda r: r.variant == "candidata" and r.round == 1 and r.case == "E" and r.rep == 0,
+                       verdict=None)
+        text, verdict = evaluate(stalled)
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("empeora inconclusive", text)
+        self.assertIn("/36", text)
+
+    def test_advantage_needs_two_of_three_rounds_and_new_cases(self):
+        plans = [replace(p, seconds=p.seconds * 3) if p.variant == "candidata" and p.round in (1, 2) else p for p in self.matrix.plans]
+        self.assertEqual(evaluate(bench.Matrix(self.matrix.runs, plans, self.matrix.profile))[1], "conservar la vigente")
+        plans = [replace(p, seconds=p.seconds * 3) if p.variant == "candidata" and p.round == 1 else p for p in self.matrix.plans]
+        self.assertEqual(evaluate(bench.Matrix(self.matrix.runs, plans, self.matrix.profile))[1], "adoptar candidata")
+        plans = [replace(p, seconds=p.seconds * 3) if p.variant == "candidata" and p.new else p for p in self.matrix.plans]
+        text, verdict = evaluate(bench.Matrix(self.matrix.runs, plans, self.matrix.profile))
+        self.assertEqual((verdict, "sin confirmación" in text), ("conservar la vigente", True))
+        old = bench.Matrix([replace(r, new=False) for r in self.matrix.runs if r.round < 4],
+                           [p for p in self.matrix.plans if p.round < 4], self.matrix.profile)
+        text, verdict = evaluate(old)
+        self.assertEqual(verdict, "conservar la vigente")
+
+    def test_a_quality_advantage_over_the_current_policy_is_recommended(self):
+        weaker = edit(self.matrix, lambda r: r.variant == "vigente" and r.delivery == "defectuosa" and r.case == "A"
+                      and r.rep == 0, verdict="OK", receipt="")
+        text, verdict = evaluate(weaker)
+        self.assertEqual(verdict, "adoptar candidata")
+        self.assertIn("uniforme: sin regresiones y con ventaja repetida y confirmada", text)
+
+
+class Entry(unittest.TestCase):
+    def run_main(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stderr(io.StringIO()), patch.object(socket.socket, "connect", side_effect=AssertionError("red")):
+            code = bench.main(list(argv), out=lambda text: out.write(text + "\n"))
+        return code, out.getvalue()
+
+    def test_exactly_one_mode_is_required_and_nothing_connects(self):
+        for argv in ((), ("--simulate", "--local"), ("--otra",)):
+            with self.subTest(argv=argv):
+                self.assertEqual(self.run_main(*argv)[0], 2)
+
+    def test_simulation_finishes_with_a_spanish_table_and_a_recommendation(self):
+        code, text = self.run_main("--simulate")
+        self.assertEqual(code, 0)
+        self.assertIn("| Variante | Ronda |", text)
+        self.assertIn("Recomendación: adoptar candidata. Solo orienta", text)
+        self.assertIn("no es evidencia de rendimiento real", text)
+
+    def test_local_mode_without_a_temporary_environment_closes_with_code_1(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("CUSTODIA_DATA", None)
+            code, text = self.run_main("--local")
+        self.assertEqual(code, 1)
+        self.assertIn("sin recomendación", text)
+
+
+class LocalConditions(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home = Path(self.temp.name) / "home"
+        self.data = Path(self.temp.name) / "datos"
+        self.data.mkdir()
+        patcher = patch.dict(os.environ, CUSTODIA_DATA=str(self.data), CUSTODIA_ROOT=str(Path(self.temp.name) / "raiz"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.conf = dict(auto=False, reasoning_policy="adaptive", reasoning_levels=["low", "high"])
+        self.write(self.profile())
+
+    def profile(self, **changes):
+        provider = dict(options=dict(baseURL="http://127.0.0.1:18080/v1"),
+                        models={"modelo": dict(variants={"low": dict(body=dict(reasoning_effort="low")),
+                                                          "high": dict(body=dict(reasoning_effort="high"))})})
+        provider.update(changes)
+        return dict(provider={"local": provider})
+
+    def write(self, data):
+        target = self.home / ".config/opencode/opencode.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(data))
+
+    def test_a_complete_temporary_profile_is_accepted(self):
+        self.assertEqual(bench.local_checks(self.home, self.data, self.conf), "local")
+
+    def test_incomplete_or_incompatible_profiles_are_refused(self):
+        bad = [
+            self.profile(options=dict(baseURL="https://api.externa.example/v1")),
+            self.profile(models={"modelo": dict(variants={"low": dict(body=dict(reasoning_effort="low"))})}),
+            dict(provider={"a": {}, "b": {}}),
+        ]
+        for data in bad:
+            with self.subTest(data=data):
+                self.write(data)
+                with self.assertRaises(bench.Interrupted):
+                    bench.local_checks(self.home, self.data, self.conf)
+        (self.home / ".config/opencode/opencode.json").unlink()
+        with self.assertRaisesRegex(bench.Interrupted, "perfil"):
+            bench.local_checks(self.home, self.data, self.conf)
+
+    def test_the_engine_configuration_must_be_adaptive_without_auto(self):
+        for change in (dict(auto=True), dict(reasoning_policy="configured"), dict(reasoning_levels=["low"])):
+            with self.subTest(change=change), self.assertRaises(bench.Interrupted):
+                bench.local_checks(self.home, self.data, dict(self.conf, **change))
+
+    def test_without_temporary_variables_the_bench_does_not_start(self):
+        with patch.dict(os.environ):
+            os.environ.pop("CUSTODIA_ROOT")
+            with self.assertRaisesRegex(bench.Interrupted, "temporales"):
+                bench.local_checks(self.home, self.data, self.conf)
+
+    def test_a_valid_local_environment_still_ends_without_a_recommendation(self):
+        (self.data / "motor.json").write_text(json.dumps(self.conf))
+        with patch("pathlib.Path.home", return_value=self.home):
+            out = io.StringIO()
+            with patch.object(socket.socket, "connect", side_effect=AssertionError("red")):
+                code = bench.main(["--local"], out=lambda text: out.write(text))
+        self.assertEqual(code, 1)
+        self.assertIn("pendiente", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
