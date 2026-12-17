@@ -38,3 +38,50 @@
 Se usaron proyectos, repositorios y respuestas sintéticos. No se ejecutó inferencia real ni se leyeron archivos ignorados por Git. No hay intérprete de Python 3.11 en el entorno y no se descargó ninguno para no ampliar el acceso externo, de modo que R1-02 se fundamenta en la firma de `shutil.rmtree` y en la documentación de la biblioteca, no en una ejecución. La ejecución real contra un contenedor Bubblewrap con carpetas sin permiso de lectura no se probó: R1-01 se reproduce llamando a `release_copy` directamente con datos sintéticos. Ambas incidencias bloquean la aceptación.
 
 - Veredicto: CHANGES_REQUESTED
+
+
+## Ronda 2 · 2026-12-17
+
+- Especificación: SPEC-008
+- Alcance: T003 — Reducir el máximo de copias simultáneas
+- Fecha: 2026-12-17
+- Revisor: subagente de Claude Code con contexto nuevo respecto al implementador
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md` y, bajo `specs/008-revision-eficiente/`, `spec.md`, `plan.md`, `tasks.md`, `research.md` y la ronda 1 de este informe. Contraste con `docs/architecture/orchestration.md` y `pyproject.toml`.
+- Commit revisado: bbe6c072699e
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es bbe6c072699e y el árbol de trabajo está limpio. Se revisa directamente, sin worktree. |
+| `git diff --check 0674c80..bbe6c072699e` y lectura del diff completo | Sin errores de formato. El cambio de producción sigue limitado a `core/office.py` (`RELEASABLE`, `RELEASE_NOTE`, `release_copy` y dos llamadas), un párrafo de `docs/architecture/orchestration.md`, `tests/test_qa_copies.py` y el estado de T003 en `tasks.md`. Sin cambios fuera de alcance. |
+| `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales nuevos (Python 3.14) | 297 pruebas superadas, incluidas `tests/test_docs.py` y las 10 de `Release`. Ruff no está instalado: se comprobó a mano que la configuración (`E4`, `E7`, `E9`, `F`, `I`) no marca el código nuevo. |
+| Suite completa con el intérprete Python 3.11.17 ya instalado en el entorno (`python3.11 -m unittest discover -s tests`, mismos directorios temporales nuevos) | 297 pruebas superadas. Esto verifica en ejecución real el mínimo declarado (3.11) que en la ronda 1 solo se pudo comprobar por la firma de la biblioteca. No se descargó ningún intérprete. |
+| Lectura de `release_copy` y de sus dos llamadas | Valida `name` contra la lista fija `RELEASABLE` y construye `Path(tmp) / name`. Un enlace en el nombre fijo se desvincula sin seguirlo. Para un directorio recorre el árbol de forma iterativa, hace `chmod 0o700` solo de directorios reales (`is_dir(follow_symlinks=False)`) y luego llama a `shutil.rmtree(path)` sin parámetros de versión (compatible con 3.11 y 3.12 o posterior). Cualquier `OSError` registra el aviso fijo sin ruta. La llamada de la revisión va tras `verify_qa_base` y `changed_review_files` (que devuelve `Change` ya calculados) y antes de clasificar. La de cada `gate-N` va tras `sandbox.check` y `artifacts.preserve` y antes de `verify_qa_base`, del registro de `qa_gate` y de la copia siguiente. Las transiciones FIX, QA_DIRTY, STOP y HALT y `verify_qa_base` no se tocan. `sandbox.py` lanza el proceso con `--die-with-parent`, `--unshare-pid` y `--new-session`, de modo que al liberar no quedan procesos del modelo que compitan con el recorrido. |
+| Sondas sintéticas propias de `release_copy` (Python 3.11 y 3.14, `-I`, datos temporales) | Se libera sin excepción ni aviso: árbol con todos los directorios y archivos en modo 0o000, raíz de la copia en 0o000, directorio con bit sticky y modo 0o1000, FIFO y enlace colgante, enlace simbólico como nombre fijo (también roto), árbol de 500 niveles, y ruta de más de 4096 caracteres. Un enlace a un directorio externo dentro de un directorio 0o000, o un enlace a un directorio externo de modo 0o500, deja el contenido y el modo externos intactos. Un archivo regular con el nombre fijo y la ausencia del nombre no lanzan: el primero registra el aviso, el segundo es un no-op. Nombres no permitidos (`light-git`, `../x`, `work`, ruta absoluta) lanzan `ValueError` y no tocan nada. |
+| Sonda de integración propia sobre `Office.execute` (subclase temporal de `Release`, Python 3.11 y 3.14) | Una revisión que deja `x/y` en 0o000 y `x` en 0o100, y comprobaciones que dejan carpetas 0o000 en `gate-1` y `gate-2` con un primer fallo, terminan en `OK` con `copy_notes` vacío, solo un árbol vivo en cada momento y el orden de copias esperado. Una revisión que modifica el producto y deja carpetas 0o000 termina en `QA_DIRTY` y libera `review`. Es el caso de R1-01 de extremo a extremo. |
+| AC-005 | `test_one_tree_at_a_time_and_attachments_survive_in_full_mode` y la variante ligera comprueban que en `gate-1` y `gate-2` solo existe su propio árbol (más `light-git` en modo ligero), que `review` desaparece antes de la primera comprobación, que `verify_qa_base` se ejecuta antes de cada intento y que el adjunto del primer fallo sigue en `runs/<id>/*.check.artifacts`. Cumplido. |
+| AC-008 | FIX y HEAD externo no se alteran (las pruebas existentes de `tests/test_qa_recovery.py` y `tests/test_session_integrity.py` pasan). Descarte por producto modificado: `test_a_dirty_review_is_released_after_its_changes_are_classified` y mi sonda con carpetas sin permisos conservan `QA_DIRTY` y `qa_changes`. Interrupción: `test_gate_is_released_after_an_interruption` conserva `STOP`. Dos fallos cierran como `QA_GATE`. Cumplido. |
+| FR-005 y NFR-001 | Cada copia se libera en cuanto se agota y la integridad, el aislamiento y la recuperación se mantienen (`qa_gate` se persiste después de liberar y solo guarda identidad y recibo). Cumplidos. |
+| Documentación | El párrafo de `docs/architecture/orchestration.md` coincide con el comportamiento observado, incluido el aviso fijo ante un fallo de liberación. |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | El recorrido abre antes cada directorio real y `shutil.rmtree` ya no necesita manejador. Las sondas con modos 0o000, 0o100, 0o300 y la integración con `Office.execute` terminan sin excepción, sin aviso y sin copia residual. El resultado (`OK`, `QA_DIRTY`) se conserva. La prueba `test_release_copy_opens_folders_without_permissions_and_never_raises` cubre los modos y el fallo de `rmtree`. |
+| R1-02 | Corregido | `shutil.rmtree(path)` no usa `onexc`. La suite completa pasa en Python 3.11.17. La prueba `test_release_copy_does_not_use_the_python_3_12_only_callback` comprueba que no se pasan argumentos con nombre. |
+| R1-03 | Corregido | El bloque `if __name__ == "__main__"` está al final del archivo, después de las pruebas de `Release`. |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `core/office.py:436`, `core/office.py:445` | SPEC-008-NFR-001 | `release_copy` solo captura `OSError`. En Python 3.11, un árbol de la copia con más de unos 1000 niveles de profundidad hace que `shutil.rmtree` lance `RecursionError`, que escapa de la función (sonda propia: con 900 niveles se libera, con 1300 lanza). La limpieza anterior de `tempfile.TemporaryDirectory` falla igual en 3.11 con ese árbol, de modo que no es una regresión, y en 3.14 se libera sin error. Solo cambia dónde se manifiesta (antes, al cerrar el contexto, y ahora, durante la sesión). El caso es muy improbable. No afecta a la aceptación. | Opcional: capturar también `RecursionError` en `release_copy` para dejar el aviso fijo y la limpieza al terminar la ejecución. |
+
+### Limitaciones
+
+Se usaron proyectos, repositorios y respuestas sintéticos. No se ejecutó inferencia real ni se leyeron archivos ignorados por Git. La ejecución real contra un contenedor Bubblewrap con carpetas sin permisos no se probó: las sondas llaman a `release_copy` y a `Office.execute` con `sandbox.invoke` y `sandbox.check` simulados. La carrera entre un proceso del modelo y el recorrido no se reprodujo, porque el contenedor termina antes de liberar (`--die-with-parent`, `--unshare-pid`). R2-01 no bloquea la aceptación.
+
+- Veredicto: APPROVED

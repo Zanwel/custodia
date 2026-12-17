@@ -34,9 +34,9 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 - Commit: b36fa3488c9f
 - QA: [APPROVED](reviews/T002-review.md)
 
-### [ ] T003 — Reducir el máximo de copias simultáneas
+### [x] T003 — Reducir el máximo de copias simultáneas
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-008-FR-005, SPEC-008-NFR-001
 - Criterios asociados: SPEC-008-AC-005, SPEC-008-AC-008
 - Dependencias: T002
@@ -46,11 +46,11 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 - Validación: `./custodia test`. Contar árboles en modo ligero y completo y probar fallo de limpieza, enlace externo, gate repetido e interrupción.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: 5f40abbe2c47
-- QA: segunda ronda solicitada tras [CHANGES_REQUESTED](reviews/T003-review.md)
+- QA: [APPROVED](reviews/T003-review.md)
 
 ### [ ] T004 — Comparar esfuerzo y calidad fuera del servicio
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-008-FR-006, SPEC-008-FR-007, SPEC-008-NFR-001
 - Criterios asociados: SPEC-008-AC-006, SPEC-008-AC-007, SPEC-008-AC-008
 - Dependencias: T003
