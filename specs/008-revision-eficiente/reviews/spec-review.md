@@ -34,3 +34,37 @@
 La revisión evalúa la viabilidad y verificabilidad del diseño. `tests/live_review.py` se creará en T004, por lo que la simulación de la guía queda pendiente de implementación. No se usó inferencia real. Estas limitaciones propias de la fase 7 no impiden revisar los artefactos. R1-01 impide aprobar el diseño de la comparación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-17
+
+- Especificación: SPEC-008
+- Alcance: artefactos de las fases 1 a 6 y resolución de R1-01 a R1-03
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex independiente, mismo revisor de la ronda 1
+- Modelo: GPT-6
+- Documentos evaluados: `specs/008-revision-eficiente/` con `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `research.md`, `quickstart.md`, `contracts/ensayo.md`, ambas listas de `checklists/` y la ronda 1 de `reviews/spec-review.md`. Mismas referencias normativas y técnicas de la ronda 1, con el índice actualizado.
+- Commit revisado: 5836f4018ae2
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git log --oneline -15`, `git diff --check 960e74b0a718..HEAD -- specs/008-revision-eficiente` | Commit solicitado, árbol limpio al inicio y sin errores de formato. Sin cambios en normas, código ni pruebas respecto de la ronda 1. |
+| `./custodia test`, `python3 -m unittest discover -s tests -p test_docs.py` y recuentos de `analysis.md`, con raíz y datos temporales | 253 pruebas y 31 comprobaciones documentales superadas. Ocho requisitos, ocho criterios y cuatro tareas con cobertura completa y sin ciclos. |
+| Lectura cruzada de los criterios, las tareas y los puntos de intervención de `core/office.py` | AC-001 a AC-005 y AC-008 conservan las garantías de la primera ronda. El reinicio de `qa` en `Office.escalate` concuerda con la pauta de T002 y el caso de T004. |
+| AC-006. Sonda Python con HOME temporal fijado antes de importar `core`, proveedor sintético y `common.configured` | `providers.OPENCODE` apuntó al hogar temporal. Perfil ausente o modelo distinto dieron niveles vacíos. Los perfiles con Bajo, Alto o ambos resolvieron exactamente lo declarado. Se comprobó la delegación de `reasoning.decide` ante rechazo. |
+| AC-007. Contraste del contrato con el caso B de SPEC-004 y comprobación en memoria de las dos permutaciones de un par de respuestas sintéticas | En ambos órdenes se conservó la correspondencia privada entre variante y clasificación. Las reglas distinguen una detección de un rechazo sin fundamento y excluyen la recomendación si falta una respuesta o la comparación pierde validez. |
+
+### Hallazgos
+
+- R1-01 corregido. El contrato identifica a la persona independiente, el procedimiento ciego, las entradas admitidas y los motivos de invalidación. AC-007 y T004 cubren los dos rechazos del mismo caso.
+- R1-02 corregido. El perfil temporal, la comprobación de los niveles y el tratamiento de incompatibilidades quedan definidos en el contrato y la guía de ensayo.
+- R1-03 corregido. El plan distingue las vueltas de la ronda vigente del coste acumulado. Se concreta el nivel de una tarea de peso 4 sin componente visual tras recuperación.
+
+Sin hallazgos nuevos.
+
+### Limitaciones
+
+La simulación completa depende del banco previsto en T004. No se usó inferencia real. Estas comprobaciones corresponden a la implementación y al ensayo opcional. SPEC-007 figura en READY y debe verificarse antes de implementar SPEC-008. Ninguna de estas condiciones impide aprobar los artefactos de diseño.
+
+- Veredicto: APPROVED
