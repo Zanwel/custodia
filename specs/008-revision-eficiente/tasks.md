@@ -22,7 +22,7 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 
 ### [ ] T002 — Reducir duplicados de contexto
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-008-FR-003, SPEC-008-FR-004, SPEC-008-NFR-001
 - Criterios asociados: SPEC-008-AC-003, SPEC-008-AC-004, SPEC-008-AC-008
 - Dependencias: T001
@@ -31,8 +31,8 @@ T001 → T002 → T003 → T004. Integración secuencial para comprobar cada pas
 - Aceptación: Aparece una sola copia del bloque, entra el distinto y permanecen criterio completo, comando, HEAD, reglas visuales y recibo. Se exige evidencia actual sin heredar notas de desarrollo, se conserva la guía del límite y se mantiene la comprobación independiente. Se conservan respectivamente FIX, descarte, interrupción y parada por integridad sin aprobaciones.
 - Validación: `./custodia test`. Cubrir bloques iguales y casi iguales, límites, QA_LIMIT, SILENT y sesiones nuevas.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
-- Commit: pendiente
-- QA: pendiente
+- Commit: b36fa3488c9f
+- QA: solicitada
 
 ### [ ] T003 — Reducir el máximo de copias simultáneas
 
