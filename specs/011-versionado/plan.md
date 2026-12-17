@@ -38,6 +38,7 @@ La versión del producto sigue siendo la constante `VERSION` de `core/common.py`
 | `tests/test_docs.py` | Comprobaciones de versión, cabecera, registro, saltos y documentación, con sus pruebas. |
 | `tests/test_core.py` | Prueba que `/api/state` y `/api/ping` devuelven `VERSION`. |
 | `specs/workflow.md`, `specs/definition-of-done.md`, `specs/templates/spec-template.md` | La regla con sus fases, el criterio 13 y los campos de la cabecera. |
+| `specs/qa-policy.md` | Excepción limitada a los metadatos de versión y a la retirada de una sección por cancelación. |
 | `docs/development/release-process.md`, `AGENTS.md`, `specs/roadmap.md`, `specs/index.md` | Describen la política, retiran la decisión pendiente y actualizan la nota de SPEC-004. |
 | `docs/reference/configuration.md` | El valor de `VERSION`. |
 | `docs/development/validation.md` | Una nota fechada sobre el recuento de criterios de la Definition of Done, sin reescribir el registro histórico. |
@@ -46,13 +47,13 @@ La versión del producto sigue siendo la constante `VERSION` de `core/common.py`
 
 ## Diseño propuesto
 
-1. **Regla.** El incremento mínimo es `MINOR` para Funcionalidad y Arquitectura, y `PATCH` para el resto. Una especificación puede subir el nivel con la línea `- Incremento justificado:` en Compatibilidad, y `MAJOR` además con `- Incompatibilidad:`. `MAJOR` pone a cero `MINOR` y `PATCH`, y `MINOR` pone a cero `PATCH`.
+1. **Regla.** El incremento mínimo es `MINOR` para Funcionalidad y Arquitectura, y `PATCH` para el resto. Todo cambio incompatible exige `MAJOR`. Los aumentos sobre el mínimo se justifican en Compatibilidad y el revisor comprueba el motivo y, cuando corresponda, el contrato afectado. `MAJOR` pone a cero `MINOR` y `PATCH`, y `MINOR` pone a cero `PATCH`.
 2. **Cabecera.** Tras `Relacionadas`, las líneas `- Incremento: X` y `- Versión: pendiente` o `- Versión: X.Y.Z`. Las legadas (001 a 003, sin `spec.md`) no las llevan. SPEC-004 sí, porque su carpeta tiene `spec.md`.
-3. **Asignación.** El commit de convergencia, el que pasa a `IN_FINAL_REVIEW`, hace cuatro cosas: aplica el incremento a `VERSION`, escribe `Versión: X.Y.Z`, añade la sección al registro con la especificación y sus commits y actualiza la tabla de `configuration.md`. La auditoría final revisa ese diff como parte de lo auditado. El commit de registro de `VERIFIED` solo cambia estado e índice. La versión se conserva en cualquier estado posterior, y si la convergencia se repite no suma de nuevo. La cancelación la retira en su propio commit. El formato de la sección es `## X.Y.Z · AAAA-MM-DD` con las líneas `- Incremento: X` y `- Especificaciones: SPEC-NNN`, y solo esas se interpretan.
-4. **Registro.** Secciones `## X.Y.Z · AAAA-MM-DD`, de la más reciente a la más antigua, cada una con las líneas `- Incremento: X` y `- Especificaciones: SPEC-NNN`. Las secciones de especificaciones legadas o sin especificación declaran su propio incremento. La base `2.0.0` es la más antigua y no lo declara.
-5. **Comprobaciones.** En una sola función de `tests/test_docs.py`, que recibe `VERSION`, el registro, las cabeceras y `configuration.md`: `VERSION` es SemVer y coincide con la sección más reciente, cada especificación no legada en `IN_FINAL_REVIEW` o `VERIFIED` tiene versión numérica y sección, las que están en `DRAFT`, `IN_SPEC_REVIEW`, `CHANGES_REQUESTED`, `READY` o `CANCELLED` no la tienen, la cabecera y la sección coinciden en el incremento, el incremento no es inferior al del tipo y lleva sus líneas de justificación, las secciones son estrictamente descendentes y sin repeticiones, cada salto coincide con el incremento de la sección más nueva y `configuration.md` cita `VERSION`.
-6. **Concurrencia.** Si `main` avanza de versión antes de integrar, la rama que se integra después recalcula la suya en un commit propio, como la renumeración de [Numeración](../workflow.md#numeración). La suite detecta las consecuencias.
-7. **Retroactiva.** `2.1.0` (2026-12-13): SPEC-001 y la orden `custodia update`. `2.2.0` (2026-12-14): SPEC-002 y SPEC-003. `2.2.1` y `2.2.2` (2026-12-15): SPEC-005 y SPEC-006. `2.3.0`, `2.4.0` y `2.5.0` (2026-12-17): SPEC-009, SPEC-007 y SPEC-008, por el orden de sus auditorías finales. Al cerrar SPEC-011 su convergencia asigna `2.5.1`.
+3. **Asignación.** El commit de primera convergencia aplica el incremento a `VERSION`, escribe `Versión: X.Y.Z`, añade la sección al registro con la especificación y sus commits y actualiza la tabla de `configuration.md`. La auditoría final comprueba ese diff. Una vez asignada, la versión se conserva en las siguientes transiciones, incluido el regreso a revisión de requisitos, y una nueva convergencia reutiliza la asignación.
+4. **Registro.** Secciones `## X.Y.Z · AAAA-MM-DD` en orden descendente. Las posteriores a la migración llevan la fecha de primera convergencia y las retroactivas la fecha histórica de integración. Salvo la base `2.0.0`, cada sección exige una sola línea de incremento y otra de identificadores sin Markdown separados por coma y espacio. Los enlaces del cuerpo documentan el contenido con independencia de la lectura estructurada.
+5. **Comprobaciones.** `tests/test_docs.py` valida el formato en la cabecera y en el registro, compara `VERSION` con la sección más reciente y con la configuración, y exige la coincidencia entre versión e incremento de la cabecera y de la sección. Aplica la regla de estados de FR-010, conserva la evidencia histórica de auditorías tras una vuelta a revisión de especificación y distingue ese caso de una auditoría prematura. Comprueba el mínimo por tipo y las líneas de justificación, el orden estricto de las secciones y el salto según el incremento declarado.
+6. **Concurrencia y cancelación.** Si `main` avanzó, un commit propio documenta la correspondencia al reaplicar los incrementos de la rama sobre la versión actual. La cancelación retira la asignación y reaplica los incrementos de las secciones posteriores sobre el predecesor de la sección retirada. El mismo commit de cancelación sincroniza el registro, las cabeceras, la constante y la configuración. Las reaplicaciones conservan la fecha, la descripción y los informes.
+7. **Retroactiva.** `2.1.0` (2026-12-13): SPEC-001 y la orden `custodia update`. `2.2.0` (2026-12-14): SPEC-002 y SPEC-003. `2.2.1` y `2.2.2` (2026-12-15): SPEC-005 y SPEC-006. `2.3.0`, `2.4.0` y `2.5.0` (2026-12-17): SPEC-009, SPEC-007 y SPEC-008, por el orden de sus auditorías finales. SPEC-011 asigna `2.5.1` en su convergencia.
 
 ## Flujo de datos
 
@@ -95,13 +96,13 @@ Ninguna externa. No depende de otras especificaciones. SPEC-004 y SPEC-010 recib
 
 ## Estrategia de implementación
 
-T001 escribe la regla y los formatos en el flujo de trabajo, la plantilla y los demás documentos. T002 aplica la asignación retroactiva (cabeceras, registro, `VERSION`, documentación y la prueba de la API) y es el único que toca los datos. T003 añade las comprobaciones, que pasan sobre los datos de T002. Secuencial, porque las tres comparten el registro, las cabeceras y los archivos de prueba. La convergencia de SPEC-011 aplica su propia versión `2.5.1`.
+T001 escribe la regla y los formatos y se verifica leyendo los documentos y ejecutando la suite documental vigente. T002 aplica la asignación retroactiva y se verifica con la inspección de los datos migrados y las pruebas de la API. T003 añade las comprobaciones y sus casos sintéticos sobre los datos de T002. Tras verificar las tres tareas, la convergencia de SPEC-011 asigna `2.5.1`, cuyo diff comprueba la auditoría final.
 
 ## Estrategia de pruebas
 
 - **Datos:** `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales sobre el repositorio real.
-- **Comprobaciones:** pruebas en `tests/test_docs.py` con árboles sintéticos para cada caso de AC-002 a AC-004, AC-007 a AC-011 y AC-016, válidos e inválidos, como ya hace la suite con otros artefactos.
-- **API (AC-001, AC-015):** una prueba en `tests/test_core.py` comprueba que `/api/state` y `/api/ping` devuelven `VERSION` y que el resto de campos de `/api/ping` no cambia.
+- **Comprobaciones:** pruebas en `tests/test_docs.py` con árboles sintéticos para los casos válidos e inválidos de AC-002 a AC-004, AC-008 a AC-011, AC-016 y AC-017.
+- **API (AC-001, AC-015):** `tests/test_core.py` consulta `/api/state` y `/api/ping` en la misma instancia con datos sintéticos fijos, primero sustituyendo temporalmente `core.httpd.VERSION` por `2.0.0` y luego con el valor efectivo. Comprueba los dos valores y compara el resto de campos en ambas rutas. El diff textual de `core/` comprueba que el cambio se limita a la asignación.
 - **Sin navegador:** no cambia `web/`.
 
 ## Seguridad

@@ -2,14 +2,14 @@
 
 ## Cobertura
 
-Desde la raíz, ejecutar `python3 -m unittest discover -s tests -p test_docs.py` para cruzar referencias, cobertura y dependencias con el índice de Git actualizado. En esta carpeta contar con `grep -c '^- \*\*SPEC-011-FR-' spec.md`, repetir con NFR y AC, y usar `grep -c '^### ' tasks.md`. Inspeccionar Given/When/Then frente a las pruebas previstas.
+Desde la raíz, ejecutar `python3 -m unittest discover -s tests -p test_docs.py` para cruzar referencias, cobertura y dependencias. En esta carpeta contar con `rg -c '^- \*\*SPEC-011-FR-' spec.md`, repetir con NFR y AC, y usar `rg -c '^### ' tasks.md`. Contrastar cada criterio con la evidencia disponible al revisar su tarea.
 
 | Medida | Resultado |
 | --- | --- |
 | Requisitos | 20 (19 funcionales y 1 no funcional) |
 | Con criterio | 20 de 20 |
 | Con tarea | 20 de 20 |
-| Criterios con tarea | 16 de 16 |
+| Criterios con tarea | 17 de 17 |
 | Tareas sin requisitos o criterios | 0 de 3 |
 | Referencias inexistentes | 0 |
 | Criterios sin observación verificable | 0 |
@@ -36,6 +36,10 @@ AN-04. El recálculo en ramas paralelas es procedimental y la suite solo detecta
 Ronda 2. Se corrigen los hallazgos de la ronda 1: la versión se asigna en la convergencia, la justificación tiene líneas explícitas, la versión retroactiva parte del historial real (`2.1.0` y `2.2.0` agrupan SPEC-001, la orden `custodia update`, SPEC-002 y SPEC-003), los requisitos son atómicos, los casos límite se reescriben según el flujo real, la prueba de la API entra en T002 y el registro histórico de validación no se reescribe.
 
 Ronda 3. Se corrigen los hallazgos de la ronda 2: la versión asignada se conserva en los estados posteriores y solo la retira la cancelación, la cabecera se cruza con la línea de incremento de su sección, el registro define las líneas que interpreta la suite, la política de QA declara no invalidantes los cambios de versión, AC-005 y AC-006 tienen observación declarada, y el plan y la lista de calidad quedan alineados con la convergencia.
+
+Ronda 4. La revisión de estados distingue los valores de la cabecera y comprueba la ida de `IN_FINAL_REVIEW` a `IN_PROGRESS` y de ahí a `IN_SPEC_REVIEW`, `CHANGES_REQUESTED` y `READY`. FR-010 abarca la conservación de los informes históricos para ese recorrido, que la suite actual rechazaría por la presencia de una auditoría en una fase anterior. T001 acredita procedimientos con documentos, T002 la migración con sus datos y pruebas de API, y T003 el validador con los casos sintéticos. El diff de `2.5.1` corresponde al criterio 13 de la auditoría final.
+
+El formato del registro usa la fecha ya conocida en la primera convergencia, mantiene las fechas retroactivas y distingue las referencias estructuradas de los enlaces descriptivos. Se revisó el recálculo ante dos casos: retirar la última sección y restaurar el predecesor, o reaplicar los incrementos de las secciones posteriores sobre ese predecesor. Las dos opciones sincronizan la constante y la configuración. Las excepciones de invalidación cubren el recálculo de metadatos y la retirada prevista. El revisor comprueba los contratos incompatibles y la prueba HTTP fija las condiciones de ambas respuestas al cambiar el valor leído por el servidor.
 
 ## Resultado
 

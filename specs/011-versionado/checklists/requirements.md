@@ -11,7 +11,7 @@
 
 ## Completitud
 
-- [x] CHK-004 Se cubren los casos límite (especificaciones canceladas, `MAJOR`, ramas paralelas, vuelta de la auditoría con cambios), los escenarios de error de cada comprobación y la compatibilidad de la API y de las cabeceras.
+- [x] CHK-004 Se cubren la cancelación con y sin versiones posteriores, `MAJOR` para cualquier tipo con cambios incompatibles, las ramas paralelas, el regreso a revisión de requisitos tras una auditoría y las reglas de compatibilidad de la API y de las cabeceras.
 
 ## Viabilidad
 
@@ -19,4 +19,4 @@
 
 ## Verificabilidad
 
-- [x] CHK-006 Cada criterio describe una observación concreta con valores: las versiones retroactivas, los saltos de `2.1.1` a `2.3.0`, los casos válidos e inválidos de incremento y la coincidencia de `VERSION`, registro y configuración.
+- [x] CHK-006 Las tareas acreditan criterios con las evidencias disponibles en su orden de ejecución. La auditoría final comprueba el diff de convergencia como evidencia adicional del criterio 13.
