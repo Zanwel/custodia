@@ -22,7 +22,7 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 
 ### [ ] T002 — Asignar la versión retroactiva y actualizar VERSION
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-011-FR-001, SPEC-011-FR-008, SPEC-011-FR-016, SPEC-011-NFR-001
 - Criterios asociados: SPEC-011-AC-001, SPEC-011-AC-007, SPEC-011-AC-014, SPEC-011-AC-015
 - Dependencias: T001
@@ -31,7 +31,7 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 - Aceptación: el registro y las cabeceras se verifican por inspección según AC-007 y AC-014. La prueba comprueba el valor de versión y la igualdad de los demás campos según AC-001 y AC-015.
 - Validación: `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales, y diff textual de la tarea en `core/`.
 - Evidencias: salida de la suite y de `git grep`, secciones y cabeceras inspeccionadas y diff textual de `core/`.
-- Commit: pendiente
+- Commit: bd8dd2eaec7c
 - QA: pendiente
 
 ### [ ] T003 — Comprobar la coherencia de la versión en la suite
