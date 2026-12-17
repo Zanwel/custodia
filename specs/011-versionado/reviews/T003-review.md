@@ -77,3 +77,39 @@ Las comprobaciones nuevas se ejecutaron con árboles temporales y documentos sin
 Los casos adicionales se verificaron con árboles temporales y documentos sintéticos. El alcance se limita a las pruebas documentales y se revisó sin navegador ni inferencia real.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-17
+
+- Especificación: SPEC-011
+- Alcance: T003 — Comprobar la coherencia de la versión en la suite. Commits de implementación `286b7f86c0a1`, `cc761d84ed3a` y `0756d24d204c`.
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto nuevo
+- Modelo: GPT-6
+- Documentos evaluados: `AGENTS.md`, `specs/{constitution.md,workflow.md,qa-policy.md,index.md}`, `specs/011-versionado/{spec.md,plan.md,tasks.md,analysis.md,checklists/requirements.md,reviews/spec-review.md,reviews/T002-review.md,reviews/T003-review.md}`, `CHANGELOG.md`, `docs/reference/configuration.md`, `core/common.py` y `tests/test_docs.py`.
+- Commit revisado: 9f161877ae1b89c8d8a775804abd208618ccb8f3
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git merge-base --is-ancestor` para los tres commits y `git diff --check 286b7f86c0a1^ HEAD` | HEAD coincide y el árbol estaba limpio. El commit revisado contiene las tres entregas. El diff se limita a las pruebas documentales, el estado de la tarea y su informe. |
+| `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales | 359 pruebas pasan. |
+| `python3 -m unittest -v tests.test_docs` con raíz y datos temporales | 47 pruebas pasan. |
+| Reproducción independiente de R2-01 y de los ejemplos ocultos de R1-01 y R1-04 | El registro conserva las secciones si el marcador de comentario aparece dentro de código en línea con uno, dos o cinco delimitadores de acento grave, incluido un fragmento que ocupa dos líneas. Los campos que solo figuran en comentarios siguen sin contar. Configuración detecta la diferencia entre la versión visible y la constante aunque un ejemplo anterior coincida con esta. |
+| Reproducción independiente de R2-02 y de los casos de asignación de R1-03 | Se acepta la asignación literal anotada o con comentario. Una variable homónima de una función, clase o comprensión deja intacta la lectura del valor de módulo. Se detectan las importaciones con alias, una reasignación condicional, un borrado y las definiciones o capturas que vuelven a ligar el identificador de módulo. Una constante numérica genera un diagnóstico que incluye su valor y el de la última sección. |
+| Lectura comparada del resto de las comprobaciones y del diff | Se conservan las comprobaciones de fases y auditorías históricas, los incrementos mínimos, las líneas obligatorias, los saltos y los cruces de versión. Un caso sintético volvió a confirmar el rechazo de la justificación con solo tabulador. El análisis sigue siendo estático y los cambios permanecen en el alcance de T003. |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado en esta ronda |
+| --- | --- |
+| R2-01 | Corregido. El tratamiento de Markdown conserva el texto dentro del código en línea y ya no interpreta como comentario el delimitador citado en ese contexto. |
+| R2-02 | Corregido. La lectura distingue los nombres locales y detecta las importaciones con alias que vuelven a ligar `VERSION` en el módulo. |
+
+Los cuatro hallazgos de la primera ronda permanecen corregidos. Sin hallazgos nuevos.
+
+### Limitaciones
+
+Los casos adicionales se verificaron con árboles temporales y documentos sintéticos. La comprobación de la constante es estática. El alcance se limita a las pruebas documentales y se revisó sin navegador ni inferencia real.
+
+- Veredicto: APPROVED

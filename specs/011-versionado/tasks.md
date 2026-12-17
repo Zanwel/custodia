@@ -34,9 +34,9 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 - Commit: bd8dd2eaec7c
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Comprobar la coherencia de la versión en la suite
+### [x] T003 — Comprobar la coherencia de la versión en la suite
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-011-FR-002, SPEC-011-FR-003, SPEC-011-FR-004, SPEC-011-FR-005, SPEC-011-FR-008, SPEC-011-FR-009, SPEC-011-FR-010, SPEC-011-FR-011, SPEC-011-FR-012, SPEC-011-FR-017, SPEC-011-FR-018
 - Criterios asociados: SPEC-011-AC-002, SPEC-011-AC-003, SPEC-011-AC-004, SPEC-011-AC-008, SPEC-011-AC-009, SPEC-011-AC-010, SPEC-011-AC-011, SPEC-011-AC-016, SPEC-011-AC-017
 - Dependencias: T002
