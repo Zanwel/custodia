@@ -89,6 +89,8 @@ Contratos afectados de la CLI, la API, la configuración, los archivos de estado
 <!--
 Si el incremento supera al mínimo del tipo, añade la línea `- Incremento justificado: motivo`.
 Para MAJOR, añade también `- Incompatibilidad: contrato afectado`.
+El revisor de la especificación y el auditor final contrastan la justificación
+y la declaración de incompatibilidad con el contrato afectado y el cambio.
 -->
 
 ## Aclaraciones

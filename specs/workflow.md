@@ -153,7 +153,9 @@ El registro usa encabezados `## X.Y.Z · AAAA-MM-DD` en orden descendente. Las s
 
 ### Cancelación y recálculo
 
-El commit que registra `CANCELLED` elimina la sección asignada y devuelve la cabecera a `- Versión: pendiente`. Al retirar la última versión, por ejemplo `2.5.2`, `VERSION` y Configuración recuperan el valor de la anterior, por ejemplo `2.5.1`. Al retirar `2.5.1` con `2.5.2` posterior y `2.5.0` como predecesora, se reaplica el incremento `PATCH` de la sección posterior sobre `2.5.0`. La sección de `2.5.2` y su cabecera pasan a `2.5.1`, igual que la constante y Configuración.
+El commit que registra `CANCELLED` elimina la sección asignada y devuelve la cabecera a `- Versión: pendiente`. Si quedan secciones posteriores, reaplica todos sus incrementos del más antiguo al más reciente sobre la versión inmediatamente anterior a la retirada. El mismo commit sincroniza los encabezados del registro y las cabeceras afectadas y actualiza `VERSION` y Configuración con la última versión resultante.
+
+Al retirar la última versión `2.5.2`, `VERSION` y Configuración recuperan el valor de la anterior, `2.5.1`. Al retirar `2.5.1` con `2.5.2` posterior y `2.5.0` como predecesora, se reaplica el incremento `PATCH` de la sección posterior sobre `2.5.0`. La sección de `2.5.2` y su cabecera pasan a `2.5.1`, igual que la constante y Configuración.
 
 Si `main` avanzó desde que la rama asignó su versión, el coordinador reaplica los incrementos de la rama del más antiguo al más reciente sobre la versión actual de `main` en un commit propio de recálculo. Por ejemplo, un `PATCH` que dio `2.5.2` en la rama da `2.6.1` sobre el nuevo `main` en `2.6.0`.
 
