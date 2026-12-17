@@ -333,6 +333,18 @@ class Completeness(unittest.TestCase):
         self.assertEqual(bench.advantage(dict(mine, detections=19, false_ok=2), flawed), "")
         self.assertEqual(bench.advantage(dict(mine, detections=19, false_ok=1), flawed), "calidad")
 
+    def test_non_finite_or_negative_measures_and_repeated_plans_are_rejected(self):
+        run, plan = self.matrix.runs[0], self.matrix.plans[0]
+        for change in (dict(tokens=-1), dict(seconds=float("nan")), dict(seconds=float("inf"))):
+            with self.subTest(change=change), self.assertRaises(bench.Interrupted):
+                replace(run, **change)
+        for change in (dict(seconds=float("nan")), dict(seconds=float("inf"))):
+            with self.subTest(change=change), self.assertRaises(bench.Interrupted):
+                replace(plan, **change)
+        repeated = self.matrix.plans + list(self.matrix.plans)
+        with self.assertRaisesRegex(bench.Interrupted, "repetidos"):
+            self.run_matrix(plans=repeated)
+
     def test_unknown_verdicts_variants_and_deliveries_are_rejected_when_the_run_is_built(self):
         base = self.matrix.runs[0]
         for change in (dict(verdict="ok"), dict(verdict="PASS"), dict(variant="otra"), dict(delivery="mixta"),
@@ -462,7 +474,8 @@ class LocalConditions(unittest.TestCase):
         target.write_text(json.dumps(data))
 
     def probe(self, **changes):
-        state = dict(opencode=self.home / ".config/opencode/opencode.json", ok=True, free=True)
+        state = dict(opencode=self.home / ".config/opencode/opencode.json", ok=True, free=True,
+                     levels=["low", "high"], invalid="")
         return lambda conf: dict(state, **changes)
 
     def test_the_engine_must_be_free_available_and_use_the_temporary_profile(self):
@@ -477,8 +490,8 @@ class LocalConditions(unittest.TestCase):
     def test_incomplete_or_incompatible_profiles_are_refused(self):
         bad = [
             self.profile(options=dict(baseURL="https://api.externa.example/v1")),
-            self.profile(models={"modelo": dict(variants={"low": dict(body=dict(reasoning_effort="low"))})}),
-            dict(provider={"a": {}, "b": {}}),
+            dict(provider={"a": {}, "b": {}}), dict(provider=[]), dict(provider={"local": "texto"}), [], None,
+            self.profile(models=["modelo"]), self.profile(options="texto"),
         ]
         for data in bad:
             with self.subTest(data=data):
@@ -498,22 +511,67 @@ class LocalConditions(unittest.TestCase):
 
     def test_the_real_probe_reports_a_failing_engine_without_a_traceback_and_a_busy_lock(self):
         raiz = Path(self.temp.name) / "raiz"
-        with patch("core.common.DATA", self.data), patch("core.common.ROOT", raiz):
+        path = self.home / ".config/opencode/opencode.json"
+        with patch("core.providers.OPENCODE", path), patch("core.common.DATA", self.data), patch("core.common.ROOT", raiz):
             for failure in (KeyError("window"), IndexError("model"), TypeError("x"), ValueError("x"), OSError("x")):
                 with self.subTest(failure=type(failure).__name__), patch("core.common.health", side_effect=failure):
-                    state = bench.engine_probe({})
-                    self.assertEqual((state["ok"], state["free"]), (False, True))
+                    state = bench.engine_probe(self.conf)
+                    self.assertEqual((state["ok"], state["free"], state["invalid"]), (False, True, ""))
+                    self.assertEqual(state["levels"], ["low", "high"])
             with patch("core.common.health", return_value=dict(ok=True)):
                 self.assertEqual(bench.engine_probe(self.conf)["ok"], True)
                 with common.lock(self.data / "server.lock"):
                     self.assertFalse(bench.engine_probe(self.conf)["free"])
-            with patch("core.common.http.client.HTTPConnection", side_effect=OSError("sin red")):
-                self.assertEqual(bench.engine_probe(dict(self.conf, model="sin-barra"))["ok"], False)
+            state = bench.engine_probe(dict(self.conf, model="sin-barra"))
+            self.assertEqual((state["ok"], state["levels"]), (False, []))
+            self.assertIn("proveedor/modelo", state["invalid"])
+
+    def real_probe(self, conf=None, **profile):
+        """local_checks con la validación y los niveles de Custodia, sin tocar el motor real."""
+        self.write(self.profile(**profile))
+        path = self.home / ".config/opencode/opencode.json"
+        with patch("core.providers.OPENCODE", path), patch("core.common.DATA", self.data), \
+                patch("core.common.ROOT", Path(self.temp.name) / "raiz"), \
+                patch("core.common.health", return_value=dict(ok=True)):
+            return bench.local_checks(self.home, self.data, conf or self.conf)
+
+    def test_custodia_resolves_the_levels_and_validates_the_configuration(self):
+        self.assertEqual(self.real_probe(), "local")
+        low, high = dict(variants={"low": dict(body=dict(reasoning_effort="low"))}), \
+            dict(variants={"high": dict(body=dict(reasoning_effort="high"))})
+        split = dict(models={"modelo": low, "otro": high})
+        outside = dict(models={"modelo": dict(variants={"low": dict(reasoning_effort="low"),
+                                                         "high": dict(reasoning_effort="high")})})
+        cases = {
+            "niveles repartidos en dos modelos": (self.conf, split),
+            "solo Bajo": (self.conf, dict(models={"modelo": low})),
+            "esfuerzo fuera de body": (self.conf, outside),
+            "modelo sin niveles y otro con ellos": (self.conf, dict(models={"modelo": {}, "otro": self.profile()["provider"]["local"]["models"]["modelo"]})),
+        }
+        for name, (conf, profile) in cases.items():
+            with self.subTest(name=name), self.assertRaisesRegex(bench.Interrupted, "niveles"):
+                self.real_probe(conf, **profile)
+        for window in (4096, True, "grande", None, 10 ** 9):
+            with self.subTest(window=window), self.assertRaisesRegex(bench.Interrupted, "validación de Custodia"):
+                self.real_probe(dict(self.conf, window=window))
+
+    def test_unexpected_structures_close_with_a_controlled_error(self):
+        for variants in ("texto", 5, ["low"], None):
+            with self.subTest(variants=variants), self.assertRaises(bench.Interrupted):
+                self.real_probe(models={"modelo": dict(variants=variants)})
+        with self.assertRaises(bench.Interrupted):
+            self.real_probe(models={"modelo": dict(variants={"low": dict(body=dict(reasoning_effort=["low"]))})})
+        for conf in ([], None, "texto"):
+            with self.subTest(conf=conf), self.assertRaises(bench.Interrupted):
+                bench.local_checks(self.home, self.data, conf, self.probe())
+        (self.data / "motor.json").write_text("[]")
+        out = io.StringIO()
+        self.assertEqual(bench.main(["--local"], out=out.write, probe=self.probe()), 1)
+        self.assertIn("no es un objeto", out.getvalue())
 
     def test_the_engine_configuration_must_be_adaptive_without_auto(self):
         for change in (dict(auto=True), dict(reasoning_policy="configured"), dict(model="otro/zzz"),
-                       dict(model="modelo"), dict(endpoint="http://127.0.0.1:1/v1"), dict(endpoint="https://x.example/v1"),
-                       dict(window="grande"), dict(window=None)):
+                       dict(model="modelo"), dict(endpoint="http://127.0.0.1:1/v1"), dict(endpoint="https://x.example/v1")):
             with self.subTest(change=change), self.assertRaises(bench.Interrupted):
                 bench.local_checks(self.home, self.data, dict(self.conf, **change), self.probe())
 

@@ -86,7 +86,8 @@ class Run:
 
     def __post_init__(self):
         if (self.variant not in VARIANTS or self.case not in CASES or self.delivery not in DELIVERIES
-                or self.verdict not in ("OK", "FAIL", None) or self.seconds < 0):
+                or self.verdict not in ("OK", "FAIL", None) or not math.isfinite(self.seconds) or self.seconds < 0
+                or (self.tokens is not None and self.tokens < 0)):
             raise Interrupted(f"Ejecución no válida en el caso {self.case}: variante, entrega o dictamen desconocidos.")
 
     @property
@@ -106,7 +107,7 @@ class Plan:
 
     def __post_init__(self):
         if (self.variant not in VARIANTS or self.kind not in ("manual", "SDD") or self.weight < 0
-                or self.seconds < 0 or (self.tokens is not None and self.tokens < 0)):
+                or not math.isfinite(self.seconds) or self.seconds < 0 or (self.tokens is not None and self.tokens < 0)):
             raise Interrupted(f"Plan no válido en la ronda {self.round}: variante, tipo, peso o medidas desconocidos.")
 
 
@@ -152,6 +153,8 @@ def check_coverage(matrix):
             raise Interrupted(f"La ronda {run.round} mezcla casos nuevos y de referencia.")
         if run.variant == BASELINE:
             rounds[run.round]["cells"].setdefault((run.case, run.delivery), set()).add(run.rep)
+    if len({(p.variant, p.round, p.kind) for p in matrix.plans}) != len(matrix.plans):
+        raise Interrupted("Hay planes repetidos en la matriz.")
     for plan in matrix.plans:
         if plan.round not in rounds or rounds[plan.round]["new"] != plan.new:
             raise Interrupted(f"El plan de la ronda {plan.round} no coincide con sus revisiones.")
@@ -442,36 +445,30 @@ def local_checks(home, data, conf, probe=None):
         raise Interrupted("El perfil temporal no puede ser un enlace ni salir del hogar temporal.")
     try:
         spec = json.loads(profile.read_text())
+        providers = spec.get("provider") or spec.get("providers") or {}
+        if not isinstance(providers, dict) or len(providers) != 1:
+            raise Interrupted("El perfil debe tener un único proveedor de loopback.")
+        (name, provider), = providers.items()
+        models, options = provider.get("models"), provider.get("options") or provider.get("settings") or {}
+        if not isinstance(models, dict) or not loopback(options.get("baseURL")):
+            raise Interrupted("El proveedor del perfil no es de loopback.")
+        if not isinstance(conf, dict) or conf.get("auto") or conf.get("reasoning_policy") != "adaptive":
+            raise Interrupted("El motor temporal debe tener auto desactivado y política adaptativa.")
+        served = {f"{name}/{model_id}" for model_id in models}
+        if conf.get("model") not in served or loopback(conf.get("endpoint")) != loopback(options.get("baseURL")):
+            raise Interrupted("El modelo o el servidor de motor.json no coinciden con el perfil temporal.")
     except (OSError, ValueError):
-        raise Interrupted("Falta el perfil temporal de OpenCode.") from None
-    providers = spec.get("provider") or spec.get("providers") or {}
-    if not isinstance(providers, dict) or len(providers) != 1:
-        raise Interrupted("El perfil debe tener un único proveedor de loopback.")
-    (name, provider), = providers.items()
-    models = provider.get("models") if isinstance(provider, dict) else None
-    options = (provider.get("options") or provider.get("settings") or {}) if isinstance(provider, dict) else {}
-    if not isinstance(models, dict) or not re.fullmatch(r"https?://(127\.0\.0\.1|localhost|\[::1\]):\d+(/v1)?/?",
-                                                          str(options.get("baseURL", ""))):
-        raise Interrupted("El proveedor del perfil no es de loopback.")
-    efforts = set()
-    for model in models.values():
-        variants = (model or {}).get("variants") or {}
-        for item in variants.values() if isinstance(variants, dict) else variants:
-            body = (item or {}).get("body") or item or {}
-            if isinstance(body, dict) and body.get("reasoning_effort"):
-                efforts.add(body["reasoning_effort"])
-    if not {"low", "high"} <= efforts:
-        raise Interrupted("El perfil no declara los niveles Bajo y Alto.")
-    if conf.get("auto") or conf.get("reasoning_policy") != "adaptive":
-        raise Interrupted("El motor temporal debe tener auto desactivado y política adaptativa.")
-    # Custodia no guarda los niveles: los resuelve del perfil para este modelo y servidor.
-    served = {f"{name}/{model_id}" for model_id in models}
-    if conf.get("model") not in served or loopback(conf.get("endpoint")) != loopback(options.get("baseURL")) \
-            or not loopback(options.get("baseURL")) or not isinstance(conf.get("window"), int):
-        raise Interrupted("El modelo, el servidor o la ventana de motor.json no coinciden con el perfil temporal.")
+        raise Interrupted("Falta el perfil temporal de OpenCode o no es JSON.") from None
+    except (AttributeError, TypeError):
+        raise Interrupted("El perfil temporal o motor.json tienen una estructura no válida.") from None
+    # Los niveles y la validación de la configuración los resuelve Custodia, no esta herramienta.
     state = (probe or engine_probe)(conf)
     if Path(state["opencode"]).resolve() != profile.resolve():
         raise Interrupted("providers.OPENCODE no apunta al perfil temporal.")
+    if state.get("invalid"):
+        raise Interrupted("motor.json no supera la validación de Custodia: " + state["invalid"])
+    if not {"low", "high"} <= set(state.get("levels") or ()):
+        raise Interrupted("Custodia no resuelve los niveles Bajo y Alto del perfil para ese modelo y servidor.")
     if not state["ok"]:
         raise Interrupted("El motor local no está disponible o no anuncia el modelo configurado.")
     if not state["free"]:
@@ -486,9 +483,9 @@ def loopback(url):
 
 
 def engine_probe(conf):
-    """Con HOME ya temporal importa core, comprueba el motor y que nadie más tenga los bloqueos del servicio.
+    """Con HOME ya temporal importa core, aplica su validación y su resolución de niveles y comprueba el motor.
 
-    Cualquier fallo de la comprobación es un motor no disponible, nunca una traza."""
+    Cualquier fallo de la comprobación es un motor no disponible o una configuración inválida, nunca una traza."""
     from core import common, providers
     free = True
     try:
@@ -496,11 +493,18 @@ def engine_probe(conf):
             pass
     except (common.Occupied, OSError):
         free = False
+    state = dict(opencode=providers.OPENCODE, ok=False, free=free, levels=[], invalid="")
     try:
-        ok = bool(common.health(conf)["ok"])
+        resolved = common.configured(dict(conf, auto=False))
+    except (common.Fault, KeyError, IndexError, TypeError, ValueError, AttributeError) as e:
+        state["invalid"] = str(e)[:120] or type(e).__name__
+        return state
+    state["levels"] = resolved["reasoning_levels"]
+    try:
+        state["ok"] = bool(common.health(resolved)["ok"])
     except (KeyError, IndexError, TypeError, ValueError, AttributeError, OSError, common.Fault):
-        ok = False
-    return dict(opencode=providers.OPENCODE, ok=ok, free=free)
+        pass
+    return state
 
 
 def main(argv=None, out=print, probe=None):
@@ -526,6 +530,8 @@ def main(argv=None, out=print, probe=None):
             conf = json.loads((env["CUSTODIA_DATA"] / "motor.json").read_text())
         except (OSError, ValueError):
             raise Interrupted("Falta el motor.json temporal del ensayo.") from None
+        if not isinstance(conf, dict):
+            raise Interrupted("motor.json no es un objeto.")
         local_checks(env["HOME"], env["CUSTODIA_DATA"], conf, probe)
         raise Interrupted("Condiciones del ensayo real correctas, pero el recorrido con inferencia real NO ESTÁ "
                           "IMPLEMENTADO: faltan los seis pares de repositorios con su oráculo, el ejecutor en Bubblewrap y "
