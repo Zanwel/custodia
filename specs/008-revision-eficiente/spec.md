@@ -1,7 +1,7 @@
 # SPEC-008 · Precisión y coste de la revisión independiente
 
 - Identificador: SPEC-008
-- Estado: READY
+- Estado: IN_PROGRESS
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-007

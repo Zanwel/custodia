@@ -6,7 +6,74 @@ from test_core import Base, job, repo, write_spec
 
 from core import reasoning, sandbox, stream, telemetry
 from core.common import Fault, Occupied, git, lock
-from core.office import DIRTY_LIMIT, Office, dirty_count
+from core.office import DIRTY_LIMIT, Office, brief, dirty_count, nudge, receipt_prompt
+
+
+class QAVerdict(Base):
+    def test_instruction_in_new_reviews_and_continuations(self):
+        for mode in ("plan", "spec"):
+            p = dict(mode=mode, name="Plan", goal="Objetivo", head="1" * 40, check="python3 -m unittest")
+            for fixes in (0, 1):
+                t = dict(id="T001", phase="QA", title="Validar intervalos", accept="Conservar el cero",
+                         qa=fixes, note="Se corrigieron los límites" if fixes else "")
+                for prompt in (brief(p, t, False), nudge(p, t, "SILENT", "Formato inválido"),
+                               nudge(p, t, "QA_LIMIT", "Completa la prueba del cero")):
+                    with self.subTest(mode=mode, fixes=fixes, prompt=prompt.splitlines()[1]):
+                        for phrase in ("Emite FAIL solo ante un incumplimiento del criterio",
+                                       "una regresión demostrada", "defecto de seguridad verificable",
+                                       "Cita el criterio incumplido",
+                                       "pasos para reproducirlo", "resultado esperado y el observado",
+                                       "reúne evidencia del cumplimiento", "sugerencias opcionales",
+                                       "Si también hay un defecto reproducible, emite FAIL por ese defecto"):
+                            self.assertIn(phrase, prompt)
+                        self.assertIn("CUS|T001|", prompt)
+                self.assertIn("Ejecuta la comprobación", nudge(p, t, "SILENT", ""))
+                self.assertIn("Completa la prueba del cero", nudge(p, t, "QA_LIMIT", "Completa la prueba del cero"))
+
+    def test_audit_and_receipt_repair_conserve_their_instructions(self):
+        p = dict(mode="spec", name="Plan", goal="Objetivo", head="1" * 40, check="true")
+        t = dict(id="AUDIT", phase="QA", title="Auditoría", accept="Pruebas", audit=True)
+        role = (
+            "Auditor final independiente. Trabajas en una copia que se descartará. Verifica el producto COMPLETO "
+            "contra la definición de terminado y los requisitos obligatorios: ejecuta todas las pruebas, la "
+            "compilación y el producto real. Busca defectos, regresiones y huecos. Si algo falla devuelve FAIL "
+            "con una lista precisa de defectos reproducibles."
+        )
+        self.assertEqual(brief(p, t, False).splitlines()[1], role)
+        self.assertNotIn("sugerencias opcionales", nudge(p, t, "SILENT", "Formato inválido"))
+        for task_id in ("T001", "AUDIT"):
+            self.assertEqual(
+                receipt_prompt(dict(t, id=task_id), "OK"),
+                f"Custodia · QA · {task_id}\n"
+                "Corrige solo el formato del recibo con la evidencia de esta misma sesión. "
+                "Responde sin llamar herramientas, en una sola línea, con un resumen de hasta 900 caracteres.\n"
+                f"CUS|{task_id}|OK|resultado y evidencia",
+            )
+
+    def test_simulated_defects_and_suggestions_preserve_the_verdict(self):
+        cases = [
+            ("OK", "Pruebas pasan. Sugerencia opcional: usar un fondo gris."),
+            ("FAIL", "Cero. Pasos: limitar(0). Esperado: 0. Observado: 1."),
+            ("FAIL", "Cero. Pasos: limitar(0). Esperado: 0. Observado: 1. Sugerencia: fondo gris."),
+        ]
+        for i, (result, note) in enumerate(cases):
+            with self.subTest(result=result, note=note):
+                pid = self.create(name="dictamen-" + str(i))
+                self.done(self.claim(), "OK")
+                snapshot = self.claim()
+                with (patch("core.office.sandbox.invoke", return_value=dict(result=result, note=note)) as invoke,
+                      patch("core.office.sandbox.check") as check):
+                    self.o.finish(snapshot, self.o.execute(snapshot))
+                self.assertIn("sugerencias opcionales", invoke.call_args.args[3])
+                task = self.item(pid)["tasks"][0]
+                if result == "OK":
+                    check.assert_called_once()
+                    self.assertEqual(task["status"], "done")
+                else:
+                    check.assert_not_called()
+                    self.assertEqual(task["phase"], "FIX")
+                    self.assertEqual(task["note"], note)
+                    self.o.change(dict(action="pause", id=pid))
 
 
 class QARecovery(Base):

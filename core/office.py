@@ -718,6 +718,19 @@ QA_ORDER = (
     "regeneran capturas, no las edites. Escribe sondas en /tmp. Entrega tus hallazgos solo en el recibo.\n"
 )
 
+QA_TASK_VERDICT = (
+    "Emite FAIL solo ante un incumplimiento del criterio, una regresión demostrada o un defecto de seguridad "
+    "verificable. Cita el criterio incumplido o describe la regresión o el defecto de seguridad. "
+    "Da los pasos para reproducirlo, el resultado esperado y el observado. "
+    "Antes de emitir OK reúne evidencia del cumplimiento. Si solo encuentras preferencias o mejoras, "
+    "puedes añadirlas al final de la nota de OK como sugerencias opcionales si caben. "
+    "Si también hay un defecto reproducible, emite FAIL por ese defecto y deja las sugerencias como opcionales."
+)
+
+
+def ordinary_review(p, t):
+    return t["phase"] == "QA" and not t.get("audit") and p.get("mode") in ("plan", "spec")
+
 
 def brief(p, t, online, memory="", context="", display=False, vision=False):
     phase = t["phase"]
@@ -733,8 +746,8 @@ def brief(p, t, online, memory="", context="", display=False, vision=False):
         role = (
             "Revisor independiente. Trabajas en una copia que se descartará. No edites el producto. "
             "Contrasta el criterio con el código, ejecuta las pruebas e intenta reproducir defectos. "
-            "Si algo falla devuelve FAIL con una reproducción precisa."
         )
+        role += QA_TASK_VERDICT if ordinary_review(p, t) else "Si algo falla devuelve FAIL con una reproducción precisa."
     elif phase == "FIX":
         role = (
             "Desarrollador en corrección. La revisión independiente encontró el defecto indicado abajo. "
@@ -836,9 +849,16 @@ def nudge(p, t, kind, note):
     repeat = ""
     if t.get("same", 0) >= 2:
         repeat = f"\nEste mismo error se ha repetido {t['same']} veces: no insistas en el mismo enfoque."
+    instruction = NUDGE.get(kind, NUDGE["SILENT"])
+    verdict = ""
+    if ordinary_review(p, t):
+        if kind == "SILENT" or kind not in NUDGE:
+            instruction = ("La sesión terminó sin un recibo válido. {note} "
+                           "Ejecuta la comprobación en esta continuación antes de emitir OK. Completa la revisión.")
+        verdict = QA_TASK_VERDICT + "\n"
     return f"""Custodia · {t["phase"]} · {t["id"]}
-{NUDGE.get(kind, NUDGE["SILENT"]).format(note=stream.clean(note, 1800))}{repeat}
-{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
+{instruction.format(note=stream.clean(note, 1800))}{repeat}
+{verdict}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
 
 
 def receipt_prompt(t, outcome):
