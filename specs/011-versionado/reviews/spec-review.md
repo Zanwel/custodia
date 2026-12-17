@@ -229,3 +229,44 @@ Los hallazgos de las rondas 1 y 2 quedan cubiertos por las correcciones y por el
 - Definition of Ready. Se comprueban objetivos, alcance, plan, tareas, dependencias, riesgos, principios aplicables y registro de autorizaciones. R4-01 mantiene pendientes la consistencia de requisitos, sus criterios y la aclaración del caso de reapertura (3, 4 y 5). El análisis debe repetirse (11). Esta ronda no aporta la aprobación del criterio 12.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 5 · 2026-12-17
+
+- Especificación: SPEC-011
+- Alcance: artefactos de las fases 1 a 6 y fila de SPEC-011 en el índice, frente a la Definition of Ready
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto nuevo
+- Modelo: GPT-6
+- Documentos evaluados: `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/definition-of-ready.md`, `specs/definition-of-done.md`, `specs/index.md`, `specs/011-versionado/{spec.md,plan.md,tasks.md,analysis.md,checklists/requirements.md,reviews/spec-review.md}`, `CHANGELOG.md`, `docs/development/release-process.md`, `docs/reference/configuration.md`
+- Commit revisado: a2b404837679
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git diff --stat HEAD^ HEAD` y `git diff HEAD^ HEAD --check` | El árbol estaba limpio en el commit indicado. La corrección afecta a los seis artefactos del alcance y el diff pasa la comprobación de espacios. |
+| `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales | 342 pruebas pasan. |
+| `python3 -m unittest discover -s tests -p test_docs.py` con raíz y datos temporales | 31 pruebas pasan. |
+| Cruce independiente de identificadores en `spec.md` y `tasks.md`, y contraste con `plan.md`, `analysis.md`, la lista de calidad y el índice | Los 20 requisitos y 18 criterios tienen cobertura en tres tareas, con dependencias T001 → T002 → T003. La fila del índice coincide con la cabecera. Los procedimientos se revisan en T001, los datos migrados y las respuestas HTTP en T002, los casos de validación documental en T003 y el diff de convergencia en la auditoría final. |
+| Contraste de las transiciones de `specs/workflow.md` con FR-003, FR-006, FR-013, FR-019, AC-005 y AC-018 | Volver a revisar requisitos conserva la asignación. Si cambia el incremento, el mismo commit actualiza la cabecera, los metadatos del registro, la constante y la configuración y somete el cambio a revisión. El recálculo se incorpora a la siguiente auditoría final. La excepción de QA permite renumerar una asignación cuyo incremento se conserva. |
+| Comprobación numérica independiente de los ejemplos de recálculo y de la asignación retroactiva | Sobre `2.5.0`, dos `PATCH` producen `2.5.1` y `2.5.2`. Cambiar el primero a `MAJOR` produce `3.0.0` y `3.0.1`. Retirar el último recupera el predecesor y retirar el primero reaplica el segundo sobre `2.5.0`. Reaplicar `PATCH` sobre el nuevo `main` en `2.6.0` da `2.6.1`. La secuencia de FR-016 termina en `2.5.0` y el `PATCH` de SPEC-011 da `2.5.1`. |
+| `git log --first-parent --reverse 065e121..main`, lectura de `CHANGELOG.md` y comprobación de los commits de cierre | El historial local respalda la base `065e121`, las dos agrupaciones legadas y el orden de verificación de SPEC-005, 006, 009, 007 y 008. |
+| Caso temporal de `tests.test_docs.Detection` con estado `IN_SPEC_REVIEW` y una auditoría anterior enlazada | Se reproduce «auditoría final antes de su fase» en el validador actual. FR-010, AC-003 y T003 cubren el ajuste que permite conservar esa evidencia histórica. |
+| `git grep` de `VERSION` y comparación HTTP en loopback con una instancia e instantánea sintéticas fijas | Ambas rutas devolvieron la versión vigente `2.0.0` y la simulada `2.5.0`, con igualdad de los demás campos. `serve` usa la misma constante, el panel muestra el valor recibido y el actualizador sigue la referencia de Git. |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado en esta ronda |
+| --- | --- |
+| R4-01 | Corregido. FR-003 y FR-006 conservan la asignación y permiten que cambie su número por FR-013. Si cambia el incremento, la tabla fija el predecesor, el orden de reaplicación y el commit que actualiza los artefactos. FR-019 y AC-005 incluyen ese diff en la nueva auditoría. AC-018 comprueba el procedimiento por inspección en T001, con ejemplos que mantienen `PATCH` o pasan a `MAJOR`. |
+
+Los hallazgos de las rondas 1 a 3 permanecen resueltos. Sin hallazgos nuevos.
+
+### Limitaciones
+
+- Es una revisión de diseño. Las comprobaciones de HTTP, estados y aritmética corroboran la viabilidad del diseño sobre el código y los datos actuales. Las tareas y la auditoría final acreditarán la implementación.
+- Las fechas de autorización se comprobaron en las aclaraciones y el orden de integración en las referencias locales.
+- Para esta revisión documental se emplearon datos temporales y sintéticos. No se usaron inferencia real, datos privados ni navegador.
+- La Definition of Ready queda acreditada para el alcance revisado, incluida la aprobación independiente de los artefactos de este commit. El coordinador registra la transición de estado.
+
+- Veredicto: APPROVED
