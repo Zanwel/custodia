@@ -7,7 +7,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-001 | Razonamiento adaptativo | LEGACY | Funcionalidad | ninguna | [overview.md](001-razonamiento-adaptativo/spec/overview.md) | — |
 | SPEC-002 | Recuperación de QA y diagnóstico de comprobaciones | LEGACY | Funcionalidad | ninguna | [overview.md](002-recuperacion-qa/spec/overview.md) | — |
 | SPEC-003 | Integridad y continuidad de las revisiones | LEGACY | Funcionalidad | SPEC-002 | [overview.md](003-integridad-y-continuidad/spec/overview.md) | — |
-| SPEC-004 | Esfuerzo de razonamiento de la revisión ordinaria en modo Adaptativo | IN_SPEC_REVIEW | Funcionalidad | SPEC-008, SPEC-010 | [spec.md](004-razonamiento-qa/spec.md) | — |
+| SPEC-004 | Esfuerzo de razonamiento de la revisión ordinaria en modo Adaptativo | READY | Funcionalidad | SPEC-008, SPEC-010 | [spec.md](004-razonamiento-qa/spec.md) | — |
 | SPEC-005 | Adopción de SDD para el desarrollo de Custodia | VERIFIED | Proceso | ninguna | [spec.md](005-sdd-foundation/spec.md) | [revisión final](005-sdd-foundation/reviews/final-review.md) |
 | SPEC-006 | Estabilidad de las revisiones de QA | VERIFIED | Corrección | SPEC-003 | [spec.md](006-estabilidad-qa/spec.md) | [revisión final](006-estabilidad-qa/reviews/final-review.md) |
 | SPEC-007 | Productividad por trabajo aprobado | VERIFIED | Funcionalidad | SPEC-006 | [spec.md](007-productividad/spec.md) | [revisión final](007-productividad/reviews/final-review.md) |

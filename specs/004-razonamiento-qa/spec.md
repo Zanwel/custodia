@@ -1,7 +1,7 @@
 # SPEC-004 · Esfuerzo de razonamiento de la revisión ordinaria en modo Adaptativo
 
 - Identificador: SPEC-004
-- Estado: IN_SPEC_REVIEW
+- Estado: READY
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-008, SPEC-010
