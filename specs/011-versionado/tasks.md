@@ -8,7 +8,7 @@ T001 → T002 → T003. Las tres comparten el registro de cambios, las cabeceras
 
 ### [ ] T001 — Escribir la regla de versionado en el flujo y la documentación
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-011-FR-004, SPEC-011-FR-005, SPEC-011-FR-006, SPEC-011-FR-007, SPEC-011-FR-013, SPEC-011-FR-014, SPEC-011-FR-015, SPEC-011-FR-019
 - Criterios asociados: SPEC-011-AC-005, SPEC-011-AC-006, SPEC-011-AC-012, SPEC-011-AC-013, SPEC-011-AC-018
 - Dependencias: ninguna

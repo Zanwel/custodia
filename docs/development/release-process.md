@@ -26,7 +26,7 @@ Antes de pedirla, indica el repositorio, el remoto, la rama, los commits, un res
 
 1. Cierra el trabajo en local. Cada tarea está verificada por una revisión independiente `APPROVED`, y la especificación cumple la [definición de terminado](../../specs/definition-of-done.md). Esa definición no incluye el push.
 2. Ejecuta `./custodia test`. Si cambiaste `web/`, comprueba también los flujos afectados en navegador, con un ancho móvil, y registra los resultados y los límites. Anota las pruebas que no pudiste ejecutar, con su motivo ([VIII.6](../../specs/constitution.md#viii-calidad-y-pruebas)).
-3. Comprueba que la documentación afectada está al día: `docs/`, los README y `CHANGELOG.md`. El archivo `CHANGELOG.md` aún no existe. Cuando exista, se actualizará con cada versión.
+3. Comprueba la documentación afectada, incluidos `docs/`, los README y [CHANGELOG.md](../../CHANGELOG.md). La versión auditada debe coincidir con su sección del registro.
 4. Revisa `git status`, el diff y los archivos preparados. No deben incluir datos privados.
 5. Integra en `main` conservando los commits citados en las revisiones: avance rápido o commit de merge. Nunca squash ni rebase de commits revisados ([Commits e integración](../../specs/workflow.md#commits-e-integración)).
 6. Pide la autorización del responsable con los datos del apartado anterior.
@@ -37,7 +37,6 @@ La actualización de un servicio ya instalado se prueba en clones temporales, co
 
 ## Versión
 
-La constante `VERSION` de [core/common.py](../../core/common.py) vale `2.0.0`. El panel y la orden `serve` la muestran. No se incrementa con cada cambio y no hay etiquetas de Git. La política de versiones es una [decisión pendiente](../../specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto) del responsable. Hasta que se decida:
+La constante `VERSION` de [core/common.py](../../core/common.py) se muestra en el panel y en la orden `serve`. Cada especificación declara el incremento y recibe su versión SemVer en el commit de primera convergencia. Si `main` avanzó antes de integrar, aplica el procedimiento de [versionado](../../specs/workflow.md#versionado) y vuelve a comprobar la coherencia.
 
-- No cambies `VERSION` ni crees etiquetas o releases como parte de un cambio ordinario.
-- La versión efectiva de una instalación es su commit de `main`. `custodia update` lo indica con sus diez primeros caracteres.
+`custodia update` sigue la referencia de `main` e identifica el commit instalado con sus diez primeros caracteres.

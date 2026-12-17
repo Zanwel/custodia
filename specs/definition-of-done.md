@@ -1,6 +1,6 @@
 # Definition of Done
 
-Una especificación pasa a `VERIFIED` solo cuando se cumplen los 12 criterios con su evidencia. El auditor de la fase 11 comprueba la lista y su veredicto la acredita.
+Una especificación pasa a `VERIFIED` solo cuando se cumplen los 13 criterios con su evidencia. El auditor de la fase 11 comprueba la lista y su veredicto la acredita.
 
 | # | Criterio | Evidencia | Fase |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Una especificación pasa a `VERIFIED` solo cuando se cumplen los 12 criterios co
 | 10 | Existe evidencia reproducible | Órdenes de `quickstart.md` o de las tareas, con resultados que el auditor reproduce | 11. Final Audit |
 | 11 | El trabajo está guardado en commits locales | `git status` sin trabajo pendiente del alcance y commits citados en `tasks.md` y en las revisiones | 8. Implement |
 | 12 | Las limitaciones de la validación están documentadas | Sección de limitaciones de la auditoría y, si procede, [registro de validación](../docs/development/validation.md) | 11. Final Audit |
+| 13 | La versión está asignada y es coherente con el registro | El auditor verifica el diff de la primera convergencia y, si se reabrió la especificación y cambió su incremento, el diff de ese recálculo. Comprueba el incremento, su justificación cuando corresponda y la coincidencia entre cabecera, registro, constante y Configuración según [Versionado](workflow.md#versionado) | 10. Convergence y 11. Final Audit |
 
 El push no forma parte de esta definición. Una especificación puede estar verificada en local y pendiente de autorización para publicarse.
 

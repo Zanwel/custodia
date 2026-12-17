@@ -52,6 +52,7 @@ Si no hay una especificación aplicable, empieza la fase que corresponda sin car
 - El español es el idioma de la documentación, los mensajes y los commits. `README.en.md` se mantiene sincronizado con `README.md`.
 - Cada documento de `docs/` tiene una única responsabilidad: enlaza en lugar de copiar.
 - Los commits siguen Conventional Commits en español, como indica [Commits e integración](specs/workflow.md#commits-e-integración). La coautoría solo se declara con `Co-Authored-By`.
+- Cada especificación declara su incremento y recibe una versión en la primera convergencia, según [Versionado](specs/workflow.md#versionado).
 
 ## Validación
 

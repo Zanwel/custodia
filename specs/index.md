@@ -14,9 +14,9 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-008 | Precisión y coste de la revisión independiente | VERIFIED | Funcionalidad | SPEC-007 | [spec.md](008-revision-eficiente/spec.md) | [revisión final](008-revision-eficiente/reviews/final-review.md) |
 | SPEC-009 | Capturas temporales y crecimiento de Git | VERIFIED | Funcionalidad | SPEC-006 | [spec.md](009-capturas/spec.md) | [revisión final](009-capturas/reviews/final-review.md) |
 | SPEC-010 | Ensayo real del esfuerzo de razonamiento en QA | DRAFT | Funcionalidad | SPEC-008 | [spec.md](010-ensayo-real-revision/spec.md) | — |
-| SPEC-011 | Versionado coherente de Custodia | READY | Proceso | ninguna | [spec.md](011-versionado/spec.md) | — |
+| SPEC-011 | Versionado coherente de Custodia | IN_PROGRESS | Proceso | ninguna | [spec.md](011-versionado/spec.md) | — |
 
 ## Notas
 
 - `LEGACY` indica trabajo implementado antes de la adopción del flujo, sin las revisiones que exige ahora. SPEC-001 se implementó en `e9d24eb`. SPEC-002 y SPEC-003 se implementaron en `b15dae7`. Su validación está en el [registro de validación](../docs/development/validation.md).
-- SPEC-004 era una propuesta legada sin implementar. Se reescribió el 2026-12-17 en el formato vigente en su misma carpeta, donde conserva la propuesta original como [registro](004-razonamiento-qa/spec/overview.md). Depende de SPEC-010, que aporta la evidencia con motor real, y está pendiente de su revisión de especificación.
+- SPEC-004 era una propuesta legada sin implementar. Se reescribió el 2026-12-17 en el formato vigente en su misma carpeta, donde conserva la propuesta original como [registro](004-razonamiento-qa/spec/overview.md). Su revisión de especificación está aprobada. La implementación depende de la verificación de SPEC-010, que aporta la evidencia con motor real.

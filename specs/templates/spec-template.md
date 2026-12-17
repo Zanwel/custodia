@@ -6,10 +6,14 @@
 - Creada: AAAA-MM-DD
 - Dependencias: ninguna
 - Relacionadas: ninguna
+- Incremento: MINOR
+- Versión: pendiente
 
 <!--
 Sustituye NNN, los marcadores y los ejemplos. Elimina este comentario.
 Tipo: Funcionalidad, Corrección, Refactorización, Arquitectura, Seguridad, Documentación o Proceso.
+Aplica la sección Versionado de specs/workflow.md. El incremento mínimo es MINOR para
+Funcionalidad y Arquitectura, y PATCH para los demás tipos. Cualquier cambio incompatible exige MAJOR.
 Formatos y estados: specs/workflow.md. Las decisiones técnicas van en plan.md.
 Campos condicionales, al final de la cabecera y solo en su estado:
 - `- Bloqueo: motivo y quién puede resolverlo` si el estado es BLOCKED.
@@ -81,6 +85,11 @@ Comportamiento actual que el cambio debe conservar o modificar, con referencias 
 ## Compatibilidad
 
 Contratos afectados de la CLI, la API, la configuración, los archivos de estado o `custodia-sdd/1`, y su estrategia de migración. Si no hay ninguno, indícalo.
+
+<!--
+Si el incremento supera al mínimo del tipo, añade la línea `- Incremento justificado: motivo`.
+Para MAJOR, añade también `- Incompatibilidad: contrato afectado`.
+-->
 
 ## Aclaraciones
 

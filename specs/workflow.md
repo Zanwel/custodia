@@ -101,7 +101,7 @@ Las plantillas están en [templates/](templates/). Ningún artefacto se crea vac
 
 | Elemento | Formato |
 | --- | --- |
-| Cabecera de `spec.md` | Tras el título `# SPEC-NNN · Título`, las líneas `- Identificador: SPEC-NNN`, `- Estado: ESTADO`, `- Tipo: TIPO`, `- Creada: AAAA-MM-DD`, `- Dependencias:` y `- Relacionadas:`, con `ninguna` o una lista `SPEC-NNN, …` |
+| Cabecera de `spec.md` | Tras el título `# SPEC-NNN · Título`, las líneas `- Identificador: SPEC-NNN`, `- Estado: ESTADO`, `- Tipo: TIPO`, `- Creada: AAAA-MM-DD`, `- Dependencias:` y `- Relacionadas:` (las dos listas usan `ninguna` o `SPEC-NNN, …`), seguidas de `- Incremento: MAJOR\|MINOR\|PATCH` y `- Versión: pendiente` o `- Versión: X.Y.Z` |
 | Campos adicionales de la cabecera | `- Bloqueo: motivo` si el estado es `BLOCKED`. `- Sustituida por: SPEC-NNN` si es `SUPERSEDED`. `- Cancelación: AAAA-MM-DD, motivo` si es `CANCELLED` |
 | Tipo | `Funcionalidad`, `Corrección`, `Refactorización`, `Arquitectura`, `Seguridad`, `Documentación` o `Proceso` |
 | Requisito | `- **SPEC-NNN-FR-NNN** (MUST) Texto.` o con `NFR`. La prioridad es `MUST`, `SHOULD` o `MAY` |
@@ -132,7 +132,34 @@ Campos de una tarea, en este orden:
 
 ### Carpetas anteriores a la adopción
 
-Las carpetas `specs/001` a `specs/004` son anteriores a este flujo y usan el formato de los proyectos gestionados: `AGENTS.md` y `spec/custodia.json`, sin `spec.md`. Se conservan como registro y solo se comprueban sus enlaces y su fila del índice. En el índice, el estado `LEGACY` indica que el trabajo se implementó antes de la adopción, sin las revisiones de este flujo. `LEGACY` no es un estado del ciclo. Una propuesta legada que no se ha implementado figura como `DRAFT`. Para continuarla, se redactan los artefactos de este flujo en la misma carpeta, que conserva su número.
+Las carpetas de SPEC-001 a SPEC-004 se crearon antes de este flujo y conservan sus propuestas en el formato de los proyectos gestionados. Las carpetas legadas que aún carecen de `spec.md` se conservan como registro y se comprueban sus enlaces y su fila del índice. En el índice, `LEGACY` indica que el trabajo se implementó antes de la adopción. Una propuesta legada sin implementar figura como `DRAFT`. Para retomarla, se redactan los artefactos vigentes en la misma carpeta, con su número original y la cabecera de versionado, como en SPEC-004.
+
+## Versionado
+
+La constante `VERSION` en [core/common.py](../core/common.py) es la versión SemVer del producto. Cada especificación declara `Incremento` y `Versión` desde que se crea. Los cambios editoriales menores se integran sin alterar la versión.
+
+| Tipo de especificación | Incremento mínimo |
+| --- | --- |
+| Funcionalidad, Arquitectura | `MINOR` |
+| Corrección, Refactorización, Seguridad, Documentación, Proceso | `PATCH` |
+
+Un cambio incompatible exige `MAJOR` para cualquier tipo. En Compatibilidad, un incremento superior al mínimo exige `- Incremento justificado: motivo`. `MAJOR` exige también `- Incompatibilidad: contrato afectado`. Ambas líneas deben tener contenido. La segunda identifica la CLI, la API, la configuración, los archivos de estado o `custodia-sdd/1`. El revisor de la especificación y el auditor final comprueban el motivo y su correspondencia con el contrato. Un incremento `MAJOR` pone a cero los componentes `MINOR` y `PATCH`. Un incremento `MINOR` pone a cero `PATCH`.
+
+### Asignación y registro
+
+La cabecera lleva `- Versión: pendiente` hasta la primera convergencia. El commit que pasa por primera vez a `IN_FINAL_REVIEW` actualiza juntos `VERSION`, la cabecera, [CHANGELOG.md](../CHANGELOG.md) y el valor en [Configuración](../docs/reference/configuration.md#valores-por-defecto-y-límites). Ese diff forma parte de la auditoría final. La asignación se conserva si se vuelve a revisar requisitos o si la especificación queda bloqueada o sustituida. Otra convergencia reutiliza la asignación vigente.
+
+El registro usa encabezados `## X.Y.Z · AAAA-MM-DD` en orden descendente. Las secciones nuevas llevan la fecha de primera convergencia, que se conserva al integrar o recalcular. Las secciones retroactivas llevan las fechas históricas de integración. Salvo la base `2.0.0`, cada sección lleva una línea `- Incremento: MAJOR`, `- Incremento: MINOR` o `- Incremento: PATCH` y una línea `- Especificaciones: SPEC-NNN`. Si hay varias referencias, sus identificadores se escriben sin Markdown, separados por coma y espacio. Los enlaces se incluyen en el texto de la sección. La suite identifica las especificaciones por la línea de metadatos. La base carece de ambas líneas.
+
+### Cancelación y recálculo
+
+El commit que registra `CANCELLED` elimina la sección asignada y devuelve la cabecera a `- Versión: pendiente`. Al retirar la última versión, por ejemplo `2.5.2`, `VERSION` y Configuración recuperan el valor de la anterior, por ejemplo `2.5.1`. Al retirar `2.5.1` con `2.5.2` posterior y `2.5.0` como predecesora, se reaplica el incremento `PATCH` de la sección posterior sobre `2.5.0`. La sección de `2.5.2` y su cabecera pasan a `2.5.1`, igual que la constante y Configuración.
+
+Si `main` avanzó desde que la rama asignó su versión, el coordinador reaplica los incrementos de la rama del más antiguo al más reciente sobre la versión actual de `main` en un commit propio de recálculo. Por ejemplo, un `PATCH` que dio `2.5.2` en la rama da `2.6.1` sobre el nuevo `main` en `2.6.0`.
+
+Si una especificación reabierta después de su primera auditoría cambia su incremento, el commit que somete el cambio a revisión actualiza `Incremento` en su cabecera y sección. Aplica el nuevo incremento sobre la versión inmediatamente anterior y reaplica los incrementos de las secciones posteriores en orden. Por ejemplo, tras asignar `2.5.1` sobre `2.5.0` y una segunda corrección en `2.5.2`, la primera conserva `2.5.1` si sigue en `PATCH`. Si pasa a `MAJOR`, las dos asignaciones pasan a `3.0.0` y `3.0.1`. La constante y Configuración pasan a `3.0.1` y la siguiente auditoría de la primera especificación incluye el diff del recálculo.
+
+En cada recálculo se documenta la correspondencia de versiones en el mensaje del commit y se sincronizan los metadatos del registro, las cabeceras, `VERSION` y Configuración. Se conservan las fechas, las descripciones de las secciones vigentes y los informes. La [política de QA](qa-policy.md#invalidación) delimita los ajustes administrativos. Ejecuta `./custodia test` con el resultado completo para comprobar la coherencia.
 
 ## Fases
 
@@ -149,7 +176,7 @@ Los papeles se definen en la [política de QA](qa-policy.md#roles). El coordinad
 | 7. Spec Review | Revisor QA | Artefactos de las fases 1 a 6 en un commit | `reviews/spec-review.md` | Veredicto `APPROVED` y autorizaciones adicionales obtenidas. Se cumple la [Definition of Ready](definition-of-ready.md) y el estado pasa a `READY` |
 | 8. Implement | Implementador | Tareas `READY` | Cambios, pruebas y un commit por tarea. Tarea en `IMPLEMENTED` | Las validaciones de la tarea pasan y el commit cita la tarea. Anota el SHA en el siguiente commit antes de pedir QA |
 | 9. Task QA | Revisor QA | Tarea `IMPLEMENTED`, su commit y sus validaciones | `reviews/TNNN-review.md` | Con `APPROVED` y las dependencias verificadas, la tarea pasa a `VERIFIED`. Con `APPROVED` y alguna dependencia pendiente, sigue en `IN_QA` hasta que se verifique. Con `CHANGES_REQUESTED` vuelve a implementación con las observaciones |
-| 10. Convergence | Coordinador | Todos los requisitos y la implementación completa | Tareas nuevas para los hallazgos dentro del alcance. Las desviaciones justificadas de requisitos SHOULD o MAY, registradas en las aclaraciones de `spec.md` | Se verifica la cobertura de cada requisito y se justifican las desviaciones opcionales. No quedan hallazgos bloqueantes |
+| 10. Convergence | Coordinador | Todos los requisitos y la implementación completa | Tareas nuevas para los hallazgos dentro del alcance. Desviaciones justificadas de requisitos SHOULD o MAY registradas en `spec.md`. [Versión asignada](#asignación-y-registro) en el commit que solicita la primera auditoría final | Se verifica la cobertura de cada requisito y se justifican las desviaciones opcionales. No quedan hallazgos bloqueantes |
 | 11. Final Audit | Revisor QA | La especificación completa en un commit y las validaciones de `quickstart.md` cuando exista | `reviews/final-review.md` | `APPROVED`. Se cumple la [Definition of Done](definition-of-done.md) y el estado pasa a `VERIFIED` |
 | 12. Publication | Coordinador y responsable del proyecto | Commits locales verificados | Resumen de entrega y petición de autorización | El responsable autoriza ese push concreto. La publicación no forma parte de la Definition of Done |
 

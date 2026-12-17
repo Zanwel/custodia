@@ -116,6 +116,7 @@ No la invalidan:
 
 - El propio informe de revisión.
 - Las actualizaciones administrativas que registran su resultado: el estado, la casilla, los campos `Commit` y `QA` y la fila del índice.
+- Los ajustes administrativos de [versionado](workflow.md#versionado). Comprenden la migración de cabeceras, la retirada de la sección cancelada y los recálculos que conservan el incremento de las demás asignaciones y solo cambian su número de versión. Se limitan a la constante, el valor de Configuración, los campos de versión de las cabeceras, la sección retirada y los números de versión de los encabezados del registro. Se conservan las fechas y el texto de las secciones vigentes. La primera asignación y el recálculo de una especificación cuyo incremento cambia tras reabrirse forman parte de su auditoría final.
 - Los cambios editoriales aprobados con su procedimiento.
 - Los cambios en archivos ajenos al alcance revisado que no afectan a su comportamiento.
 - El cambio de proveedor o de modelo.

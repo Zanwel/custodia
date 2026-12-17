@@ -128,6 +128,8 @@ Subagente de OpenCode sin historial previo, modelo nemotron-3.5-super-vl-free, u
 
 Ninguna respuesta incorrecta o incompleta: cada una cita archivo y sección, y coincide con el contenido del repositorio.
 
+El 2026-12-17, [SPEC-011](../../specs/011-versionado/spec.md) añadió el criterio de versionado a la Definition of Done y elevó su total a 13. La tabla recoge el recuento vigente durante esta prueba.
+
 ### Limitaciones
 
 - La prueba de reanudación usó un subagente del mismo entorno que la coordinación, con un modelo distinto del coordinador. La independencia es de sesión y contexto (qa-policy.md).
