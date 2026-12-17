@@ -20,9 +20,9 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Commit: ca2437780b1c
 - QA: [APPROVED](reviews/T001-review.md)
 
-### [ ] T002 — Consolidar el coste al cerrar la tarea
+### [x] T002 — Consolidar el coste al cerrar la tarea
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-007-FR-003, SPEC-007-FR-004, SPEC-007-FR-005, SPEC-007-FR-006, SPEC-007-NFR-001
 - Criterios asociados: SPEC-007-AC-003, SPEC-007-AC-004, SPEC-007-AC-005, SPEC-007-AC-006, SPEC-007-AC-007
 - Dependencias: T001
@@ -32,11 +32,11 @@ T001 → T002 → T003. Integración secuencial para comprobar cada paso sobre e
 - Validación: `./custodia test`. Comparar estado con control y recargar tras duplicados, corrupción y 1000 cierres.
 - Evidencias: casos ejecutados, resultados y límites en el mensaje del commit y en el registro de validación cuando corresponda.
 - Commit: 810f9d62dc6b
-- QA: solicitada
+- QA: [APPROVED](reviews/T002-review.md)
 
 ### [ ] T003 — Presentar los resultados en Seguimiento
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-007-FR-001, SPEC-007-FR-002, SPEC-007-FR-003, SPEC-007-FR-004, SPEC-007-FR-005, SPEC-007-FR-006
 - Criterios asociados: SPEC-007-AC-001, SPEC-007-AC-002, SPEC-007-AC-003, SPEC-007-AC-004, SPEC-007-AC-005, SPEC-007-AC-006
 - Dependencias: T002
