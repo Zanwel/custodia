@@ -179,3 +179,53 @@ Los hallazgos de la ronda 1 declarados corregidos en la ronda 2 permanecen cerra
 - Definition of Ready. Se comprueban objetivos, alcance, plan, dependencias, riesgos y registro de autorizaciones (1, 2, 6, 8, 9 y 13). Las contradicciones y dependencias de evidencia dejan pendientes la verificabilidad, los criterios, las aclaraciones, la descomposición y el cumplimiento de la política de QA (3, 4, 5, 7 y 10). El análisis debe repetirse (11). Esta ronda no aporta la aprobación requerida en el criterio 12.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 4 · 2026-12-17
+
+- Especificación: SPEC-011
+- Alcance: artefactos de las fases 1 a 6 y fila de SPEC-011 en el índice, frente a la Definition of Ready
+- Fecha: 2026-12-17
+- Revisor: subagente de Codex con contexto nuevo
+- Modelo: GPT-6
+- Documentos evaluados: `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/definition-of-ready.md`, `specs/definition-of-done.md`, `specs/index.md`, `specs/011-versionado/{spec.md,plan.md,tasks.md,analysis.md,checklists/requirements.md,reviews/spec-review.md}`, `CHANGELOG.md`, `docs/development/release-process.md`, `docs/reference/configuration.md`
+- Commit revisado: 4ee61bab69d5
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git diff --stat HEAD^ HEAD` y `git diff HEAD^ HEAD --check` | Se examinó el commit indicado con el árbol limpio. El diff modifica los seis artefactos del alcance y no presenta errores de espacios. |
+| `./custodia test` con `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales | 342 pruebas pasan. |
+| `python3 -m unittest discover -s tests -p test_docs.py` con raíz y datos temporales | 31 pruebas pasan. |
+| Lectura de `tests/test_docs.py` y cruce de identificadores de `spec.md` y `tasks.md` | 20 requisitos y 17 criterios tienen cobertura por referencias en tres tareas. T001 acredita procedimientos, T002 la migración y el contrato HTTP, y T003 los casos del validador. El diff de convergencia se reserva a la auditoría final. |
+| Caso temporal de `tests.test_docs.Detection` con una especificación en `IN_SPEC_REVIEW` y una auditoría anterior enlazada desde el índice | La suite vigente devuelve únicamente «auditoría final antes de su fase». FR-010 y T003 contemplan corregir esa comprobación para conservar la evidencia después de volver a revisión de requisitos. |
+| Contraste de las transiciones de `specs/workflow.md` con FR-003 a FR-006, FR-011, FR-013 y FR-017 | La secuencia `IN_FINAL_REVIEW → IN_PROGRESS → IN_SPEC_REVIEW` es válida. El ejemplo de un cambio de `PATCH` a `MAJOR` durante ese recorrido obliga a conservar `2.5.1` y a asignar `3.0.0` sobre la misma base `2.5.0`. |
+| `git grep` de `VERSION` y peticiones a ambas rutas en una instancia de `LocalServer` con una instantánea sintética fija | `/api/state` y `/api/ping` devolvieron el valor vigente `2.0.0` y el simulado `2.5.0`. Los demás campos coincidieron. `serve` usa la misma constante, el panel muestra el campo `version` y el actualizador sigue usando Git. |
+| `git log --first-parent --reverse 065e121..main`, `git tag --list` y lectura de `CHANGELOG.md` | La base y el orden retroactivo siguen respaldados por el historial local. Los incrementos establecidos componen la secuencia de FR-016. El clon no tiene etiquetas. |
+
+### Hallazgos
+
+Los hallazgos de las rondas 1 y 2 quedan cubiertos por las correcciones y por el estado de los hallazgos de la ronda 3 que se detalla a continuación.
+
+| Hallazgo anterior | Estado en esta ronda |
+| --- | --- |
+| R3-01 | Corregido para las transiciones que mantienen el incremento. FR-003 y FR-010 precisan los estados, AC-009 rechaza la ausencia de sección y T003 conserva la auditoría histórica. El caso nuevo en el que cambia el incremento queda en R4-01. |
+| R3-02 | Corregido. Las tareas tienen criterios verificables con las evidencias disponibles en cada hito y el diff de convergencia se comprueba en el criterio 13 de la Definition of Done. |
+| R3-03 | Corregido. La primera convergencia fija la fecha de las secciones nuevas. La fecha histórica, la excepción de la base y la separación de las referencias estructuradas y los enlaces quedan definidas. |
+| R3-04 | Corregido para las dos operaciones descritas. La cancelación y el recálculo sincronizan la constante y la configuración, y FR-019 acota la excepción a los metadatos de versión y a la retirada de la sección cancelada. |
+| R3-05 | Corregido. Cualquier cambio incompatible exige `MAJOR`, QA contrasta la declaración con el contrato y AC-004 cubre las líneas ausentes o vacías. La aplicación de esta regla cuando se reabren los requisitos se aborda en R4-01. |
+| R3-06 | Corregido. La comparación de las dos rutas usa una instancia e instantánea fijas. El diff textual de `core/` verifica el alcance del cambio. |
+| R3-07 | Corregido. Los tres pasajes sitúan la asignación de `2.5.1` en la convergencia. |
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R4-01 | HIGH | `specs/011-versionado/spec.md:68-82`, `specs/011-versionado/spec.md:98-104`, `specs/011-versionado/spec.md:120-122`, `specs/011-versionado/plan.md:50-55`, `specs/workflow.md:188-190` | FR-003, FR-004, FR-006, FR-011, FR-013, FR-017, AC-005 | Una Corrección puede converger sobre `2.5.0` con `PATCH` y recibir `2.5.1`. Si la auditoría descubre un cambio incompatible que se acepta documentar y migrar mediante otra revisión de la especificación, FR-004 exige `MAJOR`. FR-017 obliga a llevarlo a la sección y FR-011 exige entonces `3.0.0`. FR-003, FR-006 y AC-005 obligan a conservar `2.5.1` aun en la siguiente convergencia. La integración y la cancelación son los únicos recálculos de FR-013 y ninguno resuelve esta transición. | Definir cuándo conservar una asignación y cuándo actualizarla si cambia el incremento aprobado antes de publicar. Si se permite ajustar la asignación, precisar el momento y la actualización de la sección, la cabecera, `VERSION`, la configuración y las versiones posteriores afectadas, y someter ese diff a auditoría. Incluir un caso observable de reapertura con cambio de `PATCH` a `MAJOR` junto al caso que conserva el incremento. |
+
+### Limitaciones
+
+- La revisión es de diseño. Se comprobaron los contratos existentes, las transiciones y la viabilidad de las pruebas, sin implementar los cambios.
+- La autorización documentada se comprobó en las aclaraciones. Las comprobaciones de Git se limitaron a las referencias del clon.
+- No se hicieron pruebas de navegador porque el alcance no cambia `web/`. No se usaron proyectos gestionados, datos privados, inferencia real ni cuotas externas.
+- Definition of Ready. Se comprueban objetivos, alcance, plan, tareas, dependencias, riesgos, principios aplicables y registro de autorizaciones. R4-01 mantiene pendientes la consistencia de requisitos, sus criterios y la aclaración del caso de reapertura (3, 4 y 5). El análisis debe repetirse (11). Esta ronda no aporta la aprobación del criterio 12.
+
+- Veredicto: CHANGES_REQUESTED
