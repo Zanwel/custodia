@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`.
 
+## 2.5.1 · 2026-12-17
+
+- Incremento: PATCH
+- Especificaciones: SPEC-011
+
+- [SPEC-011](specs/011-versionado/spec.md) establece la asignación de versiones por especificación, registra las versiones históricas y comprueba su coherencia. `c09196e` documenta la regla, `bd8dd2e` asigna las versiones retroactivas y `286b7f8` incorpora las comprobaciones.
+
 ## 2.5.0 · 2026-12-17
 
 - Incremento: MINOR

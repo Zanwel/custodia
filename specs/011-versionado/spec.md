@@ -1,13 +1,13 @@
 # SPEC-011 · Versionado coherente de Custodia
 
 - Identificador: SPEC-011
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-17
 - Dependencias: ninguna
 - Relacionadas: SPEC-004, SPEC-005, SPEC-006, SPEC-007, SPEC-008, SPEC-009, SPEC-010
 - Incremento: PATCH
-- Versión: pendiente
+- Versión: 2.5.1
 
 ## Contexto
 
