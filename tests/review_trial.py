@@ -396,11 +396,20 @@ def item_key(item):
     return ("plan", item["variant"], item["round"], item["plan"])
 
 
+CANONICAL_VERSION = 1
+
+
+def fingerprint():
+    """Huella de lo que se mide: casos, planes, encargo y recibo canónico. Un cambio invalida el estado guardado."""
+    material = repr((sorted(cases.INSTANCES.items(), key=str), cases.PLANS, cases.ATTRIBUTES, NOTE, CANONICAL_VERSION))
+    return hashlib.sha256(material.encode()).hexdigest()[:16]
+
+
 def fixed_config(conf, rounds, reps, seed):
     """Configuración fija registrada antes de empezar. Un cambio invalida el estado reanudable."""
     return dict(model=conf["model"], endpoint=conf["endpoint"], levels=sorted(conf.get("reasoning_levels") or ()),
                 policy=conf.get("reasoning_policy"), review_limit=REVIEW_LIMIT, plan_limit=PLAN_LIMIT, rounds=rounds,
-                reps=reps, seed=seed, lanes=1, internet=False)
+                reps=reps, seed=seed, lanes=1, internet=False, fingerprint=fingerprint())
 
 
 def write_json(path, data):

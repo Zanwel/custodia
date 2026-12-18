@@ -924,3 +924,22 @@ class Trial(unittest.TestCase):
                                                 "Esperado: error. Observado: acepta.")
         self.assertEqual(trial.canonical("sin etiquetas"), "")
         self.assertEqual(trial.canonical("Paso: uno. Pasos: dos."), "Pasos: uno.")
+
+    def test_the_fingerprint_of_what_is_measured_invalidates_a_stale_state(self):
+        with self.assertRaises(Interrupted):
+            conduct(self.data, Fakes(fail_at=5))
+        before = self.state.read_bytes()
+        self.assertEqual(json.loads(before)["config"]["fingerprint"], trial.fingerprint())
+        for name, value in (("NOTE", trial.NOTE + " Otra instrucción."), ("CANONICAL_VERSION", 2)):
+            with self.subTest(name=name), patch.object(trial, name, value):
+                self.assertNotEqual(trial.fingerprint(), json.loads(before)["config"]["fingerprint"])
+                with self.assertRaises(Interrupted) as raised:
+                    conduct(self.data, Fakes())
+                self.assertIn("configuración fija", str(raised.exception))
+                self.assertEqual(self.state.read_bytes(), before)
+        changed = dict(cases.INSTANCES)
+        key = ("A", False)
+        changed[key] = cases.Instance(*(cases.INSTANCES[key].__dict__[f] if f != "accept" else "otro criterio"
+                                         for f in cases.Instance.__dataclass_fields__))
+        with patch.object(cases, "INSTANCES", changed):
+            self.assertNotEqual(trial.fingerprint(), json.loads(before)["config"]["fingerprint"])
