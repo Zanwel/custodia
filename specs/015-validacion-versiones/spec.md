@@ -1,7 +1,7 @@
 # SPEC-015 · Detección de versiones omitidas y referencias legadas ausentes
 
 - Identificador: SPEC-015
-- Estado: DRAFT
+- Estado: IN_SPEC_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-011
@@ -81,6 +81,8 @@ Se mantiene el formato vigente. La comprobación será más estricta al aplicar 
 ## Aclaraciones
 
 2026-12-18. La corrección se limita a la asignación histórica explícita de SPEC-011 y a los encabezados descritos. Los ejemplos se ensayaron en memoria. No requiere acceso al motor ni autorizaciones adicionales para redactar el borrador.
+
+2026-12-18. Decisiones de diseño. Un encabezado visible es una línea de `document_text` con uno a tres espacios antes de `##`, o con tabulación entre `##` y el texto. Una tabulación inicial equivale a un bloque de código sangrado y no se considera encabezado. La tabla histórica solo se exige cuando el repositorio contiene las tres carpetas legadas, para que los repositorios sintéticos prueben el analizador por separado. No se requieren autorizaciones adicionales: es validación documental dentro de `tests/`.
 
 ## Suposiciones
 
