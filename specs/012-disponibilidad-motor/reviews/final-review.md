@@ -35,3 +35,36 @@
 Se usaron hogar, raíz, datos y perfiles temporales, servidores simulados y dobles de ejecución. No consulté el motor del operador ni ejecuté inferencia real. No hay recorrido de `quickstart.md` ni cambios de interfaz web que comprobar. La limitación a simulación está prevista. R1-01 impide satisfacer los puntos 1, 5 y 9 de la Definition of Done.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-18
+
+- Especificación: SPEC-012
+- Alcance: auditoría final de T001 y T002, los cinco requisitos, los cinco criterios de aceptación y la Definition of Done. Verifica la corrección de R1-01
+- Fecha: 2026-12-18
+- Revisor: subagente de Claude Code con contexto nuevo, independiente de la implementación
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/index.md`, `specs/012-disponibilidad-motor/` (especificación, tareas y revisiones), `tests/live_engine.py`, `tests/test_live_engine.py`, `docs/development/testing.md` y `docs/development/validation.md`
+- Commit revisado: e5181d878e8c
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git diff --check 44d0d85 HEAD` | HEAD es `e5181d878e8c`, árbol limpio y sin errores de formato. T001 y T002 constan como VERIFIED con revisiones APPROVED. |
+| Lectura de `read_chunks`, `valid_framing`, `busy` y `occupancy` | Cada línea de tamaño tiene límite de 128 bytes y exige hexadecimal con CRLF. Se exigen los datos completos, el CRLF de cada fragmento y el cero final con su línea vacía. Cualquier otro caso devuelve `None` (ocupación desconocida). Se conserva la prioridad de una señal positiva y la exigencia de un contador de actividad válido. |
+| Sonda con socket crudo y temporales (R1-01) | Respuesta completa con cola 1: `True`. Solo actividad 0 completa: `False`. Cortes tras el primer cero del tamaño del segundo fragmento, antes del delimitador final y en otras posiciones: `None` en todos. R1-01 queda corregido. |
+| `python3 -m unittest discover -s tests -p test_live_engine.py` y `test_review_cost.py` | Pasaron 12 y 45 pruebas. Cubren ocupación, desconocido, bloqueo local, modelo ausente, ejecutor ausente, doble comprobación al reservar y reanudar, exclusión hasta el cierre y regresión del corte en las tres entradas. |
+| `python3 tests/live_review.py --simulate` y comparación con `44d0d85` en un worktree temporal | Código 0 y mismo SHA-256 de la salida en ambas. |
+| `./custodia test` | Pasaron las 371 pruebas. |
+| Definition of Done y compatibilidad | Versión 2.5.2 coherente en `core/common.py`, CHANGELOG y Configuración. Estado en `specs/index.md` coherente. Documentación de pruebas y validación describe el alcance de la lectura. Órdenes, opciones e informes se conservan. |
+| NFR-001 y principios III y IV | Solo lecturas acotadas en loopback, sin redirecciones ni credenciales. Sin cambios en el panel, Bubblewrap ni permisos. |
+
+### Hallazgos
+
+Sin hallazgos. R1-01 está corregido y no se observan regresiones.
+
+### Limitaciones
+
+Hogar, raíz y datos temporales con servidores y dobles simulados. No se consultó el motor del operador ni se ejecutó inferencia real, conforme a la especificación. Una lectura libre sigue siendo una muestra puntual y no reserva el motor. No hay cambios web ni recorrido de `quickstart.md` que comprobar.
+
+- Veredicto: APPROVED
