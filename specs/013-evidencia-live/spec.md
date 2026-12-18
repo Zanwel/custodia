@@ -1,7 +1,7 @@
 # SPEC-013 · Evidencia de detección y pruebas ejecutadas en live y live-queue
 
 - Identificador: SPEC-013
-- Estado: DRAFT
+- Estado: IN_SPEC_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-012
@@ -83,6 +83,10 @@ Conservar órdenes, argumentos y campos existentes de los informes de éxito. A�
 ## Aclaraciones
 
 2026-12-18. Los resultados proceden de simulación. La [observación de SPEC-006](../../docs/development/validation.md#observación-en-uso-real-2026-12-15) documenta sesiones de 19 a 40 minutos en otro proyecto. Ese dato justifica distinguir los límites y no permite fijar otro plazo para estos ejemplos. El responsable excluyó su motor local.
+
+2026-12-18. Autorización. El responsable escribió: «termina todo. no me preguntes nada, confio en ti. estare ausente», extendiéndolo al resto de las especificaciones. Esta corrección solo cambia pruebas opcionales y su documentación, sin efecto en producción, permisos ni motor. No activa ningún caso reservado de X.2 y mantiene excluido el motor del responsable.
+
+2026-12-18. Decisiones de diseño. Las pruebas observan `Office.finish` mediante una subclase de prueba, sin modificar `core/`. El primer dictamen válido es el primer resultado `FAIL`, `OK`, `DONE` o `QA_GATE` de una fase QA cuyo checkpoint coincide con el sembrado. Solo `FAIL` acredita el rechazo del revisor. El recuento de casos lo hace un script ejecutado en Bubblewrap con un resultado de `unittest` propio, que cuenta identificadores distintos con éxito y excluye omitidos, fallos esperados y repeticiones. Las causas de cierre se resuelven en este orden: error técnico, bloqueo con o sin comprobación fallida (aceptación o bloqueo), agotamiento con o sin dictamen válido (dictamen ausente, plazo o turnos). Un cierre incompleto sale con código 1 y no escribe el informe de éxito.
 
 ## Suposiciones
 
