@@ -386,6 +386,50 @@ class Completeness(unittest.TestCase):
         self.assertTrue(bench.blind_cases(clean.runs, SEED)[1])
 
 
+class BlindView(unittest.TestCase):
+    """SPEC-014 AC-001: la persona clasificadora solo recibe evidencia funcional."""
+
+    BODY = "Pasos: llamar con un límite bajo y esperar 30 s. Esperado: el valor. Observado: otro."
+    HINTS = ("QA en modo alto", "QA en modo bajo", "Modelo demo, 164 s, 8200 tokens, sesión sintética")
+
+    def test_the_three_hints_and_their_uppercase_variants_are_removed(self):
+        for hint in self.HINTS:
+            for variant in (hint, hint.upper(), hint.lower()):
+                with self.subTest(hint=variant):
+                    seen = bench.sanitize(f"{self.BODY} {variant}.")
+                    self.assertEqual(seen, self.BODY)
+                    seen = bench.sanitize(f"{variant}\n{self.BODY}")
+                    self.assertEqual(seen, self.BODY)
+
+    def test_functional_limits_and_waits_are_kept(self):
+        self.assertIn("límite bajo", bench.sanitize(self.BODY))
+        self.assertIn("esperar 30 s", bench.sanitize(self.BODY))
+        text = "Pasos: usar v1.2 con 3.5 de margen y un cronómetro. Esperado: x. Observado: y."
+        self.assertEqual(bench.sanitize(text), text)
+
+    def test_ambiguous_receipts_are_invalidated_without_quoting_them(self):
+        secret = "SENTINELA"
+        for text in (f"Pasos: ejecutar en modo alto {secret}. Esperado: a. Observado: b.",
+                     f"Pasos: tomó 164 s {secret}. Esperado: a. Observado: b.",
+                     f"Pasos: a. Esperado: b. Luego {secret} hizo algo.",
+                     f"Esperado: a. Observado: b {secret}.", "QA en modo alto", ""):
+            with self.subTest(text=text), self.assertRaises(bench.Interrupted) as raised:
+                bench.sanitize(text)
+            self.assertNotIn(secret, str(raised.exception))
+            self.assertNotIn("modo", str(raised.exception))
+
+    def test_the_reviewer_sees_only_the_authorised_evidence_and_keeps_the_private_link(self):
+        matrix = bench.simulated_matrix()
+        hinted = edit(matrix, lambda r: r.delivery == "defectuosa" and r.case == "A",
+                      receipt=f"{self.BODY} {self.HINTS[0]}. {self.HINTS[2]}.")
+        fails, shown = bench.blind_cases(hinted.runs, SEED)
+        self.assertEqual(len(fails), len(shown))
+        for text in shown:
+            self.assertNotRegex(text.lower(), r"modo|modelo|tokens|sesi[oó]n|\b164 s")
+        self.assertTrue(any("límite bajo" in text for text in shown))
+        self.assertEqual([r.key for r in bench.blind_cases(hinted.runs, SEED)[0]], [r.key for r in fails])
+
+
 class Restart(Base):
     """AC-006: una tarea de peso 4 tras escalar vuelve a la pauta ordinaria y recibe Bajo."""
 

@@ -170,13 +170,40 @@ def check_coverage(matrix):
         raise Interrupted(f"Se exigen al menos {MIN_ROUNDS} rondas completas de los casos de referencia.")
 
 
+SEGMENTS = re.compile(r"\n+|(?<=[.;])\s+")
+LABELS = re.compile(r"(?:criterio|prueba|pasos?|esperado|expectativa|observado|resultado)\s*:", re.I)
+STEPS = re.compile(r"pasos?\s*:", re.I)
+DURATION = r"\d+(?:[.,]\d+)?\s*(?:ms|s|seg\w*|min\w*)\b"
+FUNCTIONAL = re.compile(
+    r"\b(?:l[ií]mite|valor|umbral|tope|rango|contador)\s+(?:bajo|alto)\b|\bcron[oó]metro\b"
+    rf"|\b(?:esperar|espera\s+de|tras|durante|plazo\s+de|timeout\s+de|cron[oó]metro\s+de)\s+{DURATION}", re.I)
+HINTS = re.compile(
+    LEAKS.pattern.replace(r"|(?-i:\b(?:Alto|Bajo)\b)", "")
+    + r"|\b(?:alto|bajo|modo|modelo|sesi[oó]n|tokens?|coste|ejecuci[oó]n|duraci[oó]n|identidad)\b|" + DURATION,
+    re.I)
+
+
 def sanitize(text):
-    """Texto no fiable: sin caracteres de control. Si delata la variante o el nivel, la comparación no es ciega."""
+    """Texto no fiable: solo pasan los segmentos etiquetados como evidencia y sin pistas de la política evaluada.
+
+    Los segmentos sin etiqueta con pistas se descartan. Un segmento etiquetado con pistas que no sean funcionales,
+    uno sin etiqueta ni pistas o la falta de pasos invalidan la comparación sin reproducir el recibo."""
     clean = "".join(c for c in unicodedata.normalize("NFKC", str(text)) if c in "\n " or unicodedata.category(c)[0] != "C")
-    clean = " ".join(clean.split())[:900]
-    if LEAKS.search(clean):
+    kept = []
+    for part in SEGMENTS.split(clean):
+        segment = " ".join(part.split())
+        if not segment:
+            continue
+        hinted = bool(HINTS.search(FUNCTIONAL.sub(" ", segment)))
+        if LABELS.match(segment):
+            if hinted:
+                raise Interrupted("No se puede ocultar la variante en el recibo de un rechazo.")
+            kept.append(segment)
+        elif not hinted:
+            raise Interrupted("No se puede ocultar la variante en el recibo de un rechazo.")
+    if not any(STEPS.match(segment) for segment in kept):
         raise Interrupted("No se puede ocultar la variante en el recibo de un rechazo.")
-    return clean
+    return " ".join(kept)[:900]
 
 
 def blind_cases(runs, seed):
