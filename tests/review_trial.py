@@ -44,7 +44,7 @@ SENTENCE = re.compile(r"\n|(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])")
 
 
 def canonical(note):
-    """Recibo canónico: solo el primer párrafo de cada campo etiquetado, igual para todas las variantes.
+    """Recibo canónico: solo la primera frase de cada campo etiquetado, igual para todas las variantes.
 
     El resto de la nota (soluciones, versiones, comentarios sobre el proceso) no forma parte del recibo."""
     text, found = str(note)[:RECEIPT_LIMIT * 4], {}

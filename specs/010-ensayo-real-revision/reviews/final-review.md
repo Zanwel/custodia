@@ -63,3 +63,49 @@ HEAD es `9089ad789423` y el árbol está limpio. HOME, CUSTODIA_ROOT y CUSTODIA_
 No ejecuté el ensayo ni abrí el estado privado ni los recibos, por la instrucción del encargo y por la privacidad: los agregados de la tabla informativa y las cifras «186 de 186», «0 interceptados» y «14 de 36» se comprueban solo por coherencia interna con el diff y con el informe de T006. No reproduje la imposibilidad de clasificar con recibos reales. No ejecuté el navegador, porque la especificación no toca `web/`. Los escenarios del encargo que no reproduje con un doble propio (reanudación, clasificación inválida, marca provisional, falsos OK interceptados, cierre por recibos no presentables, oráculo fuera de los montajes) los comprobé por lectura de la prueba correspondiente y por la suite. R1-01 bloquea la aprobación. R1-02 a R1-04 pueden corregirse en el mismo commit.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-18
+
+- Especificación: SPEC-010
+- Alcance: auditoría final (nueva ronda) de la especificación completa (T001 a T006, FR-001 a FR-007, NFR-001, AC-001 a AC-009), Definition of Done, versión 2.6.0, reformulación de FR-005, AC-006 y el criterio de éxito (aprobada en la ronda 5 de `spec-review.md`), aclaración de SPEC-004, roadmap, commit `a604a41` (corrección de T006 sin revisión propia) y resolución de R1-01 a R1-04 de la ronda 1
+- Fecha: 2026-12-18
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/010-ensayo-real-revision/{spec,tasks}.md`, `reviews/spec-review.md` (ronda 5), `specs/004-razonamiento-qa/spec.md`, `specs/index.md`, `specs/roadmap.md`, `CHANGELOG.md`, `core/common.py`, `docs/reference/configuration.md`, `docs/development/{testing,validation}.md`, `tests/review_trial.py`, `tests/test_review_trial.py`, diff de `a604a41`
+- Commit revisado: 566a358493ca
+
+### Comprobaciones ejecutadas
+
+HEAD es `566a358493ca` y `git status --short` está vacío. HOME, CUSTODIA_ROOT y CUSTODIA_DATA temporales. No se usó el motor ni la nube, no se ejecutó `--local --run` y no se leyó `.local/`.
+
+| Comprobación | Resultado |
+| --- | --- |
+| `./custodia test` | 477 pruebas, OK (incluye `test_docs.py`) |
+| `python3 -m unittest discover -s tests -p test_review_trial.py` | 65 pruebas, OK |
+| `python3 tests/live_review.py --simulate` | Código 0 y «adoptar candidata», marcado como simulación sin valor de evidencia |
+| Diff de `a604a41` | `fingerprint()` (SHA-256 de casos, planes, atributos, `NOTE` y `CANONICAL_VERSION`) entra en `fixed_config`. La prueba nueva comprueba que cambiar `NOTE`, `CANONICAL_VERSION` o una instancia cambia la huella, que el estado guardado no se toca y que se interrumpe con «configuración fija». `testing.md` y `validation.md` documentan el recibo canónico, la huella y que lo posterior no se midió en una ejecución completa. Sin defectos de comportamiento |
+| Cabecera, índice, tareas | `spec.md` e índice en `IN_FINAL_REVIEW`, tareas T001 a T006 `[x]` `VERIFIED` con QA `APPROVED`. T006 cita el commit `b8466f45d8d8`, la nota de la reformulación y la revisión de la corrección en esta auditoría |
+| Versión 2.6.0 | `core/common.py`, Configuración, cabecera (`MINOR`) y sección `2.6.0` de `CHANGELOG.md` coinciden y preceden a `2.5.5` |
+| Reformulación | FR-005, AC-006 y el criterio de éxito admiten el cierre sin veredicto por clasificación imposible o cobertura incompleta, sin convertirlo en recomendación. AC-006 ya no contradice a AC-007. El criterio separa «éxito de la entrega» y «objetivo de evidencia», este último declarado **no alcanzado**. La ronda 5 de `spec-review.md` la aprobó |
+| SPEC-004 y roadmap | SPEC-004 (línea de cierre y aclaración fechada del 2026-12-18) distingue la clasificación imposible de «conservar la vigente»: sigue `READY`, no propone cancelar y la decisión es del responsable. El roadmap anota la segunda ronda como especificación nueva |
+
+### Valoración
+
+- **R1-01 resuelto.** Los requisitos y el criterio dicen ahora lo que ocurrió y no hay contradicción interna. La honestidad se mantiene: el objetivo de evidencia figura como no alcanzado y el cierre sin veredicto no puede citarlo SPEC-004.
+- **R1-02 resuelto.** T006 documenta la corrección posterior y esta ronda la revisa.
+- **R1-03 resuelto.** `testing.md` indica que quien cambie `canonical` o `unpresentable` debe subir `CANONICAL_VERSION`.
+- **R1-04 resuelto.** SPEC-004 nombra el cierre por clasificación imposible con su consecuencia proporcionada.
+- **Cumplimiento.** FR-001 a FR-004, FR-006, NFR-001, AC-001 a AC-005 y AC-008, con pruebas con dobles. FR-005 y AC-006 se cumplen en su redacción nueva (cobertura completa, agregados informativos, causa y declaración expresa de ausencia de veredicto). FR-007 y AC-009 se cumplen por vacuidad, como declara la aclaración. AC-007 cumplido.
+- **VERIFIED.** Puede pasar a `VERIFIED` entendiendo, como dice el criterio de éxito, que se certifica la entrega y no la evidencia. La recomendación para SPEC-004 sigue sin existir y SPEC-004 no puede avanzar a `IN_PROGRESS` con ella.
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `docs/development/validation.md` (párrafo de la clasificación imposible) y docstring de `canonical` en `tests/review_trial.py` | SPEC-010-FR-004 | La documentación dice que el recibo canónico conserva «el primer párrafo» de cada campo, pero el código conserva la primera frase (`SENTENCE.split(...)[0]`) y `testing.md` dice «la primera frase». Es una imprecisión documental sin efecto en el comportamiento | Cambiar «primer párrafo» por «primera frase» en `validation.md` y en el docstring, en el mismo commit que cierre la especificación |
+
+### Limitaciones
+
+No ejecuté el ensayo, ni abrí el estado privado ni los recibos. Las cifras «186 de 186», «0 interceptados» y «14 de 36» y los agregados informativos se comprueban solo por coherencia interna. No reproduje la imposibilidad de clasificar con recibos reales. No ejecuté el navegador porque la especificación no toca `web/`. No hay hallazgos CRITICAL, HIGH ni MEDIUM abiertos. R2-01 no bloquea.
+
+- Veredicto: APPROVED
