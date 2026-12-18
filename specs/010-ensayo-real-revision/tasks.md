@@ -88,5 +88,6 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Validación: piloto de una revisión por variante, `python3 tests/live_review.py --local` con el entorno temporal, `python3 -m unittest discover -s tests -p test_docs.py` y `./custodia test`
 - Evidencias: registro de validación y resultados de las pruebas en el commit.
 - Commit: b8466f45d8d8
+- Nota: tras la aprobación, AC-006 y FR-005 se reformularon el 2026-12-18 para admitir el cierre sin veredicto; la aceptación de T006 ya lo preveía y no cambia.
 - QA: [APPROVED](reviews/T006-review.md). La corrección posterior de R1-01 a R1-04 se revisó en la [auditoría final](reviews/final-review.md)
 

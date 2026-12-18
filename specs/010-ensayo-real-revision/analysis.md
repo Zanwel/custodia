@@ -27,6 +27,10 @@ SPEC-008, SPEC-012, SPEC-013 y SPEC-014 están verificadas. SPEC-004 depende de 
 
 La cobertura completa exige 360 revisiones y 24 planes con un solo carril. La duración no se conoce antes de medir una revisión: el plan fija un piloto y un límite de 72 horas. El plan lo registra como riesgo, con estado reanudable y cierre honesto sin veredicto si la cobertura queda incompleta.
 
+## Repetición tras la gestión de cambios (2026-12-18)
+
+Se reformularon FR-005, AC-006 y el criterio de éxito para admitir el cierre sin veredicto, que ya preveían AC-007, el contrato de SPEC-008 y SPEC-014-FR-005. Se comprobó que FR-001 a FR-004, FR-006, FR-007 y NFR-001 no cambian, que T006 sigue cubriendo FR-005 y AC-006 con su aceptación original («el veredicto o el cierre sin recomendación») y que FR-007 y AC-009 se cumplen por vacuidad sin clasificación. SPEC-004 recibe una aclaración y no cambia de estado. Sin hallazgos críticos o altos.
+
 ## Resultado
 
 Sin hallazgos críticos o altos abiertos. Procede la revisión de especificación.

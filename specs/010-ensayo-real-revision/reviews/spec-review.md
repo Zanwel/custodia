@@ -290,3 +290,52 @@ Declarar el veredicto provisional como informativo basta sin pedir ahora confirm
 No se ejecutó el motor, la nube ni el ensayo. La viabilidad se evaluó por lectura del código y de los artefactos. La autorización se comprobó solo como texto fechado en `spec.md`.
 
 - Veredicto: APPROVED
+
+## Ronda 5 · 2026-12-18
+
+- Especificación: SPEC-010
+- Alcance: la gestión de cambios de la primera aclaración de `spec.md` (2026-12-18): reformulación de FR-005, AC-006 y el criterio de éxito para admitir el cierre sin veredicto por clasificación ciega imposible. Aclaración de SPEC-004 (cierre sin recomendación y cancelación). Coherencia con `tasks.md`, `index.md` y `docs/development/validation.md` («Ensayo real de QA (SPEC-010)»)
+- Fecha: 2026-12-18
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md` (Gestión de cambios, Estados, Discrepancias), `specs/qa-policy.md`, `specs/008-revision-eficiente/contracts/ensayo.md`, `specs/014-decision-ensayo-qa/spec.md`, `specs/004-razonamiento-qa/spec.md`, `specs/010-ensayo-real-revision/{spec,plan,tasks,analysis}.md`, `reviews/final-review.md`, `docs/development/{validation,testing}.md`, `specs/index.md`, el diff `9089ad7..844c7aa`. La auditoría final se leyó y se valoró, no se tomó como verdad
+- Commit revisado: 844c7aae9df9
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse --short=12 HEAD` y `git status --short` | `844c7aae9df9`, árbol limpio |
+| `python3 -m unittest discover -s tests -p test_docs.py` (HOME, CUSTODIA_ROOT y CUSTODIA_DATA temporales) | 56 pruebas correctas |
+| Diff `9089ad7..844c7aa` | Solo `spec.md`, `tasks.md`, `index.md`, `specs/004-razonamiento-qa/spec.md`, `testing.md` y `final-review.md`. Sin cambios de código ni de requisitos distintos de los tres textos declarados |
+| Estados | Cabecera de SPEC-010 e índice dicen `IN_SPEC_REVIEW`, SPEC-004 sigue `READY` en ambos. Las tareas T001 a T006 siguen `[x]` y `VERIFIED`. Enlaces nuevos (`final-review.md`, `validation.md#ensayo-real-de-qa-spec-010`) resuelven y la suite de documentos pasa |
+
+### Valoración
+
+**(a) Adaptación legítima o rebajado.** Es una adaptación legítima, con una salvedad. El texto original se contradecía con otros documentos aprobados, no solo con AC-007: el contrato de SPEC-008 declara que un recibo que no se puede ocultar invalida la comparación, SPEC-014-FR-005 exige «cerrar sin veredicto» ante clasificación inválida, y la propia SPEC-010 prevé el cierre sin recomendación en «Escenarios de error» y en AC-007. Ningún requisito de comportamiento del ejecutor se relaja: FR-001 a FR-004, FR-006, FR-007 y NFR-001 no cambian, la cobertura completa sigue exigida, y el cierre admitido exige causa, cobertura y la declaración de que no es recomendación. La implementación no era incompleta: cumple el contrato de SPEC-008 y SPEC-014, y lo que falló fue el formato de los recibos del motor, que el contrato trata como invalidación. No se cumple el punto 4 de Discrepancias («no cambies un requisito para que coincida con una implementación incorrecta») porque la implementación no es incorrecta. La salvedad es el criterio de éxito (R5-01): ahí sí se redefine el éxito después de conocer el resultado.
+
+**(b) ¿Solo `VERIFIED` con veredicto?** No. FR-007 y AC-009 solo condicionan el paso a `VERIFIED` cuando existe una clasificación provisional, y aquí no existe. FR-005 y AC-006 admiten ahora el cierre sin veredicto. Es coherente con SPEC-004: sus requisitos citan solo el veredicto `adoptar candidata` o `adoptar uniforme`, su AC-002 prevé SPEC-010 sin recomendación (`core/reasoning.py` intacto) y la dependencia es de verificación de la entrega, no de que exista evidencia. `VERIFIED` es honesto si se declara qué se verificó: el ejecutor, los casos y el cierre limpio, y no la evidencia que pedía el Problema. `BLOCKED` no encaja: no falta ninguna decisión ni dependencia para cerrar el trabajo de esta especificación, y mantenerla bloqueada a la espera de otra ronda dejaría congelada la entrega ya construida. Una tarea T007 de segunda ronda tampoco: exige cambiar el formato de recibo de SPEC-008 y SPEC-014 y consumir otra vez el motor, fuera del alcance y de la autorización actuales.
+
+**Recomendación concreta.** Aprobar la reformulación y llevar SPEC-010 a `VERIFIED` tras repetir la auditoría final, con tres condiciones: separar en el criterio de éxito la entrega (cumplida) de la evidencia (no obtenida) y decir expresamente que no se alcanzó (R5-01); registrar en SPEC-004 la aclaración con fecha (R5-02); y abrir como especificación nueva y vinculada (tipo Funcionalidad, `Relacionadas: SPEC-010, SPEC-004, SPEC-008, SPEC-014`) la segunda ronda con recibos estructurados o clasificación por una persona, anotándola en `specs/roadmap.md`. SPEC-004 sigue `READY`, sin cancelación automática, a la espera de ella.
+
+**(c) SPEC-004.** La declaración «SPEC-004 no puede citarlo» está en FR-005 y en el texto de SPEC-004 (casos límite, línea de cierre sin recomendación). SPEC-004 se mantiene `READY` y la cancelación queda en manos del responsable, como pide el workflow. Correcto en fondo. Reparos de forma en R5-02.
+
+**(d) Coherencia de estados y enlaces.** Cabecera, índice y tareas coinciden. El salto de `IN_FINAL_REVIEW` a `IN_SPEC_REVIEW` no figura en la tabla de transiciones (R5-04). T006 no cambia y es defendible: su aceptación ya decía «el veredicto o el cierre sin recomendación» y el registro lo cumple, pero conviene que la trazabilidad de AC-006 lo diga (R5-04).
+
+**(e) Requisitos huérfanos.** FR-007 y AC-009 son condicionales a un veredicto y por eso se cumplen por vacuidad, como declara la aclaración. No hay contradicción, pero ni FR-007 ni AC-009 lo dicen (R5-05). Un caso límite de «clasificación imposible» tampoco está nombrado en «Casos límite», que solo habla de «clasificación ausente» con código 1 (R5-05).
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R5-01 | MEDIUM | `spec.md`, «Criterios de éxito», Objetivo O2 y Problema | SPEC-010-FR-005 | El criterio de éxito admite ahora como éxito un cierre sin evidencia, redefinido tras ver el resultado. El Problema («llevar el banco hasta una recomendación») y la Motivación no se han tocado y quedan sin cumplir, y el mismo texto califica de «éxito» un resultado que no aporta lo que SPEC-004 espera | Dividir el criterio: éxito de entrega (ejecutor, cobertura, cierre limpio y honesto) y objetivo de evidencia (recomendación), y declarar en la especificación que este último no se alcanzó con este motor y que lo cubrirá una especificación posterior. Anotarla en `roadmap.md` |
+| R5-02 | MEDIUM | `specs/004-razonamiento-qa/spec.md`, línea de cierre sin recomendación; aclaraciones; «Cancelación» | SPEC-004-FR-002 | El cambio de SPEC-004 (cierre por clasificación imposible: sin cancelación propuesta y `READY` a la espera) se hizo en una línea sin entrada fechada en sus aclaraciones, que exige el paso 2 de Gestión de cambios. «Cancelación» sigue hablando solo de «conservar la política» y O3 igual | Añadir una aclaración con fecha en SPEC-004 con el motivo y la regla, y alinear «Cancelación» con ella. No exige devolverla a revisión: precisa un caso límite sin cambiar su requisito ni su regla de variante |
+| R5-03 | LOW | `specs/010-ensayo-real-revision/analysis.md` | SPEC-010-FR-005 | Gestión de cambios, paso 5, pide repetir el análisis. `analysis.md` no se ha actualizado y su «Resultado» sigue siendo el de la primera revisión | Repetir el análisis o anotar en él la fecha y que cobertura y recuentos no cambian con la reformulación |
+| R5-04 | LOW | `specs/index.md`, cabecera de `spec.md`, `tasks.md` T006 | SPEC-010-AC-006 | El estado pasó de `IN_FINAL_REVIEW` a `IN_SPEC_REVIEW` sin el paso intermedio `IN_PROGRESS` que prevé la tabla de estados tras un `CHANGES_REQUESTED` de la auditoría. T006 mantiene sus criterios sin mencionar que AC-006 cambió de texto | Registrar la transición como se hizo (con la gestión de cambios como motivo) en la aclaración y anotar en T006 que AC-006 se cubre con la nueva cláusula de cierre sin veredicto |
+| R5-05 | LOW | `spec.md`, FR-005, FR-007, AC-009 y «Casos límite» | SPEC-010-FR-007, SPEC-010-AC-009 | FR-005 admite también el cierre por cobertura incompleta, pero el criterio de éxito solo el de clasificación imposible, y «Casos límite» no nombra este último. FR-007 y AC-009 no dicen que sin veredicto no hay nada que marcar | Añadir a «Casos límite» la clasificación imposible (cierre sin veredicto) y una frase en AC-009 («sin veredicto no hay clasificación que marcar») |
+
+### Limitaciones
+
+No ejecuté el motor ni el ensayo, ni abrí el estado privado ni los recibos, ni leí `.local/`. Las cifras de `validation.md` (186 de 186, 14 de 36, agregados) se contrastan solo por coherencia interna con el resto de documentos. Esta ronda revisa los tres textos reformulados y su coherencia, no repite la auditoría de código. Tras aprobarse la ronda, SPEC-010 debe volver por `READY` e `IN_PROGRESS` a una nueva auditoría final antes de `VERIFIED`. R5-01 y R5-02 deben corregirse antes del cierre. R5-03 a R5-05 pueden corregirse en el mismo commit.
+
+- Veredicto: APPROVED

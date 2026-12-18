@@ -144,6 +144,8 @@ Sin cambios en la CLI, la API, la configuración guardada, los archivos de estad
 
 ## Aclaraciones
 
+2026-12-18. El ensayo de SPEC-010 se cerró sin veredicto porque la clasificación ciega resultó imposible. Se amplía la línea de cierre sin recomendación de los escenarios de error y la cancelación: con ese cierre no hay evidencia a favor ni en contra de la política, así que esta especificación se mantiene en `READY` a la espera de una segunda ronda del ensayo, no se cancela sola y la decisión es del responsable. El objetivo O3 y la sección Cancelación siguen aplicándose al veredicto `conservar la vigente` y a la cobertura incompleta.
+
 2026-12-17. La propuesta legada se reescribe en el formato vigente. Decisiones de esta redacción:
 
 - La comparación de niveles y su ensayo real salen de esta especificación y quedan en SPEC-008 y SPEC-010. SPEC-004 consume su resultado.

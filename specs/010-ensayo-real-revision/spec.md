@@ -63,7 +63,7 @@ El oráculo nunca es visible para el agente. La recomendación no activa cambios
 
 ## Casos límite
 
-Un motor ocupado, un perfil incompatible o una clasificación ausente cierran el ensayo con código 1.
+Un motor ocupado, un perfil incompatible o una clasificación ausente cierran el ensayo con código 1. Si algún recibo de rechazo no se puede presentar a ciegas, el ensayo se cierra sin veredicto conservando lo medido; en ese caso no hay clasificación y FR-007 y AC-009 se cumplen por vacuidad, porque no existe veredicto que marcar.
 
 ## Escenarios de error
 
@@ -113,4 +113,6 @@ Se dispone de un motor local con los niveles Bajo y Alto y de una persona que cl
 
 ## Criterios de éxito
 
-Una recomendación o la conclusión de conservar la política vigente, con cobertura completa y sin resultados contradictorios; o, si la clasificación ciega resulta imposible, un cierre honesto sin veredicto que registre la cobertura, los agregados informativos, la causa y los límites, sin atribuir ventaja a ninguna variante.
+**Éxito de la entrega:** el ejecutor mide con cobertura completa, protege el oráculo, respeta el motor y cierra con un registro honesto: o bien una recomendación o la conclusión de conservar la política vigente, sin resultados contradictorios, o bien, si la clasificación ciega resulta imposible o la cobertura es incompleta, un cierre sin veredicto que registre la cobertura, los agregados informativos, la causa y los límites, sin atribuir ventaja a ninguna variante.
+
+**Objetivo de evidencia (O2, Problema y Motivación):** obtener una recomendación contrastada para SPEC-004. En la primera ejecución con el motor autorizado **no se alcanzó**. Verificar esta especificación certifica la entrega, no la evidencia. La segunda ronda (recibos estructurados que la vista ciega pueda presentar, clasificación por una persona o casos más difíciles) cambia el contrato de recibos de SPEC-008 y SPEC-014 y consume motor, de modo que será una especificación nueva y vinculada, anotada en el [roadmap](../roadmap.md).
