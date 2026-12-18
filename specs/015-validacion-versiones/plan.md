@@ -33,10 +33,11 @@ Endurecer en `tests/test_docs.py` la lectura del registro de cambios: detectar e
 
 ## Diseño propuesto
 
-1. En `parse_changelog`, recorrer las líneas de `document_text(text)` y rechazar con `CHANGELOG.md: encabezado de versión no canónico {línea!r}` las que cumplan `^ {1,3}##(?!#)\s*\S` o `^##\t`. Se informa de la versión cuando el texto la contiene. Esto cubre líneas antes de la primera sección y tras la base.
-2. Definir `HISTORY = {"SPEC-001": "2.1.0", "SPEC-002": "2.2.0", "SPEC-003": "2.2.0"}`. En `check_release_specs`, si las tres carpetas existen y no tienen cabecera numerada, contar las secciones que citan cada identificador en su línea estructurada. Exigir exactamente una, en la versión esperada. Informar de ausencia, duplicación y desplazamiento con la especificación, la versión esperada y la encontrada.
+1. En `parse_changelog`, recorrer las líneas de `document_text(text)` y rechazar con `CHANGELOG.md: encabezado de versión no canónico {línea!r}` las que cumplan `^ {1,3}##[ \t]+\S` o `^##\t[ \t]*\S`. `[ \t]` impide cruzar saltos de línea y se exige separación, por lo que `  ##x` no cuenta como encabezado. El diagnóstico incluye el texto de la línea y, por tanto, la versión. Esto cubre líneas antes de la primera sección y tras la base.
+2. Definir `HISTORY = {"SPEC-001": "2.1.0", "SPEC-002": "2.2.0", "SPEC-003": "2.2.0"}`. En `check_release_specs`, para cada identificador de la tabla, de forma independiente y sin depender de que exista su carpeta, contar las secciones que lo citan en su línea estructurada. Exigir exactamente una, en la versión esperada. Informar de ausencia, duplicación y desplazamiento con la especificación, la versión esperada y la encontrada. Borrar una carpeta no desactiva la comprobación.
 3. Las menciones narrativas, enlaces, cercas y comentarios quedan fuera porque `refs` procede solo de la línea estructurada ya filtrada por `document_text`.
-4. Regresiones: mutaciones en memoria del registro real de la fixture sintética ampliada con las tres carpetas legadas, y una comprobación del repositorio íntegro.
+4. Regresiones: la tabla es una constante del módulo. Las pruebas de `Detection` existentes la sustituyen por una tabla vacía con `unittest.mock.patch.object` en `setUp`, porque su fixture sintética cita SPEC-002 en 2.1.0. Las pruebas nuevas usan una fixture derivada aparte, con un registro que contiene las asignaciones históricas reales, y mutan sus cadenas. Una prueba del repositorio íntegro comprueba que la tabla real pasa.
+5. Documentar en una sección nueva «Validación de versiones» de `docs/development/testing.md` qué cubre la comprobación y sus límites.
 
 ## Flujo de datos
 
@@ -56,7 +57,7 @@ SPEC-011 verificada. Sin paquetes adicionales.
 
 ## Alternativas consideradas
 
-Un analizador Markdown completo contradice la sencillez. Exigir la tabla en todo repositorio rompería los registros sintéticos existentes.
+Un analizador Markdown completo contradice la sencillez. Exigir la tabla sin poder sustituirla rompería las fixtures sintéticas existentes. Condicionarla a la presencia de las carpetas la desactivaría en silencio al borrarlas.
 
 ## Estrategia de implementación
 
@@ -107,5 +108,5 @@ Revertir con un commit posterior.
 | Riesgo | Mitigación |
 | --- | --- |
 | Falsos positivos con ejemplos en cercas o comentarios | Filtrar con `document_text` y probarlos en AC-004 |
-| Rechazar registros sintéticos legítimos | Exigir la tabla solo con las tres carpetas legadas presentes |
+| Rechazar registros sintéticos legítimos | Constante sustituible en las pruebas existentes y fixture derivada para las nuevas |
 | Un identificador legado citado en dos secciones | Contar ocurrencias y no solo comparar la última |

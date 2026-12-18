@@ -25,7 +25,7 @@ SPEC-011 está verificada. T001 no tiene prerrequisitos internos.
 
 ## Hallazgos
 
-Los registros sintéticos de las pruebas citan SPEC-002 en 2.1.0. Por eso el plan condiciona la tabla a la presencia de las tres carpetas legadas.
+Los registros sintéticos de las pruebas citan SPEC-002 en 2.1.0. Por eso la tabla es una constante que esas pruebas sustituyen, y las regresiones nuevas usan una fixture derivada.
 
 ## Resultado
 

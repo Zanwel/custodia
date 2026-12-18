@@ -69,7 +69,7 @@ Si se pierde una referencia y se añade otra sección mal formada, informar de a
 
 ## Criterios de aceptación
 
-- **SPEC-015-AC-001** (SPEC-015-FR-001) Given el registro de 2.5.1 con la sección 2.6.0 sangrada descrita arriba, When se valida, Then falla indicando `CHANGELOG.md` y 2.6.0. Repetir con una y tres posiciones, tabulación tras `##` y una sección intermedia o posterior a la base.
+- **SPEC-015-AC-001** (SPEC-015-FR-001) Given el registro de 2.5.1 con la sección 2.6.0 sangrada descrita arriba, When se valida, Then falla con el diagnóstico `encabezado de versión no canónico` que nombra `CHANGELOG.md` y 2.6.0, con el resto de la sección en primera columna. Si también se sangra el cuerpo, el diagnóstico sigue presente. Repetir con una y tres posiciones, tabulación tras `##` y una sección intermedia o posterior a la base.
 - **SPEC-015-AC-002** (SPEC-015-FR-002) Given la línea de 2.2.0 con solo SPEC-002 y una mención narrativa de SPEC-003, When se valida, Then falla por ausencia de SPEC-003 en 2.2.0. Repetir retirando cada una de las otras dos referencias históricas.
 - **SPEC-015-AC-003** (SPEC-015-FR-002, SPEC-015-FR-003) Given SPEC-003 desplazada a 2.1.0 o duplicada en ambas versiones, When se valida, Then se identifican SPEC-003 y las dos versiones. El registro íntegro con las tres asignaciones originales pasa.
 - **SPEC-015-AC-004** (SPEC-015-FR-003, SPEC-015-NFR-001) Given un registro válido con ejemplos sangrados en cercas de código y comentarios, base sin metadatos y una especificación en borrador sin versión asignada, When se ejecuta la suite documental, Then no hay falsos positivos ni cambios en los archivos inspeccionados.
@@ -82,7 +82,7 @@ Se mantiene el formato vigente. La comprobación será más estricta al aplicar 
 
 2026-12-18. La corrección se limita a la asignación histórica explícita de SPEC-011 y a los encabezados descritos. Los ejemplos se ensayaron en memoria. No requiere acceso al motor ni autorizaciones adicionales para redactar el borrador.
 
-2026-12-18. Decisiones de diseño. Un encabezado visible es una línea de `document_text` con uno a tres espacios antes de `##`, o con tabulación entre `##` y el texto. Una tabulación inicial equivale a un bloque de código sangrado y no se considera encabezado. La tabla histórica solo se exige cuando el repositorio contiene las tres carpetas legadas, para que los repositorios sintéticos prueben el analizador por separado. No se requieren autorizaciones adicionales: es validación documental dentro de `tests/`.
+2026-12-18. Decisiones de diseño. Un encabezado visible es una línea de `document_text` con uno a tres espacios antes de `##` y separación y texto después, o con tabulación entre `##` y el texto. Una tabulación inicial equivale a un bloque de código sangrado y no se considera encabezado, ni `##x` sin separación. La tabla histórica se exige siempre y es una constante que las pruebas sintéticas sustituyen, de modo que borrar una carpeta legada no desactiva la comprobación. No se requieren autorizaciones adicionales: es validación documental dentro de `tests/`.
 
 ## Suposiciones
 
