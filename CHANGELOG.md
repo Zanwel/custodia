@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`.
 
+## 2.6.0 · 2026-12-18
+
+- Incremento: MINOR
+- Especificaciones: SPEC-010
+
+- [SPEC-010](specs/010-ensayo-real-revision/spec.md) añade el ejecutor del ensayo real de QA: `--local --run` en `tests/live_review.py`. Incluye los seis pares de casos con su oráculo reservado, la revisión y los planes completos con el `Office` real, la clasificación ciega por entrada estándar o provisional, el estado reanudable y el veredicto. Su primera ejecución completa se cerró sin veredicto porque la clasificación ciega resultó imposible con los recibos del motor.
+
 ## 2.5.5 · 2026-12-18
 
 - Incremento: PATCH

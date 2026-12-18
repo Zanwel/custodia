@@ -1,13 +1,13 @@
 # SPEC-010 · Ensayo real del esfuerzo de razonamiento en QA
 
 - Identificador: SPEC-010
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-008, SPEC-012, SPEC-013, SPEC-014
 - Relacionadas: SPEC-004, SPEC-008, SPEC-012, SPEC-013, SPEC-014
 - Incremento: MINOR
-- Versión: pendiente
+- Versión: 2.6.0
 
 ## Contexto
 
