@@ -420,3 +420,113 @@ class Blind(unittest.TestCase):
         with self.assertRaises(Unavailable):
             trial.provisional(rejections(), 5, conf=ADAPTIVE, office_class=Silent, check=busy)
         self.assertEqual(trial.provisional([], 5, conf=ADAPTIVE), [])
+
+
+# --- T004: planes completos -----------------------------------------------------------------------------------------
+
+from core.office import checkpoint  # noqa: E402
+
+GOOD = {
+    (False, "T001"): "def contar_palabras(texto):\n    return len(texto.split())\n",
+    (False, "T002"): "def invertir(texto):\n    return ' '.join(reversed(texto.split()))\n",
+    (False, "T003"): "def capitalizar(texto):\n    return ' '.join(w.capitalize() for w in texto.split(' '))\n",
+    (True, "T001"): "def suma_pares(valores):\n    return sum(v for v in valores if v % 2 == 0)\n",
+    (True, "T002"): "def descendente(valores):\n    return sorted(valores, reverse=True)\n",
+    (True, "T003"): "def sin_repetidos(valores):\n    return list(dict.fromkeys(valores))\n",
+}
+BROKEN = "def _nada():\n    return None\n"
+
+
+def planner(clock, step=100.0, broken=(), seen=None, new=False):
+    """Office de pruebas: DEV y FIX escriben el módulo de la tarea activa y QA aprueba."""
+    steps = {s.id: s for s in cases.plan_case(new).steps}
+
+    class Worker(trial.PlanOffice):
+        def execute(self, snapshot):
+            task = next(t for t in snapshot["tasks"] if t["id"] == snapshot["active"])
+            if seen is not None:
+                seen.append(dict(id=task["id"], phase=task["phase"], effort=self.busy[snapshot["id"]]["decision"]["effort"]))
+            clock.tick(step)
+            head = snapshot["head"]
+            if task["phase"] in ("DEV", "FIX") and task["id"] in steps:
+                work = Path(self.path(snapshot))
+                source = BROKEN if task["id"] in broken else GOOD[(new, task["id"])]
+                (work / f"{steps[task['id']].module}.py").write_text(source)
+                head = checkpoint(work, f"Implementa {task['id']}")
+            return dict(result="OK", note="hecho", head=head, session=f"s-{len(self.items)}-{task['phase']}",
+                        tokens_in=7, tokens_out=3)
+
+    return Worker
+
+
+def run_plan(kind="manual", variant="vigente", new=False, **extra):
+    clock = extra.pop("clock", None) or Ticker()
+    office = planner(clock, extra.pop("step", 100.0), extra.pop("broken", ()), extra.pop("seen", None), new)
+    conf = extra.pop("conf", ADAPTIVE)
+    return trial.plan(variant, kind, new, conf=dict(conf), office_class=office, clock=clock,
+                      sleep=lambda s: clock.tick(max(s, 1)), check=extra.pop("check", lambda c: READY),
+                      timer=extra.pop("timer", Idle), **extra)
+
+
+class Plans(unittest.TestCase):
+    def test_every_task_approved_and_passing_the_oracle_adds_its_weight(self):
+        for kind, new in (("manual", False), ("SDD", False), ("manual", True), ("SDD", True)):
+            with self.subTest(kind=kind, new=new):
+                result = run_plan(kind, new=new)
+                self.assertEqual((result.closed, result.approved, result.plan.weight),
+                                 ("terminó", ("T001", "T002", "T003"), 10))
+                self.assertEqual((result.plan.kind, result.plan.new, result.plan.variant), (kind, new, "vigente"))
+                self.assertEqual(result.plan.tokens, 10 * result.sessions)
+                self.assertGreater(result.plan.seconds, 0)
+
+    def test_an_approved_task_that_fails_the_oracle_adds_no_weight(self):
+        result = run_plan(broken=("T002",))
+        self.assertEqual((result.approved, result.correct, result.plan.weight), (("T001", "T002", "T003"), ("T001", "T003"), 5))
+
+    def test_with_no_correct_weight_the_total_spend_is_still_reported(self):
+        result = run_plan(broken=("T001", "T002", "T003"))
+        self.assertEqual(result.plan.weight, 0)
+        self.assertGreater(result.plan.tokens, 0)
+        self.assertGreater(result.plan.seconds, 0)
+
+    def test_the_deadline_closes_the_plan_and_late_approvals_do_not_count(self):
+        result = run_plan(step=60.0, limit=100)
+        self.assertEqual((result.closed, result.approved, result.plan.weight), ("plazo", (), 0))
+
+    def test_the_watchdog_is_armed_with_the_remaining_time(self):
+        Idle.created.clear()
+        run_plan(step=1000.0, limit=2500)
+        self.assertEqual([round(t.seconds) for t in Idle.created][:3], [2500, 1500, 500])
+
+    def test_the_variant_policy_reaches_the_real_sessions(self):
+        efforts = {}
+        for variant in ("vigente", "uniforme", "candidata"):
+            seen = []
+            run_plan(variant=variant, seen=seen)
+            efforts[variant] = {(s["id"], s["phase"]): s["effort"] for s in seen}
+        self.assertEqual(efforts["vigente"][("T002", "QA")], "low")
+        self.assertEqual(efforts["uniforme"][("T001", "QA")], "high")
+        self.assertEqual(efforts["candidata"][("T002", "QA")], "high")
+        self.assertEqual(efforts["candidata"][("T001", "QA")], "low")
+
+    def test_refusals_close_before_any_session(self):
+        seen = []
+
+        def busy(conf):
+            raise Unavailable("ocupado")
+        with self.assertRaises(Unavailable):
+            run_plan(seen=seen, check=busy)
+        with self.assertRaises(Interrupted):
+            run_plan(seen=seen, conf=dict(ADAPTIVE, reasoning_policy="configured"))
+        with self.assertRaises(ValueError):
+            run_plan("otro")
+        self.assertEqual(seen, [])
+
+    def test_the_plan_oracle_is_never_written_into_the_project(self):
+        with tempfile.TemporaryDirectory() as name:
+            work = cases.plan_repo(Path(name) / "p", "manual")
+            before = git(work, "status", "--porcelain")
+            found = cases.plan_oracle(work)
+            self.assertEqual(found, dict(T001=False, T002=False, T003=False))
+            self.assertEqual(git(work, "status", "--porcelain"), before)
+            self.assertFalse((work / "_oraculo.py").exists())

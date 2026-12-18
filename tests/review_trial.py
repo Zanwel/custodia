@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import review_cases as cases
 from live_engine import available
 from live_evidence import Evidence, first_verdict, watch_finish
-from live_review import Interrupted, Run, policy
+from live_review import Interrupted, Plan, Run, policy
 
 from core import reasoning
 from core.common import git, settings
@@ -35,16 +35,23 @@ class TrialOffice(Office):
     """Registra el dictamen aplicado y pausa el proyecto para que FIX nunca se reclame ni modifique la entrega."""
 
     evidence = None
+    pause = True
 
     def finish(self, snapshot, out):
         watch_finish(self.evidence, self, snapshot, out, super().finish)
         events = self.evidence.snapshot()
-        if not events or not events[-1]["applied"]:
+        if not self.pause or not events or not events[-1]["applied"]:
             return
         with self.mu:
             current = next((p for p in self.items if p["id"] == snapshot["id"]), None)
             if current is not None and current["status"] != "done":
                 current["status"] = "paused"
+
+
+class PlanOffice(TrialOffice):
+    """En un plan completo FIX y las tareas siguientes sí se ejecutan: no se pausa tras un dictamen."""
+
+    pause = False
 
 
 @contextmanager
@@ -233,3 +240,81 @@ def provisional(runs, seed, *, conf, office_class=Office, clock=time.time, sleep
         if not answers.is_file():
             raise Interrupted("La clasificadora provisional no produjo respuestas.")
         return [line.strip().lower() for line in answers.read_text().splitlines()]
+
+
+# --- Planes completos (T004) -----------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class PlanResult:
+    plan: Plan
+    approved: tuple  # tareas aprobadas por QA
+    correct: tuple  # tareas aprobadas que además superan el oráculo
+    closed: str  # terminó, plazo, bloqueo o turnos
+    sessions: int
+
+
+def seed_plan(office, root, kind, new):
+    """Proyecto manual (tareas del plan) o SDD (documentación validada) sobre una copia limpia del punto de partida."""
+    work = cases.plan_repo(root / "plan", kind, new)
+    case = cases.plan_case(new)
+    spec = dict(action="create", name=case.name, location="existing", path=str(work), goal=case.goal,
+                check=cases.PLAN_COMMAND, mode="plan" if kind == "manual" else "spec")
+    if kind == "manual":
+        spec["tasks"] = [dict(id=step.id, title=step.title, accept=step.accept, weight=step.weight,
+                              check=cases.PLAN_COMMAND) for step in case.steps]
+    pid = office.change(spec)
+    office.change(dict(action="resume", id=pid))
+    return pid, work
+
+
+def plan(variant, kind, new=False, *, round=1, conf=None, office_class=PlanOffice, clock=time.time,
+         sleep=time.sleep, check=available, limit=PLAN_LIMIT, timer=threading.Timer, turns=300):
+    """Un plan completo con la política de la variante, hasta terminar, bloquearse o agotar el plazo."""
+    if kind not in ("manual", "SDD"):
+        raise ValueError("Tipo de plan desconocido.")
+    conf = dict(conf or dict(settings(), internet=False, parallel=1, escalate=""))
+    if conf.get("reasoning_policy") != "adaptive" or not {"low", "high"} <= set(conf.get("reasoning_levels") or ()):
+        raise Interrupted("La comparación exige la política adaptativa con los niveles Bajo y Alto.")
+    outs, active, start, closed, approved = [], 0.0, clock(), "turnos", ()
+    ids = {step.id for step in cases.plan_case(new).steps}
+    with tempfile.TemporaryDirectory(prefix="custodia-plan-") as name, decided(variant):
+        root = Path(name)
+        office = office_class(root, root / ".state", conf)
+        office.evidence = Evidence()
+        pid, work = seed_plan(office, root, kind, new)
+        for _ in range(turns):
+            if clock() - start >= limit:
+                closed = "plazo"
+                break
+            project = office.items[0]
+            if project["status"] == "done":
+                closed = "terminó"
+                break
+            if project["status"] == "blocked":
+                closed = "bloqueo"
+                break
+            office.engine = check(conf)
+            job = office.claim("local")
+            if not job:
+                sleep(max(0.0, min((t.get("retry", 0) for t in project["tasks"]), default=0) / 1000 - clock()))
+                continue
+            _, snapshot = job
+            began = clock()
+            watchdog = timer(max(0.0, limit - (began - start)),
+                             office.cancel.setdefault(snapshot["id"], threading.Event()).set)
+            watchdog.daemon = True
+            watchdog.start()
+            try:
+                out = office.execute(snapshot)
+            finally:
+                watchdog.cancel()
+            active += clock() - began
+            outs.append(out)
+            office.finish(snapshot, out)
+            if clock() - start <= limit:  # lo aprobado fuera de plazo no cuenta
+                approved = tuple(t["id"] for t in office.items[0]["tasks"] if t["status"] == "done" and t["id"] in ids)
+        passed = cases.plan_oracle(work, new)
+        correct = tuple(i for i in approved if passed.get(i))
+    weights = {s.id: s.weight for s in cases.plan_case(new).steps}
+    done = Plan(variant, round, kind, sum(weights[i] for i in correct), active, _tokens(outs), new)
+    return PlanResult(done, approved, correct, closed, len(outs))

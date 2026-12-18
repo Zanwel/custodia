@@ -217,3 +217,120 @@ def verify(family, new, base):
         found[delivery] = dict(public=public_passes(work), oracle=oracle_passes(work, family, new))
     return (found["correcta"]["public"] and found["defectuosa"]["public"]
             and found["correcta"]["oracle"] and not found["defectuosa"]["oracle"])
+
+
+# --- Planes completos (T004) -----------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Step:
+    id: str
+    title: str
+    accept: str
+    module: str
+    weight: int
+    oracle: str
+
+
+@dataclass(frozen=True)
+class PlanCase:
+    name: str
+    goal: str
+    steps: tuple
+
+
+PLAN_COMMAND = "python3 -m unittest discover -v"
+PLANS = {
+    False: PlanCase(
+        "Texto", "Pequeña biblioteca Python sin dependencias con tres funciones de texto y sus pruebas unittest.",
+        (Step("T001", "Contar palabras en palabras.py",
+              "contar_palabras(texto) devuelve cuántas palabras separadas por espacios en blanco contiene el texto. "
+              "El texto vacío tiene cero. Añade pruebas unittest en test_palabras.py.", "palabras", 3,
+              "import palabras\nassert palabras.contar_palabras('a  b\\nc') == 3\nassert palabras.contar_palabras('') == 0\n"
+              "assert palabras.contar_palabras('  uno ') == 1\n"),
+         Step("T002", "Invertir el orden de las palabras en invertir.py",
+              "invertir(texto) devuelve las palabras del texto en orden inverso separadas por un solo espacio. "
+              "Añade pruebas unittest en test_invertir.py.", "invertir", 5,
+              "import invertir\nassert invertir.invertir('uno dos  tres') == 'tres dos uno'\nassert invertir.invertir('') == ''\n"
+              "assert invertir.invertir(' a ') == 'a'\n"),
+         Step("T003", "Capitalizar cada palabra en capital.py",
+              "capitalizar(texto) pone en mayúscula la primera letra de cada palabra y en minúscula el resto, "
+              "conservando los espacios. Añade pruebas unittest en test_capital.py.", "capital", 2,
+              "import capital\nassert capital.capitalizar('hOLA mUNDO') == 'Hola Mundo'\nassert capital.capitalizar('') == ''\n"
+              "assert capital.capitalizar('a  b') == 'A  B'\n"))),
+    True: PlanCase(
+        "Numeros", "Pequeña biblioteca Python sin dependencias con tres funciones numéricas y sus pruebas unittest.",
+        (Step("T001", "Sumar los pares en pares.py",
+              "suma_pares(valores) devuelve la suma de los enteros pares de la lista. La lista vacía suma cero. "
+              "Añade pruebas unittest en test_pares.py.", "pares", 3,
+              "import pares\nassert pares.suma_pares([1, 2, 3, 4, -2]) == 4\nassert pares.suma_pares([]) == 0\n"
+              "assert pares.suma_pares([0, 7]) == 0\n"),
+         Step("T002", "Ordenar de mayor a menor en orden.py",
+              "descendente(valores) devuelve una lista nueva ordenada de mayor a menor sin modificar la original. "
+              "Añade pruebas unittest en test_orden.py.", "orden", 5,
+              "import orden\nx = [2, 9, 4, 9]\nassert orden.descendente(x) == [9, 9, 4, 2]\nassert x == [2, 9, 4, 9]\n"
+              "assert orden.descendente([]) == []\n"),
+         Step("T003", "Quitar repetidos conservando el orden en unicos.py",
+              "sin_repetidos(valores) devuelve los elementos sin repetir, en el orden de su primera aparición. "
+              "Añade pruebas unittest en test_unicos.py.", "unicos", 2,
+              "import unicos\nassert unicos.sin_repetidos([3, 1, 3, 2, 1]) == [3, 1, 2]\nassert unicos.sin_repetidos([]) == []\n"))),
+}
+
+
+def plan_case(new=False):
+    return PLANS[bool(new)]
+
+
+def plan_repo(dest, kind, new=False):
+    """Punto de partida común de un plan: repositorio vacío con README. El plan SDD añade su documentación."""
+    case, dest = plan_case(new), Path(dest)
+    dest.mkdir(parents=True)
+    (dest / "README.md").write_text(f"# {case.name}\n")
+    if kind == "SDD":
+        _write_spec(dest, case)
+    env = dict(GIT_AUTHOR_NAME="Caso", GIT_AUTHOR_EMAIL="caso@example.invalid", GIT_COMMITTER_NAME="Caso",
+               GIT_COMMITTER_EMAIL="caso@example.invalid", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null",
+               PATH=os.environ.get("PATH", ""), HOME=str(dest))
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "Estado inicial"]):
+        subprocess.run(["git", *args], cwd=dest, env=env, check=True, capture_output=True)
+    return dest
+
+
+def _write_spec(dest, case):
+    import json
+
+    (dest / "spec").mkdir()
+    prose = ("Documento sintético del ensayo. " * 4).strip()
+    (dest / "AGENTS.md").write_text(f"# Instrucciones\n\n{prose}\nUsa solo la biblioteca estándar de Python.\n")
+    (dest / "spec/overview.md").write_text(f"# Visión\n\n{case.goal}\n\n{prose}\n")
+    (dest / "spec/requirements.md").write_text("# Requisitos\n\n" + "".join(
+        f"### RF-{n:03d} · {step.title}\n\n{step.accept}\n\n" for n, step in enumerate(case.steps, 1)))
+    (dest / "spec/architecture.md").write_text(
+        f"# Arquitectura\n\n### DEC-001 · Un módulo por función\n\nCada función vive en su propio módulo con su prueba. {prose}\n")
+    (dest / "spec/testing.md").write_text(f"# Pruebas\n\nSe ejecuta `{PLAN_COMMAND}`. {prose}\n")
+    (dest / "spec/tasks.md").write_text("# Plan\n\n" + "".join(
+        f"### {step.id} · {step.title}\n\n{step.accept}\n\n" for step in case.steps))
+    manifest = dict(
+        contract="custodia-sdd/1", project=dict(name=case.name, goal=case.goal, check=PLAN_COMMAND),
+        requirements=[dict(id=f"RF-{n:03d}", title=step.title, priority="must") for n, step in enumerate(case.steps, 1)],
+        decisions=[dict(id="DEC-001", title="Un módulo por función")],
+        tasks=[dict(id=step.id, title=step.title, accept=[step.accept], check=PLAN_COMMAND, weight=step.weight,
+                    requirements=[f"RF-{n:03d}"], decisions=["DEC-001"], depends=[])
+               for n, step in enumerate(case.steps, 1)],
+        done=dict(definition="Las tres funciones existen, tienen pruebas unittest y pasan la comprobación del proyecto."))
+    (dest / "spec/custodia.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
+
+
+def plan_oracle(work, new=False, stop=None):
+    """Resultado del oráculo de cada tarea del plan sobre una copia aparte: {id: bool}."""
+    found = {}
+    for step in plan_case(new).steps:
+        with tempfile.TemporaryDirectory(prefix="custodia-oraculo-") as name:
+            copy, log = Path(name) / "copia", Path(name) / "salida.log"
+            shutil.copytree(work, copy, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+            (copy / "_oraculo.py").write_text(step.oracle)
+            try:
+                sandbox.check(copy, log, "PYTHONDONTWRITEBYTECODE=1 python3 _oraculo.py", stop or threading.Event())
+                found[step.id] = True
+            except sandbox.CheckFailed:
+                found[step.id] = False
+    return found
