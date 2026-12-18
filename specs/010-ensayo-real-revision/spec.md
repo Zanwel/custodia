@@ -4,8 +4,8 @@
 - Estado: DRAFT
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
-- Dependencias: SPEC-008
-- Relacionadas: SPEC-004, SPEC-008
+- Dependencias: SPEC-008, SPEC-012, SPEC-014
+- Relacionadas: SPEC-004, SPEC-008, SPEC-012, SPEC-013, SPEC-014
 - Incremento: MINOR
 - Versión: pendiente
 
@@ -50,6 +50,7 @@ Cambiar la política de producción, activar niveles por defecto, usar proveedor
 
 - **SPEC-010-FR-004** (MUST) Ejecutar con un solo carril, un máximo de 45 minutos por revisión y cuatro horas por plan completo, con la configuración fija registrada antes de empezar, el oráculo fuera de los montajes del agente y cobertura completa: tres rondas de referencia más una de casos nuevos.
 - **SPEC-010-FR-005** (MUST) Registrar el veredicto del banco (`adoptar candidata`, `adoptar uniforme` o `conservar la vigente`) con los agregados que lo sustentan en el [registro de validación](../../docs/development/validation.md), para que [SPEC-004](../004-razonamiento-qa/spec.md) lo cite como recomendación.
+- **SPEC-010-FR-006** (MUST) Aplicar las comprobaciones de disponibilidad de [SPEC-012](../012-disponibilidad-motor/spec.md) y la clasificación y decisión de [SPEC-014](../014-decision-ensayo-qa/spec.md). Registrar por separado los falsos OK interceptados por las comprobaciones de Custodia. Mantenerlos en el total de falsos OK del revisor.
 
 ## Requisitos no funcionales
 
@@ -75,12 +76,16 @@ Un fallo de ejecución cierra el ensayo sin recomendación y conserva solo los a
 - **SPEC-010-AC-004** (SPEC-010-NFR-001) Given un servicio activo, When se intenta ejecutar el ensayo, Then se cierra sin intervenir y sin recomendación.
 - **SPEC-010-AC-005** (SPEC-010-FR-004) Given un ensayo en curso, When se supera un plazo o falta cobertura, Then se cierra sin recomendación, con la configuración registrada y sin que el oráculo sea visible para el agente.
 - **SPEC-010-AC-006** (SPEC-010-FR-005) Given un ensayo con cobertura completa, When el banco emite su veredicto, Then el registro de validación contiene el veredicto (`adoptar uniforme`, `adoptar candidata` o `conservar la vigente`), la cobertura y los agregados por variante, sin contenidos de sesión. Given un ensayo con cobertura incompleta, When se cierra, Then se registra el cierre sin recomendación y sin veredicto.
+- **SPEC-010-AC-007** (SPEC-010-FR-006, SPEC-010-NFR-001) Given un motor simulado ocupado o de ocupación desconocida con bloqueos temporales libres, When se solicita el ensayo, Then termina sin generación ni recomendación. Si el entorno es válido pero la clasificación ciega resulta imposible, se cierra sin veredicto.
+- **SPEC-010-AC-008** (SPEC-010-FR-006) Given un control defectuoso aprobado por el revisor y rechazado dos veces por la comprobación, When se evalúa el resultado, Then cuenta un falso OK, una intercepción y cero detecciones del revisor, sin duplicar la revisión. El veredicto agregado coincide con el de SPEC-014 para la misma matriz.
 
 ## Compatibilidad
 
 Sin cambios de CLI, configuración, panel, API, estado ni `custodia-sdd/1`.
 
 ## Aclaraciones
+
+2026-12-18. La revisión de `397baf2` con respuestas simuladas mostró que los bloqueos temporales no bastan para detectar actividad ajena y que se puede elegir una alternativa más rápida pese a sus falsos OK. SPEC-012 y SPEC-014 pasan a ser dependencias de implementación. [SPEC-013](../013-evidencia-live/spec.md) documenta la reproducción de un falso OK interceptado en otra herramienta. No se requiere esa herramienta para ejecutar este ensayo. El responsable ha excluido el uso de su motor local. La creación de los borradores no autoriza a consumir inferencia.
 
 2026-12-17. Se abre como borrador al acotar SPEC-008. Hereda del contrato y del quickstart de SPEC-008 las exigencias de carril, plazos, configuración fija, oráculo aislado y cobertura (FR-004). Requiere autorización expresa del responsable para consumir el motor antes de ejecutarse. Los artefactos de las fases 1 a 6 están pendientes.
 
