@@ -166,6 +166,10 @@ El ensayo con motor local **no se ha ejecutado y su ejecutor no está implementa
 
 La suite final ejecutó 261 pruebas. El recorrido con OpenCode usa respuestas simuladas y el historial usa imágenes sintéticas. Estos resultados no miden la adopción en proyectos gestionados.
 
+## Evidencia de live y live-queue (SPEC-013)
+
+El 2026-12-18 pasaron las 17 pruebas de [evidencia](../../tests/test_live_evidence.py), las 12 de disponibilidad y la suite completa. Se reprodujeron con dobles los dos falsos positivos: un revisor que siempre devuelve OK ya no da éxito en la cola, y un archivo con un método y tres funciones libres cuenta un caso en `live`. El recuento se ejecutó en Bubblewrap sobre proyectos sintéticos. Los cierres por plazo, turnos, bloqueo, dictamen ausente, aceptación y error técnico se distinguen con relojes simulados y conservan el informe anterior. No se consultó ningún motor ni se ejecutó inferencia real, y no se midió el plazo de 720 segundos ni los cinco turnos con un modelo real.
+
 ## Decisión del ensayo de QA (SPEC-014)
 
 El 2026-12-18 pasaron las 59 pruebas del [banco de QA](../../tests/test_review_cost.py) y la suite completa. Cubren los tres defectos reproducidos con datos sintéticos: pistas en el recibo, cuatro falsos OK que no impedían recomendar a la candidata y un dato de tokens ausente que decidía por el orden. `python3 tests/live_review.py --simulate` mantiene la recomendación de candidata y la advertencia de simulación, con columnas y una línea de decisión nuevas. No se consultó ningún motor. La vista ciega reduce las pistas explícitas, no las de estilo ni la coincidencia de un plazo funcional con una duración real. Se aceptan como límites.

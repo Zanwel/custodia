@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from live_engine import Unavailable, available, reservation
-from live_evidence import Failure, count_cases, require_cases
+from live_evidence import Failure, count_cases, diagnose, require_cases
 
 from core.common import DATA, git, save, settings
 from core.office import Office
@@ -27,7 +27,8 @@ def conclude(root, item, sessions, count=count_cases):
     return dict(sessions=sessions, cases=cases)
 
 
-def run(count=count_cases, guard=reservation, check=available, store=save):
+def conduct(count=count_cases, guard=reservation, check=available, store=save, office_class=Office, clock=time.time,
+            sleep=time.sleep, turns=5):
     config = dict(settings(), internet=False, parallel=1, escalate="")
     with guard(), tempfile.TemporaryDirectory(prefix="custodia-live-") as name:
         check(config)
@@ -44,7 +45,7 @@ assert contar("Z z.café CAFÉ") == [('café',2),('z',2)]
 CHECK
 test -s test_resumen.py
 test -s resumen.py"""
-        office = Office(root, root / ".data", config)
+        office = office_class(root, root / ".data", config)
         pid = office.change(
             dict(
                 action="create",
@@ -62,10 +63,12 @@ test -s resumen.py"""
         )
         office.change(dict(action="resume", id=pid))
         sessions = []
-        for _ in range(5):
+        exhausted = "turnos"
+        for _ in range(turns):
             office.engine = check(config)
             job = office.claim("local")
             if not job:
+                exhausted = None
                 break
             kind, p = job
             assert kind == "build"
@@ -89,16 +92,29 @@ test -s resumen.py"""
                 log = root / ".data/runs" / pid / p["log"]
                 if log.exists():
                     print("Extracto", log.read_text()[-640:], flush=True)
-            if office.items[0]["status"] == "done":
+            if office.items[0]["status"] in ("done", "blocked"):
+                exhausted = None
                 break
-            if office.items[0]["status"] == "blocked":
-                break
-            time.sleep(max(0, office.items[0]["tasks"][0]["retry"] / 1000 - time.time()))
-            office = Office(root, root / ".data", config)
+            sleep(max(0, office.items[0]["tasks"][0]["retry"] / 1000 - clock()))
+            office = office_class(root, root / ".data", config)
+        cause = diagnose([office.items[0]["status"]], [s["result"] for s in sessions],
+                         sessions[-1]["phase"] if sessions else None, exhausted)
+        if cause:
+            raise Failure(cause)
         summary = conclude(root, office.items[0], sessions, count)
-        report = dict(at=int(time.time() * 1000), model=config["model"], **summary)
+        report = dict(at=int(clock() * 1000), model=config["model"], **summary)
         store(DATA / "live.json", report)
         print("OK · control externo y QA independiente ·", len(sessions), "sesiones ·", summary["cases"], "casos", flush=True)
+
+
+def run(**options):
+    """Recorrido con los diagnósticos de cierre. Un error imprevisto se informa sin texto de sesión."""
+    try:
+        return conduct(**options)
+    except (Unavailable, Failure):
+        raise
+    except Exception as exc:  # noqa: BLE001 · cualquier fallo técnico debe cerrar con diagnóstico
+        raise Failure(diagnose([], [], None, error=exc)) from None
 
 
 if __name__ == "__main__":

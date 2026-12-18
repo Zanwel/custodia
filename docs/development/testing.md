@@ -80,6 +80,8 @@ Estas pruebas opcionales usan el motor local configurado y consumen tiempo de in
 | `./custodia live` | Desarrollo en Python, prueba independiente y revisión de QA | `live.json` |
 | `./custodia live-queue` | Dos proyectos, un defecto introducido para QA, corrección y separación de sesiones. Requiere Node además de Python | `live-queue.json` |
 
+Condiciones de éxito (SPEC-013). `live-queue` solo da éxito si el revisor rechazó con `FAIL` la entrega defectuosa antes de la corrección. Si dio un dictamen favorable y Custodia la interceptó tras dos comprobaciones fallidas (`QA_GATE`), la protección del supervisor funcionó, pero el revisor no detectó el defecto: la prueba completa el recorrido, informa del falso OK y sale con código 1 sin escribir el informe. `live` exige además que un descubrimiento independiente, ejecutado en Bubblewrap sobre una copia del proyecto, ejecute con éxito al menos cuatro casos distintos de `test_resumen.py`, sin contar omitidos, fallos esperados, repeticiones ni funciones que `unittest` no recoge, y registra el total en `cases`. Un cierre incompleto sale con código 1, conserva el último informe de éxito y publica una línea con la causa (fallo técnico, rechazo de la prueba de aceptación, bloqueo, ausencia de dictamen válido, agotamiento del plazo de la cola o de los cinco turnos de `live`), la fase y los recuentos, sin notas ni sesiones. Límite conocido: el recuento ejecuta el código del proyecto en el mismo proceso del descubrimiento, de modo que un proyecto hostil podría falsearlo. Un caso que solo falla dentro de un `subTest` también se cuenta como fallo.
+
 Los informes y la salida de terminal pueden contener identificadores de sesión y extractos de registros. Mantén esos datos fuera del repositorio público.
 
 ## Límites

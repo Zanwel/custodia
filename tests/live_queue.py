@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from live_engine import Unavailable, available, reservation
-from live_evidence import Evidence, Failure, describe, queue_problems, rejection, watch_finish
+from live_evidence import Evidence, Failure, describe, diagnose, queue_problems, rejection, watch_finish
 
 from core.common import DATA, git, now, save, settings
 from core.office import Office, checkpoint
@@ -41,7 +41,7 @@ class LiveOffice(Office):
         return super().claim(lane)
 
 
-def main(office=LiveOffice, clock=time.monotonic, sleep=time.sleep, limit=720, guard=reservation, check=available,
+def conduct(office=LiveOffice, clock=time.monotonic, sleep=time.sleep, limit=720, guard=reservation, check=available,
          store=save, evidence=None):
     conf = dict(settings(), internet=False, parallel=1, escalate="")
     evidence = evidence or Evidence()
@@ -99,6 +99,7 @@ node -e 'const {suma}=require("./serie.cjs"); const a=require("node:assert/stric
             o.change(dict(action="resume", id=pid))
         o.start()
         report = []
+        exhausted = "plazo"
         try:
             end = clock() + limit
             seen = 0
@@ -116,10 +117,16 @@ node -e 'const {suma}=require("./serie.cjs"); const a=require("node:assert/stric
                 if all(p["status"] == "done" for p in projects) or any(
                     p["status"] == "blocked" for p in projects
                 ):
+                    exhausted = None
                     break
                 sleep(0.5)
         finally:
             o.close()
+        events = evidence.snapshot()
+        statuses = [p["status"] for p in o.items]
+        cause = diagnose(statuses, [e["result"] for e in events], events[-1]["phase"] if events else None, exhausted)
+        if cause:
+            raise Failure(cause)
         for path in sorted((folder / ".state/runs").glob("*/*.jsonl"), key=lambda p: p.name):
             feed = last(path)
             report.append(
@@ -140,6 +147,19 @@ node -e 'const {suma}=require("./serie.cjs"); const a=require("node:assert/stric
         assert all(git(folder / d, "status", "--porcelain") == "" for d in ["uno", "dos"])
         print("OK · cola real", report, flush=True)
         store(DATA / "live-queue.json", dict(at=now(), model=conf["model"], sessions=report, review=found))
+
+
+def main(**options):
+    """Recorrido con los diagnósticos de cierre. Un error imprevisto se informa sin texto de sesión."""
+    options.setdefault("evidence", Evidence())
+    try:
+        return conduct(**options)
+    except (Unavailable, Failure):
+        raise
+    except Exception as exc:  # noqa: BLE001 · cualquier fallo técnico debe cerrar con diagnóstico
+        events = options["evidence"].snapshot()
+        raise Failure(diagnose([], [e["result"] for e in events], events[-1]["phase"] if events else None,
+                               error=exc)) from None
 
 
 if __name__ == "__main__":

@@ -133,6 +133,10 @@ class Result(unittest.TestResult):
     def addUnexpectedSuccess(self, test):
         super().addUnexpectedSuccess(test)
         bad.append(test.id())
+    def addSubTest(self, test, subtest, err):
+        super().addSubTest(test, subtest, err)
+        if err is not None:
+            bad.append(test.id())
 unittest.defaultTestLoader.discover(".", pattern="test_resumen.py").run(Result())
 ids = sorted(i for i in good if i.startswith("test_resumen."))
 os.write(real, ("%s" + json.dumps(dict(ok=ids, bad=len(bad))) + "\\n").encode())
@@ -173,3 +177,32 @@ def require_cases(counted, minimum=MINIMUM_CASES):
         raise Failure(f"El descubrimiento independiente ejecutó {len(ok)} casos distintos de test_resumen con éxito "
                       f"y se exigen {minimum}.")
     return len(ok)
+
+
+# --- Causa de cierre ------------------------------------------------------------------------------------------------
+
+LABELS = dict(tecnico="fallo técnico", aceptacion="rechazo de la prueba de aceptación", bloqueo="bloqueo",
+              dictamen="ausencia de dictamen válido", plazo="agotamiento del plazo", turnos="agotamiento de los turnos")
+
+
+def diagnose(statuses, results, phase, exhausted=None, error=None):
+    """Causa de un cierre incompleto o None si todos los proyectos terminaron. Sin texto de sesión.
+
+    `results` son los resultados de `finish` en orden. `exhausted` es «plazo» o «turnos» si el bucle se agotó."""
+    results = list(results)
+    if error is None and statuses and all(status == "done" for status in statuses):
+        return None
+    if error is not None:
+        cause = "tecnico"
+    elif any(status == "blocked" for status in statuses):
+        cause = "aceptacion" if results[-1:] and results[-1] in ("GATE", "QA_GATE") else "bloqueo"
+    elif exhausted:
+        cause = "dictamen" if not any(r in VALID for r in results) and "SILENT" in results else exhausted
+    else:
+        cause = "bloqueo"
+    valid = sum(r in VALID for r in results)
+    silent = sum(r == "SILENT" for r in results)
+    gates = sum(r in ("GATE", "QA_GATE") for r in results)
+    detail = f" · error: {type(error).__name__}" if error is not None else ""
+    return (f"Cierre incompleto · causa: {LABELS[cause]} · fase: {phase or 'desconocida'} · dictámenes válidos: {valid}"
+            f" · sin dictamen: {silent} · comprobaciones fallidas: {gates}{detail}")

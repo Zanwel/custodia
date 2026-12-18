@@ -207,7 +207,8 @@ class Entry(unittest.TestCase):
 
             def __init__(self, folder, state, conf):
                 self.folder, self.state = folder, state
-                self.items = [dict(id=pid, status="done", tasks=[dict(phase="DEV")]) for pid in ("p1", "p2")]
+                self.items = [dict(id=pid, status=(Fake.statuses or ["done"] * 2)[n], tasks=[dict(phase="DEV")])
+                              for n, pid in enumerate(("p1", "p2"))]
                 self.ids = iter(["p1", "p2"])
                 self.evidence = None
 
@@ -231,8 +232,11 @@ class Entry(unittest.TestCase):
                     (folder / f"{number:02d}-T001-{phase}.jsonl").write_text(
                         '{"type":"step_start","sessionID":"%s"}\n' % session)
 
+            statuses = None
+
             def snapshot(self):
-                return dict(projects=[dict(name="n", status="done", events=[]) for _ in self.items])
+                states = self.statuses or ["done"] * len(self.items)
+                return dict(projects=[dict(name="n", status=state, events=[]) for state in states])
 
             def close(self):
                 pass
@@ -265,6 +269,126 @@ class Entry(unittest.TestCase):
                             with self.assertRaisesRegex(evidence.Failure, "Falso OK"):
                                 live_queue.main(**call)
                             self.assertEqual(saved, [])
+
+
+class Closing(unittest.TestCase):
+    """AC-005: cada cierre incompleto tiene su causa, conserva el informe anterior y no publica sesiones."""
+
+    SECRET = "nota privada del modelo"
+
+    def fake(self, script, exception=None):
+        secret = self.SECRET
+
+        class Fake:
+            def __init__(self, root, data, conf):
+                self.items = Fake.items
+
+            items = [dict(status="queued", events=[], tasks=[dict(phase="DEV", retry=0)])]
+
+            def change(self, spec):
+                return "p1" if spec["action"] == "create" else None
+
+            def claim(self, lane):
+                return ("build", dict(tasks=self.items[0]["tasks"], log="1-T001-DEV.jsonl", id="p1"))
+
+            def execute(self, p):
+                if exception:
+                    raise exception(secret)
+                return dict(result=script[0][0], head="h", note=secret)
+
+            def feed(self, pid):
+                return dict(session="s", lines=[])
+
+            def finish(self, p, out):
+                Fake.items[0]["status"] = script.pop(0)[1]
+
+        Fake.items = [dict(status="queued", events=[], tasks=[dict(phase="DEV", retry=0)])]
+        return Fake
+
+    def close(self, script, exception=None, count=lambda work: (["a", "b", "c", "d"], 0)):
+        import live
+        saved = []
+        data = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(data, ignore_errors=True))
+        previous = data / "live.json"
+        previous.write_text('{"anterior": true}')
+        with patch.object(live, "DATA", data), contextlib.redirect_stdout(io.StringIO()):
+            try:
+                live.run(office_class=self.fake(list(script), exception), guard=tempfile.TemporaryDirectory,
+                         check=lambda conf: dict(ok=True), count=count, clock=lambda: 0.0, sleep=lambda _: None,
+                         turns=5, store=saved.append)
+            except evidence.Failure as exc:
+                message = str(exc)
+            else:
+                message = None
+        self.assertEqual(saved, [])
+        self.assertEqual(previous.read_text(), '{"anterior": true}')
+        if message:
+            self.assertNotIn(self.SECRET, message)
+            self.assertNotIn(str(data), message)
+        return message
+
+    def test_each_cause_is_distinguished_in_live(self):
+        running = "running"
+        cases = (
+            ("turnos", [("FAIL", running)] + [("OK", running)] * 4, None, "agotamiento de los turnos"),
+            ("dictamen", [("SILENT", running)] * 5, None, "ausencia de dictamen válido"),
+            ("bloqueo", [("SILENT", "blocked")], None, "bloqueo"),
+            ("aceptacion", [("GATE", "blocked")], None, "rechazo de la prueba de aceptación"),
+            ("tecnico", [("OK", running)], RuntimeError, "fallo técnico"),
+        )
+        messages = set()
+        for name, script, exception, label in cases:
+            with self.subTest(cause=name):
+                message = self.close(script, exception)
+                self.assertIn(f"causa: {label}", message)
+                self.assertIn("fase:", message)
+                messages.add(message)
+        self.assertEqual(len(messages), len(cases))
+        self.assertIn("RuntimeError", self.close([("OK", running)], RuntimeError))
+
+    def test_a_missing_case_count_closes_without_a_report(self):
+        import live
+        root = self.root / "run" if hasattr(self, "root") else Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(root, ignore_errors=True))
+        project(root / "demo", CASES["four"])
+        sessions = [dict(phase="DEV", session="a", tools=1), dict(phase="QA", session="b", tools=1)]
+
+        def broken(work):
+            raise evidence.Failure("Recuento de casos inconcluso: x")
+
+        with self.assertRaisesRegex(evidence.Failure, "inconcluso"):
+            live.conclude(root, dict(status="done", events=[]), sessions, broken)
+
+    def test_the_queue_distinguishes_deadline_blocked_and_technical_errors(self):
+        for statuses, clock, label in (
+            (["running", "running"], iter(range(0, 10000, 400)).__next__, "agotamiento del plazo"),
+            (["blocked", "running"], iter(range(0, 10000)).__next__, "bloqueo"),
+        ):
+            with self.subTest(label=label):
+                fake, saved, _ = Entry.run_main(Entry(), lambda seed: [], ())
+                fake.statuses = statuses
+                with contextlib.redirect_stdout(io.StringIO()), patch.object(live_queue, "checkpoint", lambda *a: "seed"), \
+                        patch.object(live_queue, "git", lambda *a: ""):
+                    with self.assertRaisesRegex(evidence.Failure, label):
+                        live_queue.main(office=fake, clock=clock, sleep=lambda _: None, limit=720,
+                                        guard=tempfile.TemporaryDirectory, check=lambda conf: None,
+                                        store=lambda *a: saved.append(a))
+                self.assertEqual(saved, [])
+
+        def explode(conf):
+            raise RuntimeError(self.SECRET)
+
+        with self.assertRaises(evidence.Failure) as raised, contextlib.redirect_stdout(io.StringIO()):
+            live_queue.main(guard=tempfile.TemporaryDirectory, check=explode)
+        self.assertIn("fallo técnico", str(raised.exception))
+        self.assertNotIn(self.SECRET, str(raised.exception))
+
+    def test_diagnosis_of_a_finished_run_is_empty(self):
+        self.assertIsNone(evidence.diagnose(["done", "done"], ["FAIL", "OK"], "QA"))
+        text = evidence.diagnose(["blocked"], ["FAIL", "GATE"], "FIX")
+        self.assertIn("comprobaciones fallidas: 1", text)
+        self.assertIn("dictámenes válidos: 1", text)
 
 
 if __name__ == "__main__":
