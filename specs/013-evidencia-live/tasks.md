@@ -20,9 +20,9 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 - Commit: 5a789ab7333d
 - QA: [APPROVED](reviews/T001-review.md)
 
-### [ ] T002 — Exigir cuatro casos distintos ejecutados en live
+### [x] T002 — Exigir cuatro casos distintos ejecutados en live
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-013-FR-003, SPEC-013-NFR-001
 - Criterios asociados: SPEC-013-AC-003, SPEC-013-AC-004
 - Dependencias: T001
@@ -32,11 +32,11 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 - Validación: `python3 -m unittest discover -s tests -p test_live_evidence.py` y `./custodia test`
 - Evidencias: resultados de las pruebas, incluido el recuento real en Bubblewrap.
 - Commit: 2bc69fc49fae
-- QA: pendiente
+- QA: [APPROVED](reviews/T002-review.md)
 
 ### [ ] T003 — Distinguir la causa de cierre de los dos recorridos
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-013-FR-004, SPEC-013-NFR-001
 - Criterios asociados: SPEC-013-AC-005
 - Dependencias: T001, T002
