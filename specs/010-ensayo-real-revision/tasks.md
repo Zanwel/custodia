@@ -50,7 +50,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T004 — Ejecutar los planes manual y SDD completos por variante
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-010-FR-003, SPEC-010-FR-004
 - Criterios asociados: SPEC-010-AC-003, SPEC-010-AC-005
 - Dependencias: T002
@@ -59,7 +59,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: con un `Office` simulado, el peso solo suma las tareas aprobadas que superan el oráculo, el gasto total se informa con peso cero y el plazo de cuatro horas con reloj inyectado cierra el plan sin peso adicional.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: pendiente
+- Commit: 646d367b0b35
 - QA: pendiente
 
 ### [ ] T005 — Orquestar el ensayo completo con estado reanudable y veredicto
