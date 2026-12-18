@@ -16,6 +16,7 @@ import subprocess
 import tempfile
 import unicodedata
 import unittest
+from unittest import mock
 from datetime import date
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
@@ -99,6 +100,8 @@ SEMVER_COMPONENT = r"(?:0|[1-9][0-9]*)"
 SEMVER = re.compile(rf"{SEMVER_COMPONENT}(?:\.{SEMVER_COMPONENT}){{2}}")
 VERSION_HEADING = re.compile(rf"({SEMVER.pattern}) · ({DATE.pattern})")
 VERSION_BASE = "2.0.0"
+HISTORY = {"SPEC-001": "2.1.0", "SPEC-002": "2.2.0", "SPEC-003": "2.2.0"}
+NONCANONICAL_HEADING = re.compile(r"^(?: {1,3}##[ \t]+\S|##\t[ \t]*\S)[^\n]*", re.M)
 INCREMENTS = ("PATCH", "MINOR", "MAJOR")
 MINOR_TYPES = {"Funcionalidad", "Arquitectura"}
 VERSION_REQUIRED = {"IN_FINAL_REVIEW", "VERIFIED"}
@@ -708,6 +711,9 @@ def parse_changelog(text):
     """Secciones de versión y metadatos estructurados fuera de los bloques de código."""
     problems, sections = [], []
     body = document_text(text)
+    for heading in NONCANONICAL_HEADING.finditer(body):
+        problems.append(f"CHANGELOG.md: encabezado de versión no canónico {heading[0]!r}, "
+                        "se esperaba «## X.Y.Z · AAAA-MM-DD» desde la primera columna")
     for section in re.split(r"^## ", body, flags=re.M)[1:]:
         title, _, content = section.partition("\n")
         heading = VERSION_HEADING.fullmatch(title)
@@ -794,6 +800,11 @@ def check_release_specs(root, names, sections):
                 if spec_increment != increment:
                     problems.append(f"{label}: Incremento de cabecera {spec_increment or 'ausente'}, "
                                     f"sección {increment or 'ausente'}")
+    for ident, expected in HISTORY.items():
+        found = [version for version, _, refs in sections if ident in refs]
+        if found != [expected]:
+            problems.append(f"CHANGELOG.md, {ident}: asignación histórica esperada en {expected}, "
+                            f"encontrada en {', '.join(found) or 'ninguna versión'}")
     for ident, (version, _) in headers.items():
         if SEMVER.fullmatch(version or "") and ident not in listed.get(version, ()):
             problems.append(f"{ident}: Versión {version} sin sección correspondiente en CHANGELOG.md")
@@ -1134,6 +1145,9 @@ FILES = {
 
 class Detection(unittest.TestCase):
     def setUp(self):
+        patcher = mock.patch.dict(globals(), HISTORY={})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name).resolve()
         for name, text in FILES.items():
@@ -1607,6 +1621,117 @@ class Detection(unittest.TestCase):
         self.assertDetects(check_templates(self.root, self.names()), "plantillas instanciadas")
         (self.root / "specs/templates/review-template.md").unlink()
         self.assertDetects(check_templates(self.root, self.names()), "falta specs/templates/review-template.md")
+
+
+HISTORY_CHANGELOG = """# Cambios
+
+## 2.2.0 · 2026-01-03
+
+- Incremento: MINOR
+- Especificaciones: SPEC-002, SPEC-003
+
+- Incluye [SPEC-002](specs/002-legado/spec/overview.md) y SPEC-003 en el texto.
+
+## 2.1.0 · 2026-01-02
+
+- Incremento: MINOR
+- Especificaciones: SPEC-001
+
+- Se menciona SPEC-002 en el texto.
+
+## 2.0.0 · 2026-01-01
+
+Versión base.
+"""
+
+CANONICAL_EXAMPLE = "## 2.6.0 · 2026-12-18\n\n- Incremento: MINOR\n- Especificaciones: SPEC-009\n\n"
+
+
+class VersionHistory(unittest.TestCase):
+    """Asignaciones históricas y encabezados del registro con una fixture derivada."""
+    setUp_files = {
+        "CHANGELOG.md": HISTORY_CHANGELOG,
+        "core/common.py": 'VERSION = "2.2.0"\n',
+        "docs/reference/configuration.md": FILES["docs/reference/configuration.md"].replace("2.1.0", "2.2.0"),
+        "specs/001-ejemplo/spec.md": SPEC.replace("- Versión: pendiente", "- Versión: 2.1.0"),
+        "specs/002-legado/spec/overview.md": "# Legado\n\nTexto.\n\nMás.\n",
+        "specs/003-legado/spec/overview.md": "# Legado\n\nTexto.\n\nMás.\n",
+    }
+    write, names, edit, assertDetects = Detection.write, Detection.names, Detection.edit, Detection.assertDetects
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        for name, text in self.setUp_files.items():
+            self.write(name, text)
+
+    def problems(self):
+        return check_versions(self.root, self.names())
+
+    def test_original_assignments_pass(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_indented_or_tabbed_headings_are_rejected(self):
+        for prefix in (" ", "  ", "   "):
+            for place in ("## 2.1.0", "## 2.0.0", "# Cambios\n"):
+                with self.subTest(prefix=len(prefix), place=place):
+                    heading = f"{prefix}## 2.6.0 · 2026-12-18\n\n"
+                    self.write("CHANGELOG.md", HISTORY_CHANGELOG.replace(place, heading + place, 1)
+                               if place != "# Cambios\n" else HISTORY_CHANGELOG.replace(place, place + "\n" + heading, 1))
+                    self.assertDetects(self.problems(), "CHANGELOG.md: encabezado de versión no canónico")
+                    self.assertDetects(self.problems(), "2.6.0")
+        self.write("CHANGELOG.md", HISTORY_CHANGELOG.replace("## 2.1.0", "##\t2.6.0 · 2026-12-18\n\n## 2.1.0", 1))
+        self.assertDetects(self.problems(), "encabezado de versión no canónico '##\\t2.6.0")
+
+    def test_fully_indented_section_keeps_the_diagnostic(self):
+        block = "".join("  " + line + "\n" if line else "\n" for line in CANONICAL_EXAMPLE.splitlines())
+        self.write("CHANGELOG.md", HISTORY_CHANGELOG.replace("## 2.1.0", block + "## 2.1.0", 1))
+        self.assertDetects(self.problems(), "encabezado de versión no canónico '  ## 2.6.0")
+
+    def test_non_headings_do_not_trigger(self):
+        for example in ("  ##x\n", "    ## 2.6.0 · 2026-12-18\n", "\t## 2.6.0 · 2026-12-18\n",
+                        "### 2.6.0 · 2026-12-18\n", "  ##\n2.6.0\n",
+                        "```markdown\n  ## 2.6.0 · 2026-12-18\n```\n", "<!--\n  ## 2.6.0\n##\t2.6.1\n-->\n"):
+            with self.subTest(example=example):
+                self.write("CHANGELOG.md", HISTORY_CHANGELOG.replace("## 2.1.0", example + "\n## 2.1.0", 1))
+                self.assertEqual(self.problems(), [])
+
+    def test_lost_references_are_named(self):
+        for ident, old, new, version in (
+            ("SPEC-003", "SPEC-002, SPEC-003\n", "SPEC-002\n", "2.2.0"),
+            ("SPEC-002", "SPEC-002, SPEC-003\n", "SPEC-003\n", "2.2.0"),
+            ("SPEC-001", "Especificaciones: SPEC-001\n", "Especificaciones: SPEC-009\n", "2.1.0"),
+        ):
+            with self.subTest(ident=ident):
+                self.write("CHANGELOG.md", HISTORY_CHANGELOG.replace(old, new, 1))
+                self.assertDetects(self.problems(), f"{ident}: asignación histórica esperada en {version}, "
+                                                    "encontrada en ninguna versión")
+
+    def test_shifted_or_duplicated_references_are_named(self):
+        shifted = HISTORY_CHANGELOG.replace("SPEC-002, SPEC-003\n", "SPEC-002\n", 1).replace(
+            "Especificaciones: SPEC-001", "Especificaciones: SPEC-001, SPEC-003", 1)
+        self.write("CHANGELOG.md", shifted)
+        self.assertDetects(self.problems(), "SPEC-003: asignación histórica esperada en 2.2.0, encontrada en 2.1.0")
+        duplicated = HISTORY_CHANGELOG.replace("Especificaciones: SPEC-001", "Especificaciones: SPEC-001, SPEC-003", 1)
+        self.write("CHANGELOG.md", duplicated)
+        self.assertDetects(self.problems(), "SPEC-003: asignación histórica esperada en 2.2.0, encontrada en 2.2.0, 2.1.0")
+
+    def test_deleting_a_legacy_folder_does_not_disable_the_table(self):
+        shutil.rmtree(self.root / "specs/003-legado")
+        self.assertDetects(self.problems(), "SPEC-003: especificación desconocida")
+        self.write("CHANGELOG.md", HISTORY_CHANGELOG.replace("SPEC-002, SPEC-003\n", "SPEC-002\n", 1))
+        self.assertDetects(self.problems(), "SPEC-003: asignación histórica esperada en 2.2.0")
+
+    def test_valid_record_with_examples_has_no_false_positives(self):
+        noisy = HISTORY_CHANGELOG.replace(
+            "## 2.1.0", "```markdown\n  ## 2.6.0 · 2026-12-18\n- Especificaciones: SPEC-001\n```\n\n"
+            "<!--\n- Especificaciones: SPEC-003\n-->\n\nSPEC-001 se cita en el texto.\n\n## 2.1.0", 1)
+        self.write("CHANGELOG.md", noisy)
+        self.write("specs/004-borrador/spec.md", SPEC.replace("IN_PROGRESS", "DRAFT"))
+        before = {name: (self.root / name).read_bytes() for name in self.names()}
+        self.assertEqual(self.problems(), [])
+        self.assertEqual({name: (self.root / name).read_bytes() for name in self.names()}, before)
 
 
 if __name__ == "__main__":

@@ -58,6 +58,10 @@ Si aparece un bloqueo local, comprueba los procesos que usan esa raíz y esos da
 
 Las [regresiones](../../tests/test_live_engine.py) usan un servidor simulado en loopback. La opción `--simulate` del banco funciona sin red.
 
+## Validación de versiones
+
+`tests/test_docs.py` comprueba el [registro de cambios](../../CHANGELOG.md) con la [regla de versionado](../../specs/workflow.md#versionado). Rechaza los encabezados de segundo nivel visibles que no empiezan en la primera columna con `## X.Y.Z · AAAA-MM-DD`: con uno a tres espacios antes de `##` o con tabulación tras él. No se consideran encabezados el texto sin separación, el sangrado de cuatro posiciones o más, los niveles superiores, los bloques de código ni los comentarios. Exige además que SPEC-001 conste en 2.1.0 y que SPEC-002 y SPEC-003 consten en 2.2.0, cada una en una sola sección y en su línea `- Especificaciones:`. Las menciones en el texto no cuentan. El validador solo lee los archivos: no interpreta Markdown general ni ejecuta el módulo inspeccionado.
+
 ## Pruebas con inferencia real
 
 Estas pruebas opcionales usan el motor local configurado y consumen tiempo de inferencia. Crea una copia de seguridad de los informes anteriores si quieres conservarlos. Al terminar correctamente, cada prueba reemplaza su informe en el directorio de datos.
