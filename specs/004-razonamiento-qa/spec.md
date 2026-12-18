@@ -1,7 +1,8 @@
 # SPEC-004 · Esfuerzo de razonamiento de la revisión ordinaria en modo Adaptativo
 
 - Identificador: SPEC-004
-- Estado: READY
+- Estado: CANCELLED
+- Cancelación: 2026-12-18, el ensayo real de SPEC-010 se cerró sin veredicto y el responsable decidió no repetirlo ni gastar más motor; se conserva la política vigente
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-008, SPEC-010
@@ -143,6 +144,8 @@ Las dos variantes son las del banco de SPEC-008. Solo se aplican a la revisión 
 Sin cambios en la CLI, la API, la configuración guardada, los archivos de estado ni `custodia-sdd/1`. Las configuraciones antiguas sin política siguen siendo convencionales. El historial conserva los niveles ya guardados. Aparece como mucho un motivo nuevo (`uniform` o `risk`) que el panel traduce. El banco de SPEC-008 conserva el significado de `vigente`.
 
 ## Aclaraciones
+
+2026-12-18. Cancelada por decisión expresa del responsable. Motivo: el ensayo real de SPEC-010 se cerró sin veredicto y el responsable decidió no repetirlo ni gastar más motor; se conserva la política vigente. No se modificó `core/reasoning.py`. Ninguna de sus tareas llegó a empezar. Si más adelante se quiere reabrir la medición, hace falta una especificación nueva (véase el [roadmap](../roadmap.md)).
 
 2026-12-18. El ensayo de SPEC-010 se cerró sin veredicto porque la clasificación ciega resultó imposible. Se amplía la línea de cierre sin recomendación de los escenarios de error y la cancelación: con ese cierre no hay evidencia a favor ni en contra de la política, así que esta especificación se mantiene en `READY` a la espera de una segunda ronda del ensayo, no se cancela sola y la decisión es del responsable. El objetivo O3 y la sección Cancelación siguen aplicándose al veredicto `conservar la vigente` y a la cobertura incompleta.
 

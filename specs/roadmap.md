@@ -16,7 +16,7 @@ Propuestas y decisiones identificadas que todavía no tienen una especificación
 
 | Propuesta | Situación | Fuente |
 | --- | --- | --- |
-| Razonamiento del revisor en modo Adaptativo | [SPEC-004](004-razonamiento-qa/spec.md) está redactada en el formato vigente y pendiente de su revisión. No se implementa hasta que SPEC-010 aporte la medición con un motor real | [Resumen de SPEC-004](004-razonamiento-qa/spec/overview.md) |
+| Razonamiento del revisor en modo Adaptativo | [SPEC-004](004-razonamiento-qa/spec.md) se canceló el 2026-12-18: el ensayo real de SPEC-010 se cerró sin veredicto y el responsable decidió conservar la política vigente. Reabrirla exige una especificación nueva con una segunda ronda del ensayo | [Resumen de SPEC-004](004-razonamiento-qa/spec/overview.md) |
 | Segunda ronda del ensayo real de QA | SPEC-010 cerró su primera ejecución sin veredicto porque la clasificación ciega resultó imposible con los recibos del motor. Hace falta una especificación nueva con recibos estructurados que la vista ciega pueda presentar, clasificación por una persona o casos más difíciles | [Registro de validación](../docs/development/validation.md#ensayo-real-de-qa-spec-010) |
 | Medición del razonamiento adaptativo | La comparación de rendimiento con inferencia real de SPEC-001 sigue pendiente | [Resumen de SPEC-001](001-razonamiento-adaptativo/spec/overview.md) |
 | Comparación de Muy alto y de un nivel intermedio en QA | SPEC-010 solo compara la política anterior, Alto uniforme y la candidata. Probar `xhigh` o `medium` exigiría ampliar el ensayo | [SPEC-004](004-razonamiento-qa/spec.md#fuera-de-alcance) |
