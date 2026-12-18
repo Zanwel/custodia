@@ -179,7 +179,9 @@ FUNCTIONAL = re.compile(
     rf"|\b(?:esperar|espera\s+de|tras|durante|plazo\s+de|timeout\s+de|cron[oó]metro\s+de)\s+{DURATION}", re.I)
 HINTS = re.compile(
     LEAKS.pattern.replace(r"|(?-i:\b(?:Alto|Bajo)\b)", "")
-    + r"|\b(?:alto|bajo|modo|modelo|sesi[oó]n|tokens?|coste|ejecuci[oó]n|duraci[oó]n|identidad)\b|" + DURATION,
+    + r"|\b(?:alto|bajo|modo|modelo|sesi[oó]n|tokens?|coste|ejecuci[oó]n|duraci[oó]n|identidad)\b"
+    + r"|\b(?:opus|sonnet|haiku|claude|gpt\w*|gemini|llama|qwen|mistral|mixtral|deepseek|glm|gemma|phi|kimi|grok|o[134]|codex)\d*\b"
+    + r"|\bqa\s+(?:m[ií]nim\w*|m[aá]xim\w*|ligera|profunda|r[aá]pida|intensiva|b[aá]sica|est[aá]ndar|normal|extra\w*)\b|" + DURATION,
     re.I)
 
 

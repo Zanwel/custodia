@@ -401,6 +401,13 @@ class BlindView(unittest.TestCase):
                     seen = bench.sanitize(f"{variant}\n{self.BODY}")
                     self.assertEqual(seen, self.BODY)
 
+    def test_model_names_and_level_synonyms_are_removed_or_refused(self):
+        for hint in ("Opus falló", "GPT-5 falló", "Sonnet 4", "Qwen3 local", "QA mínimo", "QA profunda", "Claude lo vio"):
+            with self.subTest(hint=hint):
+                self.assertEqual(bench.sanitize(f"{self.BODY} {hint}."), self.BODY)
+                with self.assertRaises(bench.Interrupted):
+                    bench.sanitize(f"Pasos: a. Esperado: b. Observado: {hint}.")
+
     def test_functional_limits_and_waits_are_kept(self):
         self.assertIn("límite bajo", bench.sanitize(self.BODY))
         self.assertIn("esperar 30 s", bench.sanitize(self.BODY))
