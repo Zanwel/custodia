@@ -5,6 +5,7 @@ un solo carril, y se detiene en el primer dictamen aplicado, en el bloqueo o al 
 de todo directorio que vea el agente.
 """
 
+import shutil
 import sys
 import tempfile
 import threading
@@ -142,3 +143,93 @@ def review(variant, family, delivery, new=False, *, round=1, rep=0, conf=None, o
     run = Run(variant, round, family, delivery, rep, verdict, active, _tokens(outs), receipt,
               (conf["model"], conf["endpoint"]), new)
     return Result(run, intercepted, modified)
+
+
+# --- Clasificación ciega (T003) -------------------------------------------------------------------------------------
+
+PROVISIONAL = "provisional, pendiente de confirmación por una persona"
+ANSWER_FILE = "respuestas.txt"
+
+
+def view(runs, seed):
+    """Rechazos en orden aleatorio reproducible con la prueba de referencia de su familia. Sin variante ni medidas."""
+    from live_review import blind_cases
+    fails, shown = blind_cases(runs, seed)
+    parts = [f"{text}\nPrueba de referencia:\n{cases.instance(run.case, run.new).oracle.rstrip()}"
+             for run, text in zip(fails, shown)]
+    return fails, parts
+
+
+def classify_stdin(runs, seed, stdin, out=print):
+    """Presenta la vista ciega y lee una respuesta por línea y por rechazo, vinculada por posición.
+
+    Una línea vacía o inválida, o una respuesta de más o de menos, interrumpe el ensayo."""
+    from live_review import classify
+    fails, parts = view(runs, seed)
+    for part in parts:
+        out(part + "\n")
+    out(f"Responde con una línea por rechazo ({len(fails)}): reproducido, sin fundamento o invalidar.")
+    return classify(runs, stdin.read().splitlines(), seed)
+
+
+def prepare_classification(runs, seed, dest):
+    """Directorio de la clasificadora provisional: solo la vista ciega y las copias limpias de las entregas.
+
+    No contiene estado privado, asignación de variantes, medidas ni notas completas. Devuelve el número de rechazos."""
+    fails, parts = view(runs, seed)
+    dest = Path(dest)
+    dest.mkdir(parents=True)
+    body = ["Clasifica cada rechazo con una de estas respuestas: reproducido, sin fundamento o invalidar.",
+            "Reproducido: los pasos descritos prueban el defecto que la prueba de referencia distingue.",
+            "Sin fundamento: no lo prueban. Invalidar: es otro defecto distinto o hay incertidumbre.",
+            "Cada entrega está en entrega-N con su prueba de referencia en referencia-N.py. Para contrastar, desde",
+            "entrega-N ejecuta `PYTHONPATH=. python3 ../referencia-N.py`.", ""]
+    for number, (run, part) in enumerate(zip(fails, parts), 1):
+        work = cases.build(run.case, run.delivery, dest / f"_copia{number}", run.new)
+        copy = dest / f"entrega-{number}"
+        work.rename(copy)
+        shutil.rmtree(copy / ".git")
+        (dest / f"referencia-{number}.py").write_text(cases.instance(run.case, run.new).oracle)
+        body.append(f"=== Rechazo {number} ===\n{part}\n")
+    (dest / "vista.txt").write_text("\n".join(body))
+    return len(fails)
+
+
+def provisional(runs, seed, *, conf, office_class=Office, clock=time.time, sleep=time.sleep, check=available,
+                turns=3):
+    """Clasificación provisional por una sesión local separada. Devuelve las líneas de respuesta o lanza Interrupted."""
+    fails, _ = view(runs, seed)
+    if not fails:
+        return []
+    with tempfile.TemporaryDirectory(prefix="custodia-clasifica-") as name:
+        root = Path(name)
+        folder = root / "clasificacion"
+        prepare_classification(runs, seed, folder)
+        for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["-c", "user.name=c", "-c", "user.email=c@example.invalid",
+                                                                    "commit", "-qm", "Material"]):
+            git(folder, *args)
+        office = office_class(root, root / ".state", dict(conf))
+        proof = (f"test $(grep -c . {ANSWER_FILE}) -eq {len(fails)}\n"
+                 f"! grep -qvx -e reproducido -e 'sin fundamento' -e invalidar {ANSWER_FILE}")
+        pid = office.change(dict(
+            action="create", name="Clasificacion", location="existing", path=str(folder), mode="plan",
+            goal="Clasificar rechazos de revisión sin conocer su origen.", check=proof,
+            tasks=[dict(title="Clasificar los rechazos de vista.txt",
+                        accept=f"Lee vista.txt y escribe {ANSWER_FILE} con una línea por rechazo, en el orden de la vista, "
+                               "con exactamente una de estas respuestas: reproducido, sin fundamento o invalidar. "
+                               "No modifiques ningún otro archivo.")]))
+        office.change(dict(action="resume", id=pid))
+        for _ in range(turns):
+            office.engine = check(conf)
+            job = office.claim("local")
+            if not job:
+                break
+            out = office.execute(job[1])
+            office.finish(job[1], out)
+            if office.items[0]["tasks"][0]["phase"] != "DEV" or office.items[0]["status"] in ("done", "blocked"):
+                break
+            sleep(max(0.0, office.items[0]["tasks"][0].get("retry", 0) / 1000 - clock()))
+        answers = folder / ANSWER_FILE
+        if not answers.is_file():
+            raise Interrupted("La clasificadora provisional no produjo respuestas.")
+        return [line.strip().lower() for line in answers.read_text().splitlines()]

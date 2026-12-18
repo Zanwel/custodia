@@ -105,6 +105,7 @@ if __name__ == "__main__":
 # --- T002: ejecutor de una revisión --------------------------------------------------------------------------------
 
 import review_trial as trial  # noqa: E402
+from core.office import Office  # noqa: E402
 from live_engine import Unavailable  # noqa: E402
 
 from core import reasoning  # noqa: E402
@@ -312,3 +313,110 @@ class Review(unittest.TestCase):
         result = go(results=("FAIL",), step=3000.0)
         self.assertIsNone(result.run.verdict)
         self.assertEqual(result.run.receipt, "")
+
+
+# --- T003: clasificación ciega --------------------------------------------------------------------------------------
+
+import io  # noqa: E402
+
+from live_review import Interrupted, Run  # noqa: E402
+
+SECRETS = ("vigente", "uniforme", "candidata", "123.456", "98765", "correcta", "defectuosa")
+
+
+def rejections(count=3, delivery="defectuosa", variants=("vigente", "uniforme", "candidata")):
+    return [Run(variants[n % 3], 1, "ABC"[n % 3], delivery, n, "FAIL", 123.456, 98765,
+                "Criterio: límites. Pasos: llamar con 2 y 7. Esperado: error. Observado: acepta.", ("m", "http://127.0.0.1:1/v1"),
+                False) for n in range(count)]
+
+
+class Blind(unittest.TestCase):
+    def ask(self, runs, text, seed=5):
+        out = io.StringIO()
+        shown = []
+        answers = trial.classify_stdin(runs, seed, io.StringIO(text), shown.append)
+        return answers, shown
+
+    def test_the_presented_view_reveals_neither_the_variant_nor_the_measures_nor_the_delivery(self):
+        answers, shown = self.ask(rejections(), "reproducido\nsin fundamento\nreproducido\n")
+        text = "\n".join(shown)
+        for secret in SECRETS:
+            self.assertNotIn(secret, text.lower())
+        self.assertIn("Prueba de referencia", text)
+        self.assertEqual(len(answers), 3)
+
+    def test_answers_are_bound_by_position_to_the_private_permutation(self):
+        import live_review
+        runs = rejections()
+        fails, _ = live_review.blind_cases(runs, 5)
+        answers, _ = self.ask(runs, "reproducido\nsin fundamento\nreproducido\n")
+        by = {(r.variant, r.key): a for r, a in zip(fails, ["reproducido", "sin fundamento", "reproducido"])}
+        self.assertEqual(answers, by)
+        _, again = self.ask(list(reversed(runs)), "reproducido\nreproducido\nreproducido\n")
+        _, first = self.ask(runs, "reproducido\nreproducido\nreproducido\n")
+        self.assertEqual(first, again)
+
+    def test_an_empty_invalid_missing_or_extra_answer_interrupts(self):
+        for text in ("reproducido\n\nreproducido\n", "reproducido\nquizá\nreproducido\n", "reproducido\n",
+                     "", "reproducido\nreproducido\nreproducido\nreproducido\n", "invalidar\nreproducido\nreproducido\n"):
+            with self.subTest(text=text):
+                with self.assertRaises(Interrupted):
+                    self.ask(rejections(), text)
+
+    def test_a_reproduced_rejection_of_a_correct_delivery_invalidates_the_pair(self):
+        with self.assertRaises(Interrupted):
+            self.ask(rejections(1, "correcta"), "reproducido\n")
+        answers, _ = self.ask(rejections(1, "correcta"), "sin fundamento\n")
+        self.assertEqual(list(answers.values()), ["sin fundamento"])
+
+    def test_without_rejections_nothing_is_asked(self):
+        answers, shown = self.ask([], "")
+        self.assertEqual(answers, {})
+
+    def test_the_classification_directory_holds_only_the_blind_material(self):
+        with tempfile.TemporaryDirectory() as name:
+            dest = Path(name) / "clasificacion"
+            count = trial.prepare_classification(rejections(), 5, dest)
+            self.assertEqual(count, 3)
+            names = sorted(p.name for p in dest.iterdir())
+            self.assertEqual(names, sorted(["vista.txt", *(f"entrega-{n}" for n in (1, 2, 3)),
+                                            *(f"referencia-{n}.py" for n in (1, 2, 3))]))
+            for path in dest.rglob("*"):
+                self.assertNotIn(".git", path.parts)
+                if path.is_file():
+                    for secret in SECRETS[:6]:
+                        self.assertNotIn(secret, path.read_text().lower(), path.name)
+
+    def test_the_provisional_session_is_separate_marked_and_sees_no_private_state(self):
+        seen = []
+
+        class Writer(Office):
+            def execute(self, snapshot):
+                folder = Path(self.root) / "clasificacion"
+                seen.append(sorted(p.name for p in folder.iterdir() if p.name != ".git"))
+                seen.append([self.root / ".state" in p.parents for p in folder.rglob("*")])
+                (folder / trial.ANSWER_FILE).write_text("reproducido\nsin fundamento\nreproducido\n")
+                return dict(result="OK", note="hecho", head=snapshot["head"], session="c1")
+
+        for variant in ("vigente",):
+            lines = trial.provisional(rejections(), 5, conf=ADAPTIVE, office_class=Writer, check=lambda c: READY,
+                                      sleep=lambda s: None)
+        self.assertEqual(lines, ["reproducido", "sin fundamento", "reproducido"])
+        self.assertIn("vista.txt", seen[0])
+        self.assertFalse(any(seen[1]))
+        self.assertIn("provisional", trial.PROVISIONAL)
+
+    def test_a_provisional_session_without_answers_interrupts_and_a_busy_engine_does_not_start(self):
+        class Silent(Office):
+            def execute(self, snapshot):
+                return dict(result="OK", note="nada", head=snapshot["head"], session="c1")
+
+        with self.assertRaises(Interrupted):
+            trial.provisional(rejections(), 5, conf=ADAPTIVE, office_class=Silent, check=lambda c: READY,
+                              sleep=lambda s: None, turns=1)
+
+        def busy(conf):
+            raise Unavailable("ocupado")
+        with self.assertRaises(Unavailable):
+            trial.provisional(rejections(), 5, conf=ADAPTIVE, office_class=Silent, check=busy)
+        self.assertEqual(trial.provisional([], 5, conf=ADAPTIVE), [])
