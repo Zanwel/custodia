@@ -8,7 +8,7 @@ T002 depende de T001. Ambas modifican `tests/live_review.py` y `tests/test_revie
 
 ### [ ] T001 — Aislar la evidencia que recibe la persona clasificadora
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-014-FR-001, SPEC-014-NFR-001
 - Criterios asociados: SPEC-014-AC-001
 - Dependencias: ninguna
