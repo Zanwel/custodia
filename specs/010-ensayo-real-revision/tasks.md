@@ -8,7 +8,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T001 — Construir los seis pares de casos con su oráculo reservado
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-010-FR-001, SPEC-010-FR-004
 - Criterios asociados: SPEC-010-AC-001, SPEC-010-AC-005
 - Dependencias: ninguna
