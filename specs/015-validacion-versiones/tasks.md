@@ -6,9 +6,9 @@ Una tarea obligatoria sin dependencias internas.
 
 ## Implementación
 
-### [ ] T001 — Detectar encabezados no canónicos y asignaciones históricas perdidas
+### [x] T001 — Detectar encabezados no canónicos y asignaciones históricas perdidas
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-015-FR-001, SPEC-015-FR-002, SPEC-015-FR-003, SPEC-015-NFR-001
 - Criterios asociados: SPEC-015-AC-001, SPEC-015-AC-002, SPEC-015-AC-003, SPEC-015-AC-004
 - Dependencias: ninguna
@@ -18,4 +18,4 @@ Una tarea obligatoria sin dependencias internas.
 - Validación: `python3 -m unittest discover -s tests -p test_docs.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: cef93d09dce6
-- QA: pendiente
+- QA: [APPROVED](reviews/T001-review.md)
