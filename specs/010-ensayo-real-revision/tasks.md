@@ -78,15 +78,15 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T006 — Ejecutar el ensayo real y registrar su resultado
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-FR-007, SPEC-010-NFR-001
 - Criterios asociados: SPEC-010-AC-006, SPEC-010-AC-009
 - Dependencias: T005
-- Archivos: `docs/development/validation.md`, `docs/development/testing.md`
+- Archivos: `docs/development/validation.md`, `docs/development/testing.md`, `tests/review_trial.py`, `tests/review_cases.py`, `tests/live_review.py`, `tests/test_review_trial.py`
 - Implementación: medir un piloto con una revisión de cada variante y un plan de cada tipo, ejecutar el ensayo completo con el motor autorizado, obtener la clasificación ciega y registrar el veredicto, la cobertura y los agregados por variante, o el cierre sin veredicto con su causa y su cobertura.
 - Aceptación: el registro contiene el veredicto o el cierre sin recomendación, la cobertura y los agregados por variante, sin contenidos de sesión, recibos ni rutas. Si la clasificación es provisional, lo declara y la especificación no pide la auditoría final: queda `BLOCKED` con el bloqueo «confirmación de la clasificación por una persona» hasta que la confirme o la repita.
 - Validación: piloto de una revisión por variante, `python3 tests/live_review.py --local` con el entorno temporal, `python3 -m unittest discover -s tests -p test_docs.py` y `./custodia test`
 - Evidencias: registro de validación y resultados de las pruebas en el commit.
-- Commit: pendiente
+- Commit: b8466f45d8d8
 - QA: pendiente
 
