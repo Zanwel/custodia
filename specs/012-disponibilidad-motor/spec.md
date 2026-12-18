@@ -1,7 +1,7 @@
 # SPEC-012 · Disponibilidad del motor antes de las pruebas de inferencia
 
 - Identificador: SPEC-012
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-008
