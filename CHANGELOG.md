@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`.
 
+## 2.5.2 · 2026-12-18
+
+- Incremento: PATCH
+- Especificaciones: SPEC-012
+
+- [SPEC-012](specs/012-disponibilidad-motor/spec.md) comprueba la ocupación del motor en las pruebas opcionales y el banco local. `6a56a6f` impide iniciar turnos con trabajo activo, en espera o sin métricas suficientes. `a84aced` rechaza respuestas HTTP con longitudes ambiguas.
+
 ## 2.5.1 · 2026-12-17
 
 - Incremento: PATCH
