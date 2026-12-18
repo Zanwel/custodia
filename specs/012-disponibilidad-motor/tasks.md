@@ -8,7 +8,7 @@ Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
 
 ### [ ] T001 — Impedir que las pruebas arranquen con ocupación positiva o desconocida
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-012-FR-001, SPEC-012-FR-002, SPEC-012-FR-003, SPEC-012-FR-004, SPEC-012-NFR-001
 - Criterios asociados: SPEC-012-AC-001, SPEC-012-AC-002, SPEC-012-AC-003, SPEC-012-AC-004, SPEC-012-AC-005
 - Dependencias: ninguna
@@ -18,4 +18,4 @@ Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
 - Validación: con `HOME`, `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales, `python3 -m unittest discover -s tests -p test_live_engine.py`, `python3 -m unittest discover -s tests -p test_review_cost.py`, `python3 tests/live_review.py --simulate` y `./custodia test`. Comparar la simulación con la de la base `44d0d85`.
 - Evidencias: resultados de las pruebas, comparación de la simulación y límites en el commit y en el registro de validación.
 - Commit: 6a56a6f09026
-- QA: pendiente
+- QA: [CHANGES_REQUESTED](reviews/T001-review.md)
