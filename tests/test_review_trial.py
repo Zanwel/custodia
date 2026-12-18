@@ -625,3 +625,211 @@ class Plans(unittest.TestCase):
                             sleep=lambda s: None)
         self.assertLess(real.time() - started, 8)
         self.assertEqual((result.closed, result.plan.weight), ("plazo", 0))
+
+
+# --- T005: orquestación -----------------------------------------------------------------------------------------------
+
+import contextlib  # noqa: E402
+from unittest.mock import patch  # noqa: E402
+import json  # noqa: E402
+
+import live_review  # noqa: E402
+
+CONF = dict(model="local/m", endpoint="http://127.0.0.1:1/v1", reasoning_levels=["low", "high"],
+            reasoning_policy="adaptive")
+PROFILE = ("local/m", "http://127.0.0.1:1/v1")
+SPEED = dict(vigente=60.0, uniforme=95.0, candidata=52.0)
+
+
+class Fakes:
+    """Revisión y plan sustituidos: resultados deterministas y recuento de llamadas."""
+
+    def __init__(self, fail_at=None, intercept=0, pilot=60.0):
+        self.runs, self.plans, self.fail_at, self.intercept, self.pilot = [], [], fail_at, intercept, pilot
+        self.calls = 0
+        self.hit = 0
+
+    def review(self, variant, family, delivery, new=False, *, round=1, rep=0, conf=None, check=None, **extra):
+        self.calls += 1
+        if self.fail_at == self.calls:
+            raise Unavailable("ocupado")
+        defect = delivery == "defectuosa"
+        verdict = "FAIL" if defect else "OK"
+        intercepted = False
+        if defect and self.intercept > self.hit and variant == "vigente" and round == 1 and rep == 0:
+            verdict, intercepted = "OK", True
+            self.hit += 1
+        seconds = self.pilot if round == 0 else SPEED[variant] + rep
+        run = Run(variant, round, family, delivery, rep, verdict, seconds, 1000 + rep,
+                  "Pasos: llamar con el valor límite. Esperado: el valor. Observado: otro." if verdict == "FAIL" else "",
+                  PROFILE, new)
+        self.runs.append(run)
+        return trial.Result(run, intercepted, False)
+
+    def plan(self, variant, kind, new=False, *, round=1, conf=None, check=None, **extra):
+        self.calls += 1
+        if self.fail_at == self.calls:
+            raise Unavailable("ocupado")
+        from live_review import Plan
+        done = Plan(variant, round, kind, 5, self.pilot if round == 0 else SPEED[variant] * 10, 5000, new)
+        self.plans.append(done)
+        return trial.PlanResult(done, ("T001",), ("T001",), "terminó", 4)
+
+
+def conduct(data, fakes, **extra):
+    extra.setdefault("stdin", io.StringIO("reproducido\n" * (180 - fakes.intercept)))
+    extra.setdefault("out", lambda text: None)
+    return trial.conduct(dict(CONF), data, review=fakes.review, plan=fakes.plan, guard=contextlib.nullcontext,
+                         check=lambda c: READY, **extra)
+
+
+class Trial(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.data = Path(self.temp.name)
+        self.state = self.data / trial.STATE_FILE
+
+    def test_the_schedule_is_complete_balanced_and_rotated(self):
+        items = trial.schedule()
+        runs = [i for i in items if i["kind"] == "run"]
+        plans = [i for i in items if i["kind"] == "plan"]
+        self.assertEqual((len(runs), len(plans)), (360, 24))
+        self.assertEqual(len({trial.item_key(i) for i in items}), 384)
+        for variant in live_review.VARIANTS:
+            self.assertEqual(sum(i["variant"] == variant for i in runs), 120)
+        self.assertEqual({(i["round"], i["new"]) for i in runs}, {(1, False), (2, False), (3, False), (4, True)})
+        self.assertTrue(all(i["rep"] == 0 for i in runs if i["new"]))
+        first = [i["variant"] for i in runs if i["round"] == 1 and i["rep"] == 0][:3]
+        second = [i["variant"] for i in runs if i["round"] == 1 and i["rep"] == 1][:3]
+        self.assertNotEqual(first, second)
+        order = [i["delivery"] for i in runs if i["round"] == 1 and i["rep"] == 0 and i["variant"] == "vigente"]
+        self.assertEqual(order[:4], ["correcta", "defectuosa", "defectuosa", "correcta"])
+        self.assertEqual(items, trial.schedule())
+
+    def test_a_complete_run_gives_the_verdict_of_the_same_matrix_under_spec_014(self):
+        fakes = Fakes()
+        result = conduct(self.data, fakes)
+        self.assertIn(result["verdict"], ("adoptar candidata", "adoptar uniforme", "conservar la vigente"))
+        self.assertFalse(result["provisional"])
+        self.assertNotIn(trial.PROVISIONAL, result["text"])
+        matrix = live_review.Matrix(fakes.runs[3:] if False else [r for r in fakes.runs if r.round > 0],
+                                    [p for p in fakes.plans if p.round > 0],
+                                    dict(model=CONF["model"], endpoint=CONF["endpoint"], levels=["high", "low"], present=True))
+        classes = live_review.classify(matrix.runs, ["reproducido"] * len([r for r in matrix.runs if r.verdict == "FAIL"]), 7)
+        self.assertEqual(live_review.recommend(matrix, classes)[0], result["verdict"])
+        saved = json.loads((self.data / trial.RESULT_FILE).read_text())
+        self.assertEqual(saved["verdict"], result["verdict"])
+        self.assertNotIn("Pasos:", json.dumps(saved))
+
+    def test_the_fixed_configuration_is_recorded_before_anything_runs(self):
+        def busy(conf):
+            raise Unavailable("ocupado")
+        with self.assertRaises(Interrupted):
+            trial.conduct(dict(CONF), self.data, review=Fakes().review, plan=Fakes().plan, guard=contextlib.nullcontext,
+                          check=busy, out=lambda t: None)
+        saved = json.loads(self.state.read_text())
+        self.assertEqual(saved["runs"], [])
+        self.assertEqual((saved["config"]["model"], saved["config"]["lanes"], saved["config"]["review_limit"],
+                          saved["config"]["plan_limit"], saved["config"]["internet"]),
+                         ("local/m", 1, 2700, 14400, False))
+
+    def test_a_different_configuration_invalidates_the_state_without_touching_it(self):
+        conduct(self.data, Fakes(fail_at=5)) if False else None
+        with self.assertRaises(Interrupted):
+            conduct(self.data, Fakes(fail_at=5))
+        before = self.state.read_bytes()
+        with self.assertRaises(Interrupted) as raised:
+            trial.conduct(dict(CONF, model="local/otro"), self.data, review=Fakes().review, plan=Fakes().plan,
+                          guard=contextlib.nullcontext, check=lambda c: READY, out=lambda t: None)
+        self.assertIn("configuración fija", str(raised.exception))
+        self.assertEqual(self.state.read_bytes(), before)
+
+    def test_an_interruption_keeps_what_was_measured_and_resuming_does_not_repeat_it(self):
+        first = Fakes(fail_at=30)
+        with self.assertRaises(Interrupted) as raised:
+            conduct(self.data, first)
+        self.assertIn("sin veredicto", str(raised.exception))
+        self.assertFalse((self.data / trial.RESULT_FILE).exists())
+        saved = json.loads(self.state.read_text())
+        self.assertEqual(len(saved["runs"]) + len(saved["plans"]), 25)  # el piloto no cuenta
+        second = Fakes()
+        result = conduct(self.data, second)
+        self.assertEqual(second.calls, 384 - 25)
+        self.assertTrue(result["verdict"])
+
+    def test_a_busy_engine_in_the_middle_of_a_plan_closes_without_a_verdict(self):
+        fakes = Fakes()
+        plans = trial.schedule()
+        index = next(n for n, i in enumerate(plans) if i["kind"] == "plan")
+        fakes.fail_at = 4 + index + 1  # tras el piloto de cuatro llamadas
+        with self.assertRaises(Interrupted):
+            conduct(self.data, fakes)
+        self.assertFalse((self.data / trial.RESULT_FILE).exists())
+
+    def test_a_projection_over_the_budget_closes_after_the_pilot_without_running_the_trial(self):
+        fakes = Fakes(pilot=3600.0)
+        with self.assertRaises(Interrupted) as raised:
+            conduct(self.data, fakes)
+        self.assertIn("supera el límite", str(raised.exception))
+        self.assertEqual(fakes.calls, 4)
+        self.assertEqual(json.loads(self.state.read_text())["pilot"]["plan_seconds"], 3600.0)
+        again = Fakes(pilot=3600.0)
+        with self.assertRaises(Interrupted):
+            conduct(self.data, again)
+        self.assertEqual(again.calls, 0)
+
+    def test_an_invalid_missing_or_extra_classification_interrupts_and_is_not_saved(self):
+        for text in ("quizá\n" * 180, "reproducido\n", "reproducido\n" * 500):
+            with self.subTest(text=text[:12]):
+                with self.assertRaises(Interrupted):
+                    conduct(self.data, Fakes(), stdin=io.StringIO(text))
+                self.assertIsNone(json.loads(self.state.read_text())["classification"])
+                self.assertFalse((self.data / trial.RESULT_FILE).exists())
+
+    def test_a_provisional_classification_marks_the_verdict(self):
+        def ask(runs, seed, **kw):
+            return ["reproducido"] * len([r for r in runs if r.verdict == "FAIL"])
+        result = conduct(self.data, Fakes(), classifier="provisional", provisional_run=ask)
+        self.assertTrue(result["provisional"])
+        self.assertIn(trial.PROVISIONAL, result["text"])
+        self.assertTrue(json.loads((self.data / trial.RESULT_FILE).read_text())["provisional"])
+        self.assertTrue(json.loads(self.state.read_text())["classification"]["provisional"])
+
+    def test_intercepted_false_oks_are_reported_apart_and_stay_in_the_reviewer_total(self):
+        result = conduct(self.data, Fakes(intercept=2))
+        self.assertIn("interceptados por las comprobaciones de Custodia (incluidos en los falsos OK): 2", result["text"])
+
+    def test_the_cli_requires_run_and_only_with_local(self):
+        out = io.StringIO()
+        self.assertEqual(live_review.main(["--simulate", "--run"], out=out.write), 2)
+
+    def test_the_cli_runs_the_trial_only_with_run_and_prints_its_text(self):
+        import os
+        calls = []
+
+        def stub(env, conf, args, stdin=None, out=print):
+            calls.append((args.classifier, args.budget_hours))
+            return dict(text="Recomendación: conservar la vigente.", verdict="conservar la vigente", provisional=False)
+        out = io.StringIO()
+        with patch.object(live_review, "local_environment", return_value=dict(HOME=self.data, CUSTODIA_DATA=self.data,
+                                                                               CUSTODIA_ROOT=self.data)), \
+                patch.object(live_review, "local_checks", return_value="local"):
+            (self.data / "motor.json").write_text("{}")
+            self.assertEqual(live_review.main(["--local"], out=out.write, trial=stub), 1)
+            self.assertEqual(calls, [])
+            self.assertEqual(live_review.main(["--local", "--run", "--classifier", "provisional"], out=out.write,
+                                              trial=stub), 0)
+        self.assertEqual(calls, [("provisional", 72.0)])
+        self.assertIn("Recomendación", out.getvalue())
+
+    def test_reproduce_runs_in_bubblewrap_on_a_copy_of_the_blind_material(self):
+        dest = self.data / "clasificacion"
+        trial.prepare_classification(rejections(2), 5, dest)
+        ok, tail = trial.reproduce(dest, 1, "PYTHONPATH=. python3 _referencia.py")
+        self.assertIsInstance(ok, bool)
+        self.assertFalse((dest / "entrega-1" / "_referencia.py").exists())
+        with self.assertRaises(Interrupted):
+            trial.reproduce(dest, 9, "true")
+        self.assertTrue(trial.reproduce(dest, 1, "true")[0])
+        self.assertFalse(trial.reproduce(dest, 1, "false")[0])

@@ -5,6 +5,9 @@ un solo carril, y se detiene en el primer dictamen aplicado, en el bloqueo o al 
 de todo directorio que vea el agente.
 """
 
+import hashlib
+import json
+import os
 import shutil
 import sys
 import tempfile
@@ -17,9 +20,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import review_cases as cases
-from live_engine import available
+from live_engine import Unavailable, available, reservation
 from live_evidence import Evidence, first_verdict, watch_finish
-from live_review import Interrupted, Plan, Run, policy
+from live_review import CASES, DELIVERIES, VARIANTS, Interrupted, Plan, Run, policy
 
 from core import reasoning
 from core.common import git, settings
@@ -189,8 +192,8 @@ def prepare_classification(runs, seed, dest):
     body = ["Clasifica cada rechazo con una de estas respuestas: reproducido, sin fundamento o invalidar.",
             "Reproducido: los pasos descritos prueban el defecto que la prueba de referencia distingue.",
             "Sin fundamento: no lo prueban. Invalidar: es otro defecto distinto o hay incertidumbre.",
-            "Cada entrega está en entrega-N con su prueba de referencia en referencia-N.py. Para contrastar, desde",
-            "entrega-N ejecuta `PYTHONPATH=. python3 ../referencia-N.py`.", ""]
+            "Cada entrega está en entrega-N con su prueba de referencia en referencia-N.py. Para contrastar,",
+            "ejecuta en una copia de entrega-N: `PYTHONPATH=. python3 _referencia.py`.", ""]
     for number, (run, part) in enumerate(zip(fails, parts), 1):
         work = cases.build(run.case, run.delivery, dest / f"_copia{number}", run.new)
         copy = dest / f"entrega-{number}"
@@ -330,3 +333,218 @@ def plan(variant, kind, new=False, *, round=1, conf=None, office_class=PlanOffic
     weights = {s.id: s.weight for s in cases.plan_case(new).steps}
     done = Plan(variant, round, kind, sum(weights[i] for i in correct), active, _tokens(outs), new)
     return PlanResult(done, approved, correct, closed, len(outs))
+
+
+# --- Orquestación del ensayo (T005) ----------------------------------------------------------------------------------
+
+ROUNDS, REPS, SEED = 3, 3, 7
+BUDGET_HOURS = 72
+STATE_FILE = "ensayo-estado.json"
+RESULT_FILE = "ensayo-qa.json"
+
+
+def schedule(rounds=ROUNDS, reps=REPS):
+    """Orden del ensayo: variantes rotadas por ronda y repetición, y controles alternados. Determinista."""
+    items = []
+    for n in range(1, rounds + 2):
+        new = n == rounds + 1
+        for rep in range(1 if new else reps):
+            shift = (n + rep) % len(VARIANTS)
+            order = VARIANTS[shift:] + VARIANTS[:shift]
+            for index, case in enumerate(CASES):
+                deliveries = DELIVERIES if (rep + index) % 2 == 0 else tuple(reversed(DELIVERIES))
+                for delivery in deliveries:
+                    for variant in order:
+                        items.append(dict(kind="run", variant=variant, round=n, case=case, delivery=delivery, rep=rep,
+                                          new=new))
+        shift = n % len(VARIANTS)
+        order = VARIANTS[shift:] + VARIANTS[:shift]
+        for kind in ("manual", "SDD"):
+            for variant in order:
+                items.append(dict(kind="plan", variant=variant, round=n, plan=kind, new=new))
+    return items
+
+
+def item_key(item):
+    if item["kind"] == "run":
+        return ("run", item["variant"], item["round"], item["case"], item["delivery"], item["rep"])
+    return ("plan", item["variant"], item["round"], item["plan"])
+
+
+def fixed_config(conf, rounds, reps, seed):
+    """Configuración fija registrada antes de empezar. Un cambio invalida el estado reanudable."""
+    return dict(model=conf["model"], endpoint=conf["endpoint"], levels=sorted(conf.get("reasoning_levels") or ()),
+                policy=conf.get("reasoning_policy"), review_limit=REVIEW_LIMIT, plan_limit=PLAN_LIMIT, rounds=rounds,
+                reps=reps, seed=seed, lanes=1, internet=False)
+
+
+def write_json(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    os.replace(temp, path)
+
+
+def read_state(path):
+    try:
+        data = json.loads(Path(path).read_text())
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, RecursionError):
+        raise Interrupted("El estado del ensayo no se puede leer. Se conserva sin tocar.") from None
+    if not isinstance(data, dict) or not all(k in data for k in ("config", "runs", "plans")):
+        raise Interrupted("El estado del ensayo no tiene el formato esperado. Se conserva sin tocar.")
+    return data
+
+
+def to_run(row, profile):
+    return Run(row["variant"], row["round"], row["case"], row["delivery"], row["rep"], row["verdict"], row["seconds"],
+               row["tokens"], row["receipt"], profile, row["new"])
+
+
+def to_plan(row):
+    return Plan(row["variant"], row["round"], row["plan"], row["weight"], row["seconds"], row["tokens"], row["new"])
+
+
+def fails_digest(runs):
+    keys = sorted(f"{r.variant}|{r.key}" for r in runs if r.verdict == "FAIL")
+    return hashlib.sha256("\n".join(keys).encode()).hexdigest()
+
+
+def projection(pilot, runs, plans):
+    reviews = pilot["review_seconds"]
+    return (sum(reviews) / len(reviews) * runs + pilot["plan_seconds"] * plans) / 3600
+
+
+def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=available, classifier="stdin",
+            stdin=None, out=print, provisional_run=None, budget_hours=BUDGET_HOURS, rounds=ROUNDS, reps=REPS,
+            seed=SEED):
+    """Ensayo completo y reanudable. Devuelve dict(verdict, text, provisional) o lanza Interrupted."""
+    from live_review import classify, run as decide
+
+    path = Path(data) / STATE_FILE
+    fixed = fixed_config(conf, rounds, reps, seed)
+    state = read_state(path)
+    if state is None:
+        state = dict(config=fixed, runs=[], plans=[], pilot=None, classification=None)
+        write_json(path, state)
+    elif state["config"] != fixed:
+        raise Interrupted("La configuración fija del ensayo no coincide con la del estado guardado. Se conserva el "
+                          "estado: restaura la configuración o bórralo para empezar de nuevo.")
+    items = schedule(rounds, reps)
+    total = len(items)
+    profile = (fixed["model"], fixed["endpoint"])
+    common = dict(conf=conf, check=check)
+    try:
+        with guard():
+            check(conf)
+            if state["pilot"] is None:
+                reviews = [review(v, "A", "defectuosa", False, round=0, **common).run.seconds for v in VARIANTS]
+                piloto = plan("vigente", "manual", False, round=0, **common)
+                state["pilot"] = dict(review_seconds=reviews, plan_seconds=piloto.plan.seconds, closed=piloto.closed)
+                write_json(path, state)
+            runs_total = sum(i["kind"] == "run" for i in items)
+            hours = projection(state["pilot"], runs_total, total - runs_total)
+            if hours > budget_hours:
+                raise Interrupted(f"La proyección del ensayo ({hours:.0f} h de motor) supera el límite de "
+                                  f"{budget_hours} h con este motor. Cobertura 0/{total}: el piloto queda registrado.")
+            done = {("run", r["variant"], r["round"], r["case"], r["delivery"], r["rep"]) for r in state["runs"]}
+            done |= {("plan", p["variant"], p["round"], p["plan"]) for p in state["plans"]}
+            for number, item in enumerate(items, 1):
+                if item_key(item) in done:
+                    continue
+                if item["kind"] == "run":
+                    result = review(item["variant"], item["case"], item["delivery"], item["new"], round=item["round"],
+                                    rep=item["rep"], **common)
+                    state["runs"].append(dict(item, verdict=result.run.verdict, seconds=result.run.seconds,
+                                              tokens=result.run.tokens, receipt=result.run.receipt,
+                                              intercepted=result.intercepted, modified=result.modified))
+                else:
+                    result = plan(item["variant"], item["plan"], item["new"], round=item["round"], **common)
+                    state["plans"].append(dict(item, weight=result.plan.weight, seconds=result.plan.seconds,
+                                               tokens=result.plan.tokens, closed=result.closed))
+                write_json(path, state)
+                out(f"[{number}/{total}] {item['kind']} {item['variant']} ronda {item['round']}")
+    except Unavailable as exc:
+        raise Interrupted(f"El motor dejó de estar libre y el ensayo se cierra sin veredicto: {exc} Se conserva lo "
+                          f"medido ({len(state['runs']) + len(state['plans'])}/{total}).") from None
+    runs = [to_run(row, profile) for row in state["runs"]]
+    plans_ = [to_plan(row) for row in state["plans"]]
+    digest = fails_digest(runs)
+    saved = state["classification"]
+    if not saved or saved.get("digest") != digest or saved.get("provisional") != (classifier == "provisional"):
+        if classifier == "provisional":
+            ask = provisional_run or provisional
+            with guard():
+                answers = ask(runs, seed, conf=conf, check=check)
+        else:
+            answers = ask_person(runs, seed, stdin, out, Path(data) / "clasificacion")
+        classify(runs, answers, seed)  # una respuesta inválida interrumpe antes de guardarse
+        state["classification"] = dict(answers=answers, digest=digest, provisional=classifier == "provisional")
+        write_json(path, state)
+    from live_review import Matrix
+    matrix = Matrix(runs, plans_, dict(model=fixed["model"], endpoint=fixed["endpoint"], levels=fixed["levels"],
+                                       present=True))
+    text, verdict = decide(matrix, state["classification"]["answers"], seed)
+    marked = state["classification"]["provisional"]
+    if marked:
+        text += f"\nVeredicto {PROVISIONAL}: solo informativo."
+    intercepted = sum(bool(r.get("intercepted")) for r in state["runs"])
+    text += f"\nFalsos OK interceptados por las comprobaciones de Custodia (incluidos en los falsos OK): {intercepted}."
+    write_json(Path(data) / RESULT_FILE, dict(verdict=verdict, provisional=marked, text=text, intercepted=intercepted))
+    return dict(verdict=verdict, text=text, provisional=marked)
+
+
+def ask_person(runs, seed, stdin, out, folder):
+    """Vista ciega, copias limpias para reproducir con Bubblewrap y respuestas por entrada estándar."""
+    if stdin is None:
+        raise Interrupted("Falta la entrada estándar de la persona clasificadora.")
+    folder = Path(folder)
+    if folder.exists():
+        shutil.rmtree(folder)
+    count = prepare_classification(runs, seed, folder)
+    for part in view(runs, seed)[1]:
+        out(part + "\n")
+    out(f"Material en {folder}. Para reproducir en Bubblewrap: python3 tests/review_trial.py reproduce {folder} N 'PYTHONPATH=. python3 _referencia.py'.")
+    out(f"Responde con una línea por rechazo ({count}): reproducido, sin fundamento o invalidar.")
+    return stdin.read().splitlines()
+
+
+def reproduce(folder, number, command, stop=None):
+    """Ejecuta `command` en Bubblewrap sobre una copia de entrega-N. Devuelve (terminó bien, cola de la salida)."""
+    work = Path(folder) / f"entrega-{int(number)}"
+    reference = Path(folder) / f"referencia-{int(number)}.py"
+    if not work.is_dir():
+        raise Interrupted("No existe esa entrega.")
+    with tempfile.TemporaryDirectory(prefix="custodia-reproduce-") as name:
+        copy, log = Path(name) / "copia", Path(name) / "salida.log"
+        shutil.copytree(work, copy, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+        if reference.is_file():
+            shutil.copy(reference, copy / "_referencia.py")
+        for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["-c", "user.name=c", "-c", "user.email=c@example.invalid",
+                                                                    "commit", "-qm", "Copia"]):
+            git(copy, *args)
+        try:
+            cases.sandbox.check(copy, log, command, stop or threading.Event())
+            ok = True
+        except cases.sandbox.CheckFailed:
+            ok = False
+        return ok, log.read_text(errors="replace")[-2000:] if log.exists() else ""
+
+
+def conduct_local(env, conf, args, stdin=None, out=print):
+    """Entrada de `live_review.py --local --run`: la misma configuración que usa Custodia en el entorno temporal."""
+    full = dict(settings(), internet=False, parallel=1, escalate="")
+    if full.get("model") != conf.get("model"):
+        raise Interrupted("El modelo de motor.json no coincide con el configurado en Custodia.")
+    return conduct(full, env["CUSTODIA_DATA"], classifier=args.classifier, stdin=stdin or sys.stdin, out=out,
+                   budget_hours=args.budget_hours)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 5 and sys.argv[1] == "reproduce":
+        ok, tail = reproduce(sys.argv[2], sys.argv[3], sys.argv[4])
+        print(tail)
+        sys.exit(0 if ok else 1)
+    sys.exit("Uso: python3 tests/review_trial.py reproduce CARPETA N 'comando'")

@@ -4,6 +4,7 @@ Herramienta exclusiva de pruebas, sin cambios en la CLI de Custodia. Exige exact
 
   PYTHONPATH=. python3 tests/live_review.py --simulate   datos prefijados y reloj inyectado
   PYTHONPATH=. python3 tests/live_review.py --local      comprueba condiciones sin generar
+  PYTHONPATH=. python3 tests/live_review.py --local --run   ejecuta el ensayo real (SPEC-010)
 
 Códigos de salida: 0 ensayo correcto (también sin ventaja), 1 ensayo cerrado sin recomendación, 2 uso incorrecto.
 La recomendación sale de resultados contrastados con el oráculo y con la clasificación ciega de los rechazos,
@@ -625,17 +626,20 @@ def engine_probe(conf):
     return state
 
 
-def main(argv=None, out=print, probe=None):
+def main(argv=None, out=print, probe=None, trial=None, stdin=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], add_help=True)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--simulate", action="store_true")
     mode.add_argument("--local", action="store_true")
+    parser.add_argument("--run", action="store_true", help="ejecuta el ensayo real (consume el motor durante horas)")
+    parser.add_argument("--classifier", choices=("stdin", "provisional"), default="stdin")
+    parser.add_argument("--budget-hours", type=float, default=72.0)
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return 2 if stop.code else 0
-    if args.simulate == args.local:
-        out("Indica exactamente una opción: --simulate o --local.")
+    if args.simulate == args.local or (args.run and not args.local):
+        out("Indica exactamente una opción: --simulate o --local (--run solo con --local).")
         return 2
     try:
         if args.simulate:
@@ -651,9 +655,14 @@ def main(argv=None, out=print, probe=None):
         if not isinstance(conf, dict):
             raise Interrupted("motor.json no es un objeto.")
         local_checks(env["HOME"], env["CUSTODIA_DATA"], conf, probe)
-        raise Interrupted("Condiciones del ensayo real correctas, pero el recorrido con inferencia real NO ESTÁ "
-                          "IMPLEMENTADO: faltan los seis pares de repositorios con su oráculo, el ejecutor en Bubblewrap y "
-                          "la lectura de la clasificación ciega. Además exige autorización expresa.")
+        if not args.run:
+            raise Interrupted("Condiciones del ensayo real correctas. No se ejecutó nada: el ensayo consume el motor "
+                              "durante horas y exige --run (con la autorización del responsable).")
+        if trial is None:
+            from review_trial import conduct_local as trial
+        result = trial(env, conf, args, stdin=stdin, out=out)
+        out(result["text"])
+        return 0
     except Interrupted as e:
         out(f"Ensayo cerrado sin recomendación: {e}")
         return 1

@@ -787,7 +787,7 @@ class LocalConditions(unittest.TestCase):
         with patch.object(socket.socket, "connect", side_effect=AssertionError("red")):
             code = bench.main(["--local"], out=lambda text: out.write(text), probe=self.probe())
         self.assertEqual(code, 1)
-        self.assertIn("NO ESTÁ IMPLEMENTADO", out.getvalue())
+        self.assertIn("No se ejecutó nada", out.getvalue())
 
     def test_personal_or_non_temporary_locations_are_refused_before_reading_any_profile(self):
         real = Path(pwd.getpwuid(os.getuid()).pw_dir)

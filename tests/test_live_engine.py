@@ -160,7 +160,7 @@ class Entries(unittest.TestCase):
         second = b"01d\r\n" + WAITING + b"\r\n"
         end = b"0\r\n\r\n"
         self.server.response = (200, first + end, 0)
-        self.check_exit(ENTRIES[2], "NO ESTÁ IMPLEMENTADO")
+        self.check_exit(ENTRIES[2], "No se ejecutó nada")
         for entry in ENTRIES:
             for suffix, reason in ((second + end, "Motor ocupado"), (b"0", "Ocupación desconocida"),
                                    (end[:-1], "Ocupación desconocida")):
@@ -176,7 +176,7 @@ class Entries(unittest.TestCase):
             self.check_exit(ENTRIES[2], "Ocupación desconocida")
 
     def test_distinct_lock_model_and_executor_diagnostics(self):
-        self.check_exit(ENTRIES[2], "NO ESTÁ IMPLEMENTADO")
+        self.check_exit(ENTRIES[2], "No se ejecutó nada")
         self.server.catalog = b'{"data":[]}'
         for entry in ENTRIES:
             self.check_exit(entry, "no está disponible")
