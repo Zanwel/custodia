@@ -22,7 +22,7 @@ T002 depende de T001. Ambas modifican `tests/live_review.py` y `tests/test_revie
 
 ### [ ] T002 — Decidir entre alternativas elegibles con una regla reproducible
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-014-FR-002, SPEC-014-FR-003, SPEC-014-FR-004, SPEC-014-FR-005, SPEC-014-NFR-001
 - Criterios asociados: SPEC-014-AC-002, SPEC-014-AC-003, SPEC-014-AC-004, SPEC-014-AC-005, SPEC-014-AC-006
 - Dependencias: T001
@@ -31,5 +31,5 @@ T002 depende de T001. Ambas modifican `tests/live_review.py` y `tests/test_revie
 - Aceptación: la matriz de falsos OK la gana uniforme, los conflictos conservan la vigente, la ausencia de un dato no favorece a nadie y la simulación original mantiene su recomendación y su advertencia.
 - Validación: `python3 -m unittest discover -s tests -p test_review_cost.py`, `python3 tests/live_review.py --simulate` y `./custodia test`
 - Evidencias: resultados de las pruebas y de la simulación en el commit y en el registro de validación.
-- Commit: pendiente
+- Commit: 1a3695ae1305
 - QA: pendiente
