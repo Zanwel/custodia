@@ -8,7 +8,7 @@ Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
 
 ### [ ] T001 — Impedir que las pruebas arranquen con ocupación positiva o desconocida
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-012-FR-001, SPEC-012-FR-002, SPEC-012-FR-003, SPEC-012-FR-004, SPEC-012-NFR-001
 - Criterios asociados: SPEC-012-AC-001, SPEC-012-AC-002, SPEC-012-AC-003, SPEC-012-AC-004, SPEC-012-AC-005
 - Dependencias: ninguna
