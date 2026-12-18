@@ -1,7 +1,7 @@
 # SPEC-013 · Evidencia de detección y pruebas ejecutadas en live y live-queue
 
 - Identificador: SPEC-013
-- Estado: IN_FINAL_REVIEW
+- Estado: VERIFIED
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-012
