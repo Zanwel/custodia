@@ -87,6 +87,6 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: el registro contiene el veredicto o el cierre sin recomendación, la cobertura y los agregados por variante, sin contenidos de sesión, recibos ni rutas. Si la clasificación es provisional, lo declara y la especificación no pide la auditoría final: queda `BLOCKED` con el bloqueo «confirmación de la clasificación por una persona» hasta que la confirme o la repita.
 - Validación: piloto de una revisión por variante, `python3 tests/live_review.py --local` con el entorno temporal, `python3 -m unittest discover -s tests -p test_docs.py` y `./custodia test`
 - Evidencias: registro de validación y resultados de las pruebas en el commit.
-- Commit: b8466f45d8d8, a604a41a3b9d
+- Commit: b8466f45d8d8
 - QA: [APPROVED](reviews/T006-review.md)
 
