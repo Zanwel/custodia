@@ -46,3 +46,51 @@ Análisis de los puntos pedidos:
 No se usó el motor local ni la nube, de acuerdo con el encargo. El comportamiento con inferencia real (sesiones largas, vigilante activo, esperas de verdad) solo se cubrió con dobles de `Office.execute`. El defecto R1-01 se demostró con el `Office` real y un doble, y no depende del motor. No se leyeron `.local/` ni archivos ignorados por Git. La primera ejecución completa de `./custodia test` se hizo sin entorno temporal por descuido y se repitió con HOME, CUSTODIA_ROOT y CUSTODIA_DATA temporales. Ambas pasaron y el árbol quedó limpio.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-18
+
+- Especificación: SPEC-010
+- Alcance: T004, tras CHANGES_REQUESTED de la ronda 1 (R1-01 a R1-03)
+- Fecha: 2026-12-18
+- Revisor: Claude Code, agente de QA independiente con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/010-ensayo-real-revision/tasks.md`, la ronda 1, el diff desde 646d367b0b35, `tests/review_trial.py`, `tests/test_review_trial.py`, `core/office.py`
+- Commit revisado: b74569c3d735
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD b74569c3d735, árbol limpio |
+| `python3 -m unittest discover -s tests -p test_review_trial.py` (HOME, CUSTODIA_ROOT y CUSTODIA_DATA temporales) | 44 pruebas OK |
+| `./custodia test` (entorno temporal) | 456 pruebas OK |
+| Plan manual con `PlanOffice` real, reloj real, un `RETRY` en la primera sesión | Espera 20 s al reintento, continúa y cierra `terminó` con T001 a T003 aprobadas en 7 sesiones. R1-01 resuelto: antes cerraba `turnos` con 1 sesión |
+| Espera frente al plazo | Se espera `min(waits)` acotado por `limit - (clock() - start)`, y el bucle cierra `plazo` al volver. Nunca supera el plazo |
+| Sin nada que esperar | Tres turnos ociosos seguidos cierran `bloqueo`. Prueba con `claim` que siempre devuelve `None` |
+| Vigilante real (`threading.Timer`) con sesión colgada y `limit=1` | Interrumpe y cierra `plazo` con peso 0 en menos de 8 s |
+| Reversión del arreglo en un worktree temporal (`review_trial.py` de 646d367b0b35 con las pruebas nuevas) | Fallan 2 pruebas (espera sin pasar del plazo, bloqueo sin nada que esperar). La prueba del `RETRY` transitorio y la del vigilante real pasan igualmente: ver R2-01 |
+| `spec.validate` y fuga del oráculo en `plan_repo(..., "SDD")` | Sin errores y sin el texto de ningún oráculo (prueba nueva); la auditoría se reclama en una sesión QA |
+
+### Estado de los hallazgos de la ronda 1
+
+- R1-01: resuelto en el código (ver comprobaciones).
+- R1-02: resuelto en cobertura de ramas (espera, plazo, bloqueo, turnos, manifiesto, fuga, auditoría, vigilante real), con la salvedad de R2-01.
+- R1-03: no recogido. `tasks.md` T005 no menciona que `Unavailable` a mitad de plan cierre sin veredicto: ver R2-02.
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `tests/test_review_trial.py` (`test_a_transient_retry_waits_...`) | SPEC-010-AC-005 | La prueba del `RETRY` transitorio no detecta la regresión de R1-01: el `sleep` simulado pone `retry=0` en todas las tareas, así que el código antiguo (espera 0) también termina. `Ticker` no puede avanzar el `now()` de `Office`, por eso se enmascara el reintento. Revertido el arreglo, la prueba sigue en verde. La corrección es correcta (verificada con reloj real) | Hacer que la prueba no reinicie `retry`, por ejemplo inyectando el reloj de `Office` o usando un reintento corto con reloj real, y que afirme que hubo una espera positiva acotada y que el plan termina |
+| R2-02 | LOW | `specs/010-ensayo-real-revision/tasks.md` T005 | SPEC-010-FR-004 | El traslado de R1-03 no está registrado: la implementación y la aceptación de T005 no dicen que una `Unavailable` a mitad de plan cierra sin veredicto, conservando el gasto medido, ni exigen su prueba | Añadir a T005 ese comportamiento y su prueba |
+| R2-03 | LOW | `tests/review_trial.py:299-307` | SPEC-010-FR-003 | `claim` devuelve `None` también por causas transitorias (reserva del repositorio ocupada, actualizador, motor no listo); tres turnos de 1 s las declaran `bloqueo`. Es acotado y conservador, pero puede cerrar un plan por una causa pasajera. La prueba de turnos acepta cualquiera de tres cierres | Aceptable como deuda o con un margen mayor antes de cerrar; si se acepta, anotarlo y afinar la aserción de la prueba de turnos |
+
+### Evaluación por dimensiones
+
+Corrección: buena, el plan ya espera, respeta el plazo y cierra como bloqueo. Seguridad y privacidad: sin fugas del oráculo, sin rutas ni datos privados. Pruebas: amplias, con el punto débil de R2-01. Mantenibilidad y documentación: sin cambios de comportamiento documentado; R2-02 pendiente en T005. Alcance: se limita a T004.
+
+### Limitaciones
+
+No se usó el motor local ni la nube. El comportamiento con inferencia real solo se cubrió con dobles de `Office.execute` y un `Office` real con reloj real. No se leyeron `.local/` ni archivos ignorados por Git. El árbol quedó limpio tras retirar el worktree temporal.
+
+- Veredicto: APPROVED

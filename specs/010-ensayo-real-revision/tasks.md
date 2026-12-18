@@ -48,9 +48,9 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Commit: 0005c982e751
 - QA: [APPROVED](reviews/T003-review.md)
 
-### [ ] T004 — Ejecutar los planes manual y SDD completos por variante
+### [x] T004 — Ejecutar los planes manual y SDD completos por variante
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-010-FR-003, SPEC-010-FR-004
 - Criterios asociados: SPEC-010-AC-003, SPEC-010-AC-005
 - Dependencias: T002
@@ -59,17 +59,17 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: con un `Office` simulado, el peso solo suma las tareas aprobadas que superan el oráculo, el gasto total se informa con peso cero y el plazo de cuatro horas con reloj inyectado cierra el plan sin peso adicional.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: 646d367b0b35
-- QA: pendiente
+- Commit: 646d367b0b35, b74569c3d735
+- QA: [APPROVED](reviews/T004-review.md)
 
 ### [ ] T005 — Orquestar el ensayo completo con estado reanudable y veredicto
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-010-FR-001, SPEC-010-FR-004, SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-FR-007, SPEC-010-NFR-001
 - Criterios asociados: SPEC-010-AC-004, SPEC-010-AC-005, SPEC-010-AC-006, SPEC-010-AC-007, SPEC-010-AC-008, SPEC-010-AC-009
 - Dependencias: T003, T004
 - Archivos: `tests/review_trial.py`, `tests/live_review.py`, `tests/test_review_trial.py`, `docs/development/testing.md`
-- Implementación: tomar la reserva de los bloqueos de SPEC-012 durante todo el ensayo, preparar para la persona clasificadora las copias `entrega-N` y un asistente que reproduzca en Bubblewrap (R1-01 de T003), ordenar con rotación y alternancia, fijar y registrar la configuración en la cabecera del estado antes de empezar, aplicar el límite de 72 horas con piloto, guardar el estado privado tras cada medida, comprobar la cobertura, pedir la clasificación y emitir el veredicto con `recommend`, con `--local` invocándolo. Un veredicto con clasificación provisional lleva la marca «provisional, pendiente de confirmación por una persona», una clasificación por entrada estándar no la lleva y SPEC-004 rechaza citar la marcada. El directorio de la sesión provisional no contiene el estado privado, la asignación, los recibos ni las notas medidas.
+- Implementación: tomar la reserva de los bloqueos de SPEC-012 durante todo el ensayo, preparar para la persona clasificadora las copias `entrega-N` y un asistente que reproduzca en Bubblewrap (R1-01 de T003), ordenar con rotación y alternancia, fijar y registrar la configuración en la cabecera del estado antes de empezar, aplicar el límite de 72 horas con piloto, guardar el estado privado tras cada medida, comprobar la cobertura, pedir la clasificación y emitir el veredicto con `recommend`, con `--local` invocándolo. Un motor ocupado a mitad de un plan cierra el ensayo sin veredicto y conserva lo medido, sin contarlo como peso cero, y un `claim` sin trabajo no se confunde con un bloqueo definitivo (R1-03 y R2-03 de T004). Un veredicto con clasificación provisional lleva la marca «provisional, pendiente de confirmación por una persona», una clasificación por entrada estándar no la lleva y SPEC-004 rechaza citar la marcada. El directorio de la sesión provisional no contiene el estado privado, la asignación, los recibos ni las notas medidas.
 - Aceptación: con el motor ocupado el ensayo cierra sin ejecutar sesiones y, con cobertura completa simulada, el registro contiene el veredicto y los agregados y coincide con el de SPEC-014 para la misma matriz. Con cobertura incompleta, una interrupción, un servicio activo o una clasificación ausente cierra con código 1 sin veredicto y se puede reanudar sin repetir lo medido. La configuración queda registrada antes de empezar, una configuración distinta invalida el estado y una proyección superior a 72 horas cierra sin veredicto.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `python3 tests/live_review.py --simulate` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.

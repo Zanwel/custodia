@@ -532,33 +532,30 @@ class Plans(unittest.TestCase):
             self.assertFalse((work / "_oraculo.py").exists())
 
     def test_a_transient_retry_waits_for_the_pending_task_and_the_plan_still_finishes(self):
+        import time as real
         calls, naps = [], []
-        clock = Ticker()
-        base = planner(clock)
+        base = planner(Ticker(step=0.0))
 
         class Flaky(base):
             def execute(self, snapshot):
                 calls.append(1)
                 if len(calls) == 1:
-                    clock.tick(50)
+                    task = next(t for t in snapshot["tasks"] if t["id"] == snapshot["active"])
+                    for item in self.items:
+                        for t in item["tasks"]:
+                            if t["id"] == task["id"]:
+                                t["retry"] = int((real.time() + 1.2) * 1000)
                     return dict(result="RETRY", note="red", head=snapshot["head"], session="r1")
                 return super().execute(snapshot)
 
         def nap(seconds):
             naps.append(seconds)
-            clock.tick(max(seconds, 1))
-            for p in self.office.items:
-                for t in p["tasks"]:
-                    t["retry"] = 0
+            real.sleep(min(seconds, 2))
 
-        def make(root, state, conf):
-            self.office = Flaky(root, state, conf)
-            return self.office
-
-        result = trial.plan("vigente", "manual", conf=dict(ADAPTIVE), office_class=make, clock=clock, sleep=nap,
+        result = trial.plan("vigente", "manual", conf=dict(ADAPTIVE), office_class=Flaky, clock=real.time, sleep=nap,
                             check=lambda c: READY, timer=Idle)
         self.assertEqual((result.closed, result.approved, result.plan.weight), ("terminó", ("T001", "T002", "T003"), 10))
-        self.assertTrue(all(n <= trial.PLAN_LIMIT for n in naps))
+        self.assertTrue(any(n > 0.5 for n in naps), naps)
 
     def test_waiting_never_passes_the_deadline(self):
         clock = Ticker()
@@ -595,7 +592,7 @@ class Plans(unittest.TestCase):
 
         result = trial.plan("vigente", "manual", conf=dict(ADAPTIVE), office_class=Loop, clock=clock,
                             sleep=lambda s: clock.tick(1), check=lambda c: READY, timer=Idle, turns=4)
-        self.assertIn(result.closed, ("turnos", "bloqueo", "plazo"))
+        self.assertEqual(result.closed, "turnos")
         self.assertLessEqual(result.sessions, 4)
 
     def test_the_sdd_documentation_is_valid_leaks_nothing_and_the_audit_runs(self):
