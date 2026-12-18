@@ -1,7 +1,7 @@
 # SPEC-014 · Clasificación ciega y decisión del ensayo de QA
 
 - Identificador: SPEC-014
-- Estado: DRAFT
+- Estado: IN_SPEC_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-008
@@ -86,7 +86,11 @@ Conservar las opciones y códigos de salida de la herramienta, las tablas existe
 
 ## Aclaraciones
 
-2026-12-18. Se propone resolver por calidad antes de coste y conservar la vigente ante ventajas contrapuestas o empate irresoluble. La regla entre alternativas requiere confirmación del responsable antes de aprobar el diseño. La [propuesta de SPEC-004](../004-razonamiento-qa/spec.md) sigue condicionada al ensayo real. Su comparación byte a byte utilizará la salida del banco vigente al empezar esa tarea.
+2026-12-18. Se propone resolver por calidad antes de coste y conservar la vigente ante ventajas contrapuestas o empate irresoluble. La [propuesta de SPEC-004](../004-razonamiento-qa/spec.md) sigue condicionada al ensayo real. Su comparación byte a byte utilizará la salida del banco vigente al empezar esa tarea.
+
+2026-12-18. Autorización. El responsable delegó por escrito en el agente, sin consultas, la continuación y el cierre de todas las especificaciones pendientes. Con esa delegación se confirma la regla propuesta: calidad antes de coste, conservar la vigente ante ventajas contrapuestas o empate irresoluble. Es una heurística del banco de pruebas, sin efecto sobre el servicio, los permisos ni la producción, de modo que no activa ningún caso reservado de X.2.
+
+2026-12-18. Decisiones de diseño. Las pistas se eliminan por segmentos: solo se conservan los segmentos con etiqueta autorizada (Criterio, Prueba, Pasos, Esperado, Observado, Resultado). Un segmento autorizado con una pista que no sea funcional invalida la comparación sin reproducir el recibo en el diagnóstico. Son funcionales los límites o valores «bajo» o «alto» y los plazos con verbo o sustantivo de espera. Las comparaciones de tiempo y tokens usan aritmética exacta para no depender del orden de los datos.
 
 ## Suposiciones
 
