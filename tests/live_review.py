@@ -659,6 +659,7 @@ def main(argv=None, out=print, probe=None, trial=None, stdin=None):
             raise Interrupted("Condiciones del ensayo real correctas. No se ejecutó nada: el ensayo consume el motor "
                               "durante horas y exige --run (con la autorización del responsable).")
         if trial is None:
+            sys.modules.setdefault("live_review", sys.modules[__name__])  # una sola clase Interrupted al ejecutar como script
             from review_trial import conduct_local as trial
         result = trial(env, conf, args, stdin=stdin, out=out)
         out(result["text"])

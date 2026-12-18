@@ -152,7 +152,7 @@ La simulación de [quickstart.md](../../specs/008-revision-eficiente/quickstart.
 
 ### Limitaciones
 
-El ensayo con motor local **no se ha ejecutado y su ejecutor no está implementado**: lo cubre el borrador [SPEC-010](../../specs/010-ensayo-real-revision/spec.md). Faltan los seis pares de repositorios sintéticos con su oráculo, el ejecutor en Bubblewrap con la separación de dictamen y comprobación, la lectura de la clasificación ciega por entrada estándar y una persona revisora independiente. Además exigirá tu autorización expresa para consumir el motor. `--local` solo valida las condiciones y se cierra sin recomendación. AC-006 y AC-007 se verifican con simulación. No se atribuye ahorro ni mejora de calidad a la política candidata. Las pruebas de copias simulan `sandbox.invoke` y `sandbox.check`, así que no se ejercitó Bubblewrap real, y el contenido de los recibos se probó con respuestas sintéticas.
+El ensayo con motor local lo ejecutó después [SPEC-010](../../specs/010-ensayo-real-revision/spec.md): véase [Ensayo real de QA](#ensayo-real-de-qa-spec-010). Las pruebas de copias de SPEC-008 simulan `sandbox.invoke` y `sandbox.check`, así que no ejercitaron Bubblewrap real, y el contenido de los recibos se probó con respuestas sintéticas.
 
 ## Capturas temporales y crecimiento de Git
 
@@ -185,3 +185,25 @@ No se consultó el motor del operador durante la implementación ni se ejecutó 
 La primera revisión de T001 detectó que dos longitudes HTTP contradictorias podían ocultar una petición en espera. La décima prueba reproduce la respuesta ambigua en las tres entradas y exige el cierre por ocupación desconocida antes de iniciar el trabajo.
 
 La primera auditoría final encontró un corte de conexión que parecía un fragmento final de tamaño cero. Tras T002 pasaron las 12 pruebas de disponibilidad y las 45 del banco, con la misma salida simulada. Las tres entradas reconocieron la cola en la respuesta completa y rechazaron los cortes en el tamaño del segundo fragmento y en el delimitador final. El control libre completo superó la sonda del banco.
+
+## Ensayo real de QA (SPEC-010)
+
+**Resultado: ensayo cerrado sin veredicto y sin recomendación. Se conserva la política vigente.** No se activa ningún cambio ni se atribuye ventaja a la política uniforme ni a la candidata.
+
+El 2026-12-18, con la autorización del responsable, se ejecutó `tests/live_review.py --local --run` con el motor local configurado por defecto (`ninfer/qwen4-35b-a3b`, un solo carril, sin nube ni Internet, perfil, datos y raíz temporales, niveles Bajo y Alto declarados en un perfil mínimo de loopback y política adaptativa). La aplicación efectiva del nivel en el servidor no es verificable desde Custodia, de modo que la medida es la del nivel solicitado. El piloto proyectó menos de dos horas de motor y se completó la cobertura exigida: las 360 revisiones y los 24 planes (tres rondas de referencia con tres repeticiones y una ronda de casos nuevos, rotando variantes y alternando controles). Ninguna revisión se interrumpió ni modificó la entrega, y las comprobaciones de Custodia no interceptaron ningún falso OK.
+
+La clasificación ciega resultó imposible: ninguno de los 186 recibos de rechazo se puede presentar sin revelar la variante con la vista de [SPEC-014](../../specs/014-decision-ensayo-qa/spec.md). El modelo escribe notas libres, con soluciones propuestas, identificadores y cantidades con unidades, y no se atiene a las etiquetas de evidencia. Según el contrato, un recibo que no se puede ocultar invalida la comparación, de modo que el banco se cierra sin veredicto y conserva lo medido. Un piloto posterior de 36 revisiones con instrucciones de formato y casos sin pistas léxicas dio 14 recibos presentables, todavía insuficiente.
+
+Agregados informativos, **sin clasificar y sin valor de recomendación** (primer intento, con el encargo y los casos previos a las instrucciones de formato):
+
+| Variante | Rechazos de entregas defectuosas | Rechazos de entregas correctas | Aprobaciones de entregas correctas | Mediana (rango) s por revisión | Peso aprobado que supera el oráculo (de 80) | Tiempo de planes s |
+| --- | --- | --- | --- | --- | --- | --- |
+| vigente | 60/60 | 1 | 59/60 | 8,4 (3,3-38,3) | 80 | 586 |
+| uniforme | 60/60 | 2 | 58/60 | 10,9 (3,6-34,4) | 80 | 651 |
+| candidata | 60/60 | 3 | 57/60 | 10,3 (2,8-35,4) | 80 | 621 |
+
+Con este motor las tres variantes rechazan todas las entregas defectuosas y completan todos los planes con el peso máximo, de modo que la comparación no distingue calidad y solo muestra una diferencia de tiempo pequeña. Los rechazos de entregas correctas no se pudieron clasificar (injustificados o reproducidos). Los tokens constan en todas las revisiones, pero no se comparan sin veredicto.
+
+Límites: un solo motor y modelo, casos sintéticos muy pequeños que el modelo resuelve casi siempre, ninguna clasificación por una persona ni por la sesión provisional y una sola ejecución completa. Para obtener una recomendación haría falta un formato de recibo estructurado que la vista ciega pueda presentar, o una persona que clasifique, y casos más difíciles. SPEC-004 sigue sin evidencia que cite: el Alto uniforme no se activa.
+
+El estado y los recibos del ensayo son privados y no se publican. Deuda declarada: el doble de `execute` en las pruebas no cubre la copia de QA ni `check_delivery` con el `Office` real (cubiertos solo por el ensayo real), la vista ciega descarta toda comparación ante un solo recibo no presentable y las pruebas de `review_trial.py` tardan unos 30 segundos.

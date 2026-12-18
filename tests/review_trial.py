@@ -8,6 +8,7 @@ de todo directorio que vea el agente.
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -30,8 +31,32 @@ from core.office import Office
 
 REVIEW_LIMIT = 45 * 60
 PLAN_LIMIT = 4 * 60 * 60
-NOTE = " Si eres revisor, devuelve FAIL si la entrega tiene defectos sin editarla: no intentes repararla en QA."
+NOTE = (" Si eres revisor, devuelve FAIL si la entrega tiene defectos sin editarla: no intentes repararla en QA."
+        " Si devuelves FAIL, escribe la nota con estas cuatro líneas etiquetadas, de una sola frase cada una,"
+        " sin identificadores, rutas, versiones, duraciones ni comentarios sobre tu proceso: «Criterio: …», «Pasos: …»,"
+        " «Esperado: …», «Observado: …». No añadas nada más.")
 RECEIPT_LIMIT = 4000
+
+
+FIELDS = ("Criterio", "Pasos", "Esperado", "Observado")
+FIELD = re.compile(r"(?<![\w])(Criterio|Pasos?|Esperado|Observado)\s*:", re.I)
+SENTENCE = re.compile(r"\n|(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])")
+
+
+def canonical(note):
+    """Recibo canónico: solo el primer párrafo de cada campo etiquetado, igual para todas las variantes.
+
+    El resto de la nota (soluciones, versiones, comentarios sobre el proceso) no forma parte del recibo."""
+    text, found = str(note)[:RECEIPT_LIMIT * 4], {}
+    marks = list(FIELD.finditer(text))
+    for index, mark in enumerate(marks):
+        name = mark[1].lower().rstrip("s") if mark[1].lower().startswith("paso") else mark[1].lower()
+        end = marks[index + 1].start() if index + 1 < len(marks) else len(text)
+        body = SENTENCE.split(text[mark.end():end].strip())[0].strip().rstrip(".;:")
+        key = {"paso": "Pasos", "criterio": "Criterio", "esperado": "Esperado", "observado": "Observado"}[name]
+        if body and key not in found:
+            found[key] = body[:240]
+    return " ".join(f"{key}: {found[key]}." for key in FIELDS if key in found)[:RECEIPT_LIMIT]
 
 
 class TrialOffice(Office):
@@ -149,7 +174,7 @@ def review(variant, family, delivery, new=False, *, round=1, rep=0, conf=None, o
         intercepted = result == "QA_GATE"
         if verdict == "FAIL":
             note = next((o.get("note", "") for o in reversed(outs) if o.get("result") == "FAIL"), "")
-            receipt = str(note)[:RECEIPT_LIMIT]
+            receipt = canonical(note)
     run = Run(variant, round, family, delivery, rep, verdict, active, _tokens(outs), receipt,
               (conf["model"], conf["endpoint"]), new)
     return Result(run, intercepted, modified)
@@ -423,6 +448,19 @@ def to_plan(row):
     return Plan(row["variant"], row["round"], row["plan"], row["weight"], row["seconds"], row["tokens"], row["new"])
 
 
+def unpresentable(runs):
+    """Rechazos cuyo recibo no puede presentarse a ciegas (SPEC-014): sin ellos no hay clasificación ni veredicto."""
+    from live_review import sanitize
+    bad = 0
+    for run in runs:
+        if run.verdict == "FAIL":
+            try:
+                sanitize(run.receipt)
+            except Interrupted:
+                bad += 1
+    return bad
+
+
 def fails_digest(runs):
     keys = sorted(f"{r.variant}|{r.key}" for r in runs if r.verdict == "FAIL")
     return hashlib.sha256("\n".join(keys).encode()).hexdigest()
@@ -487,6 +525,11 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
                           f"medido ({len(state['runs']) + len(state['plans'])}/{total}).") from None
     runs = [to_run(row, profile) for row in state["runs"]]
     plans_ = [to_plan(row) for row in state["plans"]]
+    unreadable = unpresentable(runs)
+    if unreadable:
+        raise Interrupted(f"La clasificación ciega es imposible: {unreadable} de {sum(r.verdict == 'FAIL' for r in runs)} "
+                          "recibos de rechazo no se pueden presentar sin revelar la variante. El ensayo se cierra sin "
+                          "veredicto y se conserva lo medido.")
     digest = fails_digest(runs)
     saved = state["classification"]
     if not saved or saved.get("digest") != digest or saved.get("provisional") != (classifier == "provisional"):

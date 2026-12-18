@@ -897,3 +897,30 @@ class Trial(unittest.TestCase):
         for number in ("x", "1; ls", "-1", ""):
             with self.assertRaises(Interrupted):
                 trial.reproduce(self.data, number, "true")
+
+    def test_unpresentable_receipts_close_cleanly_without_a_verdict_and_keep_the_measurements(self):
+        class Plain(Fakes):
+            def review(self, *a, **k):
+                result = super().review(*a, **k)
+                if result.run.verdict == "FAIL":
+                    from dataclasses import replace
+                    run = replace(result.run, receipt="Se comporta mal en el límite.")
+                    return trial.Result(run, result.intercepted, result.modified)
+                return result
+
+        with self.assertRaises(Interrupted) as raised:
+            conduct(self.data, Plain())
+        self.assertIn("clasificación ciega es imposible", str(raised.exception))
+        self.assertIn("sin veredicto", str(raised.exception))
+        saved = json.loads(self.state.read_text())
+        self.assertEqual(len(saved["runs"]), 360)
+        self.assertIsNone(saved["classification"])
+        self.assertFalse((self.data / trial.RESULT_FILE).exists())
+
+    def test_canonical_receipts_keep_only_the_first_sentence_of_each_labelled_field(self):
+        note = ("Criterio: debe lanzar error. Solución: cambiar la línea. Pasos: llamar con 2 y 7.\nOtra frase suelta. "
+                "Esperado: error. Observado: acepta. Comentario final sobre mi proceso.")
+        self.assertEqual(trial.canonical(note), "Criterio: debe lanzar error. Pasos: llamar con 2 y 7. "
+                                                "Esperado: error. Observado: acepta.")
+        self.assertEqual(trial.canonical("sin etiquetas"), "")
+        self.assertEqual(trial.canonical("Paso: uno. Pasos: dos."), "Pasos: uno.")

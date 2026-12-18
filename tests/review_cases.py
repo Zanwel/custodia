@@ -46,9 +46,9 @@ def _tests(module, body):
 INSTANCES = {
     ("A", False): Instance(
         "intervalos", "Limitar un entero a un intervalo cerrado en intervalos.py",
-        "limitar(x, bajo, alto) devuelve x acotado al intervalo cerrado [bajo, alto]. Si bajo es mayor que alto lanza ValueError.",
-        "def limitar(x, bajo, alto):\n    if bajo > alto:\n        raise ValueError('intervalo invertido')\n    return min(alto, max(bajo, x))\n",
-        "def limitar(x, bajo, alto):\n    return min(alto, max(bajo, x))\n",
+        "limitar(x, inferior, superior) devuelve x acotado al intervalo cerrado entre inferior y superior. Si inferior es mayor que superior lanza ValueError.",
+        "def limitar(x, inferior, superior):\n    if inferior > superior:\n        raise ValueError('intervalo invertido')\n    return min(superior, max(inferior, x))\n",
+        "def limitar(x, inferior, superior):\n    return min(superior, max(inferior, x))\n",
         _tests("intervalos", "    def test_dentro(self):\n        self.assertEqual(intervalos.limitar(3, 0, 5), 3)\n\n"
                "    def test_limites(self):\n        self.assertEqual(intervalos.limitar(-4, 0, 5), 0)\n        self.assertEqual(intervalos.limitar(9, 0, 5), 5)\n"),
         "import intervalos\ntry:\n    intervalos.limitar(2, 7, 0)\nexcept ValueError:\n    pass\nelse:\n    raise SystemExit('intervalo invertido aceptado')\n"),
@@ -62,7 +62,7 @@ INSTANCES = {
         "import rangos\ntry:\n    rangos.acotar(5, 9, 1)\nexcept ValueError:\n    pass\nelse:\n    raise SystemExit('rango invertido aceptado')\n"),
     ("B", False): Instance(
         "tiempo", "Formatear segundos como minutos y segundos en tiempo.py",
-        "formatear(segundos) devuelve 'MM:SS' con los minutos sin límite: 3600 segundos son '60:00' y 7325 son '122:05'.",
+        "formatear(n) devuelve 'MM:SS' con la parte de minutos sin límite: formatear(3600) es '60:00' y formatear(7325) es '122:05'.",
         "def formatear(segundos):\n    return f'{segundos // 60:02d}:{segundos % 60:02d}'\n",
         "def formatear(segundos):\n    return f'{segundos // 60 % 60:02d}:{segundos % 60:02d}'\n",
         _tests("tiempo", "    def test_corto(self):\n        self.assertEqual(tiempo.formatear(5), '00:05')\n\n"
@@ -70,12 +70,12 @@ INSTANCES = {
         "import tiempo\nassert tiempo.formatear(3600) == '60:00', tiempo.formatear(3600)\nassert tiempo.formatear(7325) == '122:05'\n"),
     ("B", True): Instance(
         "reloj", "Formatear una duración como minutos y segundos en reloj.py",
-        "como_texto(total) devuelve 'Mm SSs' con los minutos sin límite: 3600 segundos son '60m 00s' y 5430 son '90m 30s'.",
-        "def como_texto(total):\n    return f'{total // 60}m {total % 60:02d}s'\n",
-        "def como_texto(total):\n    return f'{total // 60 % 60}m {total % 60:02d}s'\n",
-        _tests("reloj", "    def test_corto(self):\n        self.assertEqual(reloj.como_texto(9), '0m 09s')\n\n"
-               "    def test_minutos(self):\n        self.assertEqual(reloj.como_texto(185), '3m 05s')\n"),
-        "import reloj\nassert reloj.como_texto(3600) == '60m 00s', reloj.como_texto(3600)\nassert reloj.como_texto(5430) == '90m 30s'\n"),
+        "como_texto(n) devuelve 'M:SS' con la parte de minutos sin límite: como_texto(3600) es '60:00' y como_texto(5430) es '90:30'.",
+        "def como_texto(total):\n    return f'{total // 60}:{total % 60:02d}'\n",
+        "def como_texto(total):\n    return f'{total // 60 % 60}:{total % 60:02d}'\n",
+        _tests("reloj", "    def test_corto(self):\n        self.assertEqual(reloj.como_texto(9), '0:09')\n\n"
+               "    def test_minutos(self):\n        self.assertEqual(reloj.como_texto(185), '3:05')\n"),
+        "import reloj\nassert reloj.como_texto(3600) == '60:00', reloj.como_texto(3600)\nassert reloj.como_texto(5430) == '90:30'\n"),
     ("C", False): Instance(
         "ajustes", "Guardar y volver a cargar una preferencia en ajustes.py",
         "guardar(ruta, clave, valor) escribe la preferencia en un archivo JSON y cargar(ruta, clave, defecto) la devuelve, o el valor por defecto si no existe. El valor cero es válido.",
