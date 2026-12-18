@@ -19,3 +19,17 @@ Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
 - Evidencias: resultados de las pruebas, comparación de la simulación y límites en el commit y en el registro de validación.
 - Commit: 6a56a6f09026, a84aced85638
 - QA: [APPROVED](reviews/T001-review.md)
+
+### [ ] T002 — Verificar el fin de las respuestas fragmentadas
+
+- Estado: READY
+- Requisitos: SPEC-012-FR-002, SPEC-012-FR-004, SPEC-012-NFR-001
+- Criterios asociados: SPEC-012-AC-001, SPEC-012-AC-002, SPEC-012-AC-004
+- Dependencias: T001
+- Archivos: `tests/live_engine.py`, `tests/test_live_engine.py`, `docs/development/testing.md`, `docs/development/validation.md`
+- Implementación: corregir R1-01 de la [auditoría final](reviews/final-review.md). Verificar tamaños, delimitadores y final completo de la respuesta fragmentada de métricas con límites de lectura. Mantener el tratamiento de actividad y cola de T001. Documentar el alcance de la lectura.
+- Aceptación: un cuerpo fragmentado completo con cola positiva da ocupado y uno libre supera la comprobación. El mismo cuerpo con corte en el primer cero del tamaño del segundo fragmento, o antes del delimitador final, cierra las tres entradas por ocupación desconocida. No se reserva trabajo ni se sustituyen informes.
+- Validación: con hogar, raíz y datos temporales, `python3 -m unittest discover -s tests -p test_live_engine.py`, `python3 -m unittest discover -s tests -p test_review_cost.py`, `python3 tests/live_review.py --simulate` y `./custodia test`. Comparar la simulación con la base de T001.
+- Evidencias: regresión del corte, control positivo y resultados de las pruebas en el commit y el registro.
+- Commit: pendiente
+- QA: pendiente
