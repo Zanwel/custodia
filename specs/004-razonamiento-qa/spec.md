@@ -117,7 +117,7 @@ Las dos variantes son las del banco de SPEC-008. Solo se aplican a la revisión 
 
 - Un servidor que rechaza `reasoning_effort` en una revisión Alta aplica la recuperación técnica habitual y delega los intentos posteriores de ese perfil con motivo `rejected`.
 - Un cierre por longitud sin texto ni herramientas conserva la recuperación de QA. La orientación y la sesión nueva son reservas nuevas y aplican la política vigente.
-- SPEC-010 cierra sin recomendación, ya sea con el veredicto `conservar la vigente` o por cobertura incompleta: no se modifica `core/reasoning.py` y el coordinador propone al responsable cancelar esta especificación.
+- SPEC-010 cierra sin recomendación, ya sea con el veredicto `conservar la vigente`, por cobertura incompleta o por clasificación ciega imposible (cierre sin veredicto): no se modifica `core/reasoning.py`. Con el veredicto `conservar la vigente` o con cobertura incompleta, el coordinador propone al responsable cancelar esta especificación. Si la causa es la clasificación ciega imposible, no hay evidencia a favor ni en contra de la política, de modo que la especificación se mantiene en `READY` a la espera de un nuevo ensayo y el responsable decide si la cancela.
 
 ## Criterios de aceptación
 
