@@ -1,7 +1,7 @@
 # SPEC-010 · Ensayo real del esfuerzo de razonamiento en QA
 
 - Identificador: SPEC-010
-- Estado: DRAFT
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
 - Dependencias: SPEC-008, SPEC-012, SPEC-014
@@ -84,6 +84,14 @@ Un fallo de ejecución cierra el ensayo sin recomendación y conserva solo los a
 Sin cambios de CLI, configuración, panel, API, estado ni `custodia-sdd/1`.
 
 ## Aclaraciones
+
+2026-12-18. El responsable autoriza expresamente el uso de su motor local para ejecutar este ensayo y delega su ejecución en el coordinador. Alcance de la autorización: un carril, sin nube ni Internet, bajo las comprobaciones de [SPEC-012](../012-disponibilidad-motor/spec.md), con perfil, datos y raíz temporales, y publicando solo agregados. Sustituye a la exclusión anterior de esta sección. Queda fuera de la autorización cambiar la política de producción. Decisiones tomadas en su ausencia:
+
+- Los seis pares tienen una segunda instancia de la misma familia, con otros nombres y valores, para la ronda de casos nuevos.
+- Cobertura sin cambios respecto a SPEC-008: tres rondas de referencia con tres repeticiones por combinación y una ronda de casos nuevos con una repetición, más los planes manual y SDD de cada ronda.
+- Si no hay una persona disponible, la clasificación ciega la hace un agente independiente con contexto nuevo, que solo recibe la vista ciega de SPEC-014 y no conoce ni la variante ni la asignación. Las respuestas llegan al banco por entrada estándar. El veredicto registra esa limitación y nunca activa cambios. Si no se consigue una clasificación válida, el ensayo se cierra sin veredicto (AC-007).
+- El ensayo es reanudable: guarda en el directorio de datos temporal un estado privado con las revisiones y los planes ya terminados, que nunca se publica. Una interrupción cierra el ensayo con código 1 sin veredicto y se puede continuar sin repetir lo ya medido.
+- Los tokens de una revisión suman `tokens_in` y `tokens_out` de la sesión. Si el motor no informa de alguno, la medición se registra como ausente y no como cero.
 
 2026-12-18. La revisión de `397baf2` con respuestas simuladas mostró que los bloqueos temporales no bastan para detectar actividad ajena y que se puede elegir una alternativa más rápida pese a sus falsos OK. SPEC-012 y SPEC-014 pasan a ser dependencias de implementación. [SPEC-013](../013-evidencia-live/spec.md) documenta la reproducción de un falso OK interceptado en otra herramienta. No se requiere esa herramienta para ejecutar este ensayo. El responsable ha excluido el uso de su motor local. La creación de los borradores no autoriza a consumir inferencia.
 

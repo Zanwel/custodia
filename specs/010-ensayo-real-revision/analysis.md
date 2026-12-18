@@ -1,0 +1,32 @@
+# Análisis · SPEC-010
+
+## Cobertura
+
+Desde esta carpeta, `grep -E '^- \*\*SPEC-010-' spec.md` y `grep -E '^- (Requisitos|Criterios|Dependencias)' tasks.md` permiten reconstruir la cobertura. Desde la raíz se contrasta con `python3 -m unittest discover -s tests -p test_docs.py`.
+
+| Medida | Resultado |
+| --- | --- |
+| Requisitos | 6 funcionales y 1 no funcional |
+| Requisitos con criterio | 7 de 7 |
+| Requisitos con tarea | 7 de 7 |
+| Criterios con tarea | 8 de 8 |
+| Tareas sin requisitos o criterios | 0 de 6 |
+| Referencias inexistentes | 0 |
+| Criterios sin observación verificable | 0 |
+| Ciclos | 0 |
+
+## Consistencia entre artefactos
+
+El plan reutiliza sin modificarlos `Office`, `reasoning.decide`, las comprobaciones de SPEC-012, la evidencia de SPEC-013 y la puntuación y decisión de SPEC-014. La cobertura exigida es la de `check_coverage` de SPEC-008. La autorización del responsable consta en las aclaraciones.
+
+## Dependencias
+
+SPEC-008, SPEC-012, SPEC-013 y SPEC-014 están verificadas. SPEC-004 depende de esta especificación.
+
+## Hallazgos
+
+La cobertura completa exige 360 revisiones y 24 planes con un solo carril. La duración no se conoce antes de medir una revisión. El plan lo registra como riesgo, con estado reanudable y cierre honesto sin veredicto si la cobertura queda incompleta.
+
+## Resultado
+
+Sin hallazgos críticos o altos abiertos. Procede la revisión de especificación.

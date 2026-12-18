@@ -1,0 +1,92 @@
+# Tareas · SPEC-010
+
+## Orden y paralelismo
+
+T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_review.py` y las pruebas. T006 es operativa y exige el motor libre.
+
+## Implementación
+
+### [ ] T001 — Construir los seis pares de casos con su oráculo reservado
+
+- Estado: PENDING
+- Requisitos: SPEC-010-FR-001, SPEC-010-FR-004
+- Criterios asociados: SPEC-010-AC-001, SPEC-010-AC-005
+- Dependencias: ninguna
+- Archivos: `tests/review_cases.py`, `tests/test_review_trial.py`
+- Implementación: crear por familia A a F, y por instancia de referencia o nueva, un repositorio Git con la entrega correcta o defectuosa, su prueba pública y el script del oráculo, y una verificación en Bubblewrap.
+- Aceptación: la prueba pública pasa en ambas entregas, el oráculo pasa en la correcta y falla en la defectuosa en las doce instancias, y ningún nombre, contenido ni mensaje de commit revela el defecto.
+- Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
+- Evidencias: resultados de las pruebas, con Bubblewrap real, en el commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T002 — Ejecutar una revisión real con la política de cada variante
+
+- Estado: PENDING
+- Requisitos: SPEC-010-FR-001, SPEC-010-FR-004, SPEC-010-FR-006, SPEC-010-NFR-001
+- Criterios asociados: SPEC-010-AC-001, SPEC-010-AC-004, SPEC-010-AC-005, SPEC-010-AC-007, SPEC-010-AC-008
+- Dependencias: T001
+- Archivos: `tests/review_trial.py`, `tests/test_review_trial.py`
+- Implementación: ejecutar una sesión de QA desde una copia limpia con un solo carril, la política de la variante, la reserva y las comprobaciones de disponibilidad, hasta el primer dictamen aplicado con su comprobación, el bloqueo o 45 minutos, y devolver un `Run` con el oráculo fuera de los montajes del agente.
+- Aceptación: con un `Office` simulado, un `OK` seguido de dos comprobaciones fallidas cuenta un falso OK, una intercepción y ninguna detección, un `FAIL` es un rechazo, y un servicio activo cierra sin ejecutar. El plazo y la ausencia de dictamen dan una revisión inconclusa.
+- Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
+- Evidencias: resultados de las pruebas en el commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T003 — Recibir la clasificación ciega por entrada estándar
+
+- Estado: PENDING
+- Requisitos: SPEC-010-FR-002
+- Criterios asociados: SPEC-010-AC-002, SPEC-010-AC-007
+- Dependencias: T002
+- Archivos: `tests/review_trial.py`, `tests/test_review_trial.py`
+- Implementación: presentar la vista ciega de SPEC-014 y leer una línea por rechazo, vinculada por posición a la permutación privada, con interrupción ante una línea vacía, inválida o ausente.
+- Aceptación: la salida presentada no contiene la variante, el nivel ni las medidas, una entrada válida alimenta `classify` y una inválida o ausente cierra con código 1 sin veredicto.
+- Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
+- Evidencias: resultados de las pruebas en el commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T004 — Ejecutar los planes manual y SDD completos por variante
+
+- Estado: PENDING
+- Requisitos: SPEC-010-FR-003, SPEC-010-FR-004
+- Criterios asociados: SPEC-010-AC-003, SPEC-010-AC-005
+- Dependencias: T002
+- Archivos: `tests/review_trial.py`, `tests/test_review_trial.py`
+- Implementación: ejecutar cada plan sintético hasta terminar o hasta cuatro horas, aplicar el oráculo del plan al resultado final y devolver el peso aprobado que supera el oráculo con el tiempo y los tokens de todas las sesiones.
+- Aceptación: con un `Office` simulado, el peso solo suma las tareas aprobadas que superan el oráculo, el gasto total se informa con peso cero y el plazo cierra el plan sin peso adicional.
+- Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
+- Evidencias: resultados de las pruebas en el commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T005 — Orquestar el ensayo completo con estado reanudable y veredicto
+
+- Estado: PENDING
+- Requisitos: SPEC-010-FR-001, SPEC-010-FR-004, SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-NFR-001
+- Criterios asociados: SPEC-010-AC-004, SPEC-010-AC-005, SPEC-010-AC-006, SPEC-010-AC-007, SPEC-010-AC-008
+- Dependencias: T003, T004
+- Archivos: `tests/review_trial.py`, `tests/live_review.py`, `tests/test_review_trial.py`, `docs/development/testing.md`
+- Implementación: ordenar con rotación y alternancia, fijar y registrar la configuración antes de empezar, guardar el estado privado tras cada medida, comprobar la cobertura, pedir la clasificación y emitir el veredicto con `recommend`, con `--local` invocándolo.
+- Aceptación: con cobertura completa simulada el registro contiene el veredicto y los agregados y coincide con el de SPEC-014 para la misma matriz. Con cobertura incompleta, una interrupción, un servicio activo o una clasificación ausente cierra con código 1 sin veredicto y se puede reanudar sin repetir lo medido.
+- Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `python3 tests/live_review.py --simulate` y `./custodia test`
+- Evidencias: resultados de las pruebas en el commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T006 — Ejecutar el ensayo real y registrar su resultado
+
+- Estado: PENDING
+- Requisitos: SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-NFR-001
+- Criterios asociados: SPEC-010-AC-006
+- Dependencias: T005
+- Archivos: `docs/development/validation.md`, `docs/development/testing.md`
+- Implementación: medir una revisión de cada variante, ejecutar el ensayo completo con el motor autorizado, obtener la clasificación ciega y registrar el veredicto, la cobertura y los agregados por variante, o el cierre sin veredicto con su causa y su cobertura.
+- Aceptación: el registro contiene el veredicto o el cierre sin recomendación, la cobertura y los agregados por variante, sin contenidos de sesión, recibos ni rutas.
+- Validación: `./custodia test`
+- Evidencias: registro de validación y resultados de las pruebas en el commit.
+- Commit: pendiente
+- QA: pendiente
+
