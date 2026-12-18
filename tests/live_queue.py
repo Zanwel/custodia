@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from live_engine import Unavailable, available, reservation
+from live_evidence import Evidence, Failure, describe, queue_problems, rejection, watch_finish
 
 from core.common import DATA, git, now, save, settings
 from core.office import Office, checkpoint
@@ -17,6 +18,12 @@ class LiveOffice(Office):
     """Comunica al bucle principal el cierre preventivo del único carril local."""
 
     unavailable = None
+    evidence = None
+
+    def finish(self, snapshot, out):
+        if self.evidence is None:
+            return super().finish(snapshot, out)
+        watch_finish(self.evidence, self, snapshot, out, super().finish)
 
     def claim(self, lane):
         if lane == "local":
@@ -34,12 +41,15 @@ class LiveOffice(Office):
         return super().claim(lane)
 
 
-def main():
+def main(office=LiveOffice, clock=time.monotonic, sleep=time.sleep, limit=720, guard=reservation, check=available,
+         store=save, evidence=None):
     conf = dict(settings(), internet=False, parallel=1, escalate="")
-    with reservation(), tempfile.TemporaryDirectory(prefix="custodia-queue-") as name:
-        available(conf)
+    evidence = evidence or Evidence()
+    with guard(), tempfile.TemporaryDirectory(prefix="custodia-queue-") as name:
+        check(conf)
         folder = Path(name)
-        o = LiveOffice(folder, folder / ".state", conf)
+        o = office(folder, folder / ".state", conf)
+        o.evidence = evidence
         first = o.change(
             dict(
                 action="create",
@@ -67,6 +77,7 @@ test -s test_limites.py""",
         (folder / "uno/limites.py").write_text("def limitar(x,bajo,alto):\n    return min(x,alto)\n")
         p = o.items[0]
         p["head"] = checkpoint(folder / "uno", "Caso negativo para revisión")
+        seed = p["head"]
         p["tasks"][0]["phase"] = "QA"
         second = o.change(
             dict(
@@ -89,9 +100,9 @@ node -e 'const {suma}=require("./serie.cjs"); const a=require("node:assert/stric
         o.start()
         report = []
         try:
-            end = time.monotonic() + 720
+            end = clock() + limit
             seen = 0
-            while time.monotonic() < end:
+            while clock() < end:
                 if o.unavailable:
                     raise o.unavailable
                 projects = o.snapshot()["projects"]
@@ -106,7 +117,7 @@ node -e 'const {suma}=require("./serie.cjs"); const a=require("node:assert/stric
                     p["status"] == "blocked" for p in projects
                 ):
                     break
-                time.sleep(0.5)
+                sleep(0.5)
         finally:
             o.close()
         for path in sorted((folder / ".state/runs").glob("*/*.jsonl"), key=lambda p: p.name):
@@ -118,26 +129,21 @@ node -e 'const {suma}=require("./serie.cjs"); const a=require("node:assert/stric
                     project="uno" if path.parent.name == first else "dos",
                 )
             )
-        assert {p["status"] for p in o.items} == {"done"}
-        assert report[0]["project"] == "uno" and report[0]["phase"] == "QA"
-        # Los reintentos de una fase pueden continuar su sesión. QA y desarrollo nunca la comparten.
-        owners = {}
-        for item in report:
-            owner = (item["project"], item["phase"])
-            assert item["id"] and owners.setdefault(item["id"], owner) == owner
-        for project, expected in (("uno", ["QA", "FIX", "QA"]), ("dos", ["DEV", "QA"])):
-            phases = []
-            for item in report:
-                if item["project"] == project and phases[-1:] != [item["phase"]]:
-                    phases.append(item["phase"])
-            assert phases[:len(expected)] == expected and phases[-1] == "QA", phases
+        problems = queue_problems([p["status"] for p in o.items], report,
+                                  dict(uno=["QA", "FIX", "QA"], dos=["DEV", "QA"]))
+        found = rejection(evidence.snapshot(), first, seed)
+        print(describe(found), flush=True)
+        if problems:
+            raise Failure(" ".join(problems))
+        if not found["rejected"]:
+            raise Failure(describe(found) + " No se acredita el rechazo del revisor.")
         assert all(git(folder / d, "status", "--porcelain") == "" for d in ["uno", "dos"])
         print("OK · cola real", report, flush=True)
-        save(DATA / "live-queue.json", dict(at=now(), model=conf["model"], sessions=report))
+        store(DATA / "live-queue.json", dict(at=now(), model=conf["model"], sessions=report, review=found))
 
 
 if __name__ == "__main__":
     try:
         main()
-    except Unavailable as exc:
+    except (Unavailable, Failure) as exc:
         sys.exit(str(exc))
