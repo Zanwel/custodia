@@ -218,3 +218,75 @@ No se ejecutó el motor, la nube ni el ensayo. La viabilidad se evaluó por lect
 No se ejecutó el motor, la nube ni el ensayo. La viabilidad se evaluó por lectura del código. La autorización se comprobó solo como texto fechado en `spec.md`.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 4 · 2026-12-18
+
+- Especificación: SPEC-010
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `checklists/requirements.md` y la Definition of Ready
+- Fecha: 2026-12-18
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: los de la ronda 3 más el diff `0f7eb0f..5f94e78`, `specs/workflow.md` (estados y transiciones) y `specs/definition-of-ready.md`
+- Commit revisado: 5f94e789c1b0
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse --short=12 HEAD` y `git status --short` | `5f94e789c1b0`, árbol limpio |
+| `python3 -m unittest discover -s tests -p test_docs.py` | 56 pruebas correctas |
+| Diff `0f7eb0f..5f94e78` | Solo `spec.md`, `plan.md`, `tasks.md` y este informe |
+| Recuentos de `analysis.md` y del checklist | Coinciden con `spec.md` (7 FR, 1 NFR, 9 AC, 6 tareas) |
+
+### Estado de los hallazgos de la ronda 3
+
+| Id | Estado | Evidencia |
+| --- | --- | --- |
+| R3-01 | Resuelto | El plan siembra `qa=2` en D y el riesgo exige que la candidata difiera en A, B y D. Coherente con la aclaración. Queda un reparo menor de redacción (R4-01) |
+| R3-02 | Resuelto con reparo | La implementación de T003 y T005 exige ahora las pruebas de marca «provisional» y de aislamiento del directorio. Las líneas de Aceptación no las repiten (R4-01) |
+| R3-03 | Resuelto | Rendimiento alinea el piloto con una revisión por variante y un plan de cada tipo con la política vigente |
+| R3-04 | Resuelto | La decisión superada consta en Alternativas del plan, con su causa (NFR-001). Basta para IX.3 |
+| R3-05 | Resuelto | La aclaración declara el veredicto provisional solo informativo, sin sustituir a la persona y sin ser recomendación. FR-007, AC-009 y T006 impiden su cita por SPEC-004 y el paso a `VERIFIED` sin confirmación humana |
+
+### Decisión sobre R3-05
+
+Declarar el veredicto provisional como informativo basta sin pedir ahora confirmación. La especificación no puede llegar a `VERIFIED` sin la confirmación de una persona (FR-007, T006), y SPEC-004 depende de que SPEC-010 esté `VERIFIED`. La clasificación local usa el motor ya autorizado, sin nube ni cuota externa, así que cae dentro del alcance de la autorización (un carril, sin nube, bajo SPEC-012). No cambia la política de producción ni amplía permisos. La confirmación humana sigue siendo un requisito de cierre, no de `READY`.
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R4-01 | LOW | `tasks.md` T002, T003 y T005 (Aceptación) | SPEC-010-FR-007, SPEC-010-AC-009, SPEC-010-FR-001 | La marca provisional y el aislamiento solo se exigen en el campo Implementación. T002 pide «al menos dos familias» en lugar de las filas A, B y D con igualdad en C, E y F | Al implementar, trasladar esas comprobaciones a la Aceptación. No bloquea `READY` |
+| R4-02 | LOW | `tasks.md` T006 (Aceptación), `specs/workflow.md` transiciones | SPEC-010-FR-007 | Se pide que la especificación «permanezca en `IN_FINAL_REVIEW`» hasta la confirmación. Una decisión pendiente de una persona corresponde a `BLOCKED` con `- Bloqueo:`. La auditoría final solo aprueba tras la confirmación | Al llegar a T006, registrar el bloqueo según Bloqueos o esperar a la persona antes de pedir la auditoría final |
+
+### Criterios de la Definition of Ready
+
+| # | Estado | Evidencia propia |
+| --- | --- | --- |
+| 1 | Cumple | Objetivos O1 y O2 observables |
+| 2 | Cumple | Alcance y fuera de alcance delimitados |
+| 3 | Cumple | 8 requisitos MUST con criterio. La suite de documentos pasa |
+| 4 | Cumple | Nueve criterios Given/When/Then observables, incluido AC-009 |
+| 5 | Cumple | Sin preguntas abiertas de diseño. Suposiciones y decisiones tomadas registradas y la clasificación provisional acotada |
+| 6 | Cumple | `plan.md` con todos los apartados |
+| 7 | Cumple | Seis tareas con todos los campos. Reparo menor R4-01 |
+| 8 | Cumple | Cabecera, índice y tareas coherentes, sin ciclos |
+| 9 | Cumple | Riesgos con mitigación, incluidos duración, clasificadora provisional y equivalencia de la candidata |
+| 10 | Cumple | Tabla de constitución completa. Sin nube ni cuota externa |
+| 11 | Cumple | `analysis.md` sin hallazgos CRITICAL ni HIGH abiertos |
+| 12 | Cumple con esta ronda | Con veredicto `APPROVED` sobre `5f94e789c1b0`, que contiene los artefactos actuales |
+| 13 | Cumple | Autorización del motor con fecha y alcance. La clasificación local entra en ese alcance y la confirmación humana queda como condición de cierre |
+
+### Dimensiones de la política de QA
+
+- Cobertura y trazabilidad: ocho requisitos y nueve criterios con tarea.
+- Seguridad, aislamiento y privacidad: oráculo fuera de los montajes, directorio de clasificación sin estado, solo agregados.
+- Resiliencia: estado reanudable, plazos con reloj inyectado, límite de 72 horas.
+- Compatibilidad: sin cambios en `core/`, CLI ni panel.
+- Pruebas: motor y `Office` simulados con Bubblewrap real. Los reparos están en R4-01.
+
+### Limitaciones
+
+No se ejecutó el motor, la nube ni el ensayo. La viabilidad se evaluó por lectura del código y de los artefactos. La autorización se comprobó solo como texto fechado en `spec.md`.
+
+- Veredicto: APPROVED

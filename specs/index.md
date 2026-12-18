@@ -13,7 +13,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-007 | Productividad por trabajo aprobado | VERIFIED | Funcionalidad | SPEC-006 | [spec.md](007-productividad/spec.md) | [revisión final](007-productividad/reviews/final-review.md) |
 | SPEC-008 | Precisión y coste de la revisión independiente | VERIFIED | Funcionalidad | SPEC-007 | [spec.md](008-revision-eficiente/spec.md) | [revisión final](008-revision-eficiente/reviews/final-review.md) |
 | SPEC-009 | Capturas temporales y crecimiento de Git | VERIFIED | Funcionalidad | SPEC-006 | [spec.md](009-capturas/spec.md) | [revisión final](009-capturas/reviews/final-review.md) |
-| SPEC-010 | Ensayo real del esfuerzo de razonamiento en QA | IN_SPEC_REVIEW | Funcionalidad | SPEC-008, SPEC-012, SPEC-013, SPEC-014 | [spec.md](010-ensayo-real-revision/spec.md) | — |
+| SPEC-010 | Ensayo real del esfuerzo de razonamiento en QA | READY | Funcionalidad | SPEC-008, SPEC-012, SPEC-013, SPEC-014 | [spec.md](010-ensayo-real-revision/spec.md) | — |
 | SPEC-011 | Versionado coherente de Custodia | VERIFIED | Proceso | ninguna | [spec.md](011-versionado/spec.md) | [revisión final](011-versionado/reviews/final-review.md) |
 | SPEC-012 | Disponibilidad del motor antes de las pruebas de inferencia | VERIFIED | Corrección | SPEC-008 | [spec.md](012-disponibilidad-motor/spec.md) | [revisión final](012-disponibilidad-motor/reviews/final-review.md) |
 | SPEC-013 | Evidencia de detección y pruebas ejecutadas en live y live-queue | VERIFIED | Corrección | SPEC-012 | [spec.md](013-evidencia-live/spec.md) | [revisión final](013-evidencia-live/reviews/final-review.md) |
