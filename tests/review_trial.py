@@ -7,6 +7,7 @@ de todo directorio que vea el agente.
 
 import sys
 import tempfile
+import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import review_cases as cases
 from live_engine import available
 from live_evidence import Evidence, first_verdict, watch_finish
-from live_review import Run, policy
+from live_review import Interrupted, Run, policy
 
 from core import reasoning
 from core.common import git, settings
@@ -91,9 +92,13 @@ def seed(office, root, family, delivery, new):
 
 
 def review(variant, family, delivery, new=False, *, round=1, rep=0, conf=None, office_class=TrialOffice,
-           clock=time.time, sleep=time.sleep, check=available, limit=REVIEW_LIMIT):
-    """Una revisión programada. Devuelve un `Result`. Un servicio ocupado o un fallo técnico se propagan."""
+           clock=time.time, sleep=time.sleep, check=available, limit=REVIEW_LIMIT, timer=threading.Timer):
+    """Una revisión programada. Devuelve un `Result`. Un servicio ocupado o un fallo técnico se propagan.
+
+    La reserva de los bloqueos (SPEC-012) la mantiene quien orquesta el ensayo durante todas las revisiones."""
     conf = dict(conf or dict(settings(), internet=False, parallel=1, escalate=""))
+    if conf.get("reasoning_policy") != "adaptive" or not {"low", "high"} <= set(conf.get("reasoning_levels") or ()):
+        raise Interrupted("La comparación exige la política adaptativa con los niveles Bajo y Alto.")
     log = Evidence()
     outs, active, start = [], 0.0, clock()
     with tempfile.TemporaryDirectory(prefix="custodia-revision-") as name, decided(variant):
@@ -109,7 +114,14 @@ def review(variant, family, delivery, new=False, *, round=1, rep=0, conf=None, o
                 break
             _, snapshot = job
             began = clock()
-            out = office.execute(snapshot)
+            # Un vigilante interrumpe la sesión al agotar el plazo, de modo que ninguna puede colgar el ensayo.
+            watchdog = timer(max(0.0, limit - (began - start)), office.cancel.setdefault(snapshot["id"], threading.Event()).set)
+            watchdog.daemon = True
+            watchdog.start()
+            try:
+                out = office.execute(snapshot)
+            finally:
+                watchdog.cancel()
             active += clock() - began
             outs.append(out)
             office.finish(snapshot, out)
@@ -120,7 +132,7 @@ def review(variant, family, delivery, new=False, *, round=1, rep=0, conf=None, o
             sleep(max(0.0, task.get("retry", 0) / 1000 - clock()))
         modified = git(work, "rev-parse", "HEAD") != head or bool(git(work, "status", "--porcelain"))
     verdict, receipt, intercepted = None, "", False
-    if event and not modified:
+    if event and not modified and clock() - start <= limit:
         result = event["result"]
         verdict = "FAIL" if result == "FAIL" else "OK"
         intercepted = result == "QA_GATE"

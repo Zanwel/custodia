@@ -111,6 +111,23 @@ from core import reasoning  # noqa: E402
 from core.common import DEFAULT  # noqa: E402
 
 READY = dict(ok=True, detail="ok")
+ADAPTIVE = dict(DEFAULT, reasoning_policy="adaptive", reasoning_levels=["low", "high"], reasoning_effort="auto")
+
+
+class Idle:
+    """Vigilante de pruebas: registra el plazo y no interrumpe nada por sí mismo."""
+
+    created = []
+
+    def __init__(self, seconds, action):
+        self.seconds, self.action, self.daemon = seconds, action, False
+        Idle.created.append(self)
+
+    def start(self):
+        pass
+
+    def cancel(self):
+        self.cancelled = True
 
 
 class Ticker:
@@ -132,7 +149,8 @@ def scripted(results, clock, step=100.0, seen=None, notes=None, touch=None):
         def execute(self, snapshot):
             task = next(t for t in snapshot["tasks"] if t["id"] == snapshot["active"])
             if seen is not None:
-                seen.append(dict(task=dict(task), decide=reasoning.decide, root=self.root))
+                seen.append(dict(task=dict(task), decide=reasoning.decide, root=self.root,
+                                 decision=dict(self.busy[snapshot["id"]]["decision"])))
             if touch:
                 touch(self, snapshot)
             clock.tick(step)
@@ -160,7 +178,9 @@ def go(variant="vigente", family="A", delivery="defectuosa", results=("FAIL",), 
         original(self, *a, **k)
 
     office.__init__ = init
-    return trial.review(variant, family, delivery, extra.pop("new", False), conf=dict(DEFAULT), office_class=office,
+    conf = extra.pop("conf", ADAPTIVE)
+    extra.setdefault("timer", Idle)
+    return trial.review(variant, family, delivery, extra.pop("new", False), conf=dict(conf), office_class=office,
                         clock=clock, sleep=zero, check=extra.pop("check", lambda conf: READY), **extra)
 
 
@@ -244,17 +264,14 @@ class Review(unittest.TestCase):
                 self.assertEqual((task["weight"], bool(task["visual"]), bool(task["audit"]), task["qa"]),
                                  (attributes["weight"], attributes["visual"], attributes["audit"], attributes["qa"]))
 
-    def test_the_variant_policy_is_applied_and_restored(self):
-        adaptive = dict(DEFAULT, reasoning_policy="adaptive", reasoning_levels=["low", "high"],
-                        reasoning_effort="auto")
+    def test_the_effort_the_real_session_received_follows_the_variant(self):
         original = reasoning.decide
         chosen = {}
         for variant in ("vigente", "uniforme", "candidata"):
             for family in cases.FAMILIES:
                 seen = []
                 go(variant=variant, family=family, seen=seen)
-                task = seen[0]["task"]
-                chosen[(variant, family)] = seen[0]["decide"](adaptive, task)["effort"]
+                chosen[(variant, family)] = seen[0]["decision"]["effort"]
         self.assertIs(reasoning.decide, original)
         for family in cases.FAMILIES:
             self.assertEqual(chosen[("uniforme", family)], "high")
@@ -265,3 +282,33 @@ class Review(unittest.TestCase):
             self.assertEqual(chosen[("candidata", family)], chosen[("vigente", family)])
         for family in "ABD":
             self.assertNotEqual(chosen[("candidata", family)], chosen[("vigente", family)])
+
+    def test_the_policy_is_restored_even_if_the_session_raises(self):
+        original = reasoning.decide
+
+        def boom(office, snapshot):
+            raise RuntimeError("fallo")
+        with self.assertRaises(RuntimeError):
+            go(touch=boom)
+        self.assertIs(reasoning.decide, original)
+
+    def test_a_non_adaptive_or_incompatible_profile_is_refused_before_any_session(self):
+        import live_review
+        for conf in (dict(ADAPTIVE, reasoning_policy="configured"), dict(ADAPTIVE, reasoning_levels=["low"])):
+            seen = []
+            with self.subTest(conf=conf["reasoning_policy"], levels=conf["reasoning_levels"]):
+                with self.assertRaises(live_review.Interrupted):
+                    go(conf=conf, seen=seen)
+                self.assertEqual(seen, [])
+
+    def test_the_watchdog_is_armed_with_the_remaining_time_and_stops_the_session(self):
+        Idle.created.clear()
+        result = go(results=("SILENT", "FAIL"), step=1000.0)
+        self.assertEqual([round(t.seconds) for t in Idle.created], [2700, 1700])
+        self.assertTrue(all(getattr(t, "cancelled", False) for t in Idle.created))
+        self.assertEqual(result.run.verdict, "FAIL")
+
+    def test_a_verdict_that_arrives_after_the_deadline_is_not_scored(self):
+        result = go(results=("FAIL",), step=3000.0)
+        self.assertIsNone(result.run.verdict)
+        self.assertEqual(result.run.receipt, "")
