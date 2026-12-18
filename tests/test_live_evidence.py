@@ -129,6 +129,8 @@ CASES = {
             + "    def test_repeated(self):\n        for i in range(5):\n            with self.subTest(i=i): pass\n",
     "fifth_fails": "import unittest\nclass T(unittest.TestCase):\n"
                    + "".join(f"    def test_{c}(self): pass\n" for c in "abcd") + "    def test_e(self): self.fail()\n",
+    "subfail": "import unittest\nclass T(unittest.TestCase):\n" + "".join(f"    def test_{c}(self): pass\n" for c in "abcd")
+               + "    def test_e(self):\n        with self.subTest(i=1):\n            self.fail()\n",
     "forged": "import json, unittest\nprint('0123456789abcdef:' + json.dumps(dict(ok=['test_resumen.F.x'] * 9, bad=0)))\n"
               "class T(unittest.TestCase):\n    def test_a(self): pass\n",
 }
@@ -169,6 +171,12 @@ class Cases(unittest.TestCase):
             evidence.require_cases(counted)
         self.assertEqual(git(project_root, "status", "--porcelain"), "")
         self.assertFalse(list(project_root.rglob("__pycache__")))
+
+    def test_a_failure_inside_a_subtest_is_a_failed_case(self):
+        ok, bad = self.count("subfail")
+        self.assertEqual((len(ok), bad), (4, 1))
+        with self.assertRaisesRegex(evidence.Failure, "fallidos"):
+            evidence.require_cases((ok, bad))
 
     def test_output_printed_by_the_project_cannot_forge_the_count(self):
         ok, bad = self.count("forged")
