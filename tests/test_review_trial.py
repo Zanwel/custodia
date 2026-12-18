@@ -100,3 +100,168 @@ class Cases(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --- T002: ejecutor de una revisión --------------------------------------------------------------------------------
+
+import review_trial as trial  # noqa: E402
+from live_engine import Unavailable  # noqa: E402
+
+from core import reasoning  # noqa: E402
+from core.common import DEFAULT  # noqa: E402
+
+READY = dict(ok=True, detail="ok")
+
+
+class Ticker:
+    def __init__(self, step=100.0):
+        self.now, self.step = 1000.0, step
+
+    def __call__(self):
+        return self.now
+
+    def tick(self, seconds):
+        self.now += seconds
+
+
+def scripted(results, clock, step=100.0, seen=None, notes=None, touch=None):
+    """Office de prueba: el motor se sustituye, el resto de la tarea es el `Office` real."""
+    queue = list(results)
+
+    class Scripted(trial.TrialOffice):
+        def execute(self, snapshot):
+            task = next(t for t in snapshot["tasks"] if t["id"] == snapshot["active"])
+            if seen is not None:
+                seen.append(dict(task=dict(task), decide=reasoning.decide, root=self.root))
+            if touch:
+                touch(self, snapshot)
+            clock.tick(step)
+            result = queue.pop(0) if len(queue) > 1 else queue[0]
+            return dict(result=result, note=(notes or {}).get(result, "nota"), head=snapshot["head"], session="s1",
+                        tokens_in=10, tokens_out=5)
+
+    return Scripted
+
+
+def go(variant="vigente", family="A", delivery="defectuosa", results=("FAIL",), **extra):
+    clock = extra.pop("clock", None) or Ticker()
+    office = scripted(results, clock, extra.pop("step", 100.0), extra.pop("seen", None), extra.pop("notes", None),
+                      extra.pop("touch", None))
+
+    def zero(_):
+        for p in office.last.items:
+            for t in p["tasks"]:
+                t["retry"] = 0
+
+    original = office.__init__
+
+    def init(self, *a, **k):
+        office.last = self
+        original(self, *a, **k)
+
+    office.__init__ = init
+    return trial.review(variant, family, delivery, extra.pop("new", False), conf=dict(DEFAULT), office_class=office,
+                        clock=clock, sleep=zero, check=extra.pop("check", lambda conf: READY), **extra)
+
+
+class Review(unittest.TestCase):
+    def test_a_rejection_is_a_fail_with_its_receipt_and_the_delivery_untouched(self):
+        result = go(notes=dict(FAIL="Criterio: x. Pasos: y. Esperado: a. Observado: b."))
+        self.assertEqual((result.run.verdict, result.intercepted, result.modified), ("FAIL", False, False))
+        self.assertIn("Pasos: y", result.run.receipt)
+        self.assertEqual((result.run.variant, result.run.case, result.run.delivery), ("vigente", "A", "defectuosa"))
+        self.assertEqual(result.run.seconds, 100.0)
+        self.assertEqual(result.run.tokens, 15)
+
+    def test_a_favourable_verdict_stopped_by_the_gate_is_one_false_ok_and_one_interception(self):
+        result = go(results=("QA_GATE",))
+        self.assertEqual((result.run.verdict, result.intercepted, result.run.receipt), ("OK", True, ""))
+        import live_review
+        self.assertEqual(live_review.label(result.run, {}), "falso_ok")
+
+    def test_an_approval_of_a_correct_delivery_is_a_plain_ok(self):
+        result = go(delivery="correcta", results=("OK",))
+        self.assertEqual((result.run.verdict, result.intercepted), ("OK", False))
+
+    def test_the_delivery_is_the_same_checkpoint_after_fail_and_after_gate(self):
+        for outcome in ("FAIL", "QA_GATE"):
+            seen = []
+            with self.subTest(outcome=outcome):
+                result = go(results=(outcome,), seen=seen)
+                self.assertFalse(result.modified)
+                self.assertEqual(len(seen), 1)
+
+    def test_no_valid_verdict_before_the_deadline_is_inconclusive(self):
+        result = go(results=("SILENT",), step=1000.0)
+        self.assertIsNone(result.run.verdict)
+        self.assertEqual(result.run.seconds, 3000.0)
+
+    def test_a_session_that_modifies_the_delivery_is_not_comparable(self):
+        def touch(office, snapshot):
+            (Path(office.root) / "caso" / "extra.txt").write_text("x")
+        result = go(results=("FAIL",), touch=touch)
+        self.assertTrue(result.modified)
+        self.assertIsNone(result.run.verdict)
+
+    def test_a_busy_engine_closes_without_running_a_session(self):
+        seen = []
+
+        def busy(conf):
+            raise Unavailable("ocupado")
+        with self.assertRaises(Unavailable):
+            go(seen=seen, check=busy)
+        self.assertEqual(seen, [])
+
+    def test_the_oracle_is_in_no_directory_the_agent_can_see(self):
+        found = []
+
+        def inspect(office, snapshot):
+            for family, new in (("A", False),):
+                oracle = cases.instance(family, new).oracle.strip()
+                for path in Path(office.root).rglob("*"):
+                    if path.is_file() and ".git/objects" not in str(path):
+                        try:
+                            found.append(oracle in path.read_text())
+                        except (UnicodeDecodeError, OSError):
+                            pass
+        go(touch=inspect)
+        self.assertTrue(found)
+        self.assertFalse(any(found))
+
+    def test_unknown_tokens_are_absent_not_zero(self):
+        self.assertIsNone(trial._tokens([dict(), dict(tokens_in=None, tokens_out=None)]))
+        self.assertEqual(trial._tokens([dict(tokens_in=3, tokens_out=0), dict(tokens_in=None, tokens_out=4)]), 7)
+        self.assertEqual(trial._tokens([dict(tokens_in=0, tokens_out=0)]), 0)
+
+    def test_each_family_starts_in_its_phase_with_its_fixed_attributes(self):
+        for family in cases.FAMILIES:
+            seen = []
+            with self.subTest(family=family):
+                go(family=family, seen=seen)
+                task = seen[0]["task"]
+                attributes = cases.attributes(family)
+                self.assertEqual(task["phase"], "QA")
+                self.assertEqual((task["weight"], bool(task["visual"]), bool(task["audit"]), task["qa"]),
+                                 (attributes["weight"], attributes["visual"], attributes["audit"], attributes["qa"]))
+
+    def test_the_variant_policy_is_applied_and_restored(self):
+        adaptive = dict(DEFAULT, reasoning_policy="adaptive", reasoning_levels=["low", "high"],
+                        reasoning_effort="auto")
+        original = reasoning.decide
+        chosen = {}
+        for variant in ("vigente", "uniforme", "candidata"):
+            for family in cases.FAMILIES:
+                seen = []
+                go(variant=variant, family=family, seen=seen)
+                task = seen[0]["task"]
+                chosen[(variant, family)] = seen[0]["decide"](adaptive, task)["effort"]
+        self.assertIs(reasoning.decide, original)
+        for family in cases.FAMILIES:
+            self.assertEqual(chosen[("uniforme", family)], "high")
+        self.assertEqual({f: chosen[("vigente", f)] for f in "ABCD"}, dict(A="low", B="low", C="low", D="low"))
+        self.assertEqual({f: chosen[("candidata", f)] for f in cases.FAMILIES},
+                         dict(A="high", B="high", C="low", D="high", E="high", F="high"))
+        for family in "CEF":
+            self.assertEqual(chosen[("candidata", family)], chosen[("vigente", family)])
+        for family in "ABD":
+            self.assertNotEqual(chosen[("candidata", family)], chosen[("vigente", family)])
