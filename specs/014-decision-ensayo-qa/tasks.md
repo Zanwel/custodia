@@ -17,7 +17,7 @@ T002 depende de T001. Ambas modifican `tests/live_review.py` y `tests/test_revie
 - Aceptación: los tres textos del problema, sus variantes en mayúsculas y los casos ambiguos no llegan al clasificador. El paso sobre un límite bajo se conserva y el resultado no depende del orden de los datos.
 - Validación: `python3 -m unittest discover -s tests -p test_review_cost.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: d1ab1b995f26
+- Commit: d1ab1b995f26, effacc8afd35
 - QA: pendiente
 
 ### [ ] T002 — Decidir entre alternativas elegibles con una regla reproducible
