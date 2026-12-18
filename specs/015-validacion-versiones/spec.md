@@ -1,7 +1,7 @@
 # SPEC-015 · Detección de versiones omitidas y referencias legadas ausentes
 
 - Identificador: SPEC-015
-- Estado: IN_SPEC_REVIEW
+- Estado: IN_PROGRESS
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-011

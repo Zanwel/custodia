@@ -42,3 +42,50 @@
 Solo se evaluó el diseño. No existe implementación que ejecutar, de modo que la viabilidad se contrastó leyendo el código y con mutaciones en memoria. Ninguna limitación bloquea la aceptación una vez resueltos los hallazgos.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-18
+
+- Especificación: SPEC-015
+- Alcance: fases 1 a 6 (`spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `checklists/requirements.md`), Definition of Ready y estado de los hallazgos R1-01 a R1-05
+- Fecha: 2026-12-18
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/015-validacion-versiones/spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `checklists/requirements.md`, `specs/definition-of-ready.md`
+- Commit revisado: 18e1d417555b
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD 18e1d417555b, árbol limpio |
+| `./custodia test` con `HOME`, `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales | 371 pruebas, OK |
+| `git cat-file -t 397baf2` y fila de SPEC-015 en `specs/index.md` | Commit existente. Fila presente en IN_SPEC_REVIEW |
+| Regex del plan (`^ {1,3}##[ \t]+\S` y `^##\t[ \t]*\S`) sobre `document_text` del registro real | Sin coincidencias, sin falsos positivos |
+| Regex del plan sobre cadenas sintéticas | Detecta 1 a 3 espacios y `##` seguido de tabulación. No marca `  ##x`, `  ##` con texto en la línea siguiente, 4 espacios, tabulación inicial ni `###` |
+| Lectura de `parse_changelog`, `check_release_specs`, `check_versions` y las fixtures `CHANGELOG` y `FILES` | La tabla histórica independiente de las carpetas es viable. La sustitución con `patch.object` en `Detection.setUp` basta para las pruebas existentes: solo `Detection` y `Repository` llaman a `check_versions` |
+| Contraste con `CHANGELOG.md` y SPEC-011-FR-016 | 2.1.0: SPEC-001. 2.2.0: SPEC-002 y SPEC-003. Coincide con la tabla |
+| `git diff cd7b227 HEAD` | Solo cambian los artefactos de SPEC-015 y el informe, en respuesta a la ronda 1 |
+| Definition of Ready, 13 criterios | Cumplidos. El criterio 12 se satisface con esta ronda. El 13 consta en las aclaraciones (sin autorizaciones necesarias) |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 | Corregido con matiz | El plan separa la fixture existente (con tabla vacía sustituida) de una fixture derivada con las asignaciones reales. Los detalles de esa fixture quedan en R2-01 |
+| R1-02 | Corregido | La expresión usa `[ \t]+\S`, no cruza líneas y exige separación. Verificado. Los casos `  ##x` y `  ##` quedan descritos en las aclaraciones. Conviene que las regresiones los incluyan (ver R2-02) |
+| R1-03 | Corregido | AC-001 distingue el encabezado solo y el cuerpo también sangrado, y exige el diagnóstico en ambos |
+| R1-04 | Corregido | La tabla se exige siempre y por identificador, sin depender de las carpetas. Alternativas y riesgos lo recogen |
+| R1-05 | Corregido | El plan y la tarea nombran la sección «Validación de versiones» de `docs/development/testing.md` |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `plan.md:34` | SPEC-015-AC-002, SPEC-015-AC-003 | La fixture derivada solo se describe como «un registro con las asignaciones históricas reales». Para que pase sin falsos positivos necesita `core/common.py` y la fila de Configuración en 2.2.0, una sección 2.2.0 y carpetas `001-*`, `002-*` y `003-*`. SPEC-001 de `FILES` tiene `Versión: pendiente` y falla contra la sección 2.1.0 (`Versión de cabecera pendiente`), de modo que debe quedar sin cabecera o con 2.1.0 y MINOR | Anotar en la tarea o el plan esos requisitos de la fixture. No bloquea: se resuelve al implementar y la regresión de integridad lo detecta |
+| R2-02 | LOW | `plan.md:30`, `spec.md:68` | SPEC-015-AC-004 | AC-004 enumera ejemplos en cercas y comentarios, pero los casos negativos del diseño (`  ##x`, 4 espacios, tabulación inicial, `###`) no figuran entre los criterios ni en la estrategia de pruebas | Incluirlos en la lista de regresiones de T001 |
+
+### Limitaciones
+
+Solo se evaluó el diseño: no hay implementación. La viabilidad se contrastó con la lectura del código, la ejecución de la suite y la prueba de las expresiones sobre cadenas sintéticas. Ninguna limitación bloquea la aceptación.
+
+- Veredicto: APPROVED

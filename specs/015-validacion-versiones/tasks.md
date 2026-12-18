@@ -8,7 +8,7 @@ Una tarea obligatoria sin dependencias internas.
 
 ### [ ] T001 — Detectar encabezados no canónicos y asignaciones históricas perdidas
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-015-FR-001, SPEC-015-FR-002, SPEC-015-FR-003, SPEC-015-NFR-001
 - Criterios asociados: SPEC-015-AC-001, SPEC-015-AC-002, SPEC-015-AC-003, SPEC-015-AC-004
 - Dependencias: ninguna
