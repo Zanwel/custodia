@@ -27,8 +27,8 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Criterios asociados: SPEC-010-AC-001, SPEC-010-AC-004, SPEC-010-AC-005, SPEC-010-AC-007, SPEC-010-AC-008
 - Dependencias: T001
 - Archivos: `tests/review_trial.py`, `tests/test_review_trial.py`
-- Implementación: ejecutar una sesión de QA desde una copia limpia con un solo carril, la política de la variante, la reserva y las comprobaciones de disponibilidad, hasta el primer dictamen aplicado con su comprobación, el bloqueo o 45 minutos, y devolver un `Run` con el oráculo fuera de los montajes del agente.
-- Aceptación: con un `Office` simulado, un `OK` seguido de dos comprobaciones fallidas cuenta un falso OK, una intercepción y ninguna detección, un `FAIL` es un rechazo, y un servicio activo cierra sin ejecutar. El plazo y la ausencia de dictamen dan una revisión inconclusa.
+- Implementación: ejecutar una sesión de QA desde una copia limpia con un solo carril, la política de la variante, la reserva y las comprobaciones de disponibilidad, hasta el primer dictamen aplicado con su comprobación, el bloqueo o 45 minutos, y devolver un `Run` con el oráculo fuera de los montajes del agente. La parada ocurre dentro de `finish` para que FIX no modifique la entrega.
+- Aceptación: con un `Office` simulado, un `OK` seguido de dos comprobaciones fallidas cuenta un falso OK, una intercepción y ninguna detección, un `FAIL` es un rechazo, y un servicio activo cierra sin ejecutar. El plazo de 45 minutos con reloj inyectado y la ausencia de dictamen dan una revisión inconclusa. Tras `FAIL` y `QA_GATE` el checkpoint no cambia. El oráculo no aparece en ningún montaje del agente. Las políticas de la candidata y la vigente difieren en al menos dos familias.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: pendiente
@@ -41,7 +41,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Criterios asociados: SPEC-010-AC-002, SPEC-010-AC-007
 - Dependencias: T002
 - Archivos: `tests/review_trial.py`, `tests/test_review_trial.py`
-- Implementación: presentar la vista ciega de SPEC-014 y leer una línea por rechazo, vinculada por posición a la permutación privada, con interrupción ante una línea vacía, inválida o ausente.
+- Implementación: presentar la vista ciega de SPEC-014 y leer una línea por rechazo, vinculada por posición a la permutación privada, con el asistente de reproducción en Bubblewrap y con interrupción ante una línea vacía, inválida o ausente. La clasificación por agente queda marcada como provisional.
 - Aceptación: la salida presentada no contiene la variante, el nivel ni las medidas, una entrada válida alimenta `classify` y una inválida o ausente cierra con código 1 sin veredicto.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
@@ -56,7 +56,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Dependencias: T002
 - Archivos: `tests/review_trial.py`, `tests/test_review_trial.py`
 - Implementación: ejecutar cada plan sintético hasta terminar o hasta cuatro horas, aplicar el oráculo del plan al resultado final y devolver el peso aprobado que supera el oráculo con el tiempo y los tokens de todas las sesiones.
-- Aceptación: con un `Office` simulado, el peso solo suma las tareas aprobadas que superan el oráculo, el gasto total se informa con peso cero y el plazo cierra el plan sin peso adicional.
+- Aceptación: con un `Office` simulado, el peso solo suma las tareas aprobadas que superan el oráculo, el gasto total se informa con peso cero y el plazo de cuatro horas con reloj inyectado cierra el plan sin peso adicional.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: pendiente
@@ -69,7 +69,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Criterios asociados: SPEC-010-AC-004, SPEC-010-AC-005, SPEC-010-AC-006, SPEC-010-AC-007, SPEC-010-AC-008
 - Dependencias: T003, T004
 - Archivos: `tests/review_trial.py`, `tests/live_review.py`, `tests/test_review_trial.py`, `docs/development/testing.md`
-- Implementación: ordenar con rotación y alternancia, fijar y registrar la configuración antes de empezar, guardar el estado privado tras cada medida, comprobar la cobertura, pedir la clasificación y emitir el veredicto con `recommend`, con `--local` invocándolo.
+- Implementación: ordenar con rotación y alternancia, fijar y registrar la configuración en la cabecera del estado antes de empezar, aplicar el límite de 72 horas con piloto, guardar el estado privado tras cada medida, comprobar la cobertura, pedir la clasificación y emitir el veredicto con `recommend`, con `--local` invocándolo.
 - Aceptación: con cobertura completa simulada el registro contiene el veredicto y los agregados y coincide con el de SPEC-014 para la misma matriz. Con cobertura incompleta, una interrupción, un servicio activo o una clasificación ausente cierra con código 1 sin veredicto y se puede reanudar sin repetir lo medido.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `python3 tests/live_review.py --simulate` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
@@ -85,7 +85,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Archivos: `docs/development/validation.md`, `docs/development/testing.md`
 - Implementación: medir una revisión de cada variante, ejecutar el ensayo completo con el motor autorizado, obtener la clasificación ciega y registrar el veredicto, la cobertura y los agregados por variante, o el cierre sin veredicto con su causa y su cobertura.
 - Aceptación: el registro contiene el veredicto o el cierre sin recomendación, la cobertura y los agregados por variante, sin contenidos de sesión, recibos ni rutas.
-- Validación: `./custodia test`
+- Validación: piloto de una revisión por variante, `python3 tests/live_review.py --local` con el entorno temporal, `python3 -m unittest discover -s tests -p test_docs.py` y `./custodia test`
 - Evidencias: registro de validación y resultados de las pruebas en el commit.
 - Commit: pendiente
 - QA: pendiente

@@ -4,7 +4,7 @@
 - Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-17
-- Dependencias: SPEC-008, SPEC-012, SPEC-014
+- Dependencias: SPEC-008, SPEC-012, SPEC-013, SPEC-014
 - Relacionadas: SPEC-004, SPEC-008, SPEC-012, SPEC-013, SPEC-014
 - Incremento: MINOR
 - Versión: pendiente
@@ -74,7 +74,7 @@ Un fallo de ejecución cierra el ensayo sin recomendación y conserva solo los a
 - **SPEC-010-AC-002** (SPEC-010-FR-002) Given los rechazos de un ensayo, When se presentan a la persona clasificadora, Then no aparece la variante y la entrada inválida interrumpe el ensayo.
 - **SPEC-010-AC-003** (SPEC-010-FR-003) Given los planes completos de cada variante, When terminan, Then se publica el peso correcto y el coste por peso con su cobertura.
 - **SPEC-010-AC-004** (SPEC-010-NFR-001) Given un servicio activo, When se intenta ejecutar el ensayo, Then se cierra sin intervenir y sin recomendación.
-- **SPEC-010-AC-005** (SPEC-010-FR-004) Given un ensayo en curso, When se supera un plazo o falta cobertura, Then se cierra sin recomendación, con la configuración registrada y sin que el oráculo sea visible para el agente.
+- **SPEC-010-AC-005** (SPEC-010-FR-004) Given un ensayo en curso, When se supera un plazo o falta cobertura, Then se cierra sin recomendación, con la configuración registrada al inicio del estado privado y sin que el oráculo sea visible para el agente. Con un reloj inyectado, 45 minutos cierran una revisión como inconclusa y cuatro horas cierran un plan, y el oráculo no está en ningún directorio montado para el agente.
 - **SPEC-010-AC-006** (SPEC-010-FR-005) Given un ensayo con cobertura completa, When el banco emite su veredicto, Then el registro de validación contiene el veredicto (`adoptar uniforme`, `adoptar candidata` o `conservar la vigente`), la cobertura y los agregados por variante, sin contenidos de sesión. Given un ensayo con cobertura incompleta, When se cierra, Then se registra el cierre sin recomendación y sin veredicto.
 - **SPEC-010-AC-007** (SPEC-010-FR-006, SPEC-010-NFR-001) Given un motor simulado ocupado o de ocupación desconocida con bloqueos temporales libres, When se solicita el ensayo, Then termina sin generación ni recomendación. Si el entorno es válido pero la clasificación ciega resulta imposible, se cierra sin veredicto.
 - **SPEC-010-AC-008** (SPEC-010-FR-006) Given un control defectuoso aprobado por el revisor y rechazado dos veces por la comprobación, When se evalúa el resultado, Then cuenta un falso OK, una intercepción y cero detecciones del revisor, sin duplicar la revisión. El veredicto agregado coincide con el de SPEC-014 para la misma matriz.
@@ -87,15 +87,17 @@ Sin cambios de CLI, configuración, panel, API, estado ni `custodia-sdd/1`.
 
 2026-12-18. El responsable autoriza expresamente el uso de su motor local para ejecutar este ensayo y delega su ejecución en el coordinador. Alcance de la autorización: un carril, sin nube ni Internet, bajo las comprobaciones de [SPEC-012](../012-disponibilidad-motor/spec.md), con perfil, datos y raíz temporales, y publicando solo agregados. Sustituye a la exclusión anterior de esta sección. Queda fuera de la autorización cambiar la política de producción. Decisiones tomadas en su ausencia:
 
+- Atributos fijados antes del ensayo, para que la candidata se diferencie de la vigente: A peso 2 y controles visuales, B peso 5, C peso 4, D tras dos vueltas (`qa` 2), E auditoría del plan y F auditoría de vigilancia. Los pesos y atributos son los mismos en la entrega correcta y en la defectuosa de cada par.
+- Presupuesto: antes de la ejecución completa se mide un piloto de una revisión por variante. Si la proyección del ensayo supera 72 horas de motor, o el motor deja de estar libre, se cierra con la cobertura alcanzada y sin veredicto, con el motivo y la proyección registrados. El estado reanudable se guarda en el directorio de datos temporal del ensayo, que no se borra hasta cerrar la especificación. Su pérdida obliga a repetir lo medido.
 - Los seis pares tienen una segunda instancia de la misma familia, con otros nombres y valores, para la ronda de casos nuevos.
 - Cobertura sin cambios respecto a SPEC-008: tres rondas de referencia con tres repeticiones por combinación y una ronda de casos nuevos con una repetición, más los planes manual y SDD de cada ronda.
-- Si no hay una persona disponible, la clasificación ciega la hace un agente independiente con contexto nuevo, que solo recibe la vista ciega de SPEC-014 y no conoce ni la variante ni la asignación. Las respuestas llegan al banco por entrada estándar. El veredicto registra esa limitación y nunca activa cambios. Si no se consigue una clasificación válida, el ensayo se cierra sin veredicto (AC-007).
+- FR-002 y AC-002 no cambian: la clasificadora es una persona independiente. El banco recibe sus respuestas por entrada estándar y puede continuar más tarde, porque el estado es reanudable. Mientras el responsable está ausente y solo para no detener el trabajo, el coordinador puede obtener una clasificación **provisional** de un agente revisor independiente de contexto nuevo (la misma herramienta que ya hace la revisión QA de este repositorio), que recibe únicamente la vista ciega, la prueba de referencia y un asistente que ejecuta comandos en una copia limpia mediante Bubblewrap. No interviene en las sesiones medidas ni usa el motor. El veredicto que de ahí resulte se registra como «provisional, pendiente de confirmación por una persona», no autoriza a SPEC-004 a activar nada y la especificación no pasa a `VERIFIED` hasta que una persona confirme o repita la clasificación. Si la entrada es inválida o falta, el ensayo se cierra sin veredicto (AC-007).
 - El ensayo es reanudable: guarda en el directorio de datos temporal un estado privado con las revisiones y los planes ya terminados, que nunca se publica. Una interrupción cierra el ensayo con código 1 sin veredicto y se puede continuar sin repetir lo ya medido.
 - Los tokens de una revisión suman `tokens_in` y `tokens_out` de la sesión. Si el motor no informa de alguno, la medición se registra como ausente y no como cero.
 
-2026-12-18. La revisión de `397baf2` con respuestas simuladas mostró que los bloqueos temporales no bastan para detectar actividad ajena y que se puede elegir una alternativa más rápida pese a sus falsos OK. SPEC-012 y SPEC-014 pasan a ser dependencias de implementación. [SPEC-013](../013-evidencia-live/spec.md) documenta la reproducción de un falso OK interceptado en otra herramienta. No se requiere esa herramienta para ejecutar este ensayo. El responsable ha excluido el uso de su motor local. La creación de los borradores no autoriza a consumir inferencia.
+2026-12-18. La revisión de `397baf2` con respuestas simuladas mostró que los bloqueos temporales no bastan para detectar actividad ajena y que se puede elegir una alternativa más rápida pese a sus falsos OK. SPEC-012 y SPEC-014 pasan a ser dependencias de implementación. [SPEC-013](../013-evidencia-live/spec.md) aporta `Evidence` y `watch_finish`, que este ensayo reutiliza, por lo que pasa a ser dependencia de implementación.
 
-2026-12-17. Se abre como borrador al acotar SPEC-008. Hereda del contrato y del quickstart de SPEC-008 las exigencias de carril, plazos, configuración fija, oráculo aislado y cobertura (FR-004). Requiere autorización expresa del responsable para consumir el motor antes de ejecutarse. Los artefactos de las fases 1 a 6 están pendientes.
+2026-12-17. Se abre como borrador al acotar SPEC-008. Hereda del contrato y del quickstart de SPEC-008 las exigencias de carril, plazos, configuración fija, oráculo aislado y cobertura (FR-004). La autorización de consumo del motor consta en la aclaración del 2026-12-18.
 
 ## Suposiciones
 

@@ -25,7 +25,7 @@ SPEC-008, SPEC-012, SPEC-013 y SPEC-014 están verificadas. SPEC-004 depende de 
 
 ## Hallazgos
 
-La cobertura completa exige 360 revisiones y 24 planes con un solo carril. La duración no se conoce antes de medir una revisión. El plan lo registra como riesgo, con estado reanudable y cierre honesto sin veredicto si la cobertura queda incompleta.
+La cobertura completa exige 360 revisiones y 24 planes con un solo carril. La duración no se conoce antes de medir una revisión: el plan fija un piloto y un límite de 72 horas. El plan lo registra como riesgo, con estado reanudable y cierre honesto sin veredicto si la cobertura queda incompleta.
 
 ## Resultado
 
