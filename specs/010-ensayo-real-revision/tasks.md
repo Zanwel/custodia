@@ -8,7 +8,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T001 — Construir los seis pares de casos con su oráculo reservado
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-010-FR-001, SPEC-010-FR-004
 - Criterios asociados: SPEC-010-AC-001, SPEC-010-AC-005
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: la prueba pública pasa en ambas entregas, el oráculo pasa en la correcta y falla en la defectuosa en las doce instancias, y ningún nombre, contenido ni mensaje de commit revela el defecto.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas, con Bubblewrap real, en el commit.
-- Commit: pendiente
+- Commit: 612cd67a86c3
 - QA: pendiente
 
 ### [ ] T002 — Ejecutar una revisión real con la política de cada variante
