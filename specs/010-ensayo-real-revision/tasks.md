@@ -36,7 +36,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T003 — Recibir la clasificación ciega por entrada estándar
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-010-FR-002, SPEC-010-FR-007
 - Criterios asociados: SPEC-010-AC-002, SPEC-010-AC-007, SPEC-010-AC-009
 - Dependencias: T002
@@ -45,7 +45,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: la salida presentada no contiene la variante, el nivel ni las medidas, una entrada válida alimenta `classify` y una inválida o ausente cierra con código 1 sin veredicto.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: pendiente
+- Commit: 0005c982e751
 - QA: pendiente
 
 ### [ ] T004 — Ejecutar los planes manual y SDD completos por variante
