@@ -6,9 +6,9 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 
 ## Implementación
 
-### [ ] T001 — Acreditar por separado el rechazo del revisor en live-queue
+### [x] T001 — Acreditar por separado el rechazo del revisor en live-queue
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-013-FR-001, SPEC-013-FR-002
 - Criterios asociados: SPEC-013-AC-001, SPEC-013-AC-002
 - Dependencias: ninguna
@@ -18,11 +18,11 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 - Validación: `python3 -m unittest discover -s tests -p test_live_evidence.py`, `python3 -m unittest discover -s tests -p test_live_engine.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: 5a789ab7333d
-- QA: pendiente
+- QA: [APPROVED](reviews/T001-review.md)
 
 ### [ ] T002 — Exigir cuatro casos distintos ejecutados en live
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-013-FR-003, SPEC-013-NFR-001
 - Criterios asociados: SPEC-013-AC-003, SPEC-013-AC-004
 - Dependencias: T001
