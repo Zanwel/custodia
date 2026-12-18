@@ -38,3 +38,51 @@
 No se usó el motor local ni la nube. Las sesiones de agente se sustituyeron por dobles en `sandbox.invoke`, de modo que no se evaluó el comportamiento real del revisor ni la ausencia de ediciones del agente en la copia. La viabilidad del Office real se comprobó con Bubblewrap real y una configuración sintética. El efecto de `reservation()` frente a un panel activo no se ejecutó. Ninguna limitación bloquea el veredicto, que se basa en R1-01.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-18
+
+- Especificación: SPEC-010
+- Alcance: T002 (ejecutar una revisión real con la política de cada variante), tras CHANGES_REQUESTED
+- Fecha: 2026-12-18
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: `tests/review_trial.py`, `tests/test_review_trial.py`, `specs/010-ensayo-real-revision/{plan,tasks}.md`, `core/office.py` (`cancel`, `stopper`, `session_state`), ronda 1 de este informe
+- Commit revisado: 58597c19c3d1
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git diff c89fdf803892 HEAD` | HEAD es 58597c19c3d1, árbol limpio. El diff toca `review_trial.py`, su prueba, `plan.md`, `tasks.md` y este informe |
+| `python3 -m unittest discover -s tests -p test_review_trial.py` (HOME, CUSTODIA_ROOT y CUSTODIA_DATA temporales) | 23 pruebas, OK |
+| `./custodia test` (mismo entorno temporal) | 435 pruebas, OK |
+| Sonda con `Office` real, un doble cuyo `execute` espera el evento `office.cancel[pid]` hasta 20 s, temporizador `threading.Timer` real y `limit=2` | La sesión se despierta a 1,99 s con el evento activado, la revisión termina en 2,0 s con `verdict=None`, `modified=False`. R1-01 resuelto |
+| Sonda con doble que espera la cancelación y devuelve `FAIL` después, `limit=1` | `verdict=None`, recibo vacío: el dictamen tardío no se puntúa |
+| Sonda con `reasoning_policy=configured` | `Interrupted` antes de crear el `Office` (la prueba comprueba además que no se ejecuta ninguna sesión). Con niveles `["low"]` también se rechaza |
+| `busy[...]["decision"]["effort"]` de la sesión real | Lo comprueba la prueba por variante y familia (uniforme `high`, candidata igual a vigente salvo en A, B y D); en la sonda uniforme/A da `high`. R1-03 resuelto |
+| Restauración de `reasoning.decide` con excepción en `execute` | Restaurada (sonda y prueba) |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R1-01 | Resuelto | `tests/review_trial.py:117-129,135` | SPEC-010-FR-004, SPEC-010-AC-005 | El vigilante activa el evento de cancelación del Office al agotar el plazo y se desactiva en `finally`. Un dictamen posterior al plazo se descarta. Verificado con temporizador real | Ninguna |
+| R1-02 | Resuelto | `plan.md` (diseño 2), `tasks.md` T002 | SPEC-010-FR-006, SPEC-010-NFR-001 | El reparto queda registrado: T002 comprueba disponibilidad antes de cada sesión y T005 mantiene la reserva. Ver R2-01 | Ver R2-01 |
+| R1-03 | Resuelto | `tests/review_trial.py:100-102`, `tests/test_review_trial.py` | SPEC-010-FR-001, SPEC-010-AC-001 | Se exige perfil adaptativo con niveles Bajo y Alto antes de toda sesión y la prueba lee la decisión real de la sesión | Ninguna |
+| R1-04 | LOW | `tests/test_review_trial.py` | SPEC-010-AC-001, SPEC-010-AC-008 | Sin cambios: `Scripted` sigue sustituyendo `execute`. Aceptado como deuda LOW declarada por el encargo | Opcional; cubrirlo con `sandbox.invoke` sustituido en T005 o T006 |
+| R2-01 | LOW | `specs/010-ensayo-real-revision/tasks.md` (T005) | SPEC-010-FR-006, SPEC-010-NFR-001 | T002 delega la reserva en T005, pero la Implementación y la Aceptación de T005 no la mencionan ni exigen una prueba de ocupación del bloqueo. Solo el plan (línea de riesgos y de recursos) la cita | Añadir a T005 la toma de `reservation()` durante todo el ensayo y una prueba de bloqueo ocupado. No bloquea T002 |
+| R2-02 | LOW | `tests/review_trial.py:117-121` | SPEC-010-FR-004 | El evento de cancelación queda activado tras el plazo. Hoy no afecta porque el bucle termina, pero el `Office` y su `cancel` se descartan con el directorio temporal, así que no hay fuga a otras revisiones. Solo se anota por si T005 reutiliza el `Office` | Ninguna por ahora |
+
+### Evaluación por dimensiones
+
+- Corrección y requisitos: el plazo se impone dentro de la sesión, el dictamen tardío se descarta, la política no adaptativa se rechaza pronto y el esfuerzo efectivo sigue a la variante.
+- Pruebas: 23 y 435 pruebas pasan. Las pruebas del vigilante usan un temporizador simulado (`Idle`); la interrupción real se comprobó con una sonda propia y con `threading.Timer` real, y no está protegida por una prueba del repositorio (cubierto por la deuda R1-04 en espíritu, LOW).
+- Seguridad y privacidad: sin rutas personales, secretos ni uso de `.local/`. El oráculo sigue fuera del directorio del agente.
+- Mantenibilidad y documentación: plan y tareas coinciden con el código.
+- Alcance: solo cambian los archivos de T002 y sus artefactos.
+
+### Limitaciones
+
+No se usó el motor local ni la nube. La interrupción real se verificó con un doble en `execute`, no con una sesión real de agente bajo Bubblewrap; no se ejecutó `reservation()` frente a un panel activo.
+
+- Veredicto: APPROVED
