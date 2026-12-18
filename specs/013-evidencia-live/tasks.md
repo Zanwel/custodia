@@ -22,7 +22,7 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 
 ### [ ] T002 — Exigir cuatro casos distintos ejecutados en live
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-013-FR-003, SPEC-013-NFR-001
 - Criterios asociados: SPEC-013-AC-003, SPEC-013-AC-004
 - Dependencias: T001
@@ -31,7 +31,7 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 - Aceptación: un método con tres funciones libres cuenta uno y tres casos válidos con uno omitido cuenta tres, y ambos fallan. Cuatro casos distintos con el control externo satisfecho pasan y registran el total.
 - Validación: `python3 -m unittest discover -s tests -p test_live_evidence.py` y `./custodia test`
 - Evidencias: resultados de las pruebas, incluido el recuento real en Bubblewrap.
-- Commit: pendiente
+- Commit: 2bc69fc49fae
 - QA: pendiente
 
 ### [ ] T003 — Distinguir la causa de cierre de los dos recorridos
