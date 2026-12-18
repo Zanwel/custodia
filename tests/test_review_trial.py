@@ -833,3 +833,67 @@ class Trial(unittest.TestCase):
             trial.reproduce(dest, 9, "true")
         self.assertTrue(trial.reproduce(dest, 1, "true")[0])
         self.assertFalse(trial.reproduce(dest, 1, "false")[0])
+
+    def test_a_busy_engine_for_the_provisional_classifier_closes_with_a_message(self):
+        def ask(runs, seed, **kw):
+            raise Unavailable("ocupado")
+        with self.assertRaises(Interrupted) as raised:
+            conduct(self.data, Fakes(), classifier="provisional", provisional_run=ask)
+        self.assertIn("sin veredicto", str(raised.exception))
+        saved = json.loads(self.state.read_text())
+        self.assertEqual(len(saved["runs"]) + len(saved["plans"]), 384)
+        self.assertIsNone(saved["classification"])
+
+    def test_the_reservation_is_sequential_never_nested_and_works_with_the_real_locks(self):
+        depth, peak = [0], [0]
+
+        @contextlib.contextmanager
+        def guard():
+            depth[0] += 1
+            peak[0] = max(peak[0], depth[0])
+            try:
+                yield
+            finally:
+                depth[0] -= 1
+
+        def ask(runs, seed, **kw):
+            return ["reproducido"] * len([r for r in runs if r.verdict == "FAIL"])
+        trial.conduct(dict(CONF), self.data, review=Fakes().review, plan=Fakes().plan, guard=guard,
+                      check=lambda c: READY, classifier="provisional", provisional_run=ask, out=lambda t: None)
+        self.assertEqual((peak[0], depth[0]), (1, 0))
+        from live_engine import reservation
+
+        from core import common
+        (self.data / "r").mkdir()
+        with patch.object(common, "DATA", self.data / "d"), patch.object(common, "ROOT", self.data / "r"):
+            with reservation(previous=False):
+                with self.assertRaises(Unavailable):
+                    with reservation(previous=False):
+                        pass
+            with reservation(previous=False):
+                pass
+
+    def test_a_state_with_missing_keys_or_malformed_rows_is_refused_and_kept(self):
+        good = {"config": trial.fixed_config(CONF, 3, 3, 7), "runs": [], "plans": [], "pilot": None, "classification": None}
+        for bad in (dict(good, runs=[{"variant": "vigente"}]), dict(good, plans=[1]), dict(good, pilot={"x": 1}),
+                    dict(good, classification={"answers": []}), dict(good, config=[]), [1], dict(good, runs="x")):
+            with self.subTest(bad=str(bad)[:40]):
+                self.state.write_text(json.dumps(bad))
+                before = self.state.read_bytes()
+                with self.assertRaises(Interrupted):
+                    conduct(self.data, Fakes())
+                self.assertEqual(self.state.read_bytes(), before)
+        self.state.write_text(json.dumps({k: v for k, v in good.items() if k not in ("pilot", "classification")}))
+        with self.assertRaises(Interrupted):
+            conduct(self.data, Fakes(fail_at=2))  # sin pilot ni classification se completan y el ensayo avanza
+
+    def test_state_and_result_files_are_private_to_the_owner(self):
+        import stat
+        conduct(self.data, Fakes())
+        for name in (trial.STATE_FILE, trial.RESULT_FILE):
+            self.assertEqual(stat.S_IMODE((self.data / name).stat().st_mode), 0o600)
+
+    def test_reproduce_rejects_a_non_numeric_entry(self):
+        for number in ("x", "1; ls", "-1", ""):
+            with self.assertRaises(Interrupted):
+                trial.reproduce(self.data, number, "true")

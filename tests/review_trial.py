@@ -382,7 +382,10 @@ def write_json(path, data):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(path.name + ".tmp")
-    temp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # el estado lleva recibos: solo el propietario
+    with os.fdopen(fd, "w") as handle:
+        handle.write(json.dumps(data, ensure_ascii=False, indent=1))
+    os.chmod(temp, 0o600)
     os.replace(temp, path)
 
 
@@ -393,8 +396,21 @@ def read_state(path):
         return None
     except (OSError, ValueError, RecursionError):
         raise Interrupted("El estado del ensayo no se puede leer. Se conserva sin tocar.") from None
-    if not isinstance(data, dict) or not all(k in data for k in ("config", "runs", "plans")):
+    run_keys = {"variant", "round", "case", "delivery", "rep", "verdict", "seconds", "tokens", "receipt", "new"}
+    plan_keys = {"variant", "round", "plan", "weight", "seconds", "tokens", "new"}
+    if (not isinstance(data, dict) or not all(k in data for k in ("config", "runs", "plans"))
+            or not isinstance(data["config"], dict) or not isinstance(data["runs"], list)
+            or not isinstance(data["plans"], list)
+            or not all(isinstance(r, dict) and run_keys <= set(r) for r in data["runs"])
+            or not all(isinstance(r, dict) and plan_keys <= set(r) for r in data["plans"])
+            or not (data.get("pilot") is None or (isinstance(data["pilot"], dict) and {"review_seconds", "plan_seconds"}
+                                                  <= set(data["pilot"])))
+            or not (data.get("classification") is None or (isinstance(data["classification"], dict)
+                                                          and {"answers", "digest", "provisional"}
+                                                          <= set(data["classification"])))):
         raise Interrupted("El estado del ensayo no tiene el formato esperado. Se conserva sin tocar.")
+    data.setdefault("pilot", None)
+    data.setdefault("classification", None)
     return data
 
 
@@ -476,8 +492,12 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
     if not saved or saved.get("digest") != digest or saved.get("provisional") != (classifier == "provisional"):
         if classifier == "provisional":
             ask = provisional_run or provisional
-            with guard():
-                answers = ask(runs, seed, conf=conf, check=check)
+            try:
+                with guard():
+                    answers = ask(runs, seed, conf=conf, check=check)
+            except Unavailable as exc:
+                raise Interrupted(f"El motor no está libre para la clasificadora provisional y el ensayo se cierra "
+                                  f"sin veredicto: {exc} Se conserva lo medido.") from None
         else:
             answers = ask_person(runs, seed, stdin, out, Path(data) / "clasificacion")
         classify(runs, answers, seed)  # una respuesta inválida interrumpe antes de guardarse
@@ -513,6 +533,8 @@ def ask_person(runs, seed, stdin, out, folder):
 
 def reproduce(folder, number, command, stop=None):
     """Ejecuta `command` en Bubblewrap sobre una copia de entrega-N. Devuelve (terminó bien, cola de la salida)."""
+    if not str(number).isdigit():
+        raise Interrupted("El número de entrega debe ser un entero.")
     work = Path(folder) / f"entrega-{int(number)}"
     reference = Path(folder) / f"referencia-{int(number)}.py"
     if not work.is_dir():
