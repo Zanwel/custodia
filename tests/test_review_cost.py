@@ -1,8 +1,10 @@
 """Banco de comparación de esfuerzos de QA (SPEC-008, T004). Solo simulación: sin motor, red ni inferencia real."""
 
 import contextlib
+import functools
 import io
 import json
+import operator
 import os
 import pwd
 import random
@@ -384,6 +386,136 @@ class Completeness(unittest.TestCase):
                 bench.blind_cases(hinted.runs, SEED)
         clean = edit(self.matrix, lambda r: r.delivery == "defectuosa", receipt="Pasos: valor 3600. Esperado: 60:00. Observado: 00:00.")
         self.assertTrue(bench.blind_cases(clean.runs, SEED)[1])
+
+
+def with_plans(matrix, change):
+    return bench.Matrix(matrix.runs, [change(p) for p in matrix.plans], matrix.profile)
+
+
+def weak_baseline(matrix, cases=("A",)):
+    """La vigente deja pasar la repetición cero defectuosa de los casos dados en todas las rondas."""
+    return edit(matrix, lambda r: r.variant == "vigente" and r.delivery == "defectuosa" and r.case in cases and r.rep == 0,
+                verdict="OK", receipt="")
+
+
+class Decision(unittest.TestCase):
+    """SPEC-014 AC-002 a AC-006: elección reproducible entre alternativas elegibles."""
+
+    def setUp(self):
+        self.matrix = bench.simulated_matrix()
+
+    def tied(self):
+        """Ambas alternativas superan a la vigente con la misma calidad y los mismos planes."""
+        matrix = weak_baseline(self.matrix)
+        return with_plans(matrix, lambda p: replace(p, seconds=500.0, tokens=5000) if p.variant != "vigente" else p)
+
+    def test_quality_beats_time_when_the_candidate_shares_the_false_ok(self):
+        matrix = edit(self.matrix, lambda r: r.variant in ("vigente", "candidata") and r.delivery == "defectuosa"
+                      and r.case == "A" and r.rep == 0, verdict="OK", receipt="")
+        text, verdict = evaluate(matrix)
+        self.assertEqual(verdict, "adoptar uniforme")
+        self.assertIn("uniforme supera a candidata por calidad", text)
+        self.assertIn("ronda 1, falsos OK: candidata 1, uniforme 0", text)
+        for n in (1, 2, 3):
+            self.assertRegex(text, rf"\| uniforme \| {n} \| 18/18 \| 0 \|")
+            self.assertRegex(text, rf"\| candidata \| {n} \| 17/18 \| 1 \|")
+
+    def test_crossed_losses_keep_the_current_policy_and_name_the_measures(self):
+        matrix = weak_baseline(self.matrix, ("A", "B"))
+        matrix = edit(matrix, lambda r: r.variant == "uniforme" and r.delivery == "defectuosa" and r.case == "B"
+                      and r.rep == 0, verdict="OK", receipt="")
+        matrix = edit(matrix, lambda r: r.variant == "candidata" and r.delivery == "defectuosa" and r.case == "A"
+                      and r.rep == 0, verdict="OK", receipt="")
+        text, verdict = evaluate(matrix)
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("ventajas contrapuestas", text)
+        self.assertIn("detecciones del caso A", text)
+        self.assertIn("detecciones del caso B", text)
+
+    def test_a_missing_token_never_decides_and_the_order_does_not_matter(self):
+        base = self.tied()
+        for victim, other in (("uniforme", "candidata"), ("candidata", "uniforme")):
+            plans = list(base.plans)
+            index = next(i for i, p in enumerate(plans) if p.variant == victim and p.round == 2 and p.kind == "SDD")
+            plans[index] = replace(plans[index], tokens=None)
+            for seed in range(1, 5):
+                shuffled = list(plans)
+                random.Random(seed).shuffle(shuffled)
+                with self.subTest(victim=victim, seed=seed):
+                    text, verdict = evaluate(bench.Matrix(base.runs, shuffled, base.profile))
+                    self.assertEqual(verdict, "conservar la vigente")
+                    self.assertIn(f"{victim} 7/8", text)
+                    self.assertIn(f"{other} 8/8", text)
+                    self.assertIn("tokens de planes incompletos", text)
+
+    def test_with_every_datum_the_lower_tokens_per_weight_win_and_a_full_tie_keeps_the_current(self):
+        base = self.tied()
+        for winner, loser in (("candidata", "uniforme"), ("uniforme", "candidata")):
+            plans = [replace(p, tokens=4000) if p.variant == winner else p for p in base.plans]
+            for seed in range(1, 4):
+                shuffled = list(plans)
+                random.Random(seed).shuffle(shuffled)
+                self.assertEqual(evaluate(bench.Matrix(base.runs, shuffled, base.profile))[1], f"adoptar {winner}")
+        text, verdict = evaluate(base)
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("empate completo", text)
+
+    def test_zero_tokens_are_known_and_the_faster_plan_wins_with_missing_tokens(self):
+        base = self.tied()
+        zero = [replace(p, tokens=0) if p.variant == "candidata" else p for p in base.plans]
+        self.assertEqual(evaluate(bench.Matrix(base.runs, zero, base.profile))[1], "adoptar candidata")
+        faster = [replace(p, seconds=400.0, tokens=None) if p.variant == "uniforme" else replace(p, tokens=None)
+                  if p.variant == "candidata" else p for p in base.plans]
+        text, verdict = evaluate(bench.Matrix(base.runs, faster, base.profile))
+        self.assertEqual(verdict, "adoptar uniforme")
+        self.assertIn("uniforme 0/8", text)
+
+    def test_the_time_tie_does_not_depend_on_float_summation_order(self):
+        base = self.tied()
+        values = [0.1, 0.2, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0]
+        plans = []
+        for variant, order in (("uniforme", values), ("candidata", list(reversed(values)))):
+            own = [p for p in base.plans if p.variant == variant]
+            plans += [replace(p, seconds=seconds, tokens=5000) for p, seconds in zip(own, order)]
+        plans += [p for p in base.plans if p.variant == "vigente"]
+        self.assertNotEqual(functools.reduce(operator.add, values), functools.reduce(operator.add, reversed(values)))
+        text, verdict = evaluate(bench.Matrix(base.runs, plans, base.profile))
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("empate completo", text)
+
+    def test_invalid_token_quantities_stop_the_evaluation(self):
+        run = self.matrix.runs[0]
+        plan = self.matrix.plans[0]
+        for bad in (-1, 1.5, True, float("nan"), float("inf"), "7"):
+            with self.subTest(tokens=bad):
+                with self.assertRaises(bench.Interrupted):
+                    replace(run, tokens=bad)
+                with self.assertRaises(bench.Interrupted):
+                    replace(plan, tokens=bad)
+        self.assertEqual(replace(run, tokens=0).tokens, 0)
+
+    def test_the_original_simulation_keeps_its_recommendation_and_a_missing_control_closes(self):
+        text, verdict = evaluate(self.matrix)
+        self.assertEqual(verdict, "adoptar candidata")
+        out, _ = bench.run(self.matrix, answers_for(self.matrix), SEED, True)
+        self.assertIn("no es evidencia de rendimiento real", out)
+        self.assertIn("decisión: ", out)
+        fewer = bench.Matrix([r for r in self.matrix.runs if not (r.case == "F" and r.delivery == "correcta")],
+                             self.matrix.plans, self.matrix.profile)
+        with self.assertRaises(bench.Interrupted):
+            bench.run(fewer, [], SEED, True)
+        with self.assertRaises(bench.Interrupted):
+            bench.run(self.matrix, answers_for(self.matrix)[:-1], SEED, True)
+
+    def test_missing_confirmation_is_a_simulation_limit_or_a_real_requirement(self):
+        old = bench.Matrix([replace(r, new=False) for r in self.matrix.runs if r.round < 4],
+                           [replace(p, new=False) for p in self.matrix.plans if p.round < 4], self.matrix.profile)
+        answers = answers_for(old)
+        simulated, verdict = bench.run(old, answers, SEED, True)
+        real, _ = bench.run(old, answers, SEED, False)
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("límite de la simulación", simulated)
+        self.assertIn("exige una ronda nueva completa", real)
 
 
 class BlindView(unittest.TestCase):

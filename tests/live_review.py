@@ -20,6 +20,7 @@ import statistics
 import sys
 import tempfile
 import unicodedata
+from fractions import Fraction
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -70,6 +71,11 @@ def policy(name, original):
 
 # --- Datos ------------------------------------------------------------------------------------------------------
 
+def valid_tokens(value):
+    """Ausente (None) o un entero no negativo. Cero es un dato conocido."""
+    return value is None or (isinstance(value, int) and not isinstance(value, bool) and value >= 0)
+
+
 @dataclass(frozen=True)
 class Run:
     variant: str
@@ -87,7 +93,7 @@ class Run:
     def __post_init__(self):
         if (self.variant not in VARIANTS or self.case not in CASES or self.delivery not in DELIVERIES
                 or self.verdict not in ("OK", "FAIL", None) or not math.isfinite(self.seconds) or self.seconds < 0
-                or (self.tokens is not None and self.tokens < 0)):
+                or not valid_tokens(self.tokens)):
             raise Interrupted(f"Ejecución no válida en el caso {self.case}: variante, entrega o dictamen desconocidos.")
 
     @property
@@ -108,7 +114,7 @@ class Plan:
     def __post_init__(self):
         if (self.variant not in VARIANTS or self.kind not in ("manual", "SDD") or not isinstance(self.weight, int) or isinstance(self.weight, bool)
                 or self.weight < 0
-                or not math.isfinite(self.seconds) or self.seconds < 0 or (self.tokens is not None and self.tokens < 0)):
+                or not math.isfinite(self.seconds) or self.seconds < 0 or not valid_tokens(self.tokens)):
             raise Interrupted(f"Plan no válido en la ronda {self.round}: variante, tipo, peso o medidas desconocidos.")
 
 
@@ -272,6 +278,7 @@ def metrics(runs, classes, plans=()):
         weight=weight, plan_seconds=spent, plan_tokens=sum(plan_tokens) if full else None,
         seconds_per_weight=spent / weight if weight else None,
         tokens_per_weight=sum(plan_tokens) / weight if weight and full else None,
+        plan_coverage=(len(plan_tokens), len(plans)), token_count=(len(tokens), len(runs)),
     )
 
 
@@ -322,7 +329,60 @@ def tabulate(matrix, classes):
     return rounds, table
 
 
-def recommend(matrix, classes):
+MEASURES = (("false_ok", "falsos OK"), ("unjustified", "rechazos injustificados"),
+            ("unfounded", "rechazos sin fundamento"), ("inconclusive", "inconclusas"))
+
+
+def compare(a, b, rounds, table):
+    """Compara dos variantes ronda a ronda. Devuelve las medidas en que a mejora y en que empeora a b."""
+    better, worse = [], []
+    for n in rounds:
+        ma, mb = table[(a, n)], table[(b, n)]
+        for key, name in MEASURES:
+            if ma[key] != mb[key]:
+                (better if ma[key] < mb[key] else worse).append(f"ronda {n}, {name}: {a} {ma[key]}, {b} {mb[key]}")
+        for case in sorted(set(ma["cases"]) | set(mb["cases"])):
+            x, y = ma["cases"].get(case, 0), mb["cases"].get(case, 0)
+            if x != y:
+                (better if x > y else worse).append(f"ronda {n}, detecciones del caso {case}: {a} {x}, {b} {y}")
+        if ma["weight"] != mb["weight"]:
+            (better if ma["weight"] > mb["weight"] else worse).append(
+                f"ronda {n}, peso correcto: {a} {ma['weight']}, {b} {mb['weight']}")
+    return better, worse
+
+
+def totals(matrix, variant):
+    """Peso, tiempo y tokens exactos de los planes. Cada tiempo se convierte antes de sumar."""
+    plans = [p for p in matrix.plans if p.variant == variant]
+    known = [p.tokens for p in plans if p.tokens is not None]
+    return dict(weight=sum(p.weight for p in plans), seconds=sum(Fraction(p.seconds) for p in plans),
+                tokens=sum(known) if len(known) == len(plans) else None, coverage=(len(known), len(plans)))
+
+
+def settle(matrix, tied):
+    """Desempata alternativas con la misma calidad. Devuelve (ganadora o None, explicación)."""
+    data = {v: totals(matrix, v) for v in tied}
+    if any(not d["weight"] for d in data.values()):
+        return None, "tiempo por peso indefinido por peso correcto cero: se conserva la vigente"
+    rate = {v: d["seconds"] / d["weight"] for v, d in data.items()}
+    best = min(rate.values())
+    leaders = [v for v in tied if rate[v] == best]
+    if len(leaders) == 1:
+        others = ", ".join(f"{v} {float(rate[v]):.1f} s por peso" for v in tied)
+        return leaders[0], f"igual calidad y menor tiempo activo por peso correcto ({others})"
+    coverage = ", ".join(f"{v} {data[v]['coverage'][0]}/{data[v]['coverage'][1]}" for v in leaders)
+    if any(data[v]["tokens"] is None for v in leaders):
+        return None, f"igual calidad y tiempo, y tokens de planes incompletos ({coverage}): se conserva la vigente"
+    per = {v: Fraction(data[v]["tokens"]) / data[v]["weight"] for v in leaders}
+    low = min(per.values())
+    winners = [v for v in leaders if per[v] == low]
+    if len(winners) == 1:
+        return winners[0], "igual calidad y tiempo, y menor consumo de tokens por peso correcto " \
+                           f"({', '.join(f'{v} {float(per[v]):.1f}' for v in leaders)})"
+    return None, "empate completo en calidad, tiempo y tokens: se conserva la vigente"
+
+
+def recommend(matrix, classes, simulated=False):
     """Devuelve (veredicto, informe). Sin ventaja repetida y confirmada se conserva la vigente."""
     rounds, table = tabulate(matrix, classes)
     regular = [n for n in rounds if not table[(BASELINE, n)]["new"]]
@@ -342,19 +402,43 @@ def recommend(matrix, classes):
         elif not notes:
             notes.append(f"ventaja en {wins} de {len(regular)} rondas" + ("" if confirmed else " y sin confirmación en casos nuevos"))
         report[v] = notes
+    if not fresh:
+        report["confirmación"] = ["sin ronda de casos nuevos: " + (
+            "límite de la simulación" if simulated else "el ensayo real exige una ronda nueva completa")]
+    for v in VARIANTS:
+        report.setdefault("cobertura de tokens de planes", []).append(
+            f"{v} {'/'.join(map(str, totals(matrix, v)['coverage']))}")
     if not passing:
+        report["decisión"] = ["ninguna alternativa supera a la vigente: se conserva la vigente"]
         return "conservar la vigente", report
-
-    def cost(v):
-        weight = sum(table[(v, n)]["weight"] for n in rounds)
-        if not weight:
-            return (math.inf, math.inf)
-        spent = sum(table[(v, n)]["plan_seconds"] for n in rounds)
-        tokens = [table[(v, n)]["plan_tokens"] for n in rounds]
-        full = all(t is not None for t in tokens)
-        return (spent / weight, sum(tokens) / weight if full else math.inf)
-
-    return "adoptar " + min(passing, key=cost), report
+    dominated, conflicts, reasons = set(), [], []
+    for a in passing:
+        for b in passing:
+            if a < b:
+                better, worse = compare(a, b, rounds, table)
+                if better and worse:
+                    conflicts.append(f"{a} y {b}: " + "; ".join(better + worse))
+                elif better:
+                    dominated.add(b)
+                    reasons.append(f"{a} supera a {b} por calidad: " + "; ".join(better))
+                elif worse:
+                    dominated.add(a)
+                    reasons.append(f"{b} supera a {a} por calidad: " + "; ".join(worse))
+    if conflicts:
+        report["decisión"] = ["ventajas contrapuestas, se conserva la vigente: " + " | ".join(conflicts)]
+        return "conservar la vigente", report
+    survivors = [v for v in passing if v not in dominated]
+    if len(survivors) == 1:
+        kinds = sorted({advantage(table[(survivors[0], n)], table[(BASELINE, n)]) for n in rounds} - {""})
+        winner, why = survivors[0], (reasons or [f"{survivors[0]} supera a la vigente por {', '.join(kinds)}"])
+    else:
+        winner, text = settle(matrix, survivors)
+        why = [text]
+    if winner is None:
+        report["decisión"] = why
+        return "conservar la vigente", report
+    report["decisión"] = why
+    return "adoptar " + winner, report
 
 
 # --- Informe ----------------------------------------------------------------------------------------------------
@@ -370,17 +454,18 @@ def span(m):
 def render(matrix, classes, verdict, report, simulated):
     rounds, table = tabulate(matrix, classes)
     lines = ["| Variante | Ronda | Detecciones | Falsos OK | Rechazos injustificados | Sin fundamento | Inconclusas | "
-             "Mediana (rango) s | Cobertura de tokens | Peso correcto | s por peso | Tokens por peso | "
+             "Mediana (rango) s | Cobertura de tokens | Tokens de planes | Peso correcto | s por peso | Tokens por peso | "
              "Gasto total s | Gasto total tokens |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for v in VARIANTS:
         for n in rounds:
             m = table[(v, n)]
             tag = f"{n}{' (nuevos)' if m['new'] else ''}"
             lines.append(
                 f"| {v} | {tag} | {m['detections']}/{m['defective']} | {m['false_ok']} | {m['unjustified']} | "
-                f"{m['unfounded']} | {m['inconclusive']}/{m['scheduled']} | {span(m)} | {m['token_coverage']:.0%} | "
-                f"{m['weight']} | {number(m['seconds_per_weight'])} | {number(m['tokens_per_weight'])} | "
+                f"{m['unfounded']} | {m['inconclusive']}/{m['scheduled']} | {span(m)} | "
+                f"{m['token_count'][0]}/{m['token_count'][1]} ({m['token_coverage']:.0%}) | "
+                f"{m['plan_coverage'][0]}/{m['plan_coverage'][1]} | {m['weight']} | {number(m['seconds_per_weight'])} | {number(m['tokens_per_weight'])} | "
                 f"{number(m['plan_seconds'])} | {'indefinido' if m['plan_tokens'] is None else m['plan_tokens']} |")
     lines += ["", "| Variante | Fase | Caso | Detecciones | Falsos OK | Rechazos injustificados | Sin fundamento | "
               "Inconclusas | Mediana (rango) s | Cobertura de tokens |",
@@ -405,7 +490,7 @@ def run(matrix, answers, seed, simulated=False):
     check_profile(matrix)
     check_coverage(matrix)
     classes = classify(matrix.runs, answers, seed)
-    verdict, report = recommend(matrix, classes)
+    verdict, report = recommend(matrix, classes, simulated)
     return render(matrix, classes, verdict, report, simulated), verdict
 
 
