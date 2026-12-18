@@ -34,9 +34,9 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 - Commit: 2bc69fc49fae
 - QA: [APPROVED](reviews/T002-review.md)
 
-### [ ] T003 — Distinguir la causa de cierre de los dos recorridos
+### [x] T003 — Distinguir la causa de cierre de los dos recorridos
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-013-FR-004, SPEC-013-NFR-001
 - Criterios asociados: SPEC-013-AC-005
 - Dependencias: T001, T002
@@ -46,4 +46,4 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 - Validación: `python3 -m unittest discover -s tests -p test_live_evidence.py`, `python3 -m unittest discover -s tests -p test_live_engine.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit y límites en el registro de validación.
 - Commit: 69c7aaff1039, 85c4bd81db32
-- QA: pendiente
+- QA: [APPROVED](reviews/T003-review.md)
