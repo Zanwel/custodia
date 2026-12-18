@@ -8,7 +8,7 @@ T002 depende de T001. Ambas modifican `tests/live_review.py` y `tests/test_revie
 
 ### [ ] T001 — Aislar la evidencia que recibe la persona clasificadora
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-014-FR-001, SPEC-014-NFR-001
 - Criterios asociados: SPEC-014-AC-001
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ T002 depende de T001. Ambas modifican `tests/live_review.py` y `tests/test_revie
 - Aceptación: los tres textos del problema, sus variantes en mayúsculas y los casos ambiguos no llegan al clasificador. El paso sobre un límite bajo se conserva y el resultado no depende del orden de los datos.
 - Validación: `python3 -m unittest discover -s tests -p test_review_cost.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: pendiente
+- Commit: d1ab1b995f26
 - QA: pendiente
 
 ### [ ] T002 — Decidir entre alternativas elegibles con una regla reproducible
