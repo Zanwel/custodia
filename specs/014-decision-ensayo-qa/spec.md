@@ -17,7 +17,7 @@ El [banco simulado](../../tests/live_review.py) compara tres políticas. [SPEC-0
 
 En `397baf2` se reprodujeron tres problemas con datos sintéticos.
 
-1. En `simulated_matrix()`, cambiar a `OK` la repetición cero del caso A defectuoso de vigente y candidata en las cuatro rondas deja cuatro falsos OK en cada una y cero en uniforme. El banco recomienda la candidata por tiempo. `recommend` compara primero cada alternativa con la vigente y luego ordena las admitidas solo por coste.
+1. En `simulated_matrix()`, cambiar a `OK` la repetición cero del caso A defectuoso de vigente y candidata en las cuatro rondas deja cuatro falsos OK en cada ronda en cada una de ellas y cero en uniforme. El banco recomienda la candidata por tiempo. `recommend` compara primero cada alternativa con la vigente y luego ordena las admitidas solo por coste.
 2. Con planes de ambas alternativas de 500 segundos, igual peso, igual calidad y 5000 tokens, omitir un dato de uniforme en la ronda dos hace ganar a candidata. Omitirlo en candidata hace ganar a uniforme. El coste desconocido se trata como infinito. En empate completo gana la primera de la lista.
 3. `sanitize` dejó visibles «QA en modo alto», «QA en modo bajo» y «Modelo demo, 164 s, 8200 tokens, sesión sintética». El [contrato de clasificación](../008-revision-eficiente/contracts/ensayo.md#validación-ciega-de-los-rechazos) exige ocultar nivel, tiempo e identidad.
 
@@ -73,8 +73,8 @@ Una clasificación ausente, una fuga de información que no se pueda eliminar o 
 
 ## Criterios de aceptación
 
-- **SPEC-014-AC-001** (SPEC-014-FR-001, SPEC-014-NFR-001) Given los tres textos del problema, sus variantes en mayúsculas y un paso funcional sobre un límite bajo, When se forma la vista ciega, Then ninguna pista llega al clasificador, la evidencia funcional inequívoca se conserva y los casos ambiguos se invalidan sin difundir el recibo.
-- **SPEC-014-AC-002** (SPEC-014-FR-002, SPEC-014-FR-005) Given la matriz de cuatro falsos OK frente a cero descrita arriba, When se puntúa, Then gana uniforme por calidad pese a su mayor tiempo y el informe permite verificar la diferencia.
+- **SPEC-014-AC-001** (SPEC-014-FR-001, SPEC-014-NFR-001) Given los tres textos del problema, sus variantes en mayúsculas y un paso funcional sobre un límite bajo, When se forma la vista ciega, Then el texto mostrado no contiene ninguna de las pistas, el diagnóstico de invalidación no reproduce el recibo, la evidencia funcional inequívoca se conserva y los casos ambiguos se invalidan sin difundir el recibo.
+- **SPEC-014-AC-002** (SPEC-014-FR-002, SPEC-014-FR-005) Given la matriz de cuatro falsos OK frente a cero descrita arriba, When se puntúa, Then gana uniforme por calidad pese a su mayor tiempo y el informe muestra, por variante y ronda, los falsos OK (4 frente a 0) y la línea de decisión con el criterio «calidad».
 - **SPEC-014-AC-003** (SPEC-014-FR-002, SPEC-014-FR-005) Given dos variantes elegibles que pierden detecciones una frente a otra en casos distintos, When se comparan, Then se conserva la vigente y se identifican las medidas en conflicto.
 - **SPEC-014-AC-004** (SPEC-014-FR-003, SPEC-014-FR-004, SPEC-014-NFR-001) Given calidad y tiempo iguales y un plan sin tokens entre ocho de una alternativa, When se intercambia la ausencia y se invierte el orden, Then la cobertura afectada es 7/8 y siempre se conserva la vigente. Con los ocho datos y distinto consumo gana el menor por peso. Con empate completo se conserva la vigente.
 - **SPEC-014-AC-005** (SPEC-014-FR-003, SPEC-014-FR-004) Given calidad idéntica y distinta duración por peso, When faltan tokens, Then gana la más rápida. Cero cuenta como conocido, la ausencia reduce solo la cobertura correspondiente y valores inválidos en revisiones o planes interrumpen la evaluación.
@@ -86,9 +86,9 @@ Conservar las opciones y códigos de salida de la herramienta, las tablas existe
 
 ## Aclaraciones
 
-2026-12-18. Se propone resolver por calidad antes de coste y conservar la vigente ante ventajas contrapuestas o empate irresoluble. La [propuesta de SPEC-004](../004-razonamiento-qa/spec.md) sigue condicionada al ensayo real. Su comparación byte a byte utilizará la salida del banco vigente al empezar esa tarea.
+2026-12-18. Se resuelve por calidad antes de coste y se conserva la vigente ante ventajas contrapuestas o empate irresoluble. La [propuesta de SPEC-004](../004-razonamiento-qa/spec.md) sigue condicionada al ensayo real. Su comparación byte a byte utilizará la salida del banco vigente al empezar esa tarea.
 
-2026-12-18. Autorización. El responsable delegó por escrito en el agente, sin consultas, la continuación y el cierre de todas las especificaciones pendientes. Con esa delegación se confirma la regla propuesta: calidad antes de coste, conservar la vigente ante ventajas contrapuestas o empate irresoluble. Es una heurística del banco de pruebas, sin efecto sobre el servicio, los permisos ni la producción, de modo que no activa ningún caso reservado de X.2.
+2026-12-18. Autorización. El responsable escribió: «termina todo. no me preguntes nada, confio en ti. estare ausente», extendiéndolo al resto de las especificaciones. Delegó así en el agente, sin consultas, la continuación y el cierre de todas las pendientes. Con esa delegación se confirma la regla propuesta: calidad antes de coste, conservar la vigente ante ventajas contrapuestas o empate irresoluble. Es una heurística del banco de pruebas, sin efecto sobre el servicio, los permisos ni la producción, de modo que no activa ningún caso reservado de X.2.
 
 2026-12-18. Decisiones de diseño. Las pistas se eliminan por segmentos: solo se conservan los segmentos con etiqueta autorizada (Criterio, Prueba, Pasos, Esperado, Observado, Resultado). Un segmento autorizado con una pista que no sea funcional invalida la comparación sin reproducir el recibo en el diagnóstico. Son funcionales los límites o valores «bajo» o «alto» y los plazos con verbo o sustantivo de espera. Las comparaciones de tiempo y tokens usan aritmética exacta para no depender del orden de los datos.
 

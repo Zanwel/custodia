@@ -12,8 +12,8 @@ T002 depende de T001. Ambas modifican `tests/live_review.py` y `tests/test_revie
 - Requisitos: SPEC-014-FR-001, SPEC-014-NFR-001
 - Criterios asociados: SPEC-014-AC-001
 - Dependencias: ninguna
-- Archivos: `tests/live_review.py`, `tests/test_review_cost.py`
-- Implementación: segmentar el recibo con etiquetas autorizadas, conservar las expresiones funcionales, invalidar los casos ambiguos sin citar el texto y mantener el vínculo privado con la permutación.
+- Archivos: `tests/live_review.py`, `tests/test_review_cost.py`, `docs/development/testing.md`
+- Implementación: documentar la vista ciega y su límite, segmentar el recibo con etiquetas autorizadas, conservar las expresiones funcionales, invalidar los casos ambiguos sin citar el texto y mantener el vínculo privado con la permutación.
 - Aceptación: los tres textos del problema, sus variantes en mayúsculas y los casos ambiguos no llegan al clasificador. El paso sobre un límite bajo se conserva y el resultado no depende del orden de los datos.
 - Validación: `python3 -m unittest discover -s tests -p test_review_cost.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
