@@ -37,3 +37,46 @@ HEAD (815f083) solo difiere del commit revisado en `tasks.md` (estado y commit d
 - La parte de decisión entre alternativas (T002) no se evaluó.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-18
+
+- Especificación: SPEC-014
+- Alcance: T001, estado de los hallazgos R1-01 y R1-02
+- Fecha: 2026-12-18
+- Revisor: Claude Code, agente revisor con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/014-decision-ensayo-qa/spec.md`, `plan.md`, `tasks.md`, ronda 1 de este informe, diff de `d1ab1b995f26` y `effacc8afd35` (`tests/live_review.py`, `tests/test_review_cost.py`, `docs/development/testing.md`)
+- Commit revisado: effacc8afd35
+
+HEAD (513f87e600b5) solo difiere del commit revisado en `tasks.md`; se comprobó con `git diff effacc8afd35 HEAD`. El árbol de trabajo estaba limpio.
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 | Corregido en lo demostrado, con un residuo nuevo (R2-01) | `HINTS` incluye ahora familias de modelo y sinónimos de nivel con prueba específica. Con recibos propios, «Opus», «GPT», «Haiku», «Gemini», «Qwen», «DeepSeek», «Sonnet-5.5», «o3», «QA mínimo», «nivel bajo/medio», «low/high/xhigh effort» y «modelo pequeño» invalidan el segmento etiquetado y se descartan si no tiene etiqueta |
+| R1-02 | Aceptado como deuda | El canal («esperar/tras N s») lo declara `docs/development/testing.md` como límite conocido, solo opera dentro de segmentos con etiqueta de evidencia y no afecta a los criterios de aceptación. Quitarlo impediría conservar los plazos funcionales que exige la aceptación. La justificación basta |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `python3 -m unittest discover -s tests -p test_review_cost.py` (HOME, CUSTODIA_ROOT y CUSTODIA_DATA temporales) | 50 pruebas, OK |
+| `./custodia test` (mismos directorios temporales) | 385 pruebas, OK |
+| `python3 tests/live_review.py --simulate` | Código de salida 0 |
+| `git status --short` tras las ejecuciones | Limpio |
+| `sanitize` con 33 pistas sintéticas propias tras «Observado:» | Las enumeradas en R1-01 invalidan. Pasan sin invalidar: «Fable», «Anthropic», «OpenAI», «QA media/completa/reducida», «QA ligero», «QA pesada» y «cloud/local» (R2-01) |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `tests/live_review.py:182-184` (`HINTS`) | SPEC-014-FR-001 | La lista sigue siendo un criterio de exclusión abierto. Quedan fuera nombres como «Fable», «Anthropic» u «OpenAI» y variantes de nivel como «QA ligero» (masculino), «QA pesada», «QA media», «QA completa» o «QA reducida», que se muestran en segmentos etiquetados. Es el mismo tipo de hueco que R1-01, con variantes menos probables que las ya cubiertas. No afecta a los textos del problema ni a la aceptación de T001 | Añadir esas variantes cuando convenga o, en T002, admitir solo contenido sin nombres propios. Aceptable como deuda: el límite «esta vista no elimina las pistas de estilo» ya consta en `docs/development/testing.md` |
+
+### Limitaciones
+
+- No se ejecutó inferencia ni el ensayo real, fuera de alcance de T001.
+- Los hallazgos salen de recibos sintéticos propios. Una lista de exclusión siempre puede dejar variantes sin cubrir.
+- No se evaluó la decisión entre alternativas (T002).
+
+- Veredicto: APPROVED
