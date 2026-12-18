@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`.
 
+## 2.5.5 · 2026-12-18
+
+- Incremento: PATCH
+- Especificaciones: SPEC-013
+
+- [SPEC-013](specs/013-evidencia-live/spec.md) exige evidencia en las pruebas opcionales con inferencia. `5a789ab` acredita por separado el rechazo del revisor en `live-queue`, `2bc69fc` exige cuatro casos distintos ejecutados en `live` y `69c7aaf` distingue la causa de cada cierre incompleto.
+
 ## 2.5.4 · 2026-12-18
 
 - Incremento: PATCH

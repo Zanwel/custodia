@@ -151,7 +151,7 @@ node -e 'const {suma}=require("./serie.cjs"); const a=require("node:assert/stric
 
 def main(**options):
     """Recorrido con los diagnósticos de cierre. Un error imprevisto se informa sin texto de sesión."""
-    options.setdefault("evidence", Evidence())
+    options["evidence"] = options.get("evidence") or Evidence()
     try:
         return conduct(**options)
     except (Unavailable, Failure):
