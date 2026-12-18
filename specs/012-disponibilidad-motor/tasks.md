@@ -22,7 +22,7 @@ Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
 
 ### [ ] T002 — Verificar el fin de las respuestas fragmentadas
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-012-FR-002, SPEC-012-FR-004, SPEC-012-NFR-001
 - Criterios asociados: SPEC-012-AC-001, SPEC-012-AC-002, SPEC-012-AC-004
 - Dependencias: T001
@@ -31,5 +31,5 @@ Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
 - Aceptación: un cuerpo fragmentado completo con cola positiva da ocupado y uno libre supera la comprobación. El mismo cuerpo con corte en el primer cero del tamaño del segundo fragmento, o antes del delimitador final, cierra las tres entradas por ocupación desconocida. No se reserva trabajo ni se sustituyen informes.
 - Validación: con hogar, raíz y datos temporales, `python3 -m unittest discover -s tests -p test_live_engine.py`, `python3 -m unittest discover -s tests -p test_review_cost.py`, `python3 tests/live_review.py --simulate` y `./custodia test`. Comparar la simulación con la base de T001.
 - Evidencias: regresión del corte, control positivo y resultados de las pruebas en el commit y el registro.
-- Commit: pendiente
+- Commit: d48589d7ced8
 - QA: pendiente
