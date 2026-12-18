@@ -8,7 +8,7 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 
 ### [ ] T001 — Acreditar por separado el rechazo del revisor en live-queue
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-013-FR-001, SPEC-013-FR-002
 - Criterios asociados: SPEC-013-AC-001, SPEC-013-AC-002
 - Dependencias: ninguna

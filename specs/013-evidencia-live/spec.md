@@ -1,7 +1,7 @@
 # SPEC-013 · Evidencia de detección y pruebas ejecutadas en live y live-queue
 
 - Identificador: SPEC-013
-- Estado: IN_SPEC_REVIEW
+- Estado: IN_PROGRESS
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-012
@@ -86,7 +86,7 @@ Conservar órdenes, argumentos y campos existentes de los informes de éxito. A�
 
 2026-12-18. Autorización. Mensaje literal del responsable en la conversación del 2026-12-18: «termina todo. no me preguntes nada, confio en ti. estare ausente». Paráfrasis del agente: el mensaje delega la continuación de las especificaciones pendientes. Esta corrección solo cambia pruebas opcionales y su documentación, sin efecto en producción ni permisos, y no usa el motor real, conforme a la aclaración anterior. No activa ningún caso reservado de X.2, de modo que el criterio 13 de la Definition of Ready no exige autorización y la cita es solo constancia.
 
-2026-12-18. Decisiones de diseño. Las pruebas observan `Office.finish` mediante una subclase de prueba, sin modificar `core/`. El primer dictamen válido es el primer resultado `FAIL`, `OK`, `DONE` o `QA_GATE` de una fase QA cuyo checkpoint coincide con el sembrado y que `finish` aplicó. Se aplicó si, tras `finish`, la tarea está en FIX para `FAIL` y `QA_GATE`, o la tarea y el proyecto están `done` para `OK` y `DONE`. Un resultado convertido en `STOP`, `HALT` o `REFOCUS`, o ignorado por llegar tarde, no cuenta. Solo `FAIL` aplicado acredita el rechazo del revisor. El recuento de casos lo hace un script ejecutado en Bubblewrap con un resultado de `unittest` propio, que cuenta identificadores distintos con éxito y excluye omitidos, fallos esperados y repeticiones. Las causas de cierre se resuelven en este orden: error técnico, bloqueo con o sin comprobación fallida en el último resultado (aceptación o bloqueo), agotamiento con o sin dictamen válido (dictamen ausente, plazo o turnos). El plazo solo aplica a la cola, que tiene un reloj global, y los turnos solo a `live`. Un cierre incompleto sale con código 1 y no escribe el informe de éxito.
+2026-12-18. Decisiones de diseño. Las pruebas observan `Office.finish` mediante una subclase de prueba, sin modificar `core/`. El primer dictamen válido es el primer resultado `FAIL`, `OK`, `DONE` o `QA_GATE` de una fase QA cuyo checkpoint coincide con el sembrado y que `finish` aplicó. Se aplicó si, tras `finish`, la tarea está en FIX para `FAIL` y `QA_GATE`, o la tarea está `done` para `OK` y `DONE`. Un resultado convertido en `STOP`, `HALT` o `REFOCUS`, o ignorado por llegar tarde, no cuenta. Solo `FAIL` aplicado acredita el rechazo del revisor. El recuento de casos lo hace un script ejecutado en Bubblewrap con un resultado de `unittest` propio, que cuenta identificadores distintos con éxito y excluye omitidos, fallos esperados y repeticiones. Las causas de cierre se resuelven en este orden: error técnico, bloqueo con o sin comprobación fallida en el último resultado (aceptación o bloqueo), agotamiento con o sin dictamen válido (dictamen ausente, plazo o turnos). El plazo solo aplica a la cola, que tiene un reloj global, y los turnos solo a `live`. Un cierre incompleto sale con código 1 y no escribe el informe de éxito.
 
 ## Suposiciones
 

@@ -86,3 +86,49 @@
 - Ninguna limitación impide una nueva ronda tras corregir los hallazgos.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-18
+
+- Especificación: SPEC-013
+- Alcance: fases 1 a 6 (`spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `checklists/requirements.md`) y Definition of Ready, con comprobación de R2-01 a R2-03 (y R1 anteriores) y de la viabilidad del diseño corregido
+- Fecha: 2026-12-18
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/013-evidencia-live/` completo, `specs/012-disponibilidad-motor/spec.md`, `tests/live.py`, `tests/live_queue.py`, `tests/live_engine.py`, `core/office.py`
+- Commit revisado: 829a3b61ef89
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 a R1-04 | Corregidos | Confirmado en la ronda 2 y sin regresión en `plan.md` (costura `main`/`watch`/`evaluate`, recuento sobre copia con marcador, taxonomía tabulada) |
+| R2-01 | Corregido | `spec.md` y `plan.md` definen «aplicado» por la transición de cada resultado: FIX para `FAIL` y `QA_GATE`, tarea `done` para `OK` y `DONE`, y exigen una prueba por resultado. Coincide con `Office.finish` (ver comprobaciones) |
+| R2-02 | Corregido | El plan declara `guard`, `check` y `store` además de `office`, reloj, espera y límite, sustituye `Office.execute` como `test_live_engine` y sitúa el registro en un objeto `Evidence` compartido que sobrevive a las instancias nuevas de `live.run` |
+| R2-03 | Corregido con residuo | La cita literal, la paráfrasis marcada y la constancia de que el criterio 13 no exige autorización están presentes. Persiste una referencia no comprobable (R3-01) |
+| R1-05 | Corregido con residuo | Igual que R2-03 |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse --short=12 HEAD` y `git status --short` | `829a3b61ef89`, árbol limpio |
+| `./custodia test` con HOME, CUSTODIA_ROOT y CUSTODIA_DATA temporales | 394 pruebas, OK |
+| Lectura de `Office.finish` tras cada resultado en fase QA | `FAIL` y `QA_GATE`: `qa` se incrementa y `phase="FIX"`. `OK` y `DONE`: `status="done"`, `phase` sigue en QA y, si todas las tareas están `done`, `settle` deja el proyecto `done`. `STOP`, `HALT` (`blocked`) y `REFOCUS` mantienen QA. Un resultado tardío vuelve sin cambios. Por tanto las señales declaradas en el plan distinguen un dictamen aplicado de uno convertido o ignorado |
+| Lectura de `check_delivery` y `finish` | Las dos comprobaciones fallidas dejan eventos `Comprobación` y `Repetición` (`check_event`) y `QA_GATE` se produce en `execute` antes de `finish`, que registra `out["check"]`. Son fuente viable sin tocar `core/` |
+| Lectura de `live_queue.main`, `live.run` y `live_engine` | Las llamadas que impedían las pruebas (`reservation`, `available`, `save`, `Office` recreado por turno) quedan cubiertas por las costuras del plan. El informe de sesiones de la cola procede de los `.jsonl` de ejecución, pero `evaluate` recibe `sessions` como argumento, de modo que la comprobación de sesiones compartidas es probable sin motor |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `spec.md` Aclaraciones (primera y de autorización) | Definition of Ready, criterio 13 | «El responsable excluyó su motor local» y «conforme a la aclaración anterior» siguen sin referencia comprobable dentro de SPEC-013. La afirmación solo consta en la aclaración de `specs/012-disponibilidad-motor/spec.md`. No afecta al diseño ni a permisos | Enlazar esa aclaración de SPEC-012 o retirar la frase al implementar. No bloquea |
+| R3-02 | LOW | `plan.md` T001 (definición de «aplicado»); `tests/live_queue.py` | SPEC-013-FR-001 | Para `OK` y `DONE` exige «la tarea y el proyecto `done`». El proyecto solo queda `done` si es la última tarea. Es cierto en Intervalos (una tarea) pero la condición necesaria es la tarea `done` | Al implementar, comprobar la tarea `done` (o documentar que el proyecto lo es por ser de una tarea). No bloquea |
+| R3-03 | LOW | `plan.md` T001 y T003 | SPEC-013-AC-001, SPEC-013-AC-005 | El plan no concreta cómo `rejection` cuenta las «comprobaciones fallidas» a partir de los eventos (tipos y textos de `Comprobación` y `Repetición`), ni que el doble de `execute` debe emitir `out["check"]` y los `.jsonl` de sesión. Es deducible de `check_event` pero depende de texto de eventos | Fijar en la implementación la señal estructurada (p. ej. `out["check"]` anotado en `finish`) en lugar de analizar texto. No bloquea |
+
+### Limitaciones
+
+- No se ejecutó un `Office` con llamadas sintéticas a `finish`: la viabilidad se evaluó por lectura de `core/office.py`.
+- No se reprodujeron los falsos positivos de extremo a extremo ni el recuento en Bubblewrap (evidencia de la ronda 1).
+- Ninguna limitación impide la aprobación.
+
+- Veredicto: APPROVED
