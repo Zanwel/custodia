@@ -62,9 +62,9 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Commit: 646d367b0b35, b74569c3d735
 - QA: [APPROVED](reviews/T004-review.md)
 
-### [ ] T005 — Orquestar el ensayo completo con estado reanudable y veredicto
+### [x] T005 — Orquestar el ensayo completo con estado reanudable y veredicto
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-010-FR-001, SPEC-010-FR-004, SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-FR-007, SPEC-010-NFR-001
 - Criterios asociados: SPEC-010-AC-004, SPEC-010-AC-005, SPEC-010-AC-006, SPEC-010-AC-007, SPEC-010-AC-008, SPEC-010-AC-009
 - Dependencias: T003, T004
@@ -73,12 +73,12 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: con el motor ocupado el ensayo cierra sin ejecutar sesiones y, con cobertura completa simulada, el registro contiene el veredicto y los agregados y coincide con el de SPEC-014 para la misma matriz. Con cobertura incompleta, una interrupción, un servicio activo o una clasificación ausente cierra con código 1 sin veredicto y se puede reanudar sin repetir lo medido. La configuración queda registrada antes de empezar, una configuración distinta invalida el estado y una proyección superior a 72 horas cierra sin veredicto.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `python3 tests/live_review.py --simulate` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: 2508d4b5a0fb
-- QA: pendiente
+- Commit: 2508d4b5a0fb, 6953ec3f4058
+- QA: [APPROVED](reviews/T005-review.md)
 
 ### [ ] T006 — Ejecutar el ensayo real y registrar su resultado
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-FR-007, SPEC-010-NFR-001
 - Criterios asociados: SPEC-010-AC-006, SPEC-010-AC-009
 - Dependencias: T005
