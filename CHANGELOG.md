@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`.
 
+## 2.5.4 · 2026-12-18
+
+- Incremento: PATCH
+- Especificaciones: SPEC-014
+
+- [SPEC-014](specs/014-decision-ensayo-qa/spec.md) corrige la clasificación ciega y la decisión del banco de QA. `d1ab1b9` y `effacc8` ocultan las pistas del recibo y `1a3695a` compara las alternativas elegibles por calidad, tiempo y tokens con una regla reproducible, y publica la cobertura de tokens de los planes.
+
 ## 2.5.3 · 2026-12-18
 
 - Incremento: PATCH

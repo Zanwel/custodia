@@ -1,13 +1,13 @@
 # SPEC-014 · Clasificación ciega y decisión del ensayo de QA
 
 - Identificador: SPEC-014
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-008
 - Relacionadas: SPEC-004, SPEC-010, SPEC-012
 - Incremento: PATCH
-- Versión: pendiente
+- Versión: 2.5.4
 
 ## Contexto
 
