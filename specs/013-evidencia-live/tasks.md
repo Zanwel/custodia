@@ -8,7 +8,7 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 
 ### [ ] T001 — Acreditar por separado el rechazo del revisor en live-queue
 
-- Estado: IN_PROGRESS
+- Estado: IN_QA
 - Requisitos: SPEC-013-FR-001, SPEC-013-FR-002
 - Criterios asociados: SPEC-013-AC-001, SPEC-013-AC-002
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ T001, T002 y T003 son secuenciales: comparten `tests/live_evidence.py` y las pru
 - Aceptación: un primer dictamen favorable seguido de dos comprobaciones fallidas informa del falso OK y sale con error aunque ambos proyectos terminen. Un intento sin dictamen seguido de `FAIL` acredita el rechazo.
 - Validación: `python3 -m unittest discover -s tests -p test_live_evidence.py`, `python3 -m unittest discover -s tests -p test_live_engine.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: pendiente
+- Commit: 5a789ab7333d
 - QA: pendiente
 
 ### [ ] T002 — Exigir cuatro casos distintos ejecutados en live
