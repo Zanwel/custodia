@@ -1,7 +1,7 @@
 # SPEC-012 · Disponibilidad del motor antes de las pruebas de inferencia
 
 - Identificador: SPEC-012
-- Estado: DRAFT
+- Estado: IN_SPEC_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-008
@@ -80,6 +80,10 @@ Se conservan las órdenes, sus opciones, los informes existentes y la API. Las p
 ## Aclaraciones
 
 2026-12-18. El responsable excluyó el uso de su motor local. La validación de esta corrección se limita a simulación. Antes de aprobar el diseño se debe confirmar el tratamiento propuesto para motores sin métricas de ocupación.
+
+2026-12-18. Al iniciar el trabajo se mantiene la decisión de FR-002 para las pruebas opcionales. Sin señal verificable se sale sin generar. Es la aplicación del requisito previo de motor libre, sin excepciones ni cambios al servicio. El responsable pidió comenzar por esta especificación. No se requieren autorizaciones adicionales de X.2 para esta corrección. La ejecución real sigue excluida.
+
+La detección de servicio se limita a los bloqueos del entorno seleccionado. Un proceso en otra raíz que usa el mismo motor solo es observable por sus métricas. La reanudación cubre relanzar el script y retomar un turno con sesión interrumpida. El banco aún no reserva turnos. La [investigación](research.md) fija las señales admitidas y los límites.
 
 ## Suposiciones
 

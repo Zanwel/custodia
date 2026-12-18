@@ -1,0 +1,21 @@
+# Tareas · SPEC-012
+
+## Orden y paralelismo
+
+Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
+
+## Implementación
+
+### [ ] T001 — Impedir que las pruebas arranquen con ocupación positiva o desconocida
+
+- Estado: PENDING
+- Requisitos: SPEC-012-FR-001, SPEC-012-FR-002, SPEC-012-FR-003, SPEC-012-FR-004, SPEC-012-NFR-001
+- Criterios asociados: SPEC-012-AC-001, SPEC-012-AC-002, SPEC-012-AC-003, SPEC-012-AC-004, SPEC-012-AC-005
+- Dependencias: ninguna
+- Archivos: `tests/live_engine.py`, `tests/live.py`, `tests/live_queue.py`, `tests/live_review.py`, `tests/test_live_engine.py`, `tests/test_review_cost.py`, `docs/development/testing.md`, `docs/development/validation.md`, `README.md`, `README.en.md`
+- Implementación: compartir bloqueos y sonda acotada, integrar el cierre preventivo y los diagnósticos del plan, cubrir cada entrada con dobles, documentar la condición de arranque y registrar los límites de la validación.
+- Aceptación: las tres entradas distinguen los fallos sin generar ni sustituir informes. La reserva vuelve a comprobar la disponibilidad y libera la exclusión al cerrar. La simulación conserva su salida sin red.
+- Validación: con `HOME`, `CUSTODIA_ROOT` y `CUSTODIA_DATA` temporales, `python3 -m unittest discover -s tests -p test_live_engine.py`, `python3 -m unittest discover -s tests -p test_review_cost.py`, `python3 tests/live_review.py --simulate` y `./custodia test`. Comparar la simulación con la de la base `44d0d85`.
+- Evidencias: resultados de las pruebas, comparación de la simulación y límites en el commit y en el registro de validación.
+- Commit: pendiente
+- QA: pendiente
