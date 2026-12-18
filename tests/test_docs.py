@@ -1684,6 +1684,10 @@ class VersionHistory(unittest.TestCase):
         self.write("CHANGELOG.md", HISTORY_CHANGELOG.replace("## 2.1.0", "##\t2.6.0 · 2026-12-18\n\n## 2.1.0", 1))
         self.assertDetects(self.problems(), "encabezado de versión no canónico '##\\t2.6.0")
 
+    def test_heading_after_the_base_is_rejected(self):
+        self.write("CHANGELOG.md", HISTORY_CHANGELOG + "\n  ## 2.6.0 · 2026-12-18\n\n- Incremento: MINOR\n")
+        self.assertDetects(self.problems(), "encabezado de versión no canónico '  ## 2.6.0")
+
     def test_fully_indented_section_keeps_the_diagnostic(self):
         block = "".join("  " + line + "\n" if line else "\n" for line in CANONICAL_EXAMPLE.splitlines())
         self.write("CHANGELOG.md", HISTORY_CHANGELOG.replace("## 2.1.0", block + "## 2.1.0", 1))

@@ -19,7 +19,7 @@ ROOT = Path(os.environ.get("CUSTODIA_ROOT", BASE.parent)).expanduser().resolve()
 DATA = Path(os.environ.get("CUSTODIA_DATA", BASE / ".local")).expanduser().resolve()
 PROFILE = Path.home() / ".config/opencode/opencode.json"
 WINDOW_RANGE = (8192, 2000000)
-VERSION = "2.5.2"
+VERSION = "2.5.3"
 
 
 class Fault(Exception):

@@ -18,7 +18,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-012 | Disponibilidad del motor antes de las pruebas de inferencia | VERIFIED | Corrección | SPEC-008 | [spec.md](012-disponibilidad-motor/spec.md) | [revisión final](012-disponibilidad-motor/reviews/final-review.md) |
 | SPEC-013 | Evidencia de detección y pruebas ejecutadas en live y live-queue | DRAFT | Corrección | SPEC-012 | [spec.md](013-evidencia-live/spec.md) | — |
 | SPEC-014 | Clasificación ciega y decisión del ensayo de QA | DRAFT | Corrección | SPEC-008 | [spec.md](014-decision-ensayo-qa/spec.md) | — |
-| SPEC-015 | Detección de versiones omitidas y referencias legadas ausentes | IN_PROGRESS | Corrección | SPEC-011 | [spec.md](015-validacion-versiones/spec.md) | — |
+| SPEC-015 | Detección de versiones omitidas y referencias legadas ausentes | IN_FINAL_REVIEW | Corrección | SPEC-011 | [spec.md](015-validacion-versiones/spec.md) | — |
 
 ## Notas
 
