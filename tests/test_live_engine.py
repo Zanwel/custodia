@@ -73,7 +73,10 @@ class Engine(BaseHTTPRequestHandler):
         if self.path == "/metrics":
             for name, value in self.server.extra_headers:
                 self.send_header(name, value)
-        self.send_header("Content-Length", str(len(body) + extra))
+        if self.path == "/metrics" and self.server.chunked:
+            self.send_header("Transfer-Encoding", "chunked")
+        else:
+            self.send_header("Content-Length", str(len(body) + extra))
         self.end_headers()
         if len(body) <= engine.LIMIT:
             self.wfile.write(body)
@@ -95,6 +98,7 @@ class Entries(unittest.TestCase):
         server = self.server = ThreadingHTTPServer(("127.0.0.1", 0), Engine)
         server.calls = []
         server.extra_headers = []
+        server.chunked = False
         server.catalog = b'{"data":[{"id":"demo"}]}'
         server.response = (200, IDLE, 0)
         server.first = None
@@ -149,6 +153,27 @@ class Entries(unittest.TestCase):
             self.assertEqual(self.server.calls, [("GET", "/v1/models"), ("GET", "/metrics")])
         self.server.extra_headers = [("Transfer-Encoding", "chunked")]
         self.check_exit(ENTRIES[2], "Ocupación desconocida")
+
+    def test_partial_chunk_size_is_not_a_terminator(self):
+        self.server.chunked = True
+        first = b"1f\r\n" + IDLE + b"\r\n"
+        second = b"01d\r\n" + WAITING + b"\r\n"
+        end = b"0\r\n\r\n"
+        self.server.response = (200, first + end, 0)
+        self.check_exit(ENTRIES[2], "NO ESTÁ IMPLEMENTADO")
+        for entry in ENTRIES:
+            for suffix, reason in ((second + end, "Motor ocupado"), (b"0", "Ocupación desconocida"),
+                                   (end[:-1], "Ocupación desconocida")):
+                self.server.response = (200, first + suffix, 0)
+                self.check_exit(entry, reason)
+                self.assertEqual(self.server.calls, [("GET", "/v1/models"), ("GET", "/metrics")])
+
+    def test_invalid_or_oversize_chunks_are_not_free(self):
+        self.server.chunked = True
+        for body in (b"1f\r\n" + IDLE + b"xx0\r\n\r\n", b"1f\r\n" + IDLE + b"\r\n01d\r\n",
+                     b"1f\r\n" + IDLE + b"\r\n-0\r\n\r\n", b"80001\r\n"):
+            self.server.response = (200, body, 0)
+            self.check_exit(ENTRIES[2], "Ocupación desconocida")
 
     def test_distinct_lock_model_and_executor_diagnostics(self):
         self.check_exit(ENTRIES[2], "NO ESTÁ IMPLEMENTADO")

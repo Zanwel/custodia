@@ -22,7 +22,7 @@ Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
 
 ### [ ] T002 — Verificar el fin de las respuestas fragmentadas
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-012-FR-002, SPEC-012-FR-004, SPEC-012-NFR-001
 - Criterios asociados: SPEC-012-AC-001, SPEC-012-AC-002, SPEC-012-AC-004
 - Dependencias: T001

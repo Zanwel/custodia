@@ -175,3 +175,5 @@ Se probaron las tres entradas con un servidor de loopback y datos temporales. Co
 No se consultó el motor del operador durante la implementación ni se ejecutó inferencia real. Las pruebas no miden el rendimiento de un modelo ni garantizan que un cliente externo no empiece después de la lectura.
 
 La primera revisión de T001 detectó que dos longitudes HTTP contradictorias podían ocultar una petición en espera. La décima prueba reproduce la respuesta ambigua en las tres entradas y exige el cierre por ocupación desconocida antes de iniciar el trabajo.
+
+La primera auditoría final encontró un corte de conexión que parecía un fragmento final de tamaño cero. Tras T002 pasaron las 12 pruebas de disponibilidad y las 45 del banco, con la misma salida simulada. Las tres entradas reconocieron la cola en la respuesta completa y rechazaron los cortes en el tamaño del segundo fragmento y en el delimitador final. El control libre completo superó la sonda del banco.

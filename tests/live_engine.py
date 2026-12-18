@@ -81,6 +81,26 @@ def valid_framing(response):
     return response.will_close
 
 
+def read_chunks(stream):
+    """Exigir el final completo. HTTPResponse.read admite un cero cortado antes del CRLF."""
+    data = bytearray()
+    overhead = 0
+    while True:
+        line = stream.readline(128)
+        overhead += len(line) + 2
+        if overhead > LIMIT or not re.fullmatch(rb"[0-9a-fA-F]+\r\n", line):
+            return None
+        size = int(line, 16)
+        if size > LIMIT - len(data):
+            return None
+        chunk = stream.read(size)
+        if len(chunk) != size or stream.read(2) != b"\r\n":
+            return None
+        if not size:
+            return bytes(data)
+        data.extend(chunk)
+
+
 def busy(endpoint):
     local = providers.local_url(endpoint)
     if not local:
@@ -91,8 +111,8 @@ def busy(endpoint):
         with conn.getresponse() as response:
             if response.status != 200 or not valid_framing(response):
                 return None
-            body = response.read(LIMIT + 1)
-            if len(body) > LIMIT or response.length not in (0, None):
+            body = read_chunks(response.fp) if response.chunked else response.read(LIMIT + 1)
+            if body is None or len(body) > LIMIT or response.length not in (0, None):
                 return None
             return occupancy(body.decode("utf-8"))
     except (OSError, http.client.HTTPException, ValueError):

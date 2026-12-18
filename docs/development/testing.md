@@ -52,6 +52,8 @@ Antes de empezar, `live`, `live-queue` y el banco con `--local` comprueban los b
 
 La [sonda](../../tests/live_engine.py) exige que `llamacpp:requests_processing` indique cero peticiones activas. Si el servidor publica `llamacpp:requests_deferred`, también debe indicar cero en espera. Se comprueban todas las series. Una muestra positiva indica ocupación. Si falta la señal de actividad, una muestra es inválida o no se puede leer la respuesta completa dentro de los límites de 512 KiB y 0,8 s de espera por operación de socket, la ocupación es desconocida. En ambos casos la prueba sale con código 1 antes de reservar el turno y conserva el último informe de éxito.
 
+En respuestas HTTP fragmentadas, la sonda admite tamaños hexadecimales simples de hasta 126 dígitos, delimitadores completos y un fragmento final de tamaño cero con línea vacía. Las extensiones de fragmento, las cabeceras finales, más de 512 KiB de delimitadores y tamaños o una lectura truncada dejan la ocupación sin verificar.
+
 Si aparece un bloqueo local, comprueba los procesos que usan esa raíz y esos datos. Si la ocupación es desconocida, revisa que el motor exponga las métricas indicadas por HTTP local sin credenciales ni parámetros adicionales. El servicio de Custodia puede seguir trabajando sin esas métricas. Una lectura libre es puntual y otros clientes pueden empezar después. Coordina el uso con el operador.
 
 Las [regresiones](../../tests/test_live_engine.py) usan un servidor simulado en loopback. La opción `--simulate` del banco funciona sin red.
