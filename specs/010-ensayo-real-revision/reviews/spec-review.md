@@ -143,3 +143,78 @@ No se ejecutó el motor local, la nube ni el ensayo, como ordena el encargo. La 
 No se ejecutó el motor, la nube ni el ensayo. La viabilidad se evaluó por lectura del código y la autorización solo como texto fechado en `spec.md`. Si el responsable acepta explícitamente el uso de un agente de nube para la clasificación provisional, R2-01 se reduce a un ajuste de texto.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-18
+
+- Especificación: SPEC-010
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `checklists/requirements.md` y la Definition of Ready, incluida la autorización del responsable (criterio 13)
+- Fecha: 2026-12-18
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: los de la ronda 2 más el diff `bb8841b..0f7eb0f`, `specs/constitution.md` (IX.3, X.2), `specs/workflow.md` (estados), `specs/008-revision-eficiente/contracts/ensayo.md`, `specs/004-razonamiento-qa/spec/testing.md`, `core/reasoning.py`, `core/office.py` (`claim`, `finish`) y `tests/live_review.py` (`candidate`, `uniform`, `recommend`)
+- Commit revisado: 0f7eb0fdd597
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse --short=12 HEAD` y `git status --short` | `0f7eb0fdd597`, árbol limpio |
+| `python3 -m unittest discover -s tests -p test_docs.py` | 56 pruebas correctas |
+| Diff `bb8841b..0f7eb0f` | Solo artefactos de SPEC-010 y su informe |
+| Números del análisis y del checklist frente a `spec.md` | 7 FR + 1 NFR, 9 AC, 6 tareas: coinciden. Los recuentos 360 revisiones y 24 planes siguen coincidiendo |
+| `reasoning.decide` y `candidate`/`uniform` | En QA con `audit` la vigente ya da Alto, así que E y F son idénticas en las tres variantes (coherente con «controles inalterados»). La candidata solo actúa si `weight >= 5`, tarea visual o `qa >= 2` |
+| `core/office.py` | `qa` se incrementa al pasar a FIX tras un `FAIL`. Una tarea sembrada con `qa=1` no cumple `qa >= 2` |
+
+### Estado de los hallazgos de la ronda 2
+
+| Id | Estado | Evidencia |
+| --- | --- | --- |
+| R2-01 | Resuelto | La clasificación provisional pasa a una sesión local con el motor autorizado, sin nube ni cuota externa, tras las medidas y bajo la reserva de SPEC-012. Es coherente con NFR-001 y con el alcance de la autorización. El plan excluye la nube y ya no la usa. Quedan reparos en R3-05 |
+| R2-02 | Parcial (R3-02) | FR-007 y AC-009 existen y las tareas T003, T005 y T006 los asocian. T006 condiciona el cierre a la confirmación de una persona. Las aceptaciones de T003 y T005 no comprueban la marca |
+| R2-03 | Parcial (R3-02) | La aclaración y el plan definen un directorio sin estado privado, asignación ni notas. Ninguna aceptación de T003 comprueba ese aislamiento |
+| R2-04 | Resuelto con un defecto nuevo (R3-01) | E y F se declaran controles inalterados, y los planes pesan 3, 5 y 2. Es coherente con `decide`, y con el contrato de SPEC-008 porque E y F siguen siendo casos de auditoría. La fila D queda inconsistente |
+| R2-05 | Parcial (R3-04) | Las entradas del 2026-12-17 se restituyen con su marca de superadas. La decisión de la ronda 2 (agente de nube) se reescribió sin conservarla |
+| R2-06 | Resuelto | La aceptación de T005 cubre configuración registrada antes de empezar, invalidación por configuración distinta y límite de 72 horas. Rollback y Persistencia coinciden con la aclaración |
+| R2-07 | Resuelto con reparo (R3-03) | El piloto incluye un plan de cada tipo en `spec.md`, T005 y T006 |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | MEDIUM | `plan.md` T002 («`qa=1` en D») frente a `spec.md` aclaración («D tras dos vueltas (`qa` 2)») | SPEC-010-FR-001 | Incoherencia entre los artefactos. `candidate` exige `qa >= 2` (`HARD_TURNS`) y `qa` solo se incrementa tras un `FAIL`. Con `qa=1` la candidata equivale a la vigente en D, lo que contradice «la candidata solo difiere en A, B y D». La prueba exigida de que difieren en al menos dos familias no lo detecta, porque A y B bastan | Sembrar `qa=2` en D en el plan y en T001 o T002, y hacer que la prueba de diferencia compruebe las filas esperadas (A, B, D) y la igualdad en C, E y F |
+| R3-02 | MEDIUM | `tasks.md` T003 (aceptación, línea 45) y T005 (aceptación, línea 73) | SPEC-010-FR-007, SPEC-010-AC-009, SPEC-010-FR-002 | AC-009 y el aislamiento de la clasificadora local solo aparecen en la implementación. Ninguna aceptación de T003 ni de T005 exige una prueba de que un veredicto con clasificación provisional lleve la marca y uno con clasificación por entrada estándar no, ni de que el directorio de la sesión provisional no contenga el estado privado, la asignación ni los recibos del revisor medido. Solo T006 (operativa) menciona la marca | Añadir a T003 y T005 aceptaciones comprobables con un `Office` simulado: marca presente o ausente según el origen de la clasificación, y listado del directorio de la sesión provisional sin esos archivos |
+| R3-03 | LOW | `plan.md` Rendimiento («se mide en T006 con una revisión previa»), `spec.md` y T006 (piloto) | SPEC-010-FR-004 | El plan conserva la formulación anterior al piloto ampliado. Además no se aclara si el plan del piloto se mide para cada variante o solo para una, lo que cambia la proyección de 72 horas | Alinear Rendimiento con el piloto de revisión y plan, e indicar con cuántos planes se proyecta |
+| R3-04 | LOW | `spec.md` aclaraciones | SPEC-010-NFR-001 | La ronda 2 señaló como incumplimiento la decisión de usar un agente de nube como clasificador provisional. La corrección la sustituyó sin conservarla como superada, a diferencia de lo hecho con las entradas del 2026-12-17 (IX.3). El historial solo consta en Git y en este informe | Añadir una línea «Superada el 2026-12-18» que recuerde esa decisión y su causa |
+| R3-05 | LOW | `spec.md` FR-002, FR-007 y aclaración, `specs/008-revision-eficiente/contracts/ensayo.md` | SPEC-010-FR-002, SPEC-010-FR-007 | El contrato de SPEC-008 manda interrumpir sin recomendación si no hay revisor independiente. FR-007 admite un veredicto provisional sin tocar ese contrato, y la clasificadora es el mismo motor que mide, lo que limita su independencia. No consta si la autorización del 2026-12-18 se extiende expresamente a clasificar con el motor | Declarar en la aclaración que el veredicto provisional es informativo y equivale a «sin recomendación» para SPEC-004, y que la independencia es limitada. Pedir al responsable la confirmación expresa de este uso |
+
+### Criterios de la Definition of Ready
+
+| # | Estado | Evidencia propia |
+| --- | --- | --- |
+| 1 | Cumple | Objetivos O1 y O2 con resultados observables |
+| 2 | Cumple | Alcance y fuera de alcance delimitados |
+| 3 | Cumple | 7 FR y 1 NFR MUST con criterio. La suite de documentos pasa |
+| 4 | Cumple con reparos | AC-009 es observable, pero ninguna prueba de las tareas lo ejerce (R3-02) |
+| 5 | Cumple con reparos | Sin preguntas abiertas de diseño. La clasificación provisional queda decidida (R3-05) |
+| 6 | Cumple con reparos | `plan.md` completo. R3-01 y R3-03 |
+| 7 | Cumple con reparos | Seis tareas con todos los campos. Las aceptaciones de T003 y T005 son incompletas (R3-02) |
+| 8 | Cumple | Cabecera, índice y plan coinciden. Sin ciclos |
+| 9 | Cumple | Riesgos con mitigación, incluida la clasificación provisional |
+| 10 | Cumple | III y X ya no entran en conflicto: sin nube ni cuota externa |
+| 11 | Cumple | `analysis.md` sin hallazgos abiertos de gravedad CRITICAL o HIGH. No detecta R3-01 |
+| 12 | Pendiente | Depende de esta revisión |
+| 13 | Cumple con reparos | La autorización del motor consta con fecha y alcance. El uso del motor para la clasificación provisional entra en «sin nube» pero no se cita expresamente (R3-05) |
+
+### Comprobaciones específicas
+
+- Clasificación provisional local frente a NFR-001 y la autorización: compatible, porque es el mismo motor, sin nube, con un carril y bajo SPEC-012. Reparo de independencia en R3-05.
+- FR-007 y AC-009: verificables como criterio de registro y de proceso. Cubiertos por T003, T005 y T006 en su campo de requisitos, pero sin aceptación de prueba en T003 y T005 (R3-02). El cierre de SPEC-010 lo impide T006 y la dependencia de SPEC-004 en `VERIFIED`.
+- E y F como controles inalterados: coherentes con `decide` y con la tabla de casos de referencia. La fila D no lo es (R3-01).
+- Aclaraciones históricas: las del 2026-12-17 se conservan. La de la ronda 2 no (R3-04).
+- Números del análisis y del checklist: coinciden con `spec.md`.
+
+### Limitaciones
+
+No se ejecutó el motor, la nube ni el ensayo. La viabilidad se evaluó por lectura del código. La autorización se comprobó solo como texto fechado en `spec.md`.
+
+- Veredicto: CHANGES_REQUESTED
