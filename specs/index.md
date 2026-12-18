@@ -15,6 +15,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-009 | Capturas temporales y crecimiento de Git | VERIFIED | Funcionalidad | SPEC-006 | [spec.md](009-capturas/spec.md) | [revisión final](009-capturas/reviews/final-review.md) |
 | SPEC-010 | Ensayo real del esfuerzo de razonamiento en QA | DRAFT | Funcionalidad | SPEC-008 | [spec.md](010-ensayo-real-revision/spec.md) | — |
 | SPEC-011 | Versionado coherente de Custodia | VERIFIED | Proceso | ninguna | [spec.md](011-versionado/spec.md) | [revisión final](011-versionado/reviews/final-review.md) |
+| SPEC-012 | Disponibilidad del motor antes de las pruebas de inferencia | DRAFT | Corrección | SPEC-008 | [spec.md](012-disponibilidad-motor/spec.md) | — |
 
 ## Notas
 
