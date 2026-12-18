@@ -20,9 +20,9 @@ T002 depende de T001. Ambas modifican `tests/live_review.py` y `tests/test_revie
 - Commit: d1ab1b995f26, effacc8afd35
 - QA: [APPROVED](reviews/T001-review.md)
 
-### [ ] T002 — Decidir entre alternativas elegibles con una regla reproducible
+### [x] T002 — Decidir entre alternativas elegibles con una regla reproducible
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-014-FR-002, SPEC-014-FR-003, SPEC-014-FR-004, SPEC-014-FR-005, SPEC-014-NFR-001
 - Criterios asociados: SPEC-014-AC-002, SPEC-014-AC-003, SPEC-014-AC-004, SPEC-014-AC-005, SPEC-014-AC-006
 - Dependencias: T001
@@ -32,4 +32,4 @@ T002 depende de T001. Ambas modifican `tests/live_review.py` y `tests/test_revie
 - Validación: `python3 -m unittest discover -s tests -p test_review_cost.py`, `python3 tests/live_review.py --simulate` y `./custodia test`
 - Evidencias: resultados de las pruebas y de la simulación en el commit y en el registro de validación.
 - Commit: 1a3695ae1305
-- QA: pendiente
+- QA: [APPROVED](reviews/T002-review.md)
