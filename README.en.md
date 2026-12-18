@@ -135,7 +135,7 @@ The panel must be running to add, queue or pause a project. Replace `PATH` with 
 | `custodia display` | Prepare the Xvfb virtual display for WebGL browsers |
 | `custodia doctor` | Look for executables and check the configured engine |
 | `custodia test` | Run automated tests without requiring real inference |
-| `custodia live` / `custodia live-queue` | Run optional [real inference tests](docs/development/testing.md#pruebas-con-inferencia-real) with the panel stopped |
+| `custodia live` / `custodia live-queue` | Run optional [real inference tests](docs/development/testing.md#pruebas-con-inferencia-real) with the panel stopped and an idle engine that reports request activity |
 
 For a nonempty directory without Git, `--init` allows Custodia to initialize the repository. In a repository with pending changes, `--baseline` authorizes a starting commit containing those changes.
 

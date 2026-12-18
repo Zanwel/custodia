@@ -3,7 +3,7 @@
 Herramienta exclusiva de pruebas, sin cambios en la CLI de Custodia. Exige exactamente una opción:
 
   PYTHONPATH=. python3 tests/live_review.py --simulate   datos prefijados y reloj inyectado
-  PYTHONPATH=. python3 tests/live_review.py --local      ensayo con motor local libre (optativo)
+  PYTHONPATH=. python3 tests/live_review.py --local      comprueba condiciones sin generar
 
 Códigos de salida: 0 ensayo correcto (también sin ventaja), 1 ensayo cerrado sin recomendación, 2 uso incorrecto.
 La recomendación sale de resultados contrastados con el oráculo y con la clasificación ciega de los rechazos,
@@ -472,6 +472,8 @@ def local_checks(home, data, conf, probe=None):
         raise Interrupted("motor.json no supera la validación de Custodia: " + state["invalid"])
     if not {"low", "high"} <= set(state.get("levels") or ()):
         raise Interrupted("Custodia no resuelve los niveles Bajo y Alto del perfil para ese modelo y servidor.")
+    if state.get("failure"):
+        raise Interrupted(state["failure"])
     if not state["ok"]:
         raise Interrupted("El motor local no está disponible o no anuncia el modelo configurado.")
     if not state["free"]:
@@ -489,14 +491,11 @@ def engine_probe(conf):
     """Con HOME ya temporal importa core, aplica su validación y su resolución de niveles y comprueba el motor.
 
     Cualquier fallo de la comprobación es un motor no disponible o una configuración inválida, nunca una traza."""
+    from live_engine import Unavailable, available, reservation
+
     from core import common, providers
-    free = True
-    try:
-        with common.lock(Path(common.DATA) / "server.lock"), common.lock(common.ROOT, False):
-            pass
-    except (common.Occupied, OSError):
-        free = False
-    state = dict(opencode=providers.OPENCODE, ok=False, free=free, levels=[], invalid="")
+
+    state = dict(opencode=providers.OPENCODE, ok=False, free=False, levels=[], invalid="")
     try:
         resolved = common.configured(dict(conf, auto=False))
     except (common.Fault, KeyError, IndexError, TypeError, ValueError, AttributeError) as e:
@@ -504,9 +503,11 @@ def engine_probe(conf):
         return state
     state["levels"] = resolved["reasoning_levels"]
     try:
-        state["ok"] = bool(common.health(resolved)["ok"])
-    except (KeyError, IndexError, TypeError, ValueError, AttributeError, OSError, common.Fault):
-        pass
+        with reservation(previous=False):
+            available(resolved)
+            state.update(ok=True, free=True)
+    except Unavailable as exc:
+        state["failure"] = str(exc)
     return state
 
 

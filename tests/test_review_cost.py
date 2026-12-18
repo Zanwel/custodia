@@ -517,9 +517,10 @@ class LocalConditions(unittest.TestCase):
             for failure in (KeyError("window"), IndexError("model"), TypeError("x"), ValueError("x"), OSError("x")):
                 with self.subTest(failure=type(failure).__name__), patch("core.common.health", side_effect=failure):
                     state = bench.engine_probe(self.conf)
-                    self.assertEqual((state["ok"], state["free"], state["invalid"]), (False, True, ""))
+                    self.assertEqual((state["ok"], state["free"], state["invalid"]), (False, False, ""))
+                    self.assertIn("no está disponible", state["failure"])
                     self.assertEqual(state["levels"], ["low", "high"])
-            with patch("core.common.health", return_value=dict(ok=True)):
+            with patch("core.common.health", return_value=dict(ok=True)), patch("live_engine.busy", return_value=False):
                 self.assertEqual(bench.engine_probe(self.conf)["ok"], True)
                 with common.lock(self.data / "server.lock"):
                     self.assertFalse(bench.engine_probe(self.conf)["free"])
@@ -533,7 +534,7 @@ class LocalConditions(unittest.TestCase):
         path = self.home / ".config/opencode/opencode.json"
         with patch("core.providers.OPENCODE", path), patch("core.common.DATA", self.data), \
                 patch("core.common.ROOT", Path(self.temp.name) / "raiz"), \
-                patch("core.common.health", return_value=dict(ok=True)):
+                patch("core.common.health", return_value=dict(ok=True)), patch("live_engine.busy", return_value=False):
             return bench.local_checks(self.home, self.data, conf or self.conf)
 
     def test_custodia_resolves_the_levels_and_validates_the_configuration(self):

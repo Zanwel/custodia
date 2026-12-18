@@ -165,3 +165,11 @@ El ensayo con motor local **no se ha ejecutado y su ejecutor no está implementa
 | T003 | Tres ejecuciones en Bubblewrap y un turno sin cambios. Ambas variantes versionaron el recurso de producto. La variante temporal conservó una versión de la referencia. El control acumuló cuatro, incluida la inicial, pese a la exclusión |
 
 La suite final ejecutó 261 pruebas. El recorrido con OpenCode usa respuestas simuladas y el historial usa imágenes sintéticas. Estos resultados no miden la adopción en proyectos gestionados.
+
+## Disponibilidad del motor antes de las pruebas (SPEC-012)
+
+El 2026-12-18 pasaron las nueve pruebas de [disponibilidad](../../tests/test_live_engine.py) y las 45 del [banco de QA](../../tests/test_review_cost.py). La salida de `python3 tests/live_review.py --simulate` coincidió byte a byte con la de `44d0d85`.
+
+Se probaron las tres entradas con un servidor de loopback y datos temporales. Con trabajo activo, cola o señal insuficiente no hubo solicitudes de generación y los informes anteriores se conservaron. Se comprobó el cambio a ocupado antes de la reserva, la liberación de los bloqueos al salir y la ausencia de recomendación en el banco. El agotamiento del tiempo de espera se simuló en el transporte.
+
+No se consultó el motor del operador durante la implementación ni se ejecutó inferencia real. Las pruebas no miden el rendimiento de un modelo ni garantizan que un cliente externo no empiece después de la lectura.

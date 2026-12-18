@@ -3,31 +3,43 @@
 import sys
 import tempfile
 import time
-from contextlib import ExitStack
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from core import legacy
-from core.common import DATA, ROOT, git, health, lock, now, save, settings
+from live_engine import Unavailable, available, reservation
+
+from core.common import DATA, git, now, save, settings
 from core.office import Office, checkpoint
 from core.stream import last
 
 
+class LiveOffice(Office):
+    """Comunica al bucle principal el cierre preventivo del único carril local."""
+
+    unavailable = None
+
+    def claim(self, lane):
+        if lane == "local":
+            with self.mu:
+                if self.stop.is_set() or not any(p["status"] == "queued" for p in self.items):
+                    return None
+            try:
+                status = available(self.conf)
+            except Unavailable as exc:
+                self.unavailable = exc
+                self.stop.set()
+                return None
+            with self.mu:
+                self.engine = status
+        return super().claim(lane)
+
+
 def main():
     conf = dict(settings(), internet=False, parallel=1, escalate="")
-    DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (
-        ExitStack() as locks,
-        lock(ROOT, False),
-        lock(DATA / "server.lock"),
-        tempfile.TemporaryDirectory(prefix="custodia-queue-") as name,
-    ):
-        for repo in legacy.find(ROOT):
-            locks.enter_context(lock(repo / ".watch/lock", False))
-        if not health(conf)["ok"]:
-            raise RuntimeError("Servidor no disponible.")
+    with reservation(), tempfile.TemporaryDirectory(prefix="custodia-queue-") as name:
+        available(conf)
         folder = Path(name)
-        o = Office(folder, folder / ".state", conf)
+        o = LiveOffice(folder, folder / ".state", conf)
         first = o.change(
             dict(
                 action="create",
@@ -80,6 +92,8 @@ node -e 'const {suma}=require("./serie.cjs"); const a=require("node:assert/stric
             end = time.monotonic() + 720
             seen = 0
             while time.monotonic() < end:
+                if o.unavailable:
+                    raise o.unavailable
                 projects = o.snapshot()["projects"]
                 events = sorted(
                     [dict(e, project=p["name"]) for p in projects for e in p["events"]],
@@ -123,4 +137,7 @@ node -e 'const {suma}=require("./serie.cjs"); const a=require("node:assert/stric
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Unavailable as exc:
+        sys.exit(str(exc))

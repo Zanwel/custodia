@@ -6,26 +6,19 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from contextlib import ExitStack
 
-from core import legacy
-from core.common import DATA, ROOT, git, health, lock, save, settings
+from live_engine import Unavailable, available, reservation
+
+from core.common import DATA, git, save, settings
 from core.office import Office
 
 
 def run():
     config = dict(settings(), internet=False, parallel=1, escalate="")
-    DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with ExitStack() as locks, tempfile.TemporaryDirectory(prefix="custodia-live-") as name:
-        locks.enter_context(lock(DATA / "server.lock"))
-        locks.enter_context(lock(ROOT, False))
-        for repo in legacy.find(ROOT):
-            locks.enter_context(lock(repo / ".watch/lock", False))
-        check = health(config)
-        if not check["ok"]:
-            raise RuntimeError(check)
+    with reservation(), tempfile.TemporaryDirectory(prefix="custodia-live-") as name:
+        available(config)
         root = Path(name)
-        print("Prueba real", config["model"], root, flush=True)
+        print("Prueba real", config["model"], flush=True)
         proof = """python3 -m unittest discover -v
 python3 - <<'CHECK'
 from resumen import contar
@@ -56,7 +49,7 @@ test -s resumen.py"""
         office.change(dict(action="resume", id=pid))
         sessions = []
         for _ in range(5):
-            office.engine = health(config)
+            office.engine = available(config)
             job = office.claim("local")
             if not job:
                 break
@@ -101,4 +94,7 @@ test -s resumen.py"""
 
 
 if __name__ == "__main__":
-    run()
+    try:
+        run()
+    except Unavailable as exc:
+        sys.exit(str(exc))

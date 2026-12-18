@@ -135,7 +135,7 @@ Para añadir, poner en cola o pausar un proyecto, el panel debe estar en marcha.
 | `custodia display` | Prepara la pantalla virtual Xvfb para navegadores con WebGL |
 | `custodia doctor` | Busca los ejecutables y comprueba el motor configurado |
 | `custodia test` | Ejecuta las pruebas automáticas sin requerir inferencia real |
-| `custodia live` / `custodia live-queue` | Pruebas opcionales con el [motor real](docs/development/testing.md#pruebas-con-inferencia-real). Requieren el panel detenido |
+| `custodia live` / `custodia live-queue` | Pruebas opcionales con el [motor real](docs/development/testing.md#pruebas-con-inferencia-real). Requieren el panel detenido y un motor libre con métricas de ocupación |
 
 En una carpeta existente con archivos y sin Git, `--init` autoriza la creación del repositorio. En un repositorio con cambios pendientes, `--baseline` autoriza guardarlos en un commit de partida.
 
