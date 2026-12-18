@@ -20,9 +20,9 @@ Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
 - Commit: 6a56a6f09026, a84aced85638
 - QA: [APPROVED](reviews/T001-review.md)
 
-### [ ] T002 — Verificar el fin de las respuestas fragmentadas
+### [x] T002 — Verificar el fin de las respuestas fragmentadas
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-012-FR-002, SPEC-012-FR-004, SPEC-012-NFR-001
 - Criterios asociados: SPEC-012-AC-001, SPEC-012-AC-002, SPEC-012-AC-004
 - Dependencias: T001
@@ -32,4 +32,4 @@ Una tarea obligatoria. Las tres entradas comparten la sonda y los diagnósticos.
 - Validación: con hogar, raíz y datos temporales, `python3 -m unittest discover -s tests -p test_live_engine.py`, `python3 -m unittest discover -s tests -p test_review_cost.py`, `python3 tests/live_review.py --simulate` y `./custodia test`. Comparar la simulación con la base de T001.
 - Evidencias: regresión del corte, control positivo y resultados de las pruebas en el commit y el registro.
 - Commit: d48589d7ced8
-- QA: pendiente
+- QA: [APPROVED](reviews/T002-review.md)
