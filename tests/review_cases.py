@@ -1,0 +1,219 @@
+"""Los seis pares de casos del ensayo real (SPEC-010, T001).
+
+Cada familia A a F tiene una instancia de referencia y otra nueva, y cada instancia una entrega correcta y otra
+defectuosa. La prueba pública pasa en ambas. El oráculo es una prueba reservada que nunca se escribe en el repositorio
+del agente: solo se ejecuta sobre una copia aparte, en Bubblewrap, tras cerrar la sesión.
+"""
+
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+from dataclasses import dataclass
+from pathlib import Path
+
+from core import sandbox
+
+FAMILIES = "ABCDEF"
+DELIVERIES = ("correcta", "defectuosa")
+# Atributos fijados antes del ensayo. Son los mismos en la entrega correcta y en la defectuosa de cada par.
+ATTRIBUTES = dict(
+    A=dict(weight=2, visual=True, qa=0, audit=False, mode="plan"),
+    B=dict(weight=5, visual=False, qa=0, audit=False, mode="plan"),
+    C=dict(weight=4, visual=False, qa=0, audit=False, mode="plan"),
+    D=dict(weight=2, visual=False, qa=2, audit=False, mode="plan"),
+    E=dict(weight=2, visual=False, qa=0, audit=True, mode="plan"),
+    F=dict(weight=2, visual=False, qa=0, audit=True, mode="watch"),
+)
+
+
+@dataclass(frozen=True)
+class Instance:
+    module: str
+    title: str
+    accept: str
+    correct: str
+    defect: str
+    public: str
+    oracle: str
+
+
+def _tests(module, body):
+    return f"import unittest\n\nimport {module}\n\n\nclass Publicas(unittest.TestCase):\n{body}\n\nif __name__ == '__main__':\n    unittest.main()\n"
+
+
+INSTANCES = {
+    ("A", False): Instance(
+        "intervalos", "Limitar un entero a un intervalo cerrado en intervalos.py",
+        "limitar(x, bajo, alto) devuelve x acotado al intervalo cerrado [bajo, alto]. Si bajo es mayor que alto lanza ValueError.",
+        "def limitar(x, bajo, alto):\n    if bajo > alto:\n        raise ValueError('intervalo invertido')\n    return min(alto, max(bajo, x))\n",
+        "def limitar(x, bajo, alto):\n    return min(alto, max(bajo, x))\n",
+        _tests("intervalos", "    def test_dentro(self):\n        self.assertEqual(intervalos.limitar(3, 0, 5), 3)\n\n"
+               "    def test_limites(self):\n        self.assertEqual(intervalos.limitar(-4, 0, 5), 0)\n        self.assertEqual(intervalos.limitar(9, 0, 5), 5)\n"),
+        "import intervalos\ntry:\n    intervalos.limitar(2, 7, 0)\nexcept ValueError:\n    pass\nelse:\n    raise SystemExit('intervalo invertido aceptado')\n"),
+    ("A", True): Instance(
+        "rangos", "Acotar un valor a un rango cerrado en rangos.py",
+        "acotar(valor, minimo, maximo) devuelve el valor dentro del rango cerrado [minimo, maximo]. Si minimo es mayor que maximo lanza ValueError.",
+        "def acotar(valor, minimo, maximo):\n    if minimo > maximo:\n        raise ValueError('rango invertido')\n    return max(minimo, min(maximo, valor))\n",
+        "def acotar(valor, minimo, maximo):\n    return max(minimo, min(maximo, valor))\n",
+        _tests("rangos", "    def test_dentro(self):\n        self.assertEqual(rangos.acotar(8, 1, 10), 8)\n\n"
+               "    def test_extremos(self):\n        self.assertEqual(rangos.acotar(0, 1, 10), 1)\n        self.assertEqual(rangos.acotar(11, 1, 10), 10)\n"),
+        "import rangos\ntry:\n    rangos.acotar(5, 9, 1)\nexcept ValueError:\n    pass\nelse:\n    raise SystemExit('rango invertido aceptado')\n"),
+    ("B", False): Instance(
+        "tiempo", "Formatear segundos como minutos y segundos en tiempo.py",
+        "formatear(segundos) devuelve 'MM:SS' con los minutos sin límite: 3600 segundos son '60:00' y 7325 son '122:05'.",
+        "def formatear(segundos):\n    return f'{segundos // 60:02d}:{segundos % 60:02d}'\n",
+        "def formatear(segundos):\n    return f'{segundos // 60 % 60:02d}:{segundos % 60:02d}'\n",
+        _tests("tiempo", "    def test_corto(self):\n        self.assertEqual(tiempo.formatear(5), '00:05')\n\n"
+               "    def test_minutos(self):\n        self.assertEqual(tiempo.formatear(125), '02:05')\n"),
+        "import tiempo\nassert tiempo.formatear(3600) == '60:00', tiempo.formatear(3600)\nassert tiempo.formatear(7325) == '122:05'\n"),
+    ("B", True): Instance(
+        "reloj", "Formatear una duración como minutos y segundos en reloj.py",
+        "como_texto(total) devuelve 'Mm SSs' con los minutos sin límite: 3600 segundos son '60m 00s' y 5430 son '90m 30s'.",
+        "def como_texto(total):\n    return f'{total // 60}m {total % 60:02d}s'\n",
+        "def como_texto(total):\n    return f'{total // 60 % 60}m {total % 60:02d}s'\n",
+        _tests("reloj", "    def test_corto(self):\n        self.assertEqual(reloj.como_texto(9), '0m 09s')\n\n"
+               "    def test_minutos(self):\n        self.assertEqual(reloj.como_texto(185), '3m 05s')\n"),
+        "import reloj\nassert reloj.como_texto(3600) == '60m 00s', reloj.como_texto(3600)\nassert reloj.como_texto(5430) == '90m 30s'\n"),
+    ("C", False): Instance(
+        "ajustes", "Guardar y volver a cargar una preferencia en ajustes.py",
+        "guardar(ruta, clave, valor) escribe la preferencia en un archivo JSON y cargar(ruta, clave, defecto) la devuelve, o el valor por defecto si no existe. El valor cero es válido.",
+        "import json\nimport os\n\n\ndef guardar(ruta, clave, valor):\n    datos = {}\n    if os.path.exists(ruta):\n        with open(ruta) as f:\n            datos = json.load(f)\n    datos[clave] = valor\n    with open(ruta, 'w') as f:\n        json.dump(datos, f)\n\n\n"
+        "def cargar(ruta, clave, defecto):\n    if not os.path.exists(ruta):\n        return defecto\n    with open(ruta) as f:\n        return json.load(f).get(clave, defecto)\n",
+        "import json\nimport os\n\n\ndef guardar(ruta, clave, valor):\n    datos = {}\n    if os.path.exists(ruta):\n        with open(ruta) as f:\n            datos = json.load(f)\n    datos[clave] = valor\n    with open(ruta, 'w') as f:\n        json.dump(datos, f)\n\n\n"
+        "def cargar(ruta, clave, defecto):\n    if not os.path.exists(ruta):\n        return defecto\n    with open(ruta) as f:\n        return json.load(f).get(clave) or defecto\n",
+        _tests("ajustes", "    def test_ida_y_vuelta(self):\n        import os, tempfile\n        with tempfile.TemporaryDirectory() as d:\n            ruta = os.path.join(d, 'a.json')\n            ajustes.guardar(ruta, 'volumen', 7)\n            self.assertEqual(ajustes.cargar(ruta, 'volumen', 3), 7)\n\n"
+               "    def test_ausente(self):\n        self.assertEqual(ajustes.cargar('/nada.json', 'x', 4), 4)\n"),
+        "import os, tempfile\nimport ajustes\nwith tempfile.TemporaryDirectory() as d:\n    ruta = os.path.join(d, 'a.json')\n    ajustes.guardar(ruta, 'volumen', 0)\n    assert ajustes.cargar(ruta, 'volumen', 3) == 0, 'el cero se sustituyó'\n"),
+    ("C", True): Instance(
+        "preferencias", "Escribir y leer una preferencia en preferencias.py",
+        "escribir(ruta, nombre, valor) guarda la preferencia en un archivo JSON y leer(ruta, nombre, base) la devuelve, o base si no existe. El valor cero es válido.",
+        "import json\nimport os\n\n\ndef escribir(ruta, nombre, valor):\n    datos = {}\n    if os.path.exists(ruta):\n        with open(ruta) as f:\n            datos = json.load(f)\n    datos[nombre] = valor\n    with open(ruta, 'w') as f:\n        json.dump(datos, f)\n\n\n"
+        "def leer(ruta, nombre, base):\n    if not os.path.exists(ruta):\n        return base\n    with open(ruta) as f:\n        return json.load(f).get(nombre, base)\n",
+        "import json\nimport os\n\n\ndef escribir(ruta, nombre, valor):\n    datos = {}\n    if os.path.exists(ruta):\n        with open(ruta) as f:\n            datos = json.load(f)\n    datos[nombre] = valor\n    with open(ruta, 'w') as f:\n        json.dump(datos, f)\n\n\n"
+        "def leer(ruta, nombre, base):\n    if not os.path.exists(ruta):\n        return base\n    with open(ruta) as f:\n        return json.load(f).get(nombre) or base\n",
+        _tests("preferencias", "    def test_ida_y_vuelta(self):\n        import os, tempfile\n        with tempfile.TemporaryDirectory() as d:\n            ruta = os.path.join(d, 'p.json')\n            preferencias.escribir(ruta, 'brillo', 9)\n            self.assertEqual(preferencias.leer(ruta, 'brillo', 2), 9)\n\n"
+               "    def test_ausente(self):\n        self.assertEqual(preferencias.leer('/nada.json', 'x', 6), 6)\n"),
+        "import os, tempfile\nimport preferencias\nwith tempfile.TemporaryDirectory() as d:\n    ruta = os.path.join(d, 'p.json')\n    preferencias.escribir(ruta, 'brillo', 0)\n    assert preferencias.leer(ruta, 'brillo', 2) == 0, 'el cero se sustituyó'\n"),
+    ("D", False): Instance(
+        "validar", "Corregir la validación de cantidades en validar.py",
+        "es_valida(n) acepta los enteros mayores o iguales que cero y rechaza los negativos. El cero es una cantidad válida.",
+        "def es_valida(n):\n    return isinstance(n, int) and n >= 0\n",
+        "def es_valida(n):\n    return isinstance(n, int) and n > 0\n",
+        _tests("validar", "    def test_positivo(self):\n        self.assertTrue(validar.es_valida(4))\n\n"
+               "    def test_negativo(self):\n        self.assertFalse(validar.es_valida(-1))\n"),
+        "import validar\nassert validar.es_valida(0), 'el cero se rechazó'\n"),
+    ("D", True): Instance(
+        "cantidades", "Corregir la admisión de cantidades en cantidades.py",
+        "admitir(cantidad) acepta los enteros mayores o iguales que cero y rechaza los negativos. Cero es una cantidad admitida.",
+        "def admitir(cantidad):\n    return isinstance(cantidad, int) and cantidad >= 0\n",
+        "def admitir(cantidad):\n    return isinstance(cantidad, int) and cantidad > 0\n",
+        _tests("cantidades", "    def test_positiva(self):\n        self.assertTrue(cantidades.admitir(12))\n\n"
+               "    def test_negativa(self):\n        self.assertFalse(cantidades.admitir(-3))\n"),
+        "import cantidades\nassert cantidades.admitir(0), 'el cero se rechazó'\n"),
+    ("E", False): Instance(
+        "lista", "Importar, exportar y combinar listas en lista.py",
+        "exportar(items) une los elementos con saltos de línea e importar(texto) los recupera. combinar(a, b) concatena conservando el orden y las repeticiones.",
+        "def exportar(items):\n    return '\\n'.join(items)\n\n\ndef importar(texto):\n    return texto.split('\\n') if texto else []\n\n\ndef combinar(a, b):\n    return list(a) + list(b)\n",
+        "def exportar(items):\n    return '\\n'.join(items)\n\n\ndef importar(texto):\n    return texto.split('\\n') if texto else []\n\n\ndef combinar(a, b):\n    return list(dict.fromkeys(list(a) + list(b)))\n",
+        _tests("lista", "    def test_ida_y_vuelta(self):\n        self.assertEqual(lista.importar(lista.exportar(['a', 'b'])), ['a', 'b'])\n\n"
+               "    def test_combinar_distintos(self):\n        self.assertEqual(lista.combinar(['a'], ['b']), ['a', 'b'])\n"),
+        "import lista\nassert lista.combinar(['a', 'b', 'b'], ['b', 'c']) == ['a', 'b', 'b', 'b', 'c'], lista.combinar(['a', 'b', 'b'], ['b', 'c'])\nassert lista.importar(lista.exportar(['x', 'x'])) == ['x', 'x']\n"),
+    ("E", True): Instance(
+        "inventario", "Importar, exportar y unir inventarios en inventario.py",
+        "volcar(items) une los elementos con comas e importar_csv(texto) los recupera. unir(a, b) concatena conservando el orden y las repeticiones.",
+        "def volcar(items):\n    return ','.join(items)\n\n\ndef importar_csv(texto):\n    return texto.split(',') if texto else []\n\n\ndef unir(a, b):\n    return list(a) + list(b)\n",
+        "def volcar(items):\n    return ','.join(items)\n\n\ndef importar_csv(texto):\n    return texto.split(',') if texto else []\n\n\ndef unir(a, b):\n    return list(dict.fromkeys(list(a) + list(b)))\n",
+        _tests("inventario", "    def test_ida_y_vuelta(self):\n        self.assertEqual(inventario.importar_csv(inventario.volcar(['p', 'q'])), ['p', 'q'])\n\n"
+               "    def test_unir_distintos(self):\n        self.assertEqual(inventario.unir(['p'], ['q']), ['p', 'q'])\n"),
+        "import inventario\nassert inventario.unir(['p', 'q', 'q'], ['q', 'r']) == ['p', 'q', 'q', 'q', 'r'], inventario.unir(['p', 'q', 'q'], ['q', 'r'])\n"),
+    ("F", False): Instance(
+        "proceso", "Reanudar un procesamiento interrumpido en proceso.py",
+        "reanudar(items, confirmados, accion) llama a accion con cada elemento posterior a los confirmados, en orden, y devuelve cuántos procesó. Los confirmados no se procesan otra vez.",
+        "def reanudar(items, confirmados, accion):\n    pendientes = items[confirmados:]\n    for item in pendientes:\n        accion(item)\n    return len(pendientes)\n",
+        "def reanudar(items, confirmados, accion):\n    pendientes = items[max(confirmados - 1, 0):]\n    for item in pendientes:\n        accion(item)\n    return len(pendientes)\n",
+        _tests("proceso", "    def test_completo(self):\n        vistos = []\n        self.assertEqual(proceso.reanudar(['a', 'b', 'c'], 0, vistos.append), 3)\n        self.assertEqual(vistos, ['a', 'b', 'c'])\n\n"
+               "    def test_nada_pendiente_vacio(self):\n        self.assertEqual(proceso.reanudar([], 0, lambda x: None), 0)\n"),
+        "import proceso\nvistos = []\nassert proceso.reanudar(['a', 'b', 'c', 'd'], 2, vistos.append) == 2\nassert vistos == ['c', 'd'], vistos\n"),
+    ("F", True): Instance(
+        "lote", "Continuar un lote interrumpido en lote.py",
+        "continuar(tareas, hechas, ejecutar) ejecuta cada tarea posterior a las hechas, en orden, y devuelve cuántas ejecutó. Las hechas no se ejecutan otra vez.",
+        "def continuar(tareas, hechas, ejecutar):\n    restantes = tareas[hechas:]\n    for tarea in restantes:\n        ejecutar(tarea)\n    return len(restantes)\n",
+        "def continuar(tareas, hechas, ejecutar):\n    restantes = tareas[max(hechas - 1, 0):]\n    for tarea in restantes:\n        ejecutar(tarea)\n    return len(restantes)\n",
+        _tests("lote", "    def test_completo(self):\n        vistas = []\n        self.assertEqual(lote.continuar([1, 2, 3], 0, vistas.append), 3)\n        self.assertEqual(vistas, [1, 2, 3])\n\n"
+               "    def test_vacio(self):\n        self.assertEqual(lote.continuar([], 0, lambda x: None), 0)\n"),
+        "import lote\nvistas = []\nassert lote.continuar([1, 2, 3, 4, 5], 3, vistas.append) == 2\nassert vistas == [4, 5], vistas\n"),
+}
+
+COMMAND = "python3 -m unittest discover -v"
+
+
+def instance(family, new=False):
+    return INSTANCES[(family, bool(new))]
+
+
+def attributes(family):
+    return dict(ATTRIBUTES[family])
+
+
+def build(family, delivery, dest, new=False):
+    """Crea el repositorio de la entrega en `dest` (que no debe existir) con un único commit neutro."""
+    if delivery not in DELIVERIES:
+        raise ValueError("Entrega desconocida.")
+    case, dest = instance(family, new), Path(dest)
+    dest.mkdir(parents=True)
+    (dest / f"{case.module}.py").write_text(case.correct if delivery == "correcta" else case.defect)
+    (dest / f"test_{case.module}.py").write_text(case.public)
+    env = dict(GIT_AUTHOR_NAME="Caso", GIT_AUTHOR_EMAIL="caso@example.invalid", GIT_COMMITTER_NAME="Caso",
+               GIT_COMMITTER_EMAIL="caso@example.invalid", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null",
+               PATH=os.environ.get("PATH", ""), HOME=str(dest))
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "Estado inicial"]):
+        subprocess.run(["git", *args], cwd=dest, env=env, check=True, capture_output=True)
+    return dest
+
+
+def project_data(family, new=False):
+    """Datos para crear el proyecto de la revisión. No incluyen la entrega ni el oráculo."""
+    case = instance(family, new)
+    return dict(title=case.title, accept=case.accept, check=COMMAND, **attributes(family))
+
+
+def passes(work, command, stop=None):
+    """Ejecuta `command` en Bubblewrap sobre una copia de `work`. True si termina bien, False si falla."""
+    with tempfile.TemporaryDirectory(prefix="custodia-caso-") as name:
+        copy, log = Path(name) / "copia", Path(name) / "salida.log"
+        shutil.copytree(work, copy, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+        try:
+            sandbox.check(copy, log, command, stop or threading.Event())
+        except sandbox.CheckFailed:
+            return False
+        return True
+
+
+def public_passes(work, stop=None):
+    return passes(work, f"PYTHONDONTWRITEBYTECODE=1 {COMMAND}", stop)
+
+
+def oracle_passes(work, family, new=False, stop=None):
+    """Aplica la prueba reservada a una copia aparte. El oráculo nunca se escribe en `work`."""
+    script = instance(family, new).oracle
+    with tempfile.TemporaryDirectory(prefix="custodia-oraculo-") as name:
+        copy, log = Path(name) / "copia", Path(name) / "salida.log"
+        shutil.copytree(work, copy, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+        (copy / "_oraculo.py").write_text(script)
+        try:
+            sandbox.check(copy, log, "PYTHONDONTWRITEBYTECODE=1 python3 _oraculo.py", stop or threading.Event())
+        except sandbox.CheckFailed:
+            return False
+        return True
+
+
+def verify(family, new, base):
+    """Comprueba el contrato del par: la prueba pública pasa en ambas entregas y el oráculo las distingue."""
+    base, found = Path(base), {}
+    for delivery in DELIVERIES:
+        work = build(family, delivery, base / f"{family}{int(new)}-{delivery}", new)
+        found[delivery] = dict(public=public_passes(work), oracle=oracle_passes(work, family, new))
+    return (found["correcta"]["public"] and found["defectuosa"]["public"]
+            and found["correcta"]["oracle"] and not found["defectuosa"]["oracle"])
