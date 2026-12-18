@@ -33,3 +33,34 @@
 Usé únicamente datos, hogar y raíz temporales, dobles y servicios simulados. No consulté el motor del operador ni ejecuté inferencia real. Esta restricción es compatible con T001. El hallazgo R1-01 bloquea la aceptación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-18
+
+- Especificación: SPEC-012
+- Alcance: T001, commits `6a56a6f09026` y `a84aced85638`, los cinco requisitos y AC-001 a AC-005
+- Fecha: 2026-12-18
+- Revisor: subagente de Codex con contexto nuevo, independiente de la implementación
+- Modelo: GPT-6
+- Documentos evaluados: los de la ronda 1 en el commit de esta ronda, incluidos los cambios de `specs/012-disponibilidad-motor/tasks.md` y `docs/development/validation.md`, y la ronda anterior de `specs/012-disponibilidad-motor/reviews/T001-review.md`
+- Commit revisado: 80818fbbe303
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git log -15 --oneline`, `git diff --check 44d0d85 HEAD` y comparación con `9be2edb` | Árbol limpio al iniciar. Se conserva el diseño aprobado. La corrección limita los cambios ejecutables a la sonda y sus pruebas. |
+| `python3 -m unittest discover -s tests -p test_live_engine.py` y `python3 -m unittest discover -s tests -p test_review_cost.py` | Pasaron 10 y 45 pruebas. AC-001 a AC-003 cubren actividad, cola, métricas inválidas, bloqueo local, compatibilidad del modelo y ejecutor ausente. |
+| Repetición independiente de R1-01 en un servidor temporal con longitudes 31 y 60 y mayúsculas distintas en las cabeceras | Las tres entradas salieron con código 1 y ocupación desconocida. Solo hubo GET al catálogo y a métricas. Se conservaron los informes. Repetí con un retraso de 1,05 s y obtuve el mismo cierre. Con cuerpos válidos por fragmentos o delimitados por cierre se detectó la petición en espera. |
+| AC-004 y AC-005, cambio tras la primera lectura y bloqueo durante un turno simulado | Al pasar de libre a respuesta ambigua, el doble de `Office.execute` no recibió llamadas. Al reanudar en la cola tampoco se llamó a `Office.claim`. Pude readquirir ambos bloqueos. Las regresiones confirman el rechazo del cambio a ocupado, la exclusión durante el turno y la liberación tras un error. |
+| `python3 tests/live_review.py --simulate`, repetición con eventos de socket prohibidos y comparación con la simulación de `44d0d85` | Código 0 e idéntico SHA-256 en las tres salidas. |
+| `./custodia test` | Pasaron las 369 pruebas. |
+
+### Hallazgos
+
+R1-01 corregido. La sonda descarta longitudes contradictorias y la combinación de longitud declarada y codificación de transferencia antes de clasificar las muestras. Sin hallazgos nuevos.
+
+### Limitaciones
+
+La revisión se limitó a simulación con hogar, raíz, datos y servidores temporales. No consulté el motor del operador ni ejecuté inferencia real. La disponibilidad sigue siendo puntual frente a clientes externos, como prevé la especificación. Ninguna limitación bloquea la aceptación.
+
+- Veredicto: APPROVED
