@@ -70,6 +70,9 @@ class Engine(BaseHTTPRequestHandler):
             if self.server.first is not None:
                 body, self.server.first = self.server.first, None
         self.send_response(status)
+        if self.path == "/metrics":
+            for name, value in self.server.extra_headers:
+                self.send_header(name, value)
         self.send_header("Content-Length", str(len(body) + extra))
         self.end_headers()
         if len(body) <= engine.LIMIT:
@@ -91,6 +94,7 @@ class Entries(unittest.TestCase):
                         CUSTODIA_ROOT=str(self.root), PYTHONPATH=str(common.BASE))
         server = self.server = ThreadingHTTPServer(("127.0.0.1", 0), Engine)
         server.calls = []
+        server.extra_headers = []
         server.catalog = b'{"data":[{"id":"demo"}]}'
         server.response = (200, IDLE, 0)
         server.first = None
@@ -136,6 +140,15 @@ class Entries(unittest.TestCase):
                          (200, IDLE + b"\xff", 0)):
             self.server.response = response
             self.check_exit(ENTRIES[2], "Ocupación desconocida")
+
+    def test_conflicting_lengths_cannot_hide_queued_requests(self):
+        self.server.response = (200, IDLE + WAITING, 0)
+        self.server.extra_headers = [("Content-Length", str(len(IDLE)))]
+        for entry in ENTRIES:
+            self.check_exit(entry, "Ocupación desconocida")
+            self.assertEqual(self.server.calls, [("GET", "/v1/models"), ("GET", "/metrics")])
+        self.server.extra_headers = [("Transfer-Encoding", "chunked")]
+        self.check_exit(ENTRIES[2], "Ocupación desconocida")
 
     def test_distinct_lock_model_and_executor_diagnostics(self):
         self.check_exit(ENTRIES[2], "NO ESTÁ IMPLEMENTADO")

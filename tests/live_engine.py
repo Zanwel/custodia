@@ -66,6 +66,21 @@ def occupancy(text):
     return False if active and not invalid else None
 
 
+def valid_framing(response):
+    """Una longitud ambigua podría ocultar la cola tras un cero de actividad."""
+    headers = response.headers
+    lengths = headers.get_all("Content-Length", [])
+    encodings = headers.get_all("Transfer-Encoding", [])
+    if headers.defects or (lengths and encodings):
+        return False
+    if encodings:
+        return len(encodings) == 1 and encodings[0].lower() == "chunked" and response.chunked
+    if lengths:
+        return (len(lengths) == 1 and re.fullmatch(r"[0-9]+", lengths[0].strip()) is not None
+                and response.length is not None and response.length <= LIMIT)
+    return response.will_close
+
+
 def busy(endpoint):
     local = providers.local_url(endpoint)
     if not local:
@@ -74,7 +89,7 @@ def busy(endpoint):
     try:
         conn.request("GET", "/metrics")
         with conn.getresponse() as response:
-            if response.status != 200 or (response.length or 0) > LIMIT:
+            if response.status != 200 or not valid_framing(response):
                 return None
             body = response.read(LIMIT + 1)
             if len(body) > LIMIT or response.length not in (0, None):

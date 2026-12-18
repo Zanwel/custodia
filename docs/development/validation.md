@@ -173,3 +173,5 @@ El 2026-12-18 pasaron las nueve pruebas de [disponibilidad](../../tests/test_liv
 Se probaron las tres entradas con un servidor de loopback y datos temporales. Con trabajo activo, cola o señal insuficiente no hubo solicitudes de generación y los informes anteriores se conservaron. Se comprobó el cambio a ocupado antes de la reserva, la liberación de los bloqueos al salir y la ausencia de recomendación en el banco. El agotamiento del tiempo de espera se simuló en el transporte.
 
 No se consultó el motor del operador durante la implementación ni se ejecutó inferencia real. Las pruebas no miden el rendimiento de un modelo ni garantizan que un cliente externo no empiece después de la lectura.
+
+La primera revisión de T001 detectó que dos longitudes HTTP contradictorias podían ocultar una petición en espera. La décima prueba reproduce la respuesta ambigua en las tres entradas y exige el cierre por ocupación desconocida antes de iniciar el trabajo.
