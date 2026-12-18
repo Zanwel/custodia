@@ -133,7 +133,7 @@ class Idle:
 
 class Ticker:
     def __init__(self, step=100.0):
-        self.now, self.step = 1000.0, step
+        self.now, self.step = __import__("time").time(), step
 
     def __call__(self):
         return self.now
@@ -530,3 +530,101 @@ class Plans(unittest.TestCase):
             self.assertEqual(found, dict(T001=False, T002=False, T003=False))
             self.assertEqual(git(work, "status", "--porcelain"), before)
             self.assertFalse((work / "_oraculo.py").exists())
+
+    def test_a_transient_retry_waits_for_the_pending_task_and_the_plan_still_finishes(self):
+        calls, naps = [], []
+        clock = Ticker()
+        base = planner(clock)
+
+        class Flaky(base):
+            def execute(self, snapshot):
+                calls.append(1)
+                if len(calls) == 1:
+                    clock.tick(50)
+                    return dict(result="RETRY", note="red", head=snapshot["head"], session="r1")
+                return super().execute(snapshot)
+
+        def nap(seconds):
+            naps.append(seconds)
+            clock.tick(max(seconds, 1))
+            for p in self.office.items:
+                for t in p["tasks"]:
+                    t["retry"] = 0
+
+        def make(root, state, conf):
+            self.office = Flaky(root, state, conf)
+            return self.office
+
+        result = trial.plan("vigente", "manual", conf=dict(ADAPTIVE), office_class=make, clock=clock, sleep=nap,
+                            check=lambda c: READY, timer=Idle)
+        self.assertEqual((result.closed, result.approved, result.plan.weight), ("terminó", ("T001", "T002", "T003"), 10))
+        self.assertTrue(all(n <= trial.PLAN_LIMIT for n in naps))
+
+    def test_waiting_never_passes_the_deadline(self):
+        clock = Ticker()
+        naps = []
+        base = planner(clock)
+
+        class Always(base):
+            def execute(self, snapshot):
+                for t in self.items[0]["tasks"]:
+                    t["retry"] = int((clock() + 10 ** 7) * 1000)
+                return dict(result="RETRY", note="red", head=snapshot["head"], session="r1")
+
+        result = trial.plan("vigente", "manual", conf=dict(ADAPTIVE), office_class=Always, clock=clock,
+                            sleep=lambda s: (naps.append(s), clock.tick(max(s, 1))), check=lambda c: READY, timer=Idle,
+                            limit=1000)
+        self.assertEqual(result.closed, "plazo")
+        self.assertTrue(all(n <= 1000 for n in naps))
+
+    def test_no_work_and_nothing_to_wait_for_is_a_block_and_the_turns_are_bounded(self):
+        clock = Ticker()
+
+        class Idle2(trial.PlanOffice):
+            def claim(self, lane):
+                return None
+
+        result = trial.plan("vigente", "manual", conf=dict(ADAPTIVE), office_class=Idle2, clock=clock,
+                            sleep=lambda s: clock.tick(1), check=lambda c: READY, timer=Idle)
+        self.assertEqual((result.closed, result.sessions, result.plan.weight), ("bloqueo", 0, 0))
+        silent = planner(clock)
+
+        class Loop(silent):
+            def execute(self, snapshot):
+                return dict(result="SILENT", note="", head=snapshot["head"], session="s")
+
+        result = trial.plan("vigente", "manual", conf=dict(ADAPTIVE), office_class=Loop, clock=clock,
+                            sleep=lambda s: clock.tick(1), check=lambda c: READY, timer=Idle, turns=4)
+        self.assertIn(result.closed, ("turnos", "bloqueo", "plazo"))
+        self.assertLessEqual(result.sessions, 4)
+
+    def test_the_sdd_documentation_is_valid_leaks_nothing_and_the_audit_runs(self):
+        from core import spec
+        for new in (False, True):
+            with tempfile.TemporaryDirectory() as name:
+                work = cases.plan_repo(Path(name) / "p", "SDD", new)
+                self.assertEqual(spec.validate(work)[0], [])
+                steps = cases.plan_case(new).steps
+                for path in work.rglob("*"):
+                    if path.is_file() and ".git" not in path.parts:
+                        text = path.read_text()
+                        for step in steps:
+                            self.assertNotIn(step.oracle.strip(), text)
+        seen = []
+        run_plan("SDD", seen=seen)
+        self.assertIn(("QA", True), [(s["phase"], s["id"] not in ("T001", "T002", "T003")) for s in seen])
+
+    def test_a_real_watchdog_interrupts_a_session_that_hangs(self):
+        import threading
+        import time as real
+        started = real.time()
+
+        class Hang(trial.PlanOffice):
+            def execute(self, snapshot):
+                self.cancel.setdefault(snapshot["id"], threading.Event()).wait(10)
+                return dict(result="STOP", note="interrumpida", head=snapshot["head"], session="h")
+
+        result = trial.plan("vigente", "manual", conf=dict(ADAPTIVE), office_class=Hang, check=lambda c: READY, limit=1,
+                            sleep=lambda s: None)
+        self.assertLess(real.time() - started, 8)
+        self.assertEqual((result.closed, result.plan.weight), ("plazo", 0))

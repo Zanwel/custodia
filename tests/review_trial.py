@@ -275,7 +275,7 @@ def plan(variant, kind, new=False, *, round=1, conf=None, office_class=PlanOffic
     conf = dict(conf or dict(settings(), internet=False, parallel=1, escalate=""))
     if conf.get("reasoning_policy") != "adaptive" or not {"low", "high"} <= set(conf.get("reasoning_levels") or ()):
         raise Interrupted("La comparación exige la política adaptativa con los niveles Bajo y Alto.")
-    outs, active, start, closed, approved = [], 0.0, clock(), "turnos", ()
+    outs, active, start, closed, approved, idle = [], 0.0, clock(), "turnos", (), 0
     ids = {step.id for step in cases.plan_case(new).steps}
     with tempfile.TemporaryDirectory(prefix="custodia-plan-") as name, decided(variant):
         root = Path(name)
@@ -296,8 +296,20 @@ def plan(variant, kind, new=False, *, round=1, conf=None, office_class=PlanOffic
             office.engine = check(conf)
             job = office.claim("local")
             if not job:
-                sleep(max(0.0, min((t.get("retry", 0) for t in project["tasks"]), default=0) / 1000 - clock()))
+                # Espera al primer reintento pendiente, sin pasar del plazo. Sin nada que esperar, el plan está bloqueado.
+                waits = [t["retry"] / 1000 - clock() for t in project["tasks"]
+                         if t["status"] != "done" and t.get("retry", 0) / 1000 > clock()]
+                if not waits:
+                    idle += 1
+                    if idle >= 3:
+                        closed = "bloqueo"
+                        break
+                    sleep(1)
+                    continue
+                idle = 0
+                sleep(max(0.0, min(min(waits), limit - (clock() - start))))
                 continue
+            idle = 0
             _, snapshot = job
             began = clock()
             watchdog = timer(max(0.0, limit - (began - start)),
