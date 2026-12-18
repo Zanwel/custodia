@@ -8,15 +8,29 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from live_engine import Unavailable, available, reservation
+from live_evidence import Failure, count_cases, require_cases
 
 from core.common import DATA, git, save, settings
 from core.office import Office
 
 
-def run():
+def conclude(root, item, sessions, count=count_cases):
+    """Comprobaciones finales. Devuelve los datos agregados del informe o lanza Failure."""
+    assert item["status"] == "done", item["events"][-3:]
+    assert sessions[-1]["phase"] == "QA"
+    dev = {s["session"] for s in sessions if s["phase"] != "QA"}
+    assert dev and dev.isdisjoint(s["session"] for s in sessions if s["phase"] == "QA")
+    assert all(r["session"] for r in sessions) and sessions[0]["tools"] and sessions[-1]["tools"]
+    assert git(root / "demo", "status", "--porcelain") == ""
+    cases = require_cases(count(root / "demo"))
+    assert git(root / "demo", "status", "--porcelain") == ""
+    return dict(sessions=sessions, cases=cases)
+
+
+def run(count=count_cases, guard=reservation, check=available, store=save):
     config = dict(settings(), internet=False, parallel=1, escalate="")
-    with reservation(), tempfile.TemporaryDirectory(prefix="custodia-live-") as name:
-        available(config)
+    with guard(), tempfile.TemporaryDirectory(prefix="custodia-live-") as name:
+        check(config)
         root = Path(name)
         print("Prueba real", config["model"], flush=True)
         proof = """python3 -m unittest discover -v
@@ -49,7 +63,7 @@ test -s resumen.py"""
         office.change(dict(action="resume", id=pid))
         sessions = []
         for _ in range(5):
-            office.engine = available(config)
+            office.engine = check(config)
             job = office.claim("local")
             if not job:
                 break
@@ -81,20 +95,14 @@ test -s resumen.py"""
                 break
             time.sleep(max(0, office.items[0]["tasks"][0]["retry"] / 1000 - time.time()))
             office = Office(root, root / ".data", config)
-        assert office.items[0]["status"] == "done", office.items[0]["events"][-3:]
-        assert sessions[-1]["phase"] == "QA"
-        dev = {s["session"] for s in sessions if s["phase"] != "QA"}
-        assert dev and dev.isdisjoint(s["session"] for s in sessions if s["phase"] == "QA")
-        assert all(r["session"] for r in sessions) and sessions[0]["tools"] and sessions[-1]["tools"]
-        assert git(root / "demo", "status", "--porcelain") == ""
-        assert (root / "demo/test_resumen.py").read_text().count("def test_") >= 4
-        report = dict(at=int(time.time() * 1000), model=config["model"], sessions=sessions)
-        save(DATA / "live.json", report)
-        print("OK · control externo y QA independiente ·", len(sessions), "sesiones", flush=True)
+        summary = conclude(root, office.items[0], sessions, count)
+        report = dict(at=int(time.time() * 1000), model=config["model"], **summary)
+        store(DATA / "live.json", report)
+        print("OK · control externo y QA independiente ·", len(sessions), "sesiones ·", summary["cases"], "casos", flush=True)
 
 
 if __name__ == "__main__":
     try:
         run()
-    except Unavailable as exc:
+    except (Unavailable, Failure) as exc:
         sys.exit(str(exc))

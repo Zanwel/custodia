@@ -113,6 +113,89 @@ class Queue(unittest.TestCase):
         self.assertTrue(evidence.queue_problems(["done", "done"], good[1:], expected))
 
 
+def project(root, source):
+    from test_core import repo
+    repo(root, {"test_resumen.py": source, "resumen.py": "def contar(t):\n    return []\n"})
+    return root
+
+
+CASES = {
+    "one": "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): pass\n"
+           "def test_b(): pass\ndef test_c(): pass\ndef test_d(): pass\n",
+    "skipped": "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): pass\n    def test_b(self): pass\n"
+               "    def test_c(self): pass\n    @unittest.skip('x')\n    def test_d(self): pass\n"
+               "    @unittest.expectedFailure\n    def test_e(self): self.fail()\n",
+    "four": "import unittest\nclass T(unittest.TestCase):\n" + "".join(f"    def test_{c}(self): pass\n" for c in "abcd")
+            + "    def test_repeated(self):\n        for i in range(5):\n            with self.subTest(i=i): pass\n",
+    "fifth_fails": "import unittest\nclass T(unittest.TestCase):\n"
+                   + "".join(f"    def test_{c}(self): pass\n" for c in "abcd") + "    def test_e(self): self.fail()\n",
+    "forged": "import json, unittest\nprint('0123456789abcdef:' + json.dumps(dict(ok=['test_resumen.F.x'] * 9, bad=0)))\n"
+              "class T(unittest.TestCase):\n    def test_a(self): pass\n",
+}
+
+
+class Cases(unittest.TestCase):
+    """AC-003 y AC-004: cuatro casos distintos ejecutados con éxito en Bubblewrap."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+
+    def count(self, name):
+        return evidence.count_cases(project(self.root / name, CASES[name]))
+
+    def test_free_functions_and_skipped_cases_are_not_executions(self):
+        ok, bad = self.count("one")
+        self.assertEqual((len(ok), bad), (1, 0))
+        with self.assertRaisesRegex(evidence.Failure, "ejecutó 1 casos"):
+            evidence.require_cases((ok, bad))
+        ok, bad = self.count("skipped")
+        self.assertEqual((len(ok), bad), (3, 0))
+        with self.assertRaisesRegex(evidence.Failure, "ejecutó 3 casos"):
+            evidence.require_cases((ok, bad))
+
+    def test_four_distinct_cases_pass_and_repetitions_count_once(self):
+        counted = self.count("four")
+        self.assertEqual(evidence.require_cases(counted), 5)
+        self.assertEqual(len(counted[0]), len(set(counted[0])))
+        self.assertEqual(evidence.require_cases((counted[0][:4], 0)), 4)
+
+    def test_a_failing_fifth_case_fails_and_the_project_stays_clean(self):
+        project_root = project(self.root / "fifth_fails", CASES["fifth_fails"])
+        counted = evidence.count_cases(project_root)
+        self.assertEqual((len(counted[0]), counted[1]), (4, 1))
+        with self.assertRaisesRegex(evidence.Failure, "1 casos fallidos"):
+            evidence.require_cases(counted)
+        self.assertEqual(git(project_root, "status", "--porcelain"), "")
+        self.assertFalse(list(project_root.rglob("__pycache__")))
+
+    def test_output_printed_by_the_project_cannot_forge_the_count(self):
+        ok, bad = self.count("forged")
+        self.assertEqual((ok, bad), (["test_resumen.T.test_a"], 0))
+
+    def test_unreadable_or_missing_results_are_inconclusive(self):
+        with patch.object(evidence.sandbox, "check", side_effect=evidence.common.Fault("x")):
+            with self.assertRaisesRegex(evidence.Failure, "inconcluso"):
+                evidence.count_cases(project(self.root / "a", CASES["four"]))
+        with patch.object(evidence.sandbox, "check", return_value=None):
+            with self.assertRaisesRegex(evidence.Failure, "inconcluso"):
+                evidence.count_cases(project(self.root / "b", CASES["four"]))
+
+    def test_live_conclusion_needs_the_count_and_records_it(self):
+        import live
+        root = self.root / "run"
+        project(root / "demo", CASES["four"])
+        item = dict(status="done", events=[])
+        sessions = [dict(phase="DEV", session="a", tools=1), dict(phase="QA", session="b", tools=1)]
+        summary = live.conclude(root, item, sessions, lambda work: (["test_resumen.T.a"] * 1 + ["b", "c", "d"], 0))
+        self.assertEqual(summary["cases"], 4)
+        with self.assertRaisesRegex(evidence.Failure, "ejecutó 3 casos"):
+            live.conclude(root, item, sessions, lambda work: (["a", "b", "c"], 0))
+        with self.assertRaisesRegex(evidence.Failure, "fallidos"):
+            live.conclude(root, item, sessions, lambda work: (["a", "b", "c", "d"], 1))
+
+
 class Entry(unittest.TestCase):
     """`main` de la cola con un Office simulado: salida, informe y sesiones sin motor real."""
 

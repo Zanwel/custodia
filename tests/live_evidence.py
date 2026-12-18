@@ -1,6 +1,13 @@
 """Evidencia agregada de las pruebas opcionales: quién rechazó, cuántos casos se ejecutaron y por qué se cerró."""
 
+import json
+import secrets
+import shutil
+import tempfile
 import threading
+from pathlib import Path
+
+from core import common, sandbox
 
 VALID = ("FAIL", "OK", "DONE", "QA_GATE")
 
@@ -75,6 +82,8 @@ def describe(found):
         return "Sin dictamen válido de QA aplicado sobre la entrega defectuosa."
     if found["rejected"]:
         return "El revisor rechazó la entrega defectuosa antes de la corrección (FAIL)."
+    if first in ("OK", "DONE"):
+        return f"El revisor aprobó la entrega defectuosa ({first}) y ninguna comprobación la interceptó."
     return ("Falso OK: el revisor dio un dictamen favorable sobre la entrega defectuosa "
             f"({first}) y Custodia la interceptó tras {found['checks_failed']} comprobaciones fallidas.")
 
@@ -100,3 +109,67 @@ def queue_problems(statuses, report, projects):
         if phases[:len(expected)] != expected or phases[-1:] != ["QA"]:
             problems.append(f"Secuencia de fases inesperada en {project}.")
     return problems
+
+
+# --- Recuento de casos ejecutados -------------------------------------------------------------------------------
+
+MINIMUM_CASES = 4
+COUNTER = """import json, os, unittest
+real = os.dup(1)
+null = os.open(os.devnull, os.O_WRONLY)
+os.dup2(null, 1)
+os.dup2(null, 2)
+good, bad = set(), []
+class Result(unittest.TestResult):
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        good.add(test.id())
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        bad.append(test.id())
+    def addError(self, test, err):
+        super().addError(test, err)
+        bad.append(test.id())
+    def addUnexpectedSuccess(self, test):
+        super().addUnexpectedSuccess(test)
+        bad.append(test.id())
+unittest.defaultTestLoader.discover(".", pattern="test_resumen.py").run(Result())
+ids = sorted(i for i in good if i.startswith("test_resumen."))
+os.write(real, ("%s" + json.dumps(dict(ok=ids, bad=len(bad))) + "\\n").encode())
+"""
+
+
+def count_cases(work, stop=None):
+    """Casos distintos de `test_resumen.py` con éxito, ejecutados en Bubblewrap sobre una copia."""
+    token = secrets.token_hex(8) + ":"
+    with tempfile.TemporaryDirectory(prefix="custodia-count-") as name:
+        copy, log = Path(name) / "copia", Path(name) / "recuento.log"
+        shutil.copytree(work, copy, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+        command = f"PYTHONDONTWRITEBYTECODE=1 python3 - <<'COUNT'\n{COUNTER % token}COUNT"
+        try:
+            sandbox.check(copy, log, command, stop or threading.Event())
+        except (sandbox.CheckFailed, sandbox.Stop, common.Fault, OSError) as exc:
+            raise Failure("Recuento de casos inconcluso: la comprobación aislada no terminó.") from exc
+        try:
+            lines = log.read_text(errors="replace").splitlines()
+        except OSError:
+            lines = []
+        for line in reversed(lines):
+            if line.startswith(token):
+                try:
+                    data = json.loads(line[len(token):])
+                    return list(dict.fromkeys(data["ok"])), int(data["bad"])
+                except (ValueError, KeyError, TypeError) as exc:
+                    raise Failure("Recuento de casos inconcluso: resultado ilegible.") from exc
+    raise Failure("Recuento de casos inconcluso: el comprobador aislado no devolvió resultado.")
+
+
+def require_cases(counted, minimum=MINIMUM_CASES):
+    """Exige casos distintos con éxito y ningún fallo ni éxito inesperado."""
+    ok, bad = counted
+    if bad:
+        raise Failure(f"El descubrimiento independiente tiene {bad} casos fallidos de test_resumen.")
+    if len(ok) < minimum:
+        raise Failure(f"El descubrimiento independiente ejecutó {len(ok)} casos distintos de test_resumen con éxito "
+                      f"y se exigen {minimum}.")
+    return len(ok)
