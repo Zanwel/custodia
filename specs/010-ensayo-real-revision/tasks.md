@@ -22,7 +22,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T002 — Ejecutar una revisión real con la política de cada variante
 
-- Estado: PENDING
+- Estado: IN_QA
 - Requisitos: SPEC-010-FR-001, SPEC-010-FR-004, SPEC-010-FR-006, SPEC-010-NFR-001
 - Criterios asociados: SPEC-010-AC-001, SPEC-010-AC-004, SPEC-010-AC-005, SPEC-010-AC-007, SPEC-010-AC-008
 - Dependencias: T001
@@ -31,7 +31,7 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: con un `Office` simulado, un `OK` seguido de dos comprobaciones fallidas cuenta un falso OK, una intercepción y ninguna detección, un `FAIL` es un rechazo, y un servicio activo cierra sin ejecutar. El plazo de 45 minutos con reloj inyectado y la ausencia de dictamen dan una revisión inconclusa. Tras `FAIL` y `QA_GATE` el checkpoint no cambia. El oráculo no aparece en ningún montaje del agente. La candidata difiere de la vigente en A, B y D (con `qa=2`) y es idéntica en C, E y F.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: pendiente
+- Commit: c89fdf803892
 - QA: pendiente
 
 ### [ ] T003 — Recibir la clasificación ciega por entrada estándar
