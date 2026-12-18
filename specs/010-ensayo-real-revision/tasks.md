@@ -37,11 +37,11 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 ### [ ] T003 — Recibir la clasificación ciega por entrada estándar
 
 - Estado: PENDING
-- Requisitos: SPEC-010-FR-002
-- Criterios asociados: SPEC-010-AC-002, SPEC-010-AC-007
+- Requisitos: SPEC-010-FR-002, SPEC-010-FR-007
+- Criterios asociados: SPEC-010-AC-002, SPEC-010-AC-007, SPEC-010-AC-009
 - Dependencias: T002
 - Archivos: `tests/review_trial.py`, `tests/test_review_trial.py`
-- Implementación: presentar la vista ciega de SPEC-014 y leer una línea por rechazo, vinculada por posición a la permutación privada, con el asistente de reproducción en Bubblewrap y con interrupción ante una línea vacía, inválida o ausente. La clasificación por agente queda marcada como provisional.
+- Implementación: presentar la vista ciega de SPEC-014 y leer una línea por rechazo, vinculada por posición a la permutación privada, con el asistente de reproducción en Bubblewrap y con interrupción ante una línea vacía, inválida o ausente. La clasificación provisional usa una sesión local separada en un directorio sin estado privado ni asignación, y queda marcada como provisional.
 - Aceptación: la salida presentada no contiene la variante, el nivel ni las medidas, una entrada válida alimenta `classify` y una inválida o ausente cierra con código 1 sin veredicto.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
@@ -65,12 +65,12 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 ### [ ] T005 — Orquestar el ensayo completo con estado reanudable y veredicto
 
 - Estado: PENDING
-- Requisitos: SPEC-010-FR-001, SPEC-010-FR-004, SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-NFR-001
-- Criterios asociados: SPEC-010-AC-004, SPEC-010-AC-005, SPEC-010-AC-006, SPEC-010-AC-007, SPEC-010-AC-008
+- Requisitos: SPEC-010-FR-001, SPEC-010-FR-004, SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-FR-007, SPEC-010-NFR-001
+- Criterios asociados: SPEC-010-AC-004, SPEC-010-AC-005, SPEC-010-AC-006, SPEC-010-AC-007, SPEC-010-AC-008, SPEC-010-AC-009
 - Dependencias: T003, T004
 - Archivos: `tests/review_trial.py`, `tests/live_review.py`, `tests/test_review_trial.py`, `docs/development/testing.md`
-- Implementación: ordenar con rotación y alternancia, fijar y registrar la configuración en la cabecera del estado antes de empezar, aplicar el límite de 72 horas con piloto, guardar el estado privado tras cada medida, comprobar la cobertura, pedir la clasificación y emitir el veredicto con `recommend`, con `--local` invocándolo.
-- Aceptación: con cobertura completa simulada el registro contiene el veredicto y los agregados y coincide con el de SPEC-014 para la misma matriz. Con cobertura incompleta, una interrupción, un servicio activo o una clasificación ausente cierra con código 1 sin veredicto y se puede reanudar sin repetir lo medido.
+- Implementación: ordenar con rotación y alternancia, fijar y registrar la configuración en la cabecera del estado antes de empezar, aplicar el límite de 72 horas con piloto, guardar el estado privado tras cada medida, comprobar la cobertura, pedir la clasificación y emitir el veredicto con `recommend`, con `--local` invocándolo. Un veredicto con clasificación provisional lleva la marca y no se cita como definitivo.
+- Aceptación: con cobertura completa simulada el registro contiene el veredicto y los agregados y coincide con el de SPEC-014 para la misma matriz. Con cobertura incompleta, una interrupción, un servicio activo o una clasificación ausente cierra con código 1 sin veredicto y se puede reanudar sin repetir lo medido. La configuración queda registrada antes de empezar, una configuración distinta invalida el estado y una proyección superior a 72 horas cierra sin veredicto.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `python3 tests/live_review.py --simulate` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: pendiente
@@ -79,12 +79,12 @@ T001 a T006 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 ### [ ] T006 — Ejecutar el ensayo real y registrar su resultado
 
 - Estado: PENDING
-- Requisitos: SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-NFR-001
-- Criterios asociados: SPEC-010-AC-006
+- Requisitos: SPEC-010-FR-005, SPEC-010-FR-006, SPEC-010-FR-007, SPEC-010-NFR-001
+- Criterios asociados: SPEC-010-AC-006, SPEC-010-AC-009
 - Dependencias: T005
 - Archivos: `docs/development/validation.md`, `docs/development/testing.md`
-- Implementación: medir una revisión de cada variante, ejecutar el ensayo completo con el motor autorizado, obtener la clasificación ciega y registrar el veredicto, la cobertura y los agregados por variante, o el cierre sin veredicto con su causa y su cobertura.
-- Aceptación: el registro contiene el veredicto o el cierre sin recomendación, la cobertura y los agregados por variante, sin contenidos de sesión, recibos ni rutas.
+- Implementación: medir un piloto con una revisión de cada variante y un plan de cada tipo, ejecutar el ensayo completo con el motor autorizado, obtener la clasificación ciega y registrar el veredicto, la cobertura y los agregados por variante, o el cierre sin veredicto con su causa y su cobertura.
+- Aceptación: el registro contiene el veredicto o el cierre sin recomendación, la cobertura y los agregados por variante, sin contenidos de sesión, recibos ni rutas. Si la clasificación es provisional, lo declara y la especificación permanece en `IN_FINAL_REVIEW` hasta la confirmación de una persona.
 - Validación: piloto de una revisión por variante, `python3 tests/live_review.py --local` con el entorno temporal, `python3 -m unittest discover -s tests -p test_docs.py` y `./custodia test`
 - Evidencias: registro de validación y resultados de las pruebas en el commit.
 - Commit: pendiente

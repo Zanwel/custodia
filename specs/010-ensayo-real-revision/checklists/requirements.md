@@ -2,7 +2,7 @@
 
 ## Claridad
 
-- [x] CHK-001. Los seis requisitos funcionales y el no funcional son MUST y atómicos en [spec.md](../spec.md).
+- [x] CHK-001. Los siete requisitos funcionales y el no funcional son MUST y atómicos en [spec.md](../spec.md).
 
 ## Consistencia
 
@@ -18,4 +18,4 @@
 
 ## Verificabilidad
 
-- [x] CHK-005. Los ocho criterios fijan escenarios con recuentos y salidas observables.
+- [x] CHK-005. Los nueve criterios fijan escenarios con recuentos y salidas observables.

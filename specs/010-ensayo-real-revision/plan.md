@@ -20,7 +20,7 @@ Completar el modo `--local` de `tests/live_review.py` con tres piezas nuevas de 
 | VI. Verificación | Revisión independiente de diseño, tareas y cierre |
 | VII. Compatibilidad | Sin cambios de CLI, configuración, panel, API ni estado |
 | VIII. Calidad | Pruebas con motor simulado y suite completa |
-| IX. Trazabilidad | Seis tareas cubren los seis requisitos y los ocho criterios |
+| IX. Trazabilidad | Seis tareas cubren los ocho requisitos y los nueve criterios |
 | X. Autonomía | Uso del motor autorizado por el responsable el 2026-12-18. Sin nube |
 | XI. Git | Commits locales. Ningún informe de sesión entra en Git |
 
@@ -38,8 +38,8 @@ Completar el modo `--local` de `tests/live_review.py` con tres piezas nuevas de 
 
 1. T001. `cases.build(family, delivery, dest, new=False)` crea un repositorio Git con el proyecto, su prueba pública (que pasa en ambas entregas) y un único commit con un mensaje neutro. `cases.oracle(family, new)` devuelve el script de la prueba reservada. `cases.verify(family)` comprueba en Bubblewrap que el oráculo pasa en la correcta y falla en la defectuosa, y que la prueba pública pasa en ambas. Los defectos son los de la [tabla de referencia](../004-razonamiento-qa/spec/testing.md#casos-de-referencia). Nada del repositorio, de los nombres o del mensaje revela el defecto.
 2. T002. `trial.review(variant, family, delivery, new, ...)` crea una copia limpia en un directorio temporal, siembra un proyecto en fase QA (con `qa=1` en D y `audit=True` en E y F), fija un solo carril, sustituye `reasoning.decide` por la política de la variante, reserva el motor, llama a `claim`, `execute` y `finish` y se detiene al primer dictamen válido aplicado con su comprobación posterior, al bloqueo o a los 45 minutos. La parada se hace dentro de `TrialOffice.finish`: tras delegar en `Office.finish` y registrar la evidencia, cierra el carril (`stop`) y marca el proyecto en pausa, de modo que FIX no llega a reclamarse ni a modificar la entrega. Una prueba comprueba que, tras `FAIL` y tras `QA_GATE`, la entrega queda con el mismo checkpoint. Los pesos y atributos de la tarea sembrada son los de la aclaración de `spec.md`. E es una tarea de auditoría en un proyecto de plan y F una tarea de auditoría en un proyecto de vigilancia. Una prueba con `Office` real y motor simulado comprueba que cada familia llega a su fase y, para A, que `visual` no exige pantalla. `Evidence` y `first_verdict` distinguen `OK`, `FAIL`, `QA_GATE` (falso OK interceptado) y sin dictamen. Devuelve un `Run` con segundos activos, tokens (ausentes si no constan) y el recibo. El oráculo vive fuera del directorio que ve el agente y solo se ejecuta tras cerrar la sesión.
-3. T003. `trial.classify_stdin(runs, seed, stdin, out)` imprime la vista ciega de `blind_cases`, con la prueba de referencia de la familia, y lee una línea por rechazo. `trial.reproduce(family, new, command)` ejecuta un comando dado en una copia limpia del caso, sin variante, mediante Bubblewrap, para que la clasificadora contraste la reproducción como exige el contrato. Con una clasificación provisional por agente, el estado y el registro llevan la marca «provisional». Una línea vacía, inválida o el fin de la entrada interrumpe con `Interrupted`. El resultado alimenta `classify`.
-4. T004. `trial.plan(variant, kind, round, new, ...)` crea un proyecto manual (tres tareas de peso 1, 2 y 3) o SDD (especificación sintética equivalente), lo ejecuta con el bucle de `live` hasta terminar o cuatro horas, ejecuta el oráculo del plan sobre el resultado y devuelve un `Plan` con el peso de las tareas aprobadas que superan el oráculo y el tiempo y los tokens de todas las sesiones.
+3. T003. `trial.classify_stdin(runs, seed, stdin, out)` imprime la vista ciega de `blind_cases`, con la prueba de referencia de la familia, y lee una línea por rechazo. `trial.reproduce(family, new, command)` ejecuta un comando dado en una copia limpia del caso, sin variante, mediante Bubblewrap, para que la clasificadora contraste la reproducción como exige el contrato. La clasificación provisional se obtiene de una sesión local separada que solo ve la vista ciega y las copias limpias, en otro directorio sin el estado privado. El estado y el registro llevan la marca «provisional» y `recommend` no se cita desde SPEC-004 mientras la lleve. Una línea vacía, inválida o el fin de la entrada interrumpe con `Interrupted`. El resultado alimenta `classify`.
+4. T004. `trial.plan(variant, kind, round, new, ...)` crea un proyecto manual (tres tareas de peso 3, 5 y 2) o SDD (especificación sintética equivalente), lo ejecuta con el bucle de `live` hasta terminar o cuatro horas, ejecuta el oráculo del plan sobre el resultado y devuelve un `Plan` con el peso de las tareas aprobadas que superan el oráculo y el tiempo y los tokens de todas las sesiones.
 5. T005. `trial.conduct(...)` fija y registra la configuración en la cabecera del estado privado (`ensayo-estado.json`), calcula el orden con rotación de variantes por repetición y alternancia de los controles, ejecuta lo que falta según el estado privado, comprueba la cobertura con `check_coverage`, pide la clasificación, y calcula `recommend`. `live_review.main --local` lo invoca tras `local_checks`. Cada fallo cierra con código 1 y conserva el estado.
 6. T006. Ejecutar el ensayo real, registrar en `validation.md` el veredicto, la cobertura y los agregados por variante sin contenido de sesión, y dejar constancia de los límites.
 
@@ -61,7 +61,7 @@ SPEC-008, SPEC-012, SPEC-013 y SPEC-014 verificadas. Sin paquetes adicionales.
 
 ## Alternativas consideradas
 
-Ejecutar los comandos fuera de Bubblewrap incumple IV. Dejar el oráculo dentro del repositorio lo expone al agente. Medir con una sola repetición no cubre la variabilidad. Usar la nube como clasificadora queda excluido por la autorización.
+Ejecutar los comandos fuera de Bubblewrap incumple IV. Dejar el oráculo dentro del repositorio lo expone al agente. Medir con una sola repetición no cubre la variabilidad. Usar la nube como clasificadora, incluidos los agentes de QA de Claude, queda excluido por NFR-001 y por la autorización: la clasificación provisional usa una sesión local separada.
 
 ## Estrategia de implementación
 
@@ -105,7 +105,7 @@ No hay estado que migrar.
 
 ## Rollback
 
-Revertir con un commit posterior. Borrar el directorio temporal.
+Revertir con un commit posterior. El directorio temporal del ensayo se borra al cerrar la especificación.
 
 ## Riesgos
 
@@ -114,8 +114,9 @@ Revertir con un commit posterior. Borrar el directorio temporal.
 | El motor tarda más de lo previsto | Estado reanudable y cierre sin veredicto con cobertura incompleta |
 | El agente intenta arreglar en lugar de revisar | Instrucción de revisor y detención antes de que FIX modifique la entrega |
 | El revisor deduce la variante | Vista ciega de SPEC-014 y clasificación sin asignación |
-| La clasificación por agente sustituye a la persona | Limitación registrada en el veredicto. No activa cambios |
+| La clasificación local provisional sustituye a la persona | Marca «provisional» obligatoria (FR-007, AC-009) y confirmación humana para verificar |
+| La clasificadora local ve datos que revelan la variante | Directorio separado sin estado, sin asignación y sin notas medidas |
 | Actividad ajena en el motor | Reserva y comprobaciones de SPEC-012 antes de cada sesión |
 | La candidata equivale a la vigente | Pesos y atributos fijados en la aclaración. Una prueba exige que la política difiera en al menos dos familias |
-| Duración desconocida del ensayo | Piloto, proyección y límite de 72 horas con cierre sin veredicto |
+| Duración desconocida del ensayo | Piloto con un plan de cada tipo, proyección y límite de 72 horas. Si lo supera, cierra sin veredicto y queda registrado como inviable con este motor |
 | Pérdida del estado | Directorio de datos del ensayo conservado hasta cerrar la especificación |

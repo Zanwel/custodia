@@ -6,10 +6,10 @@ Desde esta carpeta, `grep -E '^- \*\*SPEC-010-' spec.md` y `grep -E '^- (Requisi
 
 | Medida | Resultado |
 | --- | --- |
-| Requisitos | 6 funcionales y 1 no funcional |
-| Requisitos con criterio | 7 de 7 |
-| Requisitos con tarea | 7 de 7 |
-| Criterios con tarea | 8 de 8 |
+| Requisitos | 7 funcionales y 1 no funcional |
+| Requisitos con criterio | 8 de 8 |
+| Requisitos con tarea | 8 de 8 |
+| Criterios con tarea | 9 de 9 |
 | Tareas sin requisitos o criterios | 0 de 6 |
 | Referencias inexistentes | 0 |
 | Criterios sin observación verificable | 0 |
