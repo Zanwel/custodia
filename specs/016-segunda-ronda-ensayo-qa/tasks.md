@@ -34,9 +34,9 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Commit: 5108af4e61da
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Parar y reanudar en la clasificación
+### [x] T003 — Parar y reanudar en la clasificación
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-016-FR-005, SPEC-016-FR-006, SPEC-016-FR-009, SPEC-016-FR-010
 - Criterios asociados: SPEC-016-AC-003, SPEC-016-AC-006, SPEC-016-AC-007
 - Dependencias: T002
@@ -46,11 +46,11 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: 738e03b5b229, 948006e133b1
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
 
 ### [ ] T004 — Documentar el tratamiento y el contrato
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-016-FR-006, SPEC-016-FR-007
 - Criterios asociados: SPEC-016-AC-003, SPEC-016-AC-004
 - Dependencias: T003

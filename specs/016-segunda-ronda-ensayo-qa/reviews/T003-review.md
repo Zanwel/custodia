@@ -32,3 +32,36 @@
 Comprobaciones sintéticas de T003, sin consumo de motor real. Los fallos afectan a la recuperación y la validez de la clasificación y bloquean la aceptación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-20
+
+- Especificación: SPEC-016
+- Alcance: T003, FR-005, FR-006, FR-009, FR-010, AC-003, AC-006 y AC-007
+- Fecha: 2026-12-20
+- Revisor: subagente de Codex con contexto nuevo respecto del autor, continuidad de la ronda 1
+- Modelo: GPT-6
+- Documentos evaluados: `specs/016-segunda-ronda-ensayo-qa/` (`spec.md`, `plan.md`, `tasks.md`, `data-model.md`, `reviews/T003-review.md`), normativa de QA y cambios de `738e03b5b229` y `948006e133b1` en `tests/review_trial.py` y `tests/test_review_trial.py`
+- Commit revisado: f307358df9ce
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git diff --check c3f0c41 HEAD` y lectura del diff | SHA correcto, árbol limpio, sin errores de formato. Correcciones y regresiones dentro del alcance previsto. |
+| Interrupción en la preparación y en el último mensaje de una vista modificada con 180 rechazos | Estado intacto en ambas interrupciones. El reintento detectó el cambio sin consumir el lote antiguo. El nuevo lote permitió concluir con cero mediciones adicionales. |
+| Cambio a clasificador provisional con huella vigente y lotes de 0, 179 y 181 respuestas para 180 recibos | Los tres se rechazaron antes de reservar o invocar al clasificador. El archivo de estado conservó los mismos bytes. |
+| `python3 -m unittest discover -s tests -p test_review_trial.py` y equivalente para `test_review_cost.py` | 71 y 62 pruebas correctas respectivamente |
+| `./custodia test` con raíz y datos temporales | 486 pruebas correctas |
+
+### Hallazgos
+
+- R1-01 corregido. La huella pendiente se registra después de mostrar la vista y antes de leer el lote.
+- R1-02 corregido. Se valida el lote guardado de la vista vigente antes de la reserva y del cambio de clasificador.
+
+Sin hallazgos nuevos.
+
+### Limitaciones
+
+Comprobaciones sintéticas de T003. La inferencia real y la clasificación humana quedan pendientes de la fase operativa y no impiden aceptar T003.
+
+- Veredicto: APPROVED
