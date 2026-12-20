@@ -36,7 +36,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T003 — Parar y reanudar en la clasificación
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-016-FR-005, SPEC-016-FR-006, SPEC-016-FR-009, SPEC-016-FR-010
 - Criterios asociados: SPEC-016-AC-003, SPEC-016-AC-006, SPEC-016-AC-007
 - Dependencias: T002
