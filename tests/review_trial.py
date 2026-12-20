@@ -86,12 +86,13 @@ class PlanOffice(TrialOffice):
 @contextmanager
 def decided(variant):
     """Sustituye `reasoning.decide` por la política de la variante mientras dure la revisión."""
-    original = reasoning.decide
-    reasoning.decide = policy(variant, original)
+    from live_review import baseline_intervene, baseline_quality
+    original = reasoning.decide, reasoning.quality, reasoning.intervene
+    reasoning.decide, reasoning.quality, reasoning.intervene = policy(variant), baseline_quality, baseline_intervene
     try:
         yield
     finally:
-        reasoning.decide = original
+        reasoning.decide, reasoning.quality, reasoning.intervene = original
 
 
 @dataclass(frozen=True)

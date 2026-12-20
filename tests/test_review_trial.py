@@ -266,14 +266,14 @@ class Review(unittest.TestCase):
                                  (attributes["weight"], attributes["visual"], attributes["audit"], attributes["qa"]))
 
     def test_the_effort_the_real_session_received_follows_the_variant(self):
-        original = reasoning.decide
+        original = reasoning.decide, reasoning.quality, reasoning.intervene
         chosen = {}
         for variant in ("vigente", "uniforme", "candidata"):
             for family in cases.FAMILIES:
                 seen = []
                 go(variant=variant, family=family, seen=seen)
                 chosen[(variant, family)] = seen[0]["decision"]["effort"]
-        self.assertIs(reasoning.decide, original)
+        self.assertEqual((reasoning.decide, reasoning.quality, reasoning.intervene), original)
         for family in cases.FAMILIES:
             self.assertEqual(chosen[("uniforme", family)], "high")
         self.assertEqual({f: chosen[("vigente", f)] for f in "ABCD"}, dict(A="low", B="low", C="low", D="low"))
@@ -285,13 +285,13 @@ class Review(unittest.TestCase):
             self.assertNotEqual(chosen[("candidata", family)], chosen[("vigente", family)])
 
     def test_the_policy_is_restored_even_if_the_session_raises(self):
-        original = reasoning.decide
+        original = reasoning.decide, reasoning.quality, reasoning.intervene
 
         def boom(office, snapshot):
             raise RuntimeError("fallo")
         with self.assertRaises(RuntimeError):
             go(touch=boom)
-        self.assertIs(reasoning.decide, original)
+        self.assertEqual((reasoning.decide, reasoning.quality, reasoning.intervene), original)
 
     def test_a_non_adaptive_or_incompatible_profile_is_refused_before_any_session(self):
         import live_review

@@ -428,8 +428,8 @@ class Transport(unittest.TestCase):
 
             try:
                 sequence("plan", ["GATE", "GATE", "GATE", "OK", "FAIL", "OK", "FAIL", "OK", "OK"],
-                         ["low", "low", "high", "low", "low", "low", "low", "high", "low"])
-                sequence("watch", ["OK", "OK", "DONE", "OK"], ["low", "low", "low", "high"])
+                         ["low", "high", "xhigh", "low", "high", "high", "high", "xhigh", "high"])
+                sequence("watch", ["OK", "OK", "DONE", "OK"], ["low", "low", "low", "xhigh"])
             finally:
                 local.shutdown()
 

@@ -47,8 +47,7 @@ class Selection(unittest.TestCase):
     """AC-006."""
 
     def decide(self, name, task, levels=("low", "high"), rejected=False, **conf):
-        original = reasoning.decide
-        return bench.policy(name, original)(dict(ADAPTIVE, reasoning_levels=list(levels), **conf), task, rejected)
+        return bench.policy(name)(dict(ADAPTIVE, reasoning_levels=list(levels), **conf), task, rejected)
 
     def test_candidate_asks_low_high_high_high(self):
         cases = [(qa(), "low"), (qa(weight=5), "high"), (qa(visual=True), "high"), (qa(qa=2), "high"),
@@ -64,17 +63,17 @@ class Selection(unittest.TestCase):
         self.assertEqual(self.decide("candidata", hard, levels=())["effort"], "auto")
         self.assertEqual(self.decide("candidata", hard, rejected=True)["effort"], "auto")
 
-    def test_everything_else_delegates_to_the_current_decision(self):
-        original = reasoning.decide
+    def test_everything_else_delegates_to_the_historical_decision(self):
+        original = bench.baseline
         other = [dict(phase="DEV", adaptive=dict(rejections=2)), dict(phase="FIX"), dict(phase="QA", audit=True), None]
         for name in ("candidata", "uniforme"):
             for task in other:
                 for levels in (("low", "high", "xhigh"), ("low",), ()):
                     with self.subTest(name=name, task=task, levels=levels):
                         conf = dict(ADAPTIVE, reasoning_levels=list(levels))
-                        self.assertEqual(bench.policy(name, original)(conf, task), original(conf, task))
+                        self.assertEqual(bench.policy(name)(conf, task), original(conf, task))
         manual = dict(DEFAULT, reasoning_effort="low")
-        self.assertEqual(bench.policy("candidata", original)(manual, qa(weight=9)), original(manual, qa(weight=9)))
+        self.assertEqual(bench.policy("candidata")(manual, qa(weight=9)), original(manual, qa(weight=9)))
 
     def test_never_sends_xhigh_automatically(self):
         for name in ("candidata", "uniforme"):
@@ -88,16 +87,23 @@ class Selection(unittest.TestCase):
         self.assertEqual(self.decide("uniforme", qa(), levels=("high",))["effort"], "auto")
         self.assertEqual(self.decide("vigente", qa(weight=9))["effort"], "low")
 
-    def test_production_decision_is_untouched(self):
-        self.assertEqual(reasoning.decide(ADAPTIVE, qa(weight=9))["effort"], "low")
-        self.assertEqual(reasoning.decide(ADAPTIVE, qa(weight=9))["reason"], "review")
+    def test_production_and_historical_qa_are_independent(self):
+        conf = dict(ADAPTIVE, reasoning_levels=["low", "high", "xhigh"])
+        self.assertEqual(reasoning.decide(conf, qa(weight=5))["effort"], "xhigh")
+        for name, ordinary, complex_qa in (("vigente", "low", "low"), ("uniforme", "high", "high"),
+                                           ("candidata", "low", "high")):
+            decide = bench.policy(name)
+            self.assertEqual(decide(conf, qa())["effort"], ordinary)
+            self.assertEqual(decide(conf, qa(weight=5))["effort"], complex_qa)
+            self.assertEqual(decide(conf, dict(phase="QA", audit=True))["effort"], "high")
+            self.assertEqual(decide(conf, dict(phase="DEV", weight=8))["effort"], "low")
 
 
 class Reservation(Base):
     def reserve(self, name, weight=1, qa_turns=0, visual=False):
         self.o.conf = dict(ADAPTIVE, reasoning_levels=["low", "high"])
         pid = self.create()
-        with patch("core.office.reasoning.decide", side_effect=bench.policy(name, reasoning.decide)):
+        with patch("core.office.reasoning.decide", side_effect=bench.policy(name)):
             self.done(self.claim(), "OK")
             task = self.item(pid)["tasks"][0]
             task.update(weight=weight, qa=qa_turns, visual=visual)
@@ -620,7 +626,7 @@ class Restart(Base):
         self.o.conf = dict(ADAPTIVE, reasoning_levels=["low", "high"])
         pid = self.create()
         efforts = []
-        with patch("core.office.reasoning.decide", side_effect=bench.policy("candidata", reasoning.decide)):
+        with patch("core.office.reasoning.decide", side_effect=bench.policy("candidata")):
             self.done(self.claim(), "OK")
             task = self.item(pid)["tasks"][0]
             task.update(weight=4)

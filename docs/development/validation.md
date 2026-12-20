@@ -213,3 +213,9 @@ El estado y los recibos del ensayo son privados y no se publican. Deuda declarad
 El 2026-12-20 pasaron las 486 pruebas de la suite con datos temporales. La [revisión de la comparación](../../specs/016-segunda-ronda-ensayo-qa/reviews/T002-review.md) comprobó con datos sintéticos que 56, 56 y 60 rechazos presentables de 60 por variante pueden cambiar la recomendación con igual calidad y coste. La discrepancia entre la decisión ordinaria y la emparejada cerró el ensayo sin veredicto. La [revisión de reanudación](../../specs/016-segunda-ronda-ensayo-qa/reviews/T003-review.md) comprobó la interrupción durante la presentación y el rechazo de respuestas truncadas al cambiar de clasificador.
 
 La medición real y la clasificación humana siguen pendientes. Los resultados anteriores de SPEC-010 corresponden al protocolo original. Estas simulaciones no miden la calidad del motor ni autorizan cambios de política.
+
+## Adaptativo de tres niveles (SPEC-017)
+
+El 2026-12-21 el recorrido de Chromium pasó en español e inglés a 320, 360, 390 y 1280 píxeles. Con un servidor temporal y sesiones sintéticas se comprobó la ayuda del perfil, la conservación del intento activo al configurar, la reanudación con Bajo, Alto o Muy alto según el peso, el motivo en sesión e historial y el retorno a un nivel fijo. El recorrido incluye carga y error controlado, sin errores inesperados de consola ni desbordamiento de la página.
+
+La prueba de transporte comprueba el nivel solicitado. No se midieron la aplicación interna del nivel, el coste real ni la calidad con un servidor de inferencia.

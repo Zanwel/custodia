@@ -44,6 +44,64 @@ class Interrupted(Exception):
 
 # --- Políticas -------------------------------------------------------------------------------------------------
 
+# Referencia de 2.6.0 para reproducir el ensayo anterior a SPEC-017.
+def baseline(conf, task, rejected=False):
+    """La configuración guardada es global. Esta decisión solo pertenece a la invocación reservada."""
+    policy = conf.get("reasoning_policy", "configured")
+    manual = conf.get("reasoning_effort", "auto")
+    levels = conf.get("reasoning_levels") or []
+
+    def choice(effort, reason):
+        return dict(policy=policy, effort=effort, reason=reason)
+
+    if policy != "adaptive":
+        return choice(manual, "default" if manual == "auto" else "manual")
+    if rejected:
+        return choice("auto", "rejected")
+    if task is None:
+        return choice(manual if not levels or manual in levels else "auto", "docs")
+    if "low" not in levels:
+        return choice("auto", "unknown")
+
+    def high(reason):
+        return choice("high", reason) if "high" in levels else choice("low", "limited")
+
+    if task["phase"] == "QA":
+        return high("audit") if task.get("audit") else choice("low", "review")
+    state = task.get("adaptive", {})
+    if state.get("guide"):
+        return choice("low", "refocus")
+    if state.get("rejections", 0) >= 2:
+        return high("rejections")
+    if state.get("failures", 0) >= 2:
+        return high("failures")
+    return choice("low", "routine" if "high" in levels else "limited")
+
+
+def baseline_quality(task, decision, result):
+    """Aplicar una única vez, con la fase original y el resultado de la comprobación independiente."""
+    if decision["policy"] != "adaptive" or decision["effort"] == "auto":
+        return
+    if result not in ("OK", "DONE", "FAIL", "GATE", "NOCHANGE"):
+        return
+    state = task.setdefault("adaptive", {})
+    if task["phase"] == "QA":
+        if result == "FAIL":
+            state["failures"] = 0
+            state["rejections"] = min(2, state.get("rejections", 0) + 1)
+    elif decision["effort"] == "high":
+        state.update(failures=0, rejections=0)
+    elif result in ("OK", "DONE"):
+        state["failures"] = 0
+    else:
+        state["failures"] = min(2, state.get("failures", 0) + 1)
+
+
+def baseline_intervene(task):
+    """Reservar el único relevo de la versión actual. La orientación se entrega al próximo turno."""
+    task["adaptive"] = {"used": True, "guide": True}
+
+
 def candidate(original):
     """Delega en la decisión original y solo sustituye la QA ordinaria adaptativa compatible."""
     def decide(conf, task, rejected=False):
@@ -65,9 +123,8 @@ def uniform(original):
     return decide
 
 
-def policy(name, original):
-    return dict(vigente=lambda: original, uniforme=lambda: uniform(original),
-                candidata=lambda: candidate(original))[name]()
+def policy(name):
+    return dict(vigente=baseline, uniforme=uniform(baseline), candidata=candidate(baseline))[name]
 
 
 # --- Datos ------------------------------------------------------------------------------------------------------

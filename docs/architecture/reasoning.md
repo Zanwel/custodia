@@ -8,18 +8,23 @@ En **Configuración → Inferencia local → Razonamiento**, elige el ajuste y g
 
 | Durante el trabajo local | Nivel solicitado en Adaptativo |
 | --- | --- |
-| Desarrollo, corrección y revisión ordinaria | Bajo |
-| Dos fallos de entrega en la misma fase o dos rechazos de QA de la misma tarea | Alto para el siguiente intento evaluable de desarrollo o corrección |
-| Auditoría final de SDD o vigilancia | Alto en cada revisión final |
+| Desarrollo y corrección de peso 1 o 2 | Bajo |
+| Desarrollo y corrección de peso 3 o 4, o trabajo visual | Al menos Alto |
+| Primera entrega fallida o primer rechazo de QA | Al menos Alto al volver a desarrollar o corregir |
+| Dos fallos de entrega o dos rechazos de QA | Muy alto durante el siguiente intento evaluable sin guía de desarrollo o corrección |
+| Revisión ordinaria | Alto |
+| Desarrollo, corrección o revisión de peso 5 o superior | Muy alto |
+| Auditoría final de SDD o vigilancia | Muy alto |
+| Relevo guiado por generación prolongada | Bajo, incluso con una subida pendiente |
 | Documentación de OpenCode | Último ajuste convencional guardado o predeterminado si el perfil lo excluye |
 
-Una prueba fallida, un `FAIL` de desarrollo o un `OK` sin cambios cuentan como fallos de entrega. Una corrección que pasa las pruebas conserva los rechazos de QA hasta la aprobación. Una pausa, una desconexión, una rotación de contexto o la falta de recibo conservan una subida pendiente. Tras evaluar el intento en Alto se necesitan dos fallos nuevos para volver a subir.
+Se aplica el mayor nivel que corresponda, salvo el relevo guiado. El peso por defecto es 1. Los fallos de entrega y los rechazos de QA se cuentan por separado en cada tarea. Una prueba fallida, un `FAIL` de desarrollo o un `OK` sin cambios cuentan como fallos de entrega. Una entrega aceptada para revisión limpia esos fallos y conserva los rechazos. Al consumir una subida doble se reinician ambos contadores, aunque el intento falle. Una pausa, una desconexión, una rotación de contexto o la falta de recibo conservan la subida pendiente. La aprobación reinicia el ciclo.
 
-Si el perfil confirma Bajo pero carece de Alto, se usa Bajo. Si falta Bajo, el motor decide y se desactiva el relevo. Si el servidor rechaza expresamente el parámetro, Custodia aplica la recuperación técnica habitual y delega los intentos posteriores de ese perfil hasta que guardes la configuración o pulses **Detectar modelos**. Un nivel solicitado no garantiza que el motor lo aplique.
+Con Bajo confirmado, Custodia elige el nivel disponible más alto de la escala que no supere el objetivo. Si el perfil ofrece Bajo y Muy alto pero carece de Alto, una petición de Alto se reduce a Bajo. Si falta Bajo, el motor decide y se desactiva el relevo. Si el servidor rechaza expresamente el parámetro, Custodia aplica la recuperación técnica habitual y delega los intentos posteriores de ese perfil hasta que guardes la configuración o pulses **Detectar modelos**. Un nivel solicitado no garantiza que el motor lo aplique.
 
 ## Generación prolongada
 
-En desarrollo y corrección, Custodia puede interrumpir una petición a partir de **8.192 tokens de razonamiento en Bajo** o **16.384 en Alto**. Son umbrales iniciales por petición. La pasarela exige una medición acumulada fiable durante la generación y descarta el corte ante texto visible, llamadas de herramienta, señales de cierre o datos ambiguos. La duración, la velocidad y los tokens totales por sí solos nunca activan el relevo.
+En desarrollo y corrección, Custodia puede interrumpir una petición a partir de **8.192 tokens de razonamiento en Bajo** o **16.384 en Alto o Muy alto**. Son umbrales iniciales por petición. La pasarela exige una medición acumulada fiable durante la generación y descarta el corte ante texto visible, llamadas de herramienta, señales de cierre o datos ambiguos. La duración, la velocidad y los tokens totales por sí solos nunca activan el relevo.
 
 El historial indica el motivo del corte. Custodia cierra la conexión, espera al agente y guarda los cambios en Git. La tarea queda pendiente en la misma fase. El siguiente intento autorizado abre una sesión nueva en Bajo con las notas y una indicación para realizar una acción concreta. Sigue siendo obligatorio superar las comprobaciones y la revisión. Si pulsas **Pausar**, el proyecto espera tu reanudación.
 

@@ -52,8 +52,16 @@ const EN = {
   'El motor rechazó el nivel solicitado': 'The engine rejected the requested effort',
   'Decide el motor hasta que guardes la configuración o detectes modelos de nuevo.':
     'The engine decides until you save the settings or detect models again.',
-  'Empieza en Bajo. Tras dos fallos de entrega o dos rechazos de QA, pide Alto para un intento. La auditoría final pide Alto.':
-    'Starts on Low. Two delivery failures or two QA rejections trigger High for one attempt. Final audits request High.',
+  'Peso de 3 a 4': 'Weight 3–4', 'Peso de 5 o más': 'Weight 5 or more', 'Tarea visual': 'Visual task',
+  'Primer fallo de entrega': 'First delivery failure', 'Primer rechazo de QA': 'First QA rejection',
+  'Nivel reducido por el perfil': 'Lower effort due to profile limits',
+  'Peso 1–2': 'Weight 1–2',
+  'Peso 3–4, tareas visuales, QA ordinaria y primer fallo o rechazo':
+    'Weight 3–4, visual tasks, regular QA and first failure or rejection',
+  'Peso 5 o más, auditoría final, dos fallos o dos rechazos':
+    'Weight 5 or more, final audits, two failures or two rejections',
+  'Se aplica el mayor nivel que corresponda. El relevo guiado usa Bajo.':
+    'The highest applicable level wins. Guided recovery uses Low.',
   'Con un contador en directo fiable, puede detener una generación sin acciones una vez por tarea.':
     'With a reliable live counter, it can stop generation without actions once per task.',
   'Relevo por generación prolongada': 'Session stopped after prolonged generation',
@@ -433,6 +441,8 @@ const efforts = { auto: 'Predeterminado del motor', adaptive: 'Adaptativo', off:
   low: 'Bajo', medium: 'Medio', high: 'Alto', xhigh: 'Muy alto' };
 const effortReasons = {
   manual: 'Ajuste manual', docs: 'Documentación local', review: 'Revisión ordinaria', audit: 'Auditoría final',
+  intermediate: 'Peso de 3 a 4', complex: 'Peso de 5 o más', visual: 'Tarea visual',
+  failure: 'Primer fallo de entrega', rejection: 'Primer rechazo de QA', fallback: 'Nivel reducido por el perfil',
   routine: 'Nivel inicial', failures: 'Dos fallos de entrega', rejections: 'Dos rechazos de QA',
   refocus: 'Después de una generación prolongada', limited: 'El perfil solo permite solicitar Bajo en modo adaptativo.',
   unknown: 'Bajo sin confirmar. Decide el motor.', rejected: 'El motor rechazó el nivel solicitado',
@@ -948,9 +958,15 @@ function effortHint(selected, profile) {
     }
     if (!levels.includes('low')) parts.push(t(effortReasons.unknown));
     else {
-      parts.push(levels.includes('high')
-        ? t('Empieza en Bajo. Tras dos fallos de entrega o dos rechazos de QA, pide Alto para un intento. La auditoría final pide Alto.')
-        : t(effortReasons.limited));
+      const high = levels.includes('high') ? 'high' : 'low';
+      const top = levels.includes('xhigh') ? 'xhigh' : high;
+      if (top === 'low') parts.push(t(effortReasons.limited));
+      else {
+        parts.push(t('Peso 1–2') + ' · ' + t(efforts.low));
+        parts.push(t('Peso 3–4, tareas visuales, QA ordinaria y primer fallo o rechazo') + ' · ' + t(efforts[high]));
+        parts.push(t('Peso 5 o más, auditoría final, dos fallos o dos rechazos') + ' · ' + t(efforts[top]));
+        parts.push(t('Se aplica el mayor nivel que corresponda. El relevo guiado usa Bajo.'));
+      }
       parts.push(t('Con un contador en directo fiable, puede detener una generación sin acciones una vez por tarea.'));
     }
     parts.push(t('Documentación local') + ' · ' + t(efforts[docsEffort(profile)]));

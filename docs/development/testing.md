@@ -36,7 +36,7 @@ El [recorrido de SPEC-009](../../specs/009-capturas/quickstart.md) compara dos r
 
 ## Comparar esfuerzos de razonamiento en QA
 
-El [banco de SPEC-008](../../tests/live_review.py) compara la política vigente, Alto uniforme y una candidata por riesgo que pide Alto con peso 5 o más, carácter visual o dos vueltas a corrección. Es una herramienta de pruebas: no cambia la CLI ni la política de producción. Exige exactamente una opción y termina con código 0 si el ensayo es correcto, incluso sin ventaja, 1 si se cierra sin recomendación y 2 si se usa mal.
+El [banco de SPEC-008](../../tests/live_review.py) conserva como «vigente» la política histórica de 2.6.0 para comparar esa referencia, Alto uniforme y una candidata por riesgo que pide Alto con peso 5 o más, carácter visual o dos vueltas a corrección. Es una herramienta de pruebas: no cambia la CLI ni la política de producción. Exige exactamente una opción y termina con código 0 si el ensayo es correcto, incluso sin ventaja, 1 si se cierra sin recomendación y 2 si se usa mal.
 
 ```bash
 PYTHONPATH=. python3 tests/live_review.py --simulate
@@ -60,6 +60,8 @@ Un rechazo que no se puede presentar queda como inconcluso en el denominador, ta
 2. El segundo piloto comprueba la presentabilidad en 36 revisiones de entregas defectuosas. Un fallo del filtro detiene el ensayo antes de la matriz. Los pilotos no puntúan.
 3. La matriz incluye 360 revisiones (hasta 45 minutos cada una) y 24 planes manuales y SDD (hasta cuatro horas por plan). Hay tres rondas de tres repeticiones y una con casos nuevos, rotando variantes y alternando controles en las seis familias. El oráculo queda fuera del alcance del agente. Se comprueba de nuevo la presentabilidad antes de mostrar los rechazos.
 4. Sin respuestas, el banco indica los recibos pendientes y sale con código 1. Para reanudar, repetir la orden con el mismo entorno y el lote completo por entrada estándar. Una respuesta ausente, vacía, inválida o sobrante interrumpe la clasificación. Si la vista cambia, se descarta el lote anterior y se solicita uno nuevo. No se repiten mediciones guardadas. La opción `--classifier provisional` usa una sesión local separada. Su resultado es informativo y no citable.
+
+El banco sustituye temporalmente la decisión y los contadores adaptativos dentro de su proceso de prueba. Sus resultados no evalúan la nueva política de tres niveles.
 
 El archivo privado `ensayo-estado.json` conserva la configuración fija, el piloto temporal completo, cada medida posterior y la huella de la vista presentada. Se comprueban el calendario, las duraciones y los lotes guardados. La huella incluye casos, planes, encargo, versión canónica y los archivos completos `review_trial.py` y `live_review.py`. Incluso un cambio editorial en ellos puede impedir reanudar. Si el estado es incompatible se conserva intacto. Usar otro directorio temporal para empezar de nuevo.
 

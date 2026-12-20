@@ -37,6 +37,8 @@ async function check(browser) {
   assert.equal(await select.inputValue(), 'adaptive');
   assert.ok((await hint.innerText()).includes(en ? 'Local documentation · Disabled' : 'Documentación local · Desactivado'));
   assert.ok((await hint.innerText()).includes(en ? 'next attempt' : 'siguiente intento'));
+  assert.ok((await hint.innerText()).includes(en ? 'Extra high' : 'Muy alto'));
+  await fits();
   await save.click();
   await page.waitForFunction(() => S.config.reasoning_policy === 'adaptive' && S.config.reasoning_effort === 'off');
   await go('home');
@@ -54,13 +56,18 @@ async function check(browser) {
   await click('pause');
   await page.waitForFunction((id) => project(id)?.status === 'paused', id);
   await click('resume');
-  await page.waitForFunction((id) => project(id)?.live?.reasoning.effort === 'low', id);
+  const expected = width === '320' ? 'low' : width === '360' ? 'high' : 'xhigh';
+  const label = {low: en ? 'Low' : 'Bajo', high: en ? 'High' : 'Alto', xhigh: en ? 'Extra high' : 'Muy alto'}[expected];
+  const reason = {low: en ? 'Starting level' : 'Nivel inicial', high: en ? 'Weight 3–4' : 'Peso de 3 a 4',
+    xhigh: en ? 'Weight 5 or more' : 'Peso de 5 o más'}[expected];
+  await page.waitForFunction(([id, level]) => project(id)?.live?.reasoning.effort === level, [id, expected]);
   await session();
-  assert.ok((await locate('#logeffort').innerText()).includes(en ? 'Low' : 'Bajo'));
+  assert.ok((await locate('#logeffort').innerText()).includes(label));
+  assert.ok((await locate('#logeffort').innerText()).includes(reason));
   assert.ok((await locate('#logcounts').innerText()).includes(en ? 'No measurement' : 'Sin medición'));
   await page.keyboard.press('Escape');
   await go('pulse');
-  assert.ok((await locate('.timeline').innerText()).includes(en ? 'Starting level' : 'Nivel inicial'));
+  assert.ok((await locate('.timeline').innerText()).includes(reason));
   await go('gear');
   await locate('[data-do=usemodel]').first().click();
   assert.ok((await hint.innerText()).includes(en ? 'only supports Low' : 'solo permite solicitar Bajo'));

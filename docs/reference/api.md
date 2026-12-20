@@ -73,6 +73,8 @@ En proyectos con sesiones medidas, `stats.productivity` incluye el inicio del pe
 
 `stats.productivity.ratios` ofrece peso aprobado por hora activa, minutos y tokens por aprobación, porcentaje aprobado en la primera QA, media de vueltas a corrección y porcentaje de salida QA descartada por cambios en la copia. Una base vacía o con cobertura insuficiente devuelve `null`. El [contrato de lectura](../../specs/007-productividad/contracts/state.md) define los cocientes y su cobertura.
 
+La decisión local incluye política, fase, nivel solicitado y motivo. Consulta los [valores de reason y su ubicación en cada respuesta](../../specs/017-adaptativo-tres-niveles/contracts/lectura.md). Las sesiones de nube pueden carecer de decisión.
+
 ## POST `/api/action`
 
 El cuerpo es un objeto JSON con el campo `action` y los campos de esa acción. Una acción solo se ejecuta si el estado del proyecto lo permite. Si no, responde con el error «Acción no disponible para el estado actual.».

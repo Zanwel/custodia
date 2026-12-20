@@ -108,7 +108,7 @@ See [Agent environment](docs/reference/agent-environment.md) for permissions, ne
 
 ### Adaptive reasoning
 
-Choose **Settings → Local inference → Reasoning → Adaptive** and save. If the profile supports both levels, Custodia starts on **Low** and requests **High** for one attempt after two delivery failures or two QA rejections. Final audits also request High. Open **View session** to see the requested level and the reason.
+Choose **Settings → Local inference → Reasoning → Adaptive** and save. With a complete profile, tasks with weight 1–2 start on **Low**. Weight 3–4, visual tasks, regular QA and the first failure or rejection request at least **High**. Weight 5 or more, final audits, two failures or two rejections request **Extra high**. Open **View session** to see the requested level and the reason.
 
 If the server reports live reasoning counts, Custodia can stop prolonged generation without actions and save progress once per task. The [operations guide](docs/architecture/reasoning.md#razonamiento-del-modelo-local) covers thresholds and missing measurements. To switch back, save a fixed level or **Engine default**. The change applies to the next attempt.
 

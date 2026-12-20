@@ -87,25 +87,58 @@ class Policy(Base):
         self.assertIsNone(self.o.busy[pid]["decision"])
         self.o.finish_docs(q, dict(result="STOP"))
 
+    def test_scale_and_partial_profiles(self):
+        for weight in (1, 2, 3, 4, 5, 8):
+            for phase in ("DEV", "FIX", "QA"):
+                for visual in (False, True):
+                    task = dict(weight=weight, phase=phase, visual=visual)
+                    target = "xhigh" if weight >= 5 else "high" if visual or weight >= 3 or phase == "QA" else "low"
+                    for levels in ([], ["high", "xhigh"], ["low"], ["low", "high"], ["low", "xhigh"],
+                                   ["low", "high", "xhigh"]):
+                        expected = target
+                        if "low" not in levels:
+                            expected = "auto"
+                        elif target not in levels:
+                            expected = "high" if "high" in levels else "low"
+                        decision = reasoning.decide(dict(ADAPTIVE, reasoning_levels=levels), task)
+                        self.assertEqual(decision["effort"], expected, (task, levels))
+        self.assertEqual(reasoning.decide(ADAPTIVE, dict(phase="QA", audit=True))["effort"], "xhigh")
+
+    def test_high_base_does_not_consume_first_failure_and_guide_preserves_escalation(self):
+        task = dict(phase="DEV", weight=3)
+        for reason in ("intermediate", "failure"):
+            decision = reasoning.decide(ADAPTIVE, task)
+            self.assertEqual((decision["effort"], decision["reason"]), ("high", reason))
+            reasoning.quality(task, decision, "GATE")
+        reasoning.intervene(task)
+        guided = reasoning.decide(ADAPTIVE, task)
+        self.assertEqual((guided["effort"], guided["reason"]), ("low", "refocus"))
+        task["adaptive"].pop("guide")
+        reasoning.quality(task, guided, "FAIL")
+        raised = reasoning.decide(ADAPTIVE, task)
+        self.assertEqual((raised["effort"], raised["reason"]), ("xhigh", "failures"))
+        reasoning.quality(task, raised, "FAIL")
+        self.assertEqual(reasoning.decide(ADAPTIVE, task)["reason"], "intermediate")
+
     def test_delivery_attempts_and_interruptions(self):
         pid = self.create()
         self.turn("GATE", "low")
-        self.turn("SILENT", "low")
-        self.turn("NOCHANGE", "low")
-        self.turn("STOP", "high")
+        self.turn("SILENT", "high")
+        self.turn("NOCHANGE", "high")
+        self.turn("STOP", "xhigh")
         self.restart()
-        self.turn("ROTATE", "high")
+        self.turn("ROTATE", "xhigh")
         with patch("core.office.health", return_value=dict(ok=False)):
-            self.turn("RETRY", "high")
+            self.turn("RETRY", "xhigh")
         self.o.change(dict(action="now", id=pid))
-        self.turn("FAIL", "high")
+        self.turn("FAIL", "xhigh")
         self.turn("OK", "low")
-        self.turn("OK", "low")
+        self.turn("OK", "high")
         self.assertNotIn("adaptive", self.item(pid)["tasks"][0])
 
     def test_second_rejection_raises_fix_only(self):
         self.create()
-        levels = ["low", "low", "low", "low", "high", "low"]
+        levels = ["low", "high", "high", "high", "xhigh", "high"]
         phases = []
         for result, level in zip(("OK", "FAIL", "OK", "FAIL", "OK", "OK"), levels):
             phases.append(self.turn(result, level)["tasks"][0]["phase"])
@@ -115,10 +148,10 @@ class Policy(Base):
         pid = self.o.change(dict(action="create", mode="watch", folder="watch", name="Watch", goal="demo"))
         self.o.change(dict(action="resume", id=pid))
         self.turn("FAIL", "low")
-        self.turn("OK", "low")
+        self.turn("OK", "high")
         self.assertNotIn("adaptive", self.item(pid)["tasks"][0])
         self.turn("DONE", "low")
-        self.turn("OK", "high")
+        self.turn("OK", "xhigh")
 
     def test_sdd_audit_and_cost_of_approved_units(self):
         work = self.root / "plan"
@@ -130,16 +163,16 @@ class Policy(Base):
         self.o.change(dict(action="resume", id=pid))
         for weight in (2, 3, 1):
             q = self.claim()
-            self.assertEqual(q["reasoning"]["effort"], "low")
+            self.assertEqual(q["reasoning"]["effort"], "high" if weight == 3 else "low")
             activity = self.o.busy[pid]["activity"]
             activity.count(dict(completion=19))
             self.done(q, "OK")
             before = p["stats"]["evaluation"]["approved"]
-            self.turn("OK", "low")
+            self.turn("OK", "high")
             self.assertEqual(p["stats"]["evaluation"]["approved"], before + weight)
-        self.assertEqual(self.turn("FAIL", "high")["reasoning"]["reason"], "audit")
-        self.turn("OK", "low")
+        self.assertEqual(self.turn("FAIL", "xhigh")["reasoning"]["reason"], "audit")
         self.turn("OK", "high")
+        self.turn("OK", "xhigh")
         cost = p["stats"]["evaluation"]
         self.assertEqual((cost["generated"], cost["measured"], cost["approved"], cost["rejections"]), (57, 3, 7, 1))
 
@@ -158,7 +191,7 @@ class Policy(Base):
     def test_edit_unblock_and_reread(self):
         pid = self.create()
         self.turn("FAIL", "low")
-        self.turn("FAIL", "low")
+        self.turn("FAIL", "high")
         self.o.change(dict(action="pause", id=pid))
         self.o.change(dict(action="edit", id=pid, task="T001", check="true", accept="otra"))
         self.assertNotIn("adaptive", self.item(pid)["tasks"][0])
@@ -185,14 +218,14 @@ class Policy(Base):
     def test_isolation_and_policy_switch(self):
         pid = self.create()
         self.turn("GATE", "low")
-        self.turn("FAIL", "low")
+        self.turn("FAIL", "high")
         other = self.create("dos")
         q = self.claim()
         r = self.claim()
-        self.assertEqual(self.o.busy[pid]["decision"]["effort"], "high")
+        self.assertEqual(self.o.busy[pid]["decision"]["effort"], "xhigh")
         self.assertEqual(self.o.busy[other]["decision"]["effort"], "low")
         self.o.change(dict(action="configure", reasoning_policy="configured", reasoning_effort="off"))
-        self.assertEqual(self.o.busy[pid]["conf"]["reasoning_effort"], "high")
+        self.assertEqual(self.o.busy[pid]["conf"]["reasoning_effort"], "xhigh")
         self.done(q, "STOP")
         self.done(r, "STOP")
         self.o.engine = dict(ok=True)
@@ -216,7 +249,7 @@ class Policy(Base):
                 self.assertEqual(agent.call_args.args[3].count(reasoning.GUIDANCE), count)
                 self.assertEqual(agent.call_args.args[8], "anterior")
         self.turn("OK", "low")
-        self.turn("FAIL", "low")
+        self.turn("FAIL", "high")
         q = self.claim()
         self.assertEqual(t["phase"], "FIX")
         self.assertFalse(self.o._reserve_refocus(pid, q["log"]))
@@ -226,15 +259,28 @@ class Policy(Base):
 
     def test_no_intervention_on_delivery_or_qa(self):
         pid = self.create()
+        self.item(pid)["tasks"][0]["weight"] = 5
         for result in ("OK", "SILENT", "OK"):
             q = self.claim()
             trace = self.o.busy[pid]["activity"].reasoning
+            self.assertEqual(q["reasoning"]["effort"], "xhigh")
             step(trace, 20000)
             if result != "OK":
                 self.assertFalse(self.o._reserve_refocus(pid, q["log"]))
             self.done(q, result)
             self.assertFalse(self.item(pid)["tasks"][0].get("adaptive", {}).get("used"))
         self.assertEqual(self.item(pid)["stats"]["reasoning"]["tokens"], 60000)
+
+    def test_failed_refocus_reservation_keeps_existing_escalation(self):
+        pid = self.create()
+        self.turn("GATE", "low")
+        q = self.claim()
+        task = self.item(pid)["tasks"][0]
+        prior = task["adaptive"].copy()
+        with patch.object(self.o, "persist", side_effect=OSError):
+            self.assertFalse(self.o._reserve_refocus(pid, q["log"]))
+        self.assertEqual(task["adaptive"], prior)
+        self.done(q, "STOP")
 
     def test_reservation_pause_restart(self):
         pid = self.create()
@@ -312,7 +358,7 @@ def probe(level="low", policy="adaptive"):
 
 class Measurements(unittest.TestCase):
     def test_live_thresholds(self):
-        for level, threshold in (("low", 8192), ("high", 16384)):
+        for level, threshold in (("low", 8192), ("high", 16384), ("xhigh", 16384)):
             s = probe(level)
             self.assertFalse(s.feed(frame(threshold - 1)))
             self.assertEqual(s.reasoning.trace.summary()["partial"], threshold - 1)

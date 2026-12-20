@@ -4,7 +4,7 @@ import json
 import re
 import threading
 
-LIMITS = {"low": 8192, "high": 16384}
+LIMITS = {"low": 8192, "high": 16384, "xhigh": 16384}
 GUIDANCE = (
     "Elige una acción concreta para comprobar tu hipótesis. "
     "Si estás bloqueado, indica el impedimento y la evidencia."
@@ -39,19 +39,37 @@ def decide(conf, task, rejected=False):
     if "low" not in levels:
         return choice("auto", "unknown")
 
-    def high(reason):
-        return choice("high", reason) if "high" in levels else choice("low", "limited")
+    def target(level, reason):
+        if level in levels:
+            return choice(level, reason)
+        if level == "xhigh" and "high" in levels:
+            return choice("high", "fallback")
+        return choice("low", "fallback" if "xhigh" in levels else "limited")
 
+    weight = task.get("weight", 1)
     if task["phase"] == "QA":
-        return high("audit") if task.get("audit") else choice("low", "review")
+        if task.get("audit"):
+            return target("xhigh", "audit")
+        return target("xhigh", "complex") if weight >= 5 else target("high", "review")
+
     state = task.get("adaptive", {})
     if state.get("guide"):
         return choice("low", "refocus")
     if state.get("rejections", 0) >= 2:
-        return high("rejections")
+        return target("xhigh", "rejections")
     if state.get("failures", 0) >= 2:
-        return high("failures")
-    return choice("low", "routine" if "high" in levels else "limited")
+        return target("xhigh", "failures")
+    if weight >= 5:
+        return target("xhigh", "complex")
+    if state.get("rejections"):
+        return target("high", "rejection")
+    if state.get("failures"):
+        return target("high", "failure")
+    if task.get("visual"):
+        return target("high", "visual")
+    if weight >= 3:
+        return target("high", "intermediate")
+    return choice("low", "routine")
 
 
 def quality(task, decision, result):
@@ -65,7 +83,10 @@ def quality(task, decision, result):
         if result == "FAIL":
             state["failures"] = 0
             state["rejections"] = min(2, state.get("rejections", 0) + 1)
-    elif decision["effort"] == "high":
+    elif state.get("rejections", 0) >= 2 or state.get("failures", 0) >= 2:
+        # El relevo guiado a Bajo no consume la subida pendiente.
+        if decision["reason"] == "refocus":
+            return
         state.update(failures=0, rejections=0)
     elif result in ("OK", "DONE"):
         state["failures"] = 0
@@ -75,7 +96,7 @@ def quality(task, decision, result):
 
 def intervene(task):
     """Reservar el único relevo de la versión actual. La orientación se entrega al próximo turno."""
-    task["adaptive"] = {"used": True, "guide": True}
+    task["adaptive"] = dict(task.get("adaptive", {}), used=True, guide=True)
 
 
 def rejected_parameter(status, raw):

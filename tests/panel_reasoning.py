@@ -71,7 +71,10 @@ def check(width, language):
             dict(model="local/" + level, endpoint=conf["endpoint"], reasoning_levels=[level], source="Demo")
             for level in ("low", "high")
         ]
-        pid = office.change(sample("Demo"))
+        demo = sample("Demo")
+        weight = {320: 1, 360: 3, 390: 5, 1280: 8}[width]
+        demo["tasks"][0]["weight"] = weight
+        pid = office.change(demo)
         office.change(dict(action="resume", id=pid))
         projects = productivity_projects(office) if width in (360, 1280) else []
         trace = office.busy[pid]["activity"].reasoning
@@ -87,7 +90,7 @@ def check(width, language):
                 ], check=True, timeout=60)
                 assert office.conf["reasoning_policy"] == "configured"
                 assert office.conf["reasoning_effort"] == "high"
-                assert office.busy[pid]["decision"]["effort"] == "low"
+                assert office.busy[pid]["decision"]["effort"] == ("low" if weight < 3 else "high" if weight < 5 else "xhigh")
             finally:
                 server.shutdown()
                 if pid in office.busy:
