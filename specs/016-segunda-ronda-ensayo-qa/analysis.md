@@ -6,10 +6,10 @@ Desde esta carpeta, `grep -E '^- \*\*SPEC-016-' spec.md` y `grep -E '^- (Requisi
 
 | Medida | Resultado |
 | --- | --- |
-| Requisitos | 7 funcionales y 1 no funcional |
-| Requisitos con criterio | 8 de 8 |
-| Requisitos con tarea | 8 de 8 |
-| Criterios con tarea | 4 de 4 |
+| Requisitos | 10 funcionales y 1 no funcional |
+| Requisitos con criterio | 11 de 11 |
+| Requisitos con tarea | 11 de 11 |
+| Criterios con tarea | 7 de 7 |
 | Tareas sin requisitos o criterios | 0 de 6 |
 | Referencias inexistentes | 0 |
 | Criterios sin observación verificable | 0 |
@@ -29,4 +29,4 @@ La autorización del motor y la disponibilidad de la persona clasificadora no es
 
 ## Resultado
 
-Sin hallazgos críticos o altos abiertos. Procede la revisión de especificación cuando el responsable la pida.
+Sin hallazgos críticos o altos abiertos. FR-008 y AC-005 cubren el sesgo en T002. FR-009 y FR-010 se verifican en T003 mediante AC-006 y AC-007.

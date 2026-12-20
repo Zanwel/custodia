@@ -35,9 +35,9 @@ Cambia solo herramientas de pruebas: el encargo y el recibo canónico de `tests/
 
 ## Diseño propuesto
 
-1. T001. Ajustar el encargo y `canonical` y hacer que `sanitize` descarte los segmentos con pistas o sin etiqueta y devuelva presentable si quedan Criterio y Pasos.
-2. T002. Contar el rechazo no presentable como inconcluso, calcular por variante la proporción de presentables sobre los rechazos de entregas defectuosas y cerrar sin veredicto si no llega a dos tercios o la diferencia supera diez puntos. Probar con matrices permutadas que la decisión no depende del orden.
-3. T003. Parar antes de la clasificación con código 1 y el número de recibos pendientes, y reanudar leyendo las respuestas por entrada estándar sin repetir mediciones. Marcar como no citable la clasificación provisional.
+1. T001. Verificar el encargo y `canonical` y hacer que `sanitize` descarte los segmentos con pistas o sin etiqueta y devuelva presentable si quedan Criterio y Pasos.
+2. T002. Contar el rechazo no presentable como inconcluso, calcular por variante la proporción de presentables sobre los rechazos de entregas defectuosas y cerrar sin veredicto si no llega a dos tercios o la diferencia supera diez puntos. Usar fracciones exactas y rechazar denominadores nulos. Conservar los FAIL originales en disco. En memoria transformar los no presentables a dictamen nulo antes de construir la vista, copias, respuestas y métricas. Para FR-008 proyectar una segunda matriz anulando las ternas afectadas y usar las mismas clases por clave. Aplicar el veto antes de guardar o mostrar recomendaciones. Probar con matrices permutadas que la decisión no depende del orden.
+3. T003. Implementar el [estado privado](data-model.md) y el piloto. Recorrer dos veces A a F rotando las variantes por familia. Mantener el límite temporal incluyendo la proyección adicional de las 36 revisiones. Parar antes de la clasificación con código 1 y el número de recibos pendientes, y reanudar leyendo las respuestas por entrada estándar sin repetir mediciones. Marcar como no citable la clasificación provisional.
 4. T004. Actualizar el contrato de SPEC-008, `testing.md` y la documentación con el nuevo tratamiento.
 5. T005. Operativa: con la autorización registrada, piloto de recibos y ejecución completa con el motor libre hasta la parada de clasificación.
 6. T006. Operativa: con las respuestas de la persona, calcular el veredicto o el cierre sin veredicto y registrarlo en `validation.md`.
@@ -77,3 +77,40 @@ Los recibos, el estado y las sesiones permanecen en el directorio temporal y no 
 ## Privacidad
 
 Solo datos sintéticos. El registro publica agregados.
+
+## Rendimiento
+
+36 revisiones adicionales antes de las 384 mediciones. Medir su duración por separado. La segunda evaluación usa los mismos datos y no llama al motor.
+
+## Concurrencia
+
+Mantener la reserva de la pasarela y el turno único. Un único operador por directorio temporal. No reservar el motor durante la clasificación humana.
+
+## Persistencia
+
+Aplicar el [modelo de estado](data-model.md). Mantener reemplazo atómico y permisos privados.
+
+## Recuperación
+
+El piloto temporal incompleto se repite como en SPEC-010. El de viabilidad guarda cada resultado antes de continuar. Una respuesta parcial no se aplica. Reanudar con el lote completo.
+
+## Compatibilidad
+
+Conservar la CLI. El cambio del contrato de ensayo se documenta en T004. Actualizar también los ejemplos simulados de notas con Criterio y Pasos en T001.
+
+## Migraciones
+
+La nueva huella impide mezclar rondas. No migrar automáticamente el estado privado.
+
+## Rollback
+
+Volver a la versión anterior en otro directorio temporal, conservando el estado para diagnóstico.
+
+## Riesgos
+
+| Riesgo | Mitigación |
+| --- | --- |
+| Ventaja espuria por redacción | Comparación emparejada y veto, incluso con controles correctos ocultos |
+| Muestra pequeña del piloto | Publicar denominadores y repetir el filtro en la matriz |
+| Mezcla de respuestas | Vincular el contenido presentado y comprobar el estado antes de medir |
+| Cierre prematuro | Registrar cobertura real y causa sin atribuir ventajas |

@@ -2,11 +2,11 @@
 
 ## Claridad
 
-- [x] CHK-001. Los siete requisitos funcionales y el no funcional son MUST y atómicos en [spec.md](../spec.md).
+- [x] CHK-001. Los diez requisitos funcionales y el no funcional son MUST y atómicos en [spec.md](../spec.md).
 
 ## Consistencia
 
-- [x] CHK-002. La puntuación, la decisión y la cobertura son las de SPEC-008 y SPEC-014, y el único cambio de contrato consta en las aclaraciones.
+- [x] CHK-002. La puntuación, la decisión y la cobertura son las de SPEC-008 y SPEC-014, y los cambios de contrato constan en las aclaraciones.
 
 ## Completitud
 
@@ -18,4 +18,4 @@
 
 ## Verificabilidad
 
-- [x] CHK-005. Los cuatro criterios fijan escenarios con proporciones y salidas observables.
+- [x] CHK-005. Los siete criterios fijan escenarios con proporciones y salidas observables.
