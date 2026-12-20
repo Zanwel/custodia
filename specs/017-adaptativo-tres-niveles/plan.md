@@ -42,7 +42,7 @@ Reserva → decisión → configuración de la pasarela → fin del turno → co
 
 ## Interfaces y contratos
 
-Se conservan CLI y API de escritura. Se añaden motivos y un objeto opcional en la [API de lectura](data-model.md).
+Se conservan CLI y API de escritura. Se añaden motivos y un objeto opcional en la [API de lectura](contracts/lectura.md).
 
 ## Dependencias
 

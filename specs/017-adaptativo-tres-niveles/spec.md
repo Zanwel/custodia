@@ -1,7 +1,7 @@
 # SPEC-017 · Adaptativo de tres niveles
 
 - Identificador: SPEC-017
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-21
 - Dependencias: SPEC-007, SPEC-008, SPEC-010

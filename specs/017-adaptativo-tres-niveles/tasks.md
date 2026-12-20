@@ -10,7 +10,7 @@ Secuenciales por archivos compartidos.
 - Requisitos: SPEC-017-FR-001, SPEC-017-FR-002, SPEC-017-FR-003, SPEC-017-FR-004, SPEC-017-FR-005, SPEC-017-FR-007, SPEC-017-NFR-001
 - Criterios asociados: SPEC-017-AC-001, SPEC-017-AC-002, SPEC-017-AC-003, SPEC-017-AC-005
 - Dependencias: ninguna
-- Archivos: `core/reasoning.py`, `core/office.py`, `web/app.js`, `tests/test_reasoning.py`, `tests/test_transport.py`, `tests/live_review.py`, `tests/review_trial.py`, `tests/test_review_cost.py`, `tests/test_review_trial.py`, `tests/panel_reasoning.cjs`, `tests/panel_reasoning.py`, ambos README, `docs/architecture/reasoning.md`, `docs/development/testing.md`, `docs/development/validation.md`
+- Archivos: `core/reasoning.py`, `core/office.py`, `web/app.js`, `tests/test_reasoning.py`, `tests/test_transport.py`, `tests/live_review.py`, `tests/review_trial.py`, `tests/test_review_cost.py`, `tests/test_review_trial.py`, `tests/panel_reasoning.cjs`, `tests/panel_reasoning.py`, ambos README, `docs/architecture/reasoning.md`, `docs/reference/api.md`, `docs/development/testing.md`, `docs/development/validation.md`
 - Implementación: aplicar la tabla y los contadores del plan, preservar la referencia de ensayo, actualizar ayuda y motivos en ambos idiomas y documentar el cambio.
 - Aceptación: decisiones y transporte coinciden con la matriz de casos, el banco conserva sus políticas y el recorrido funciona en móvil y escritorio.
 - Validación: `python3 -m unittest discover -s tests -p test_reasoning.py`, `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_reasoning.py`, `./custodia test`
