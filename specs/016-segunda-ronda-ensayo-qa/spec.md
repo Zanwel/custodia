@@ -1,13 +1,14 @@
 # SPEC-016 · Segunda ronda del ensayo real de QA
 
 - Identificador: SPEC-016
-- Estado: IN_PROGRESS
+- Estado: BLOCKED
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-008, SPEC-010, SPEC-012, SPEC-013, SPEC-014
 - Relacionadas: SPEC-004, SPEC-010, SPEC-014
 - Incremento: PATCH
 - Versión: pendiente
+- Bloqueo: T005 requiere autorización expresa del responsable para usar el motor local y confirmar disponibilidad para clasificar. Estado previo IN_PROGRESS.
 
 ## Contexto
 
