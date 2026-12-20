@@ -34,3 +34,38 @@
 La revisión cubre el diseño. Las pruebas ejercitan la base actual. La inferencia real y la clasificación quedan para las tareas operativas con autorización específica y no bloquean la revisión del diseño.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-20
+
+- Especificación: SPEC-016
+- Alcance: fases 1 a 6
+- Fecha: 2026-12-20
+- Revisor: subagente de Codex con contexto nuevo respecto del autor, continuidad de la ronda 1
+- Modelo: GPT-6
+- Documentos evaluados: `specs/016-segunda-ronda-ensayo-qa/` (`spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `checklists/requirements.md`, `data-model.md`, `quickstart.md` y primera ronda de revisión), `specs/index.md` y referencias normativas y técnicas de la ronda 1
+- Commit revisado: b24176db0c78
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git diff --check 95f85d3 HEAD`, lectura del diff | SHA correcto, árbol limpio, cambios limitados a los artefactos y al índice. Sin cambios en la normativa ni en el código examinado en la primera ronda. |
+| Recuento y contraste del diseño con `tests/live_review.py` y `tests/review_trial.py` | 11 requisitos, 7 criterios y 6 tareas. El modelo distingue la vista pendiente de las respuestas guardadas y contempla la interrupción. Los comandos de la guía corresponden a las interfaces vigentes. |
+| Matriz sintética en memoria con `schedule` y `recommend` para AC-005 | Con 360 revisiones y 24 planes, la comparación ordinaria elige la candidata y la emparejada conserva la vigente, también en orden inverso. La discrepancia justifica el cierre previsto. |
+| Fracciones exactas para AC-006 | Pasan 8/12 en todas y 7/10 frente a 8/10. Fallan 7/12 y una diferencia de veinte puntos. |
+| `./custodia test` con raíz y datos temporales | 477 pruebas correctas |
+| `python3 -m unittest discover -s tests -p ARCHIVO` | Pasan `test_docs.py` (56), `test_review_trial.py` (65) y `test_review_cost.py` (59) |
+
+### Hallazgos
+
+- R1-01 corregido. FR-010, AC-007, T003 y el modelo exigen guardar la huella al presentar la vista y detenerse ante cambios antes de aceptar el lote pendiente.
+- R1-02 corregido. La guía cubre autorización, cierre temprano, clasificación en copias con Bubblewrap, reanudación y publicación de agregados.
+- R1-03 corregido. El plan refleja los recuentos comprobados.
+
+Sin hallazgos nuevos. El alcance, las dependencias, las mitigaciones y los criterios permiten implementar y verificar el diseño por tareas.
+
+### Limitaciones
+
+La revisión de diseño y las simulaciones no miden el motor real. La ejecución operativa requiere autorización expresa y disponibilidad de la persona clasificadora. Esta condición no impide revisar el diseño ni realizar T001 a T004.
+
+- Veredicto: APPROVED
