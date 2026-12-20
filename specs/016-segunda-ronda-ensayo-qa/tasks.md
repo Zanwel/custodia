@@ -48,9 +48,9 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Commit: 738e03b5b229, 948006e133b1
 - QA: [revisión](reviews/T003-review.md)
 
-### [ ] T004 — Documentar el tratamiento y el contrato
+### [x] T004 — Documentar el tratamiento y el contrato
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-016-FR-006, SPEC-016-FR-007
 - Criterios asociados: SPEC-016-AC-003, SPEC-016-AC-004
 - Dependencias: T003
@@ -60,7 +60,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
 - Commit: 610e0b5b6b07
-- QA: pendiente
+- QA: [revisión](reviews/T004-review.md)
 
 ## Operativas
 
