@@ -50,7 +50,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T004 — Documentar el tratamiento y el contrato
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-016-FR-006, SPEC-016-FR-007
 - Criterios asociados: SPEC-016-AC-003, SPEC-016-AC-004
 - Dependencias: T003
@@ -59,7 +59,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: la documentación coincide con el comportamiento y `./custodia test` pasa, incluida la suite de documentos.
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
-- Commit: pendiente
+- Commit: 610e0b5b6b07
 - QA: pendiente
 
 ## Operativas
