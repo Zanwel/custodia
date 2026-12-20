@@ -531,10 +531,15 @@ def validate_state(state, items):
         require(count == len(items) and digest(state["pending"]))
     saved = state["classification"]
     if saved is not None:
-        from live_review import ANSWERS
+        from live_review import ANSWERS, classify, evidence
+        valid = set(ANSWERS) - {"invalidar"}
         require(count == len(items) and isinstance(saved["provisional"], bool) and digest(saved["digest"])
                 and isinstance(saved["answers"], list) and all(isinstance(a, str)
-                and " ".join(a.split()).lower() in set(ANSWERS) - {"invalidar"} for a in saved["answers"]))
+                and " ".join(a.split()).lower() in valid for a in saved["answers"]))
+        config = state["config"]
+        scored, _, _ = evidence([to_run(row, ()) for row in state["runs"]])
+        if saved["digest"] == fails_digest(scored, config["seed"], config["fingerprint"]):
+            classify(scored, saved["answers"], config["seed"])
 
 
 def fails_digest(runs, seed, version):
@@ -623,9 +628,10 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
         else:
             previous = pending or (saved and saved["digest"])
             changed = previous and previous != digest
+            count = show_view(runs, seed, out, Path(data) / "clasificacion")
             state["pending"] = digest
             write_json(path, state)
-            answers = ask_person(runs, seed, stdin, out, Path(data) / "clasificacion", changed=changed)
+            answers = ask_person(stdin, count, changed)
             state.pop("pending")
         classify(runs, answers, seed)  # una respuesta inválida interrumpe antes de guardarse
         state["classification"] = dict(answers=answers, digest=digest, provisional=classifier == "provisional")
@@ -643,7 +649,7 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
     return dict(verdict=verdict, text=text, provisional=marked)
 
 
-def ask_person(runs, seed, stdin, out, folder, *, changed=False):
+def show_view(runs, seed, out, folder):
     """Vista ciega, copias limpias para reproducir con Bubblewrap y respuestas por entrada estándar."""
     folder = Path(folder)
     if folder.exists():
@@ -653,6 +659,10 @@ def ask_person(runs, seed, stdin, out, folder, *, changed=False):
         out(part + "\n")
     out(f"Material en {folder}. Para reproducir en Bubblewrap: python3 tests/review_trial.py reproduce {folder} N 'PYTHONPATH=. python3 _referencia.py'.")
     out(f"Responde con una línea por rechazo ({count}): reproducido, sin fundamento o invalidar.")
+    return count
+
+
+def ask_person(stdin, count, changed):
     if changed:
         raise Interrupted(f"La vista ha cambiado. Prepara un lote nuevo para los {count} recibos pendientes.")
     answers = stdin.read().splitlines() if stdin is not None else []

@@ -716,12 +716,29 @@ class Trial(unittest.TestCase):
                 trial.write_json(self.state, saved)
                 batch = io.StringIO("reproducido\n" * 180)
                 fake = Fakes()
+                before = self.state.read_bytes()
+                with patch.object(trial, "prepare_classification", side_effect=KeyboardInterrupt):
+                    with self.assertRaises(KeyboardInterrupt):
+                        conduct(self.data, fake, stdin=batch)
+                self.assertEqual(self.state.read_bytes(), before)
                 with self.assertRaisesRegex(Interrupted, "vista ha cambiado"):
                     conduct(self.data, fake, stdin=batch)
                 self.assertEqual(batch.tell(), 0)
                 self.assertTrue(conduct(self.data, fake)["verdict"])
                 self.assertEqual(fake.calls, 0)
                 self.assertNotIn("pending", json.loads(self.state.read_text()))
+
+    def test_a_truncated_batch_blocks_switching_classifier_before_reserving(self):
+        with patch.object(trial, "prepare_classification", return_value=180):
+            conduct(self.data, Fakes())
+        saved = json.loads(self.state.read_text())
+        saved["classification"]["answers"].pop()
+        trial.write_json(self.state, saved)
+        before = self.state.read_bytes()
+        with self.assertRaisesRegex(Interrupted, "Falta la clasificación"):
+            trial.conduct(dict(CONF), self.data, guard=lambda: self.fail("reserva inesperada"),
+                          classifier="provisional", provisional_run=lambda *a, **k: self.fail("inferencia"))
+        self.assertEqual(before, self.state.read_bytes())
 
     def test_invalid_times_and_pilot_order_are_refused_before_reserving(self):
         with self.assertRaises(Interrupted):
