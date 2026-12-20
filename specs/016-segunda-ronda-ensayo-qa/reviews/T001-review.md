@@ -32,3 +32,35 @@
 Comprobación sintética propia de T001. No requiere motor real. Los fallos reproducidos impiden aprobar AC-001.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-20
+
+- Especificación: SPEC-016
+- Alcance: T001, FR-001, FR-002 y AC-001
+- Fecha: 2026-12-20
+- Revisor: subagente de Codex con contexto nuevo respecto del autor, continuidad de la ronda 1
+- Modelo: GPT-6
+- Documentos evaluados: `specs/016-segunda-ronda-ensayo-qa/` (`spec.md`, `plan.md`, `tasks.md`, `reviews/T001-review.md`), normativa de QA y cambios de `51e38a8f7945` y `61ba3efb9b65` en los archivos de T001
+- Commit revisado: 52047672d3cb
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short`, `git diff --check 0e7e685 HEAD`, lectura del diff | SHA correcto, árbol limpio, sin errores de formato. Corrección en el alcance previsto con regresiones y nueva versión del recibo. |
+| Pruebas independientes de `sanitize(canonical(nota))` | Elimina soluciones tras punto, exclamación o interrogación. Conserva rango alto, 3.5 y espera de 30 s. Descarta pistas de las tres variantes, modelo y nivel con tabulaciones y guiones bajos normales o de ancho completo. Interrumpe si falta evidencia segura obligatoria. |
+| `python3 -m unittest discover -s tests -p test_review_trial.py` y equivalente para `test_review_cost.py` | 66 y 60 pruebas correctas respectivamente |
+| `./custodia test` con raíz y datos temporales | 479 pruebas correctas |
+
+### Hallazgos
+
+- R1-01 corregido. La extracción y la separación de campos reconocen los finales de frase comprobados.
+- R1-02 corregido. El saneado conserva la separación entre los términos al buscar pistas.
+
+Sin hallazgos nuevos.
+
+### Limitaciones
+
+Comprobación sintética de T001. La ocultación por estilo sigue siendo un límite declarado y la proporción real de recibos presentables se evaluará en el piloto. Ninguna de ambas condiciones impide aceptar T001.
+
+- Veredicto: APPROVED

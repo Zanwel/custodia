@@ -6,9 +6,9 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ## Implementación
 
-### [ ] T001 — Recibo estructurado y saneado tolerante
+### [x] T001 — Recibo estructurado y saneado tolerante
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-016-FR-001, SPEC-016-FR-002
 - Criterios asociados: SPEC-016-AC-001
 - Dependencias: ninguna
@@ -18,11 +18,11 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: 51e38a8f7945, 61ba3efb9b65
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Rechazo no presentable inconcluso y cota de simetría
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-016-FR-003, SPEC-016-FR-004, SPEC-016-FR-008
 - Criterios asociados: SPEC-016-AC-002, SPEC-016-AC-005
 - Dependencias: T001
