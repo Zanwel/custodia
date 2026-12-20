@@ -22,7 +22,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T002 — Rechazo no presentable inconcluso y cota de simetría
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-016-FR-003, SPEC-016-FR-004, SPEC-016-FR-008
 - Criterios asociados: SPEC-016-AC-002, SPEC-016-AC-005
 - Dependencias: T001
