@@ -36,7 +36,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T003 — Parar y reanudar en la clasificación
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-016-FR-005, SPEC-016-FR-006, SPEC-016-FR-009, SPEC-016-FR-010
 - Criterios asociados: SPEC-016-AC-003, SPEC-016-AC-006, SPEC-016-AC-007
 - Dependencias: T002
@@ -45,7 +45,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: probar las fronteras de AC-006 y los rechazos de AC-007 con lote pendiente y guardado. Con un `Office` simulado, un ensayo completo sin entrada cierra con código 1, informa de los pendientes y conserva el estado; con las respuestas se reanuda sin ninguna medición nueva y aplica FR-008, y con clasificación provisional se declara no citable.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: 738e03b5b229
+- Commit: 738e03b5b229, 948006e133b1
 - QA: pendiente
 
 ### [ ] T004 — Documentar el tratamiento y el contrato
