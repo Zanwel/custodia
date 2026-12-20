@@ -8,7 +8,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T001 — Recibo estructurado y saneado tolerante
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-016-FR-001, SPEC-016-FR-002
 - Criterios asociados: SPEC-016-AC-001
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: con notas simuladas, el recibo solo contiene la primera frase de cada campo, los segmentos con pistas se descartan, el resultado es igual para las tres variantes y un recibo sin Criterio o sin Pasos no es presentable.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: 51e38a8f7945
+- Commit: 51e38a8f7945, 61ba3efb9b65
 - QA: pendiente
 
 ### [ ] T002 — Rechazo no presentable inconcluso y cota de simetría
