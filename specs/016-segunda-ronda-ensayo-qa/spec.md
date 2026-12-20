@@ -1,7 +1,7 @@
 # SPEC-016 · Segunda ronda del ensayo real de QA
 
 - Identificador: SPEC-016
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-008, SPEC-010, SPEC-012, SPEC-013, SPEC-014
@@ -57,7 +57,7 @@ Casos más difíciles que los seis pares actuales (el motor los resuelve casi si
 
 - **SPEC-016-FR-008** (MUST) Antes de adoptar una alternativa, exigir la misma ganadora en la comparación ordinaria y la emparejada. En la segunda, si falta evidencia de algún rechazo, marcar como inconclusa la terna entera de igual ronda, caso, entrega y repetición, conservando tiempos y denominadores. Si discrepan, cerrar sin veredicto. Incluso si coinciden, vetar la adopción con cualquier rechazo no presentable, indicando incertidumbre. Se puede conservar la vigente por falta de evidencia si ambas coinciden, sin afirmar equivalencia.
 - **SPEC-016-FR-009** (MUST) Tras el piloto temporal y antes de la matriz, aplicar FR-004 a un piloto separado de 36 revisiones defectuosas, dos por familia y variante. Si falla, salir con código 1, causa y proporciones sin medir la matriz. Reanudar desde el último resultado persistido.
-- **SPEC-016-FR-010** (MUST) Validar el estado antes de medir o escribir, incluidas las muestras del piloto. Rechazar con código 1 sin modificarlo si es inválido. Vincular las respuestas al orden y contenido de la vista, sus claves, semilla y versión del saneado. Si cambia un recibo válido con la misma configuración, exigir nueva clasificación sin repetir mediciones. Un cambio de reglas de saneado invalida automáticamente la configuración.
+- **SPEC-016-FR-010** (MUST) Validar el estado antes de medir o escribir, incluidas las muestras del piloto. Rechazar con código 1 sin modificarlo si es inválido. Vincular las respuestas al orden y contenido de la vista, sus claves, semilla y versión del saneado. Guardar la huella de la vista al presentarla antes de aceptar respuestas. Si cambia un recibo válido con la misma configuración, exigir nueva clasificación sin repetir mediciones. Un cambio de reglas de saneado invalida automáticamente la configuración.
 
 ## Requisitos no funcionales
 
@@ -84,7 +84,7 @@ Motor ocupado, perfil incompatible, clasificación ausente, entrada inválida y 
 
 - **SPEC-016-AC-005** (SPEC-016-FR-008) Given resultados y costes iguales y un rechazo de defectuosa oculto por ronda en vigente y uniforme, When se compara 56/60, 56/60 y 60/60, Then se cierra sin veredicto por discrepancia incluso al permutar filas. Given acuerdo favorable a una alternativa con evidencia incompleta, When se decide, Then se veta la adopción. Con evidencia completa se conserva la decisión anterior.
 - **SPEC-016-AC-006** (SPEC-016-FR-009, SPEC-016-FR-004) Given pilotos sintéticos, When se evalúan 8/12 en todas, 7/10 frente a 8/10 y 8/10, Then pasan ambos. Con 7/12, diferencia mayor de diez puntos o cero rechazos en alguna variante se detiene antes de la matriz y al reanudar no se repite el piloto.
-- **SPEC-016-AC-007** (SPEC-016-FR-010) Given un piloto vacío, negativo, no finito o de tipo inválido, When se reanuda, Then se rechaza sin escritura ni inferencia. Given respuestas guardadas, When cambia el recibo visible manteniendo las claves, Then se vuelven a pedir. Al cambiar una regla de saneado se rechaza el estado intacto.
+- **SPEC-016-AC-007** (SPEC-016-FR-010) Given un piloto vacío, negativo, no finito o de tipo inválido, When se reanuda, Then se rechaza sin escritura ni inferencia. Given respuestas guardadas o un lote pendiente preparado antes de la parada, When cambia el recibo visible manteniendo las claves, Then se descarta la entrada anterior, se presenta la vista actual y se vuelven a pedir sin repetir mediciones. Al cambiar una regla de saneado se rechaza el estado intacto.
 
 ## Compatibilidad
 

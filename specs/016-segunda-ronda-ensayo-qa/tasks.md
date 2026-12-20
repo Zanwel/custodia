@@ -28,7 +28,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Dependencias: T001
 - Archivos: `tests/review_trial.py`, `tests/live_review.py`, `tests/test_review_trial.py`, `tests/test_review_cost.py`
 - Implementación: contar el rechazo no presentable como revisión inconclusa en el denominador, calcular la proporción de presentables por variante y cerrar sin veredicto si no llega a dos tercios o la diferencia supera diez puntos.
-- Aceptación: con matrices simuladas, la se supera el filtro con como máximo un tercio de no presentables entre rechazos de defectuosas con denominadores positivos y diferencia de hasta diez puntos, cierra sin veredicto en los otros casos con la causa y las proporciones, y el resultado no cambia al permutar filas. Comprobar la comparación emparejada y el veto de FR-008.
+- Aceptación: con matrices simuladas, se supera el filtro con como máximo un tercio de no presentables entre rechazos de defectuosas con denominadores positivos y diferencia de hasta diez puntos, cierra sin veredicto en los otros casos con la causa y las proporciones, y el resultado no cambia al permutar filas. Comprobar la comparación emparejada y el veto de FR-008.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `python3 -m unittest discover -s tests -p test_review_cost.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: pendiente
@@ -42,7 +42,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Dependencias: T002
 - Archivos: `tests/review_trial.py`, `tests/live_review.py`, `tests/test_review_trial.py`
 - Implementación: implementar el piloto de viabilidad y el estado de data-model.md. Detener el ensayo antes del veredicto con código 1 y el número de recibos pendientes cuando falta la clasificación, reanudar leyendo las respuestas por entrada estándar sin repetir mediciones y declarar no citable la clasificación provisional.
-- Aceptación: probar las fronteras de AC-006 y los rechazos de AC-007. Con un `Office` simulado, un ensayo completo sin entrada cierra con código 1, informa de los pendientes y conserva el estado; con las respuestas se reanuda sin ninguna medición nueva y aplica FR-008, y con clasificación provisional se declara no citable.
+- Aceptación: probar las fronteras de AC-006 y los rechazos de AC-007 con lote pendiente y guardado. Con un `Office` simulado, un ensayo completo sin entrada cierra con código 1, informa de los pendientes y conserva el estado; con las respuestas se reanuda sin ninguna medición nueva y aplica FR-008, y con clasificación provisional se declara no citable.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: pendiente

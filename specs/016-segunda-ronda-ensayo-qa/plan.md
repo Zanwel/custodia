@@ -20,7 +20,7 @@ Cambia solo herramientas de pruebas: el encargo y el recibo canónico de `tests/
 | VI. Verificación | Revisión independiente de diseño, tareas y cierre |
 | VII. Compatibilidad | Sin cambios de CLI, configuración, panel, API ni estado de producción |
 | VIII. Calidad | Pruebas con motor simulado y suite completa |
-| IX. Trazabilidad | Seis tareas cubren siete requisitos y cuatro criterios |
+| IX. Trazabilidad | Seis tareas cubren once requisitos y siete criterios |
 | X. Autonomía | Uso del motor y clasificación por una persona pendientes de autorización expresa |
 | XI. Git | Commits locales. Ningún informe de sesión entra en Git |
 

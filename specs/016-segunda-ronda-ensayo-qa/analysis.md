@@ -30,3 +30,5 @@ La autorización del motor y la disponibilidad de la persona clasificadora no es
 ## Resultado
 
 Sin hallazgos críticos o altos abiertos. FR-008 y AC-005 cubren el sesgo en T002. FR-009 y FR-010 se verifican en T003 mediante AC-006 y AC-007.
+
+Ronda 1. AC-007 exige comprobar la vista pendiente antes de aceptar respuestas. La [guía manual](quickstart.md) cubre T005 y T006. Se han reconciliado los recuentos del plan.
