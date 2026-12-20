@@ -22,7 +22,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T002 — Rechazo no presentable inconcluso y cota de simetría
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-016-FR-003, SPEC-016-FR-004, SPEC-016-FR-008
 - Criterios asociados: SPEC-016-AC-002, SPEC-016-AC-005
 - Dependencias: T001
@@ -31,7 +31,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: con matrices simuladas, se supera el filtro con como máximo un tercio de no presentables entre rechazos de defectuosas con denominadores positivos y diferencia de hasta diez puntos, cierra sin veredicto en los otros casos con la causa y las proporciones, y el resultado no cambia al permutar filas. Comprobar la comparación emparejada y el veto de FR-008.
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `python3 -m unittest discover -s tests -p test_review_cost.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
-- Commit: pendiente
+- Commit: 5108af4e61da
 - QA: pendiente
 
 ### [ ] T003 — Parar y reanudar en la clasificación
