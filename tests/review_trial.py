@@ -396,7 +396,7 @@ def item_key(item):
     return ("plan", item["variant"], item["round"], item["plan"])
 
 
-CANONICAL_VERSION = 1
+CANONICAL_VERSION = 2
 
 
 def fingerprint():

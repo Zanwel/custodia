@@ -661,7 +661,7 @@ class Fakes:
             self.hit += 1
         seconds = self.pilot if round == 0 else SPEED[variant] + rep
         run = Run(variant, round, family, delivery, rep, verdict, seconds, 1000 + rep,
-                  "Pasos: llamar con el valor límite. Esperado: el valor. Observado: otro." if verdict == "FAIL" else "",
+                  "Criterio: límites. Pasos: llamar con el valor límite. Esperado: el valor. Observado: otro." if verdict == "FAIL" else "",
                   PROFILE, new)
         self.runs.append(run)
         return trial.Result(run, intercepted, False)
@@ -930,7 +930,7 @@ class Trial(unittest.TestCase):
             conduct(self.data, Fakes(fail_at=5))
         before = self.state.read_bytes()
         self.assertEqual(json.loads(before)["config"]["fingerprint"], trial.fingerprint())
-        for name, value in (("NOTE", trial.NOTE + " Otra instrucción."), ("CANONICAL_VERSION", 2)):
+        for name, value in (("NOTE", trial.NOTE + " Otra instrucción."), ("CANONICAL_VERSION", trial.CANONICAL_VERSION + 1)):
             with self.subTest(name=name), patch.object(trial, name, value):
                 self.assertNotEqual(trial.fingerprint(), json.loads(before)["config"]["fingerprint"])
                 with self.assertRaises(Interrupted) as raised:

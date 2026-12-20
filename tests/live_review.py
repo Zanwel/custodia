@@ -178,8 +178,7 @@ def check_coverage(matrix):
 
 
 SEGMENTS = re.compile(r"\n+|(?<=[.;])\s+")
-LABELS = re.compile(r"(?:criterio|prueba|pasos?|esperado|expectativa|observado|resultado)\s*:", re.I)
-STEPS = re.compile(r"pasos?\s*:", re.I)
+LABELS = re.compile(r"(criterio|pasos?|esperado|observado)\s*:\s*(.+)", re.I)
 DURATION = r"\d+(?:[.,]\d+)?\s*(?:ms|s|seg\w*|min\w*)\b"
 FUNCTIONAL = re.compile(
     r"\b(?:l[ií]mite|valor|umbral|tope|rango|contador)\s+(?:bajo|alto)\b|\bcron[oó]metro\b"
@@ -193,26 +192,20 @@ HINTS = re.compile(
 
 
 def sanitize(text):
-    """Texto no fiable: solo pasan los segmentos etiquetados como evidencia y sin pistas de la política evaluada.
-
-    Los segmentos sin etiqueta con pistas se descartan. Un segmento etiquetado con pistas que no sean funcionales,
-    uno sin etiqueta ni pistas o la falta de pasos invalidan la comparación sin reproducir el recibo."""
+    """Conserva evidencia etiquetada sin pistas y exige criterio y pasos útiles."""
     clean = "".join(c for c in unicodedata.normalize("NFKC", str(text)) if c in "\n " or unicodedata.category(c)[0] != "C")
-    kept = []
+    fields = {}
     for part in SEGMENTS.split(clean):
         segment = " ".join(part.split())
-        if not segment:
+        match = LABELS.fullmatch(segment)
+        if not match or HINTS.search(FUNCTIONAL.sub(" ", segment)):
             continue
-        hinted = bool(HINTS.search(FUNCTIONAL.sub(" ", segment)))
-        if LABELS.match(segment):
-            if hinted:
-                raise Interrupted("No se puede ocultar la variante en el recibo de un rechazo.")
-            kept.append(segment)
-        elif not hinted:
-            raise Interrupted("No se puede ocultar la variante en el recibo de un rechazo.")
-    if not any(STEPS.match(segment) for segment in kept):
+        key = match[1].lower().rstrip("s")
+        if any(c.isalnum() for c in match[2]):
+            fields.setdefault(key, segment[:260])
+    if not {"criterio", "paso"} <= fields.keys():
         raise Interrupted("No se puede ocultar la variante en el recibo de un rechazo.")
-    return " ".join(kept)[:900]
+    return " ".join(fields[k] for k in ("criterio", "paso", "esperado", "observado") if k in fields)[:900]
 
 
 def blind_cases(runs, seed):
@@ -514,7 +507,7 @@ def simulated_matrix(clock=lambda: 0.0, reps=3, rounds=3):
                         defect = delivery == "defectuosa"
                         runs.append(Run(
                             v, n, case, delivery, rep, "FAIL" if defect else "OK", base + STEP[v] + rep,
-                            1000 + rep, "Pasos: llamar con el valor límite. Esperado: el valor. Observado: otro." if defect else "",
+                            1000 + rep, "Criterio: límites. Pasos: llamar con el valor límite. Esperado: el valor. Observado: otro." if defect else "",
                             tuple((PROFILE["model"], PROFILE["endpoint"])), new))
             for kind in ("manual", "SDD"):
                 plans.append(Plan(v, n, kind, 5, base + STEP[v] * 10, 5000, new))

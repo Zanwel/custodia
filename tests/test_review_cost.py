@@ -156,7 +156,7 @@ class Scoring(unittest.TestCase):
 
     def test_an_unfounded_rejection_of_a_correct_control_is_an_error(self):
         edited = edit(self.matrix, lambda r: (r.variant, r.round, r.case, r.delivery, r.rep) ==
-                      ("candidata", 1, "A", "correcta", 0), verdict="FAIL", receipt="Pasos: x. Esperado: a. Observado: b.")
+                      ("candidata", 1, "A", "correcta", 0), verdict="FAIL", receipt="Criterio: límites. Pasos: x. Esperado: a. Observado: b.")
         with self.assertRaisesRegex(bench.Interrupted, "control correcto"):
             evaluate(edited)
         answers = answers_for(edited)
@@ -196,7 +196,7 @@ class Scoring(unittest.TestCase):
         for text in shown:
             self.assertNotRegex(text, r"vigente|uniforme|candidata|defectuosa|correcta|ronda")
         dirty = edit(self.matrix, lambda r: r.variant == "vigente" and r.round == 1 and r.case == "A" and r.delivery == "defectuosa" and r.rep == 0,
-                     receipt="Pasos:\x1b[31m rojo\x00 Esperado: a. Observado: b.")
+                     receipt="Criterio: límites. Pasos:\x1b[31m rojo\x00 Esperado: a. Observado: b.")
         shown = bench.blind_cases(dirty.runs, SEED)[1]
         self.assertTrue(all("\x1b" not in s and "\x00" not in s for s in shown))
         for leak in ("Con el nivel alto fallé.", "variante candidata", "reasoning_effort low"):
@@ -384,7 +384,7 @@ class Completeness(unittest.TestCase):
             hinted = edit(self.matrix, lambda r: r.delivery == "defectuosa" and r.case == "A", receipt=leak)
             with self.subTest(leak=leak), self.assertRaisesRegex(bench.Interrupted, "ocultar la variante"):
                 bench.blind_cases(hinted.runs, SEED)
-        clean = edit(self.matrix, lambda r: r.delivery == "defectuosa", receipt="Pasos: valor 3600. Esperado: 60:00. Observado: 00:00.")
+        clean = edit(self.matrix, lambda r: r.delivery == "defectuosa", receipt="Criterio: límites. Pasos: valor 3600. Esperado: 60:00. Observado: 00:00.")
         self.assertTrue(bench.blind_cases(clean.runs, SEED)[1])
 
 
@@ -521,7 +521,7 @@ class Decision(unittest.TestCase):
 class BlindView(unittest.TestCase):
     """SPEC-014 AC-001: la persona clasificadora solo recibe evidencia funcional."""
 
-    BODY = "Pasos: llamar con un límite bajo y esperar 30 s. Esperado: el valor. Observado: otro."
+    BODY = "Criterio: límites. Pasos: llamar con un límite bajo y esperar 30 s. Esperado: el valor. Observado: otro."
     HINTS = ("QA en modo alto", "QA en modo bajo", "Modelo demo, 164 s, 8200 tokens, sesión sintética")
 
     def test_the_three_hints_and_their_uppercase_variants_are_removed(self):
@@ -540,10 +540,19 @@ class BlindView(unittest.TestCase):
                 with self.assertRaises(bench.Interrupted):
                     bench.sanitize(f"Pasos: a. Esperado: b. Observado: {hint}.")
 
+    def test_keep_only_safe_fields_and_require_both_mandatory_fields(self):
+        for variant in bench.VARIANTS:
+            note = f"Criterio: límites. Pasos: usar 3. Observado: variante {variant}. Texto libre."
+            self.assertEqual(bench.sanitize(note), "Criterio: límites. Pasos: usar 3.")
+        for note in ("Criterio: . Pasos: x.", "Criterio: x. Pasos: .", "Criterio: nivel alto. Pasos: x.",
+                     "Criterio: x. Pasos: modelo Qwen.", "Pasos: x.", "Criterio: x."):
+            with self.subTest(note=note), self.assertRaises(bench.Interrupted):
+                bench.sanitize(note)
+
     def test_functional_limits_and_waits_are_kept(self):
         self.assertIn("límite bajo", bench.sanitize(self.BODY))
         self.assertIn("esperar 30 s", bench.sanitize(self.BODY))
-        text = "Pasos: usar v1.2 con 3.5 de margen y un cronómetro. Esperado: x. Observado: y."
+        text = "Criterio: límites. Pasos: usar v1.2 con 3.5 de margen y un cronómetro. Esperado: x. Observado: y."
         self.assertEqual(bench.sanitize(text), text)
 
     def test_ambiguous_receipts_are_invalidated_without_quoting_them(self):

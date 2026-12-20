@@ -8,7 +8,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T001 — Recibo estructurado y saneado tolerante
 
-- Estado: IN_PROGRESS
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-016-FR-001, SPEC-016-FR-002
 - Criterios asociados: SPEC-016-AC-001
 - Dependencias: ninguna
