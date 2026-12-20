@@ -206,4 +206,10 @@ Con este motor las tres variantes rechazan todas las entregas defectuosas y comp
 
 Límites: un solo motor y modelo, casos sintéticos muy pequeños que el modelo resuelve casi siempre, ninguna clasificación por una persona ni por la sesión provisional y una sola ejecución completa. Para obtener una recomendación haría falta un formato de recibo estructurado que la vista ciega pueda presentar, o una persona que clasifique, y casos más difíciles. SPEC-004 sigue sin evidencia que cite: el Alto uniforme no se activa.
 
-El estado y los recibos del ensayo son privados y no se publican. Deuda declarada: el doble de `execute` en las pruebas no cubre la copia de QA ni `check_delivery` con el `Office` real (cubiertos solo por el ensayo real), la vista ciega descarta toda comparación ante un solo recibo no presentable y las pruebas de `review_trial.py` tardan unos 30 segundos.
+El estado y los recibos del ensayo son privados y no se publican. Deuda declarada al cierre de SPEC-010: el doble de `execute` en las pruebas no cubre la copia de QA ni `check_delivery` con el `Office` real (cubiertos solo por el ensayo real), la vista ciega descarta toda comparación ante un solo recibo no presentable y las pruebas de `review_trial.py` tardan unos 30 segundos.
+
+## Segunda ronda del ensayo de QA (SPEC-016)
+
+El 2026-12-20 pasaron las 486 pruebas de la suite con datos temporales. La [revisión de la comparación](../../specs/016-segunda-ronda-ensayo-qa/reviews/T002-review.md) comprobó con datos sintéticos que 56, 56 y 60 rechazos presentables de 60 por variante pueden cambiar la recomendación con igual calidad y coste. La discrepancia entre la decisión ordinaria y la emparejada cerró el ensayo sin veredicto. La [revisión de reanudación](../../specs/016-segunda-ronda-ensayo-qa/reviews/T003-review.md) comprobó la interrupción durante la presentación y el rechazo de respuestas truncadas al cambiar de clasificador.
+
+La medición real y la clasificación humana siguen pendientes. Los resultados anteriores de SPEC-010 corresponden al protocolo original. Estas simulaciones no miden la calidad del motor ni autorizan cambios de política.
