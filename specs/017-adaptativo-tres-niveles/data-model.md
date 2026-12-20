@@ -1,0 +1,7 @@
+# Datos de esfuerzo solicitado
+
+En `projects[].stats.adaptive_effort` de `GET /api/state` y los datos del proyecto, mapa opcional de low, high, xhigh y auto. Por cada nivel utilizado, guardar enteros no negativos para turns (intentos), active_ms (milisegundos activos), generated (tokens de salida conocidos), requests y measured (peticiones totales y medidas), rejections (FAIL en QA), approved (peso aprobado en QA). Requerir turns positivo, measured menor o igual a requests y rejections menor o igual a turns. Ignorar un mapa corrupto y empezar uno limpio al cerrar el siguiente intento. Las demás estadísticas se conservan.
+
+Usar los mismos eventos y fuentes de tiempo y tokens de stats.evaluation en los cierres locales de DEV, FIX y QA, incluidos intentos técnicos cerrados. No imputar nada a un nivel distinto del solicitado. Calcular en la presentación approved por 3600000 dividido por active_ms. Sin tiempo mostrar ausencia de tasa. Sin mediciones mostrar ausencia de tokens y con mediciones parciales indicar la cobertura. La tasa mide el peso cuya QA finalizó en ese nivel por hora activa de ese nivel, no el rendimiento integral de la tarea.
+
+Los contadores de tarea existentes no cambian de formato. Ampliar los motivos de decisión para distinguir peso intermedio, peso alto, visual, primer fallo, primer rechazo y nivel reducido por perfil. Los clientes anteriores pueden ignorar estos motivos.
