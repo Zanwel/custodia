@@ -917,6 +917,18 @@ class Trial(unittest.TestCase):
         self.assertIsNone(saved["classification"])
         self.assertFalse((self.data / trial.RESULT_FILE).exists())
 
+    def test_sentences_and_level_separators_in_blind_receipts(self):
+        base = "Criterio: límites. Pasos: usar 3.5."
+        for sentence in ("¡Falla!", "¿Acepta enteros?", "Falla."):
+            receipt = trial.canonical(f"{base} Observado: {sentence} solución: modificar el filtro.")
+            self.assertEqual(receipt, f"{base} Observado: {sentence}")
+            self.assertEqual(live_review.sanitize(receipt), receipt)
+        for hint in ("QA_ALTO", "QA\talto", "qa_bajo", "QA＿ALTO"):
+            self.assertEqual(live_review.sanitize(trial.canonical(f"{base} Observado: {hint}.")), base)
+            for note in (f"Criterio: {hint}. Pasos: usar 3.", f"Criterio: límites. Pasos: {hint}."):
+                with self.assertRaises(Interrupted):
+                    live_review.sanitize(trial.canonical(note))
+
     def test_canonical_receipts_keep_only_the_first_sentence_of_each_labelled_field(self):
         note = ("Criterio: debe lanzar error. Solución: cambiar la línea. Pasos: llamar con 2 y 7.\nOtra frase suelta. "
                 "Esperado: error. Observado: acepta. Comentario final sobre mi proceso.")

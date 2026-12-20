@@ -40,7 +40,7 @@ RECEIPT_LIMIT = 4000
 
 FIELDS = ("Criterio", "Pasos", "Esperado", "Observado")
 FIELD = re.compile(r"(?<![\w])(Criterio|Pasos?|Esperado|Observado)\s*:", re.I)
-SENTENCE = re.compile(r"\n|(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])")
+SENTENCE = re.compile(r"\n|(?<=[.;!?])\s+")
 
 
 def canonical(note):
@@ -56,7 +56,8 @@ def canonical(note):
         key = {"paso": "Pasos", "criterio": "Criterio", "esperado": "Esperado", "observado": "Observado"}[name]
         if body and key not in found:
             found[key] = body[:240]
-    return " ".join(f"{key}: {found[key]}." for key in FIELDS if key in found)[:RECEIPT_LIMIT]
+    return " ".join(f"{key}: {found[key]}" + ("" if found[key].endswith(("!", "?")) else ".")
+                    for key in FIELDS if key in found)[:RECEIPT_LIMIT]
 
 
 class TrialOffice(Office):
@@ -396,7 +397,7 @@ def item_key(item):
     return ("plan", item["variant"], item["round"], item["plan"])
 
 
-CANONICAL_VERSION = 2
+CANONICAL_VERSION = 3
 
 
 def fingerprint():

@@ -177,7 +177,7 @@ def check_coverage(matrix):
         raise Interrupted(f"Se exigen al menos {MIN_ROUNDS} rondas completas de los casos de referencia.")
 
 
-SEGMENTS = re.compile(r"\n+|(?<=[.;])\s+")
+SEGMENTS = re.compile(r"\n+|(?<=[.;!?])\s+")
 LABELS = re.compile(r"(criterio|pasos?|esperado|observado)\s*:\s*(.+)", re.I)
 DURATION = r"\d+(?:[.,]\d+)?\s*(?:ms|s|seg\w*|min\w*)\b"
 FUNCTIONAL = re.compile(
@@ -193,12 +193,13 @@ HINTS = re.compile(
 
 def sanitize(text):
     """Conserva evidencia etiquetada sin pistas y exige criterio y pasos útiles."""
-    clean = "".join(c for c in unicodedata.normalize("NFKC", str(text)) if c in "\n " or unicodedata.category(c)[0] != "C")
+    normalized = unicodedata.normalize("NFKC", str(text))
+    clean = "".join(c if c == "\n" or unicodedata.category(c)[0] != "C" else " " for c in normalized)
     fields = {}
     for part in SEGMENTS.split(clean):
         segment = " ".join(part.split())
         match = LABELS.fullmatch(segment)
-        if not match or HINTS.search(FUNCTIONAL.sub(" ", segment)):
+        if not match or HINTS.search(FUNCTIONAL.sub(" ", segment.replace("_", " "))):
             continue
         key = match[1].lower().rstrip("s")
         if any(c.isalnum() for c in match[2]):
