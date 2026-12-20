@@ -690,6 +690,62 @@ class Trial(unittest.TestCase):
         self.data = Path(self.temp.name)
         self.state = self.data / trial.STATE_FILE
 
+    def test_pilot_resumes_and_stops_before_measuring_an_unusable_matrix(self):
+        class Plain(Fakes):
+            def review(self, *args, **kwargs):
+                from dataclasses import replace
+                result = super().review(*args, **kwargs)
+                return replace(result, run=replace(result.run, receipt=""))
+
+        for failure, calls, pattern in ((16, 16, "ocupado"), (None, 25, "0/12"), (None, 0, "0/12")):
+            fake = Plain(fail_at=failure)
+            with self.assertRaisesRegex(Interrupted, pattern):
+                conduct(self.data, fake)
+            self.assertEqual(fake.calls, calls)
+        saved = json.loads(self.state.read_text())
+        self.assertEqual((len(saved["viability"]), saved["runs"], saved["plans"]), (36, [], []))
+
+    def test_pending_and_saved_classifications_are_bound_to_the_actual_view(self):
+        with patch.object(trial, "prepare_classification", return_value=180):
+            with self.assertRaisesRegex(Interrupted, "180 recibos pendientes"):
+                conduct(self.data, Fakes(), stdin=io.StringIO(""))
+            for value in (8, 9):
+                saved = json.loads(self.state.read_text())
+                row = next(r for r in saved["runs"] if r["verdict"] == "FAIL")
+                row["receipt"] = f"Criterio: límites. Pasos: usar {value}."
+                trial.write_json(self.state, saved)
+                batch = io.StringIO("reproducido\n" * 180)
+                fake = Fakes()
+                with self.assertRaisesRegex(Interrupted, "vista ha cambiado"):
+                    conduct(self.data, fake, stdin=batch)
+                self.assertEqual(batch.tell(), 0)
+                self.assertTrue(conduct(self.data, fake)["verdict"])
+                self.assertEqual(fake.calls, 0)
+                self.assertNotIn("pending", json.loads(self.state.read_text()))
+
+    def test_invalid_times_and_pilot_order_are_refused_before_reserving(self):
+        with self.assertRaises(Interrupted):
+            conduct(self.data, Fakes(fail_at=7))
+        good = json.loads(self.state.read_text())
+        for times in ([], [1, 2], [1, 2, -1], [1, 2, True], [1, 2, float("inf")], ["a", 1, 2], None,
+                      good["pilot"]["review_seconds"]):
+            bad = dict(good, pilot=dict(good["pilot"], review_seconds=times))
+            if times == good["pilot"]["review_seconds"]:
+                bad["viability"] = good["viability"][::-1]
+            trial.write_json(self.state, bad)
+            before = self.state.read_bytes()
+            fake = Fakes()
+            with self.assertRaises(Interrupted):
+                conduct(self.data, fake)
+            self.assertEqual(fake.calls, 0)
+            self.assertEqual(before, self.state.read_bytes())
+
+    def test_sanitizer_source_is_part_of_configuration(self):
+        original = Path.read_bytes
+        initial = trial.fingerprint()
+        with patch.object(Path, "read_bytes", lambda p: original(p) + (b" " if p.name == "live_review.py" else b"")):
+            self.assertNotEqual(initial, trial.fingerprint())
+
     def test_the_schedule_is_complete_balanced_and_rotated(self):
         items = trial.schedule()
         runs = [i for i in items if i["kind"] == "run"]
@@ -746,7 +802,7 @@ class Trial(unittest.TestCase):
         self.assertEqual(self.state.read_bytes(), before)
 
     def test_an_interruption_keeps_what_was_measured_and_resuming_does_not_repeat_it(self):
-        first = Fakes(fail_at=30)
+        first = Fakes(fail_at=66)
         with self.assertRaises(Interrupted) as raised:
             conduct(self.data, first)
         self.assertIn("sin veredicto", str(raised.exception))
@@ -762,7 +818,7 @@ class Trial(unittest.TestCase):
         fakes = Fakes()
         plans = trial.schedule()
         index = next(n for n, i in enumerate(plans) if i["kind"] == "plan")
-        fakes.fail_at = 4 + index + 1  # tras el piloto de cuatro llamadas
+        fakes.fail_at = 40 + index + 1  # tras ambos pilotos
         with self.assertRaises(Interrupted):
             conduct(self.data, fakes)
         self.assertFalse((self.data / trial.RESULT_FILE).exists())
@@ -902,7 +958,7 @@ class Trial(unittest.TestCase):
         class Plain(Fakes):
             def review(self, *a, **k):
                 result = super().review(*a, **k)
-                if result.run.verdict == "FAIL":
+                if result.run.round and result.run.verdict == "FAIL":
                     from dataclasses import replace
                     run = replace(result.run, receipt="Se comporta mal en el límite.")
                     return trial.Result(run, result.intercepted, result.modified)

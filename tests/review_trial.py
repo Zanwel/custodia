@@ -403,7 +403,10 @@ CANONICAL_VERSION = 3
 def fingerprint():
     """Huella de lo que se mide: casos, planes, encargo y recibo canónico. Un cambio invalida el estado guardado."""
     material = repr((sorted(cases.INSTANCES.items(), key=str), cases.PLANS, cases.ATTRIBUTES, NOTE, CANONICAL_VERSION))
-    return hashlib.sha256(material.encode()).hexdigest()[:16]
+    digest = hashlib.sha256(material.encode())
+    for module in (Path(__file__), Path(__file__).with_name("live_review.py")):
+        digest.update(module.read_bytes())
+    return digest.hexdigest()
 
 
 def fixed_config(conf, rounds, reps, seed):
@@ -458,9 +461,86 @@ def to_plan(row):
     return Plan(row["variant"], row["round"], row["plan"], row["weight"], row["seconds"], row["tokens"], row["new"])
 
 
-def fails_digest(runs):
-    keys = sorted(f"{r.variant}|{r.key}" for r in runs if r.verdict == "FAIL")
-    return hashlib.sha256("\n".join(keys).encode()).hexdigest()
+def pilot_schedule():
+    for rep in range(2):
+        for index, case in enumerate(CASES):
+            shift = (rep + index) % len(VARIANTS)
+            for variant in VARIANTS[shift:] + VARIANTS[:shift]:
+                yield dict(variant=variant, case=case, rep=rep)
+
+
+def check_pilot(rows):
+    from live_review import presentation_counts
+    return presentation_counts((r["variant"], r["shown"]) for r in rows if r["shown"] is not None)
+
+
+def measure_pilot(state, path, review, common, out):
+    from live_review import presentable
+    rows = state["viability"]
+    for item in list(pilot_schedule())[len(rows):]:
+        run = review(item["variant"], item["case"], "defectuosa", False, round=0, rep=item["rep"], **common).run
+        rows.append(dict(item, seconds=run.seconds, shown=presentable(run) if run.verdict == "FAIL" else None))
+        write_json(path, state)
+    out(f"Piloto de viabilidad ({len(rows)} revisiones, {sum(r['seconds'] for r in rows):.1f} s): "
+        + check_pilot(rows))
+
+
+def validate_state(state, items):
+    """Comprobar el calendario y las medidas antes de reservar el motor o reemplazar el estado."""
+    def require(condition):
+        if not condition:
+            raise Interrupted("Estado del ensayo inválido. Se conserva sin tocar.")
+
+    def duration(value):
+        return type(value) in (float, int) and 0 <= value <= sys.float_info.max
+
+    def matches(row, item):
+        return isinstance(row, dict) and all(type(row.get(k)) is type(v) and row[k] == v for k, v in item.items())
+
+    def digest(value):
+        return isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value)
+
+    pilot, rows = state["pilot"], state.setdefault("viability", [])
+    require(isinstance(rows, list))
+    if pilot is not None:
+        times = pilot["review_seconds"]
+        require(isinstance(times, list) and len(times) == len(VARIANTS) and all(map(duration, times))
+                and duration(pilot["plan_seconds"]))
+    expected = list(pilot_schedule())
+    require(len(rows) <= len(expected) and (not rows or pilot is not None))
+    for row, item in zip(rows, expected):
+        require(matches(row, item) and duration(row.get("seconds")) and "shown" in row
+                and (row["shown"] is None or isinstance(row["shown"], bool)))
+    count = len(state["runs"]) + len(state["plans"])
+    if count:
+        require(len(rows) == len(expected) and count <= len(items))
+        check_pilot(rows)
+    for kind in ("run", "plan"):
+        part = [i for i in items[:count] if i["kind"] == kind]
+        done = state[kind + "s"]
+        require(len(done) == len(part))
+        for row, item in zip(done, part):
+            require(matches(row, item) and duration(row["seconds"]))
+            if kind == "run":
+                require(isinstance(row["receipt"], str) and isinstance(row.get("intercepted"), bool)
+                        and isinstance(row.get("modified"), bool))
+                to_run(row, ())
+            else:
+                to_plan(row)
+    if "pending" in state:
+        require(count == len(items) and digest(state["pending"]))
+    saved = state["classification"]
+    if saved is not None:
+        from live_review import ANSWERS
+        require(count == len(items) and isinstance(saved["provisional"], bool) and digest(saved["digest"])
+                and isinstance(saved["answers"], list) and all(isinstance(a, str)
+                and " ".join(a.split()).lower() in set(ANSWERS) - {"invalidar"} for a in saved["answers"]))
+
+
+def fails_digest(runs, seed, version):
+    fails, parts = view(runs, seed)
+    material = [seed, version, [(r.variant, r.key, text) for r, text in zip(fails, parts)]]
+    return hashlib.sha256(json.dumps(material, separators=(",", ":")).encode()).hexdigest()
 
 
 def projection(pilot, runs, plans):
@@ -484,6 +564,7 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
         raise Interrupted("La configuración fija del ensayo no coincide con la del estado guardado. Se conserva el "
                           "estado: restaura la configuración o bórralo para empezar de nuevo.")
     items = schedule(rounds, reps)
+    validate_state(state, items)
     total = len(items)
     profile = (fixed["model"], fixed["endpoint"])
     common = dict(conf=conf, check=check)
@@ -496,10 +577,11 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
                 state["pilot"] = dict(review_seconds=reviews, plan_seconds=piloto.plan.seconds, closed=piloto.closed)
                 write_json(path, state)
             runs_total = sum(i["kind"] == "run" for i in items)
-            hours = projection(state["pilot"], runs_total, total - runs_total)
+            hours = projection(state["pilot"], runs_total + len(list(pilot_schedule())), total - runs_total)
             if hours > budget_hours:
                 raise Interrupted(f"La proyección del ensayo ({hours:.0f} h de motor) supera el límite de "
                                   f"{budget_hours} h con este motor. Cobertura 0/{total}: el piloto queda registrado.")
+            measure_pilot(state, path, review, common, out)
             done = {("run", r["variant"], r["round"], r["case"], r["delivery"], r["rep"]) for r in state["runs"]}
             done |= {("plan", p["variant"], p["round"], p["plan"]) for p in state["plans"]}
             for number, item in enumerate(items, 1):
@@ -523,10 +605,13 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
     runs = [to_run(row, profile) for row in state["runs"]]
     plans_ = [to_plan(row) for row in state["plans"]]
     original = runs
-    runs, _, _ = evidence(original)
-    digest = fails_digest(runs)
+    runs, _, summary = evidence(original)
+    out("Presentables entre rechazos de defectuosas: " + summary)
+    digest = fails_digest(runs, seed, fixed["fingerprint"])
     saved = state["classification"]
-    if not saved or saved.get("digest") != digest or saved.get("provisional") != (classifier == "provisional"):
+    pending = state.get("pending")
+    if (not saved or saved["digest"] != digest or saved["provisional"] != (classifier == "provisional")
+            or (pending and classifier == "stdin")):
         if classifier == "provisional":
             ask = provisional_run or provisional
             try:
@@ -536,7 +621,12 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
                 raise Interrupted(f"El motor no está libre para la clasificadora provisional y el ensayo se cierra "
                                   f"sin veredicto: {exc} Se conserva lo medido.") from None
         else:
-            answers = ask_person(runs, seed, stdin, out, Path(data) / "clasificacion")
+            previous = pending or (saved and saved["digest"])
+            changed = previous and previous != digest
+            state["pending"] = digest
+            write_json(path, state)
+            answers = ask_person(runs, seed, stdin, out, Path(data) / "clasificacion", changed=changed)
+            state.pop("pending")
         classify(runs, answers, seed)  # una respuesta inválida interrumpe antes de guardarse
         state["classification"] = dict(answers=answers, digest=digest, provisional=classifier == "provisional")
         write_json(path, state)
@@ -546,17 +636,15 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
     text, verdict = decide(matrix, state["classification"]["answers"], seed)
     marked = state["classification"]["provisional"]
     if marked:
-        text += f"\nVeredicto {PROVISIONAL}: solo informativo."
+        text += f"\nVeredicto {PROVISIONAL}: solo informativo, no citable."
     intercepted = sum(bool(r.get("intercepted")) for r in state["runs"])
     text += f"\nFalsos OK interceptados por las comprobaciones de Custodia (incluidos en los falsos OK): {intercepted}."
     write_json(Path(data) / RESULT_FILE, dict(verdict=verdict, provisional=marked, text=text, intercepted=intercepted))
     return dict(verdict=verdict, text=text, provisional=marked)
 
 
-def ask_person(runs, seed, stdin, out, folder):
+def ask_person(runs, seed, stdin, out, folder, *, changed=False):
     """Vista ciega, copias limpias para reproducir con Bubblewrap y respuestas por entrada estándar."""
-    if stdin is None:
-        raise Interrupted("Falta la entrada estándar de la persona clasificadora.")
     folder = Path(folder)
     if folder.exists():
         shutil.rmtree(folder)
@@ -565,7 +653,12 @@ def ask_person(runs, seed, stdin, out, folder):
         out(part + "\n")
     out(f"Material en {folder}. Para reproducir en Bubblewrap: python3 tests/review_trial.py reproduce {folder} N 'PYTHONPATH=. python3 _referencia.py'.")
     out(f"Responde con una línea por rechazo ({count}): reproducido, sin fundamento o invalidar.")
-    return stdin.read().splitlines()
+    if changed:
+        raise Interrupted(f"La vista ha cambiado. Prepara un lote nuevo para los {count} recibos pendientes.")
+    answers = stdin.read().splitlines() if stdin is not None else []
+    if not answers:
+        raise Interrupted(f"Falta la clasificación de {count} recibos pendientes. Reanuda con --run.")
+    return answers
 
 
 def reproduce(folder, number, command, stop=None):
