@@ -20,9 +20,9 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Commit: 51e38a8f7945, 61ba3efb9b65
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Rechazo no presentable inconcluso y cota de simetría
+### [x] T002 — Rechazo no presentable inconcluso y cota de simetría
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-016-FR-003, SPEC-016-FR-004, SPEC-016-FR-008
 - Criterios asociados: SPEC-016-AC-002, SPEC-016-AC-005
 - Dependencias: T001
@@ -32,11 +32,11 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `python3 -m unittest discover -s tests -p test_review_cost.py` y `./custodia test`
 - Evidencias: resultados de las pruebas en el commit.
 - Commit: 5108af4e61da
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
 ### [ ] T003 — Parar y reanudar en la clasificación
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-016-FR-005, SPEC-016-FR-006, SPEC-016-FR-009, SPEC-016-FR-010
 - Criterios asociados: SPEC-016-AC-003, SPEC-016-AC-006, SPEC-016-AC-007
 - Dependencias: T002
