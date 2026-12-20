@@ -1,7 +1,7 @@
 # SPEC-016 · Segunda ronda del ensayo real de QA
 
 - Identificador: SPEC-016
-- Estado: IN_SPEC_REVIEW
+- Estado: CHANGES_REQUESTED
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-008, SPEC-010, SPEC-012, SPEC-013, SPEC-014
