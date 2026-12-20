@@ -458,19 +458,6 @@ def to_plan(row):
     return Plan(row["variant"], row["round"], row["plan"], row["weight"], row["seconds"], row["tokens"], row["new"])
 
 
-def unpresentable(runs):
-    """Rechazos cuyo recibo no puede presentarse a ciegas (SPEC-014): sin ellos no hay clasificación ni veredicto."""
-    from live_review import sanitize
-    bad = 0
-    for run in runs:
-        if run.verdict == "FAIL":
-            try:
-                sanitize(run.receipt)
-            except Interrupted:
-                bad += 1
-    return bad
-
-
 def fails_digest(runs):
     keys = sorted(f"{r.variant}|{r.key}" for r in runs if r.verdict == "FAIL")
     return hashlib.sha256("\n".join(keys).encode()).hexdigest()
@@ -485,7 +472,7 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
             stdin=None, out=print, provisional_run=None, budget_hours=BUDGET_HOURS, rounds=ROUNDS, reps=REPS,
             seed=SEED):
     """Ensayo completo y reanudable. Devuelve dict(verdict, text, provisional) o lanza Interrupted."""
-    from live_review import classify, run as decide
+    from live_review import classify, evidence, run as decide
 
     path = Path(data) / STATE_FILE
     fixed = fixed_config(conf, rounds, reps, seed)
@@ -535,11 +522,8 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
                           f"medido ({len(state['runs']) + len(state['plans'])}/{total}).") from None
     runs = [to_run(row, profile) for row in state["runs"]]
     plans_ = [to_plan(row) for row in state["plans"]]
-    unreadable = unpresentable(runs)
-    if unreadable:
-        raise Interrupted(f"La clasificación ciega es imposible: {unreadable} de {sum(r.verdict == 'FAIL' for r in runs)} "
-                          "recibos de rechazo no se pueden presentar sin revelar la variante. El ensayo se cierra sin "
-                          "veredicto y se conserva lo medido.")
+    original = runs
+    runs, _, _ = evidence(original)
     digest = fails_digest(runs)
     saved = state["classification"]
     if not saved or saved.get("digest") != digest or saved.get("provisional") != (classifier == "provisional"):
@@ -557,7 +541,7 @@ def conduct(conf, data, *, review=review, plan=plan, guard=reservation, check=av
         state["classification"] = dict(answers=answers, digest=digest, provisional=classifier == "provisional")
         write_json(path, state)
     from live_review import Matrix
-    matrix = Matrix(runs, plans_, dict(model=fixed["model"], endpoint=fixed["endpoint"], levels=fixed["levels"],
+    matrix = Matrix(original, plans_, dict(model=fixed["model"], endpoint=fixed["endpoint"], levels=fixed["levels"],
                                        present=True))
     text, verdict = decide(matrix, state["classification"]["answers"], seed)
     marked = state["classification"]["provisional"]

@@ -398,6 +398,41 @@ def weak_baseline(matrix, cases=("A",)):
                 verdict="OK", receipt="")
 
 
+class Evidence(unittest.TestCase):
+    def test_exact_presentation_limits(self):
+        def check(*pairs):
+            return bench.presentation_counts((v, i < ok) for v, (ok, total) in zip(bench.VARIANTS, pairs)
+                                             for i in range(total))
+        self.assertIn("8/12", check(*[(8, 12)] * 3))
+        self.assertIn("7/10", check((7, 10), (8, 10), (8, 10)))
+        for pair in ((7, 12), (0, 0), (12, 12)):
+            with self.assertRaisesRegex(bench.Interrupted, "vigente .*uniforme .*candidata"):
+                check(pair, (8, 12), (8, 12))
+
+    def test_no_advantage_from_style_or_missing_controls(self):
+        matrix = bench.simulated_matrix()
+        edited = edit(matrix, lambda r: r.variant != "candidata" and r.delivery == "defectuosa"
+                      and r.case == "A" and r.rep == 0, receipt="")
+        edited.plans = [replace(p, seconds=10) for p in matrix.plans]
+        for rows in (edited.runs, edited.runs[::-1]):
+            scored, missing, summary = bench.evidence(rows)
+            self.assertEqual(len(missing), 4)
+            self.assertEqual(summary.count("56/60"), 2)
+            answers = ["reproducido"] * 172
+            totals = bench.metrics(scored, bench.classify(scored, answers, SEED))
+            self.assertEqual((totals["scheduled"], totals["inconclusive"], totals["detections"]), (360, 8, 172))
+            with self.assertRaisesRegex(bench.Interrupted, "discrepancia"):
+                bench.run(replace(edited, runs=rows), answers, SEED)
+        control = edit(matrix, lambda r: r.variant == "vigente" and r.key == (1, "A", "correcta", 0),
+                       verdict="FAIL", receipt="")
+        with self.assertRaisesRegex(bench.Interrupted, "incertidumbre"):
+            bench.run(control, ["reproducido"] * 180, SEED)
+        text, verdict = bench.run(replace(control, plans=edited.plans), ["reproducido"] * 180, SEED)
+        self.assertEqual(verdict, "conservar la vigente")
+        self.assertIn("sin afirmar equivalencia", text)
+        self.assertIn("60/60", text)
+
+
 class Decision(unittest.TestCase):
     """SPEC-014 AC-002 a AC-006: elección reproducible entre alternativas elegibles."""
 

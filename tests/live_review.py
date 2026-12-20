@@ -22,7 +22,7 @@ import sys
 import tempfile
 import unicodedata
 from fractions import Fraction
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 VARIANTS = ("vigente", "uniforme", "candidata")
@@ -481,11 +481,64 @@ def render(matrix, classes, verdict, report, simulated):
     return "\n".join(lines)
 
 
+def presentation_counts(outcomes):
+    """Cada resultado es (variante, presentable) para un rechazo de entrega defectuosa."""
+    counts = {v: [0, 0] for v in VARIANTS}
+    for variant, shown in outcomes:
+        counts[variant][0] += int(shown)
+        counts[variant][1] += 1
+    summary = ", ".join(f"{v} {ok}/{total}" for v, (ok, total) in counts.items())
+    ratios = [Fraction(ok, total) for ok, total in counts.values() if total]
+    if len(ratios) != len(VARIANTS):
+        cause = "sin rechazos de defectuosas en alguna variante"
+    elif min(ratios) < Fraction(2, 3):
+        cause = "menos de dos tercios presentables"
+    elif max(ratios) - min(ratios) > Fraction(1, 10):
+        cause = "diferencia superior a diez puntos"
+    else:
+        return summary
+    raise Interrupted(f"Ensayo sin veredicto por {cause}. Presentables en defectuosas: {summary}.")
+
+
+def presentable(run):
+    try:
+        sanitize(run.receipt)
+    except Interrupted:
+        return False
+    return True
+
+
+def evidence(runs):
+    """La matriz privada conserva los FAIL. La copia para puntuar y clasificar omite solo su evidencia ausente."""
+    scored, missing, outcomes = [], set(), []
+    for r in runs:
+        if r.verdict == "FAIL":
+            shown = presentable(r)
+            if r.delivery == "defectuosa":
+                outcomes.append((r.variant, shown))
+            if not shown:
+                missing.add(r.key)
+                r = replace(r, verdict=None, receipt="")
+        scored.append(r)
+    return scored, missing, presentation_counts(outcomes)
+
+
 def run(matrix, answers, seed, simulated=False):
     check_profile(matrix)
     check_coverage(matrix)
-    classes = classify(matrix.runs, answers, seed)
+    scored, missing, summary = evidence(matrix.runs)
+    matrix = replace(matrix, runs=scored)
+    classes = classify(scored, answers, seed)
     verdict, report = recommend(matrix, classes, simulated)
+    if missing:
+        paired = [replace(r, verdict=None, receipt="") if r.key in missing else r for r in scored]
+        matched, _ = recommend(replace(matrix, runs=paired), classes, simulated)
+        if verdict != matched:
+            raise Interrupted(f"Sin veredicto por discrepancia con la comparación emparejada. {summary}.")
+        if verdict != "conservar la vigente":
+            raise Interrupted(f"Sin veredicto por incertidumbre ante rechazos no presentables. {summary}.")
+        report["decisión"] = ["conservar la vigente por falta de evidencia, sin afirmar equivalencia"]
+    report["presentables entre rechazos de defectuosas"] = [summary]
     return render(matrix, classes, verdict, report, simulated), verdict
 
 

@@ -910,7 +910,7 @@ class Trial(unittest.TestCase):
 
         with self.assertRaises(Interrupted) as raised:
             conduct(self.data, Plain())
-        self.assertIn("clasificación ciega es imposible", str(raised.exception))
+        self.assertIn("menos de dos tercios", str(raised.exception))
         self.assertIn("sin veredicto", str(raised.exception))
         saved = json.loads(self.state.read_text())
         self.assertEqual(len(saved["runs"]), 360)
