@@ -322,6 +322,10 @@ def summarize(runs):
                 terminated=len(rows), time_median=median(times), time_range=(min(times), max(times)) if times else None,
                 tokens_median=median(tokens), tokens_range=(min(tokens), max(tokens)) if tokens else None,
                 weight_median=median([r.weight_correct for r in rows]),
+                approved_median=median([r.weight_approved for r in rows]),
+                covered=sum(r.covered for r in rows), requests=sum(r.requests for r in rows),
+                measured=sum(r.measured for r in rows), generated=sum(r.generated for r in rows),
+                active=sum(r.active for r in rows),
                 unfinished=len(rows) - len(done), unfinished_active=sum(r.active for r in rows if not r.weight_correct),
                 oracle_failures=sum(r.oracle_failures for r in rows), rejections=sum(r.rejections for r in rows),
                 refocus=sum(r.refocus for r in rows), degraded=sum(r.degraded for r in rows),
@@ -409,6 +413,16 @@ def report(rows, simulated=False):
                      f"{number(data['time_median'])} | {span(data['time_range'])} | {number(data['tokens_median'])} | "
                      f"{data['unfinished']} | {data['oracle_failures']} | {data['rejections']} | "
                      f"{data['increases'] if variant == 'adaptativo' else '—'} | {data['degraded']} |")
+    lines += ["", "| Escenario | Variante | Peso aprobado mediano | Terminó | Plazo | Bloqueo | Turnos | Relevos | "
+              "Tiempo activo total (s) | Sin completar: tiempo activo (s) | Tokens generados | "
+              "Cobertura de tokens (planes, peticiones) |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for (scenario, variant), data in summary.items():
+        closed = data["closed"]
+        lines.append(f"| {scenario} | {variant} | {number(data['approved_median'])} | {closed['terminó']} | "
+                     f"{closed['plazo']} | {closed['bloqueo']} | {closed['turnos']} | {data['refocus']} | "
+                     f"{data['active']:.0f} | {data['unfinished_active']:.0f} | {data['generated']} | "
+                     f"{data['covered']}/{data['terminated']}, {data['measured']}/{data['requests']} |")
     lines += ["", "Coste por nivel solicitado (turnos, segundos activos, tokens generados):", ""]
     for variant in VARIANTS:
         totals = {}

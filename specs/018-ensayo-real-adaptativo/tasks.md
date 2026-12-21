@@ -20,7 +20,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 
 ### [ ] T002 — Resumir, decidir y reanudar
 
-- Estado: CHANGES_REQUESTED
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-018-FR-003, SPEC-018-FR-004, SPEC-018-FR-005, SPEC-018-FR-006
 - Criterios asociados: SPEC-018-AC-002, SPEC-018-AC-003, SPEC-018-AC-005
 - Dependencias: T001

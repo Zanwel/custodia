@@ -316,6 +316,20 @@ class Report(unittest.TestCase):
             self.assertNotIn(private, text)
         self.assertIn("Adaptativo frente a bajo: ventaja.", text)
 
+    def test_report_publishes_every_measure_of_the_plan(self):
+        """R1-01 de T002: peso aprobado, cierres, relevos, consumo sin completar y cobertura de tokens."""
+        extra = {("auditoria", "bajo", 1): dict(weight=0), ("sencillo", "adaptativo", 0): dict(generated=20)}
+        runs = matrix(dict(BASE, adaptativo=[80, 80, 80]), extra)
+        runs = [dataclasses.replace(r, refocus=2, closed="bloqueo") if (r.scenario, r.variant, r.rep) ==
+                ("exigente", "muy-alto", 2) else r for r in runs]
+        text = at.report([at.to_row(r) for r in runs])
+        row = next(line for line in text.splitlines() if line.startswith("| auditoria | bajo | 10.0 | 2 | 1 |"))
+        self.assertIn("| 100 |", row)  # tiempo activo del plan sin completar
+        row = next(line for line in text.splitlines() if line.startswith("| exigente | muy-alto | 6.0 | 2 | 0 | 1 | 0 | 2 |"))
+        self.assertTrue(row.endswith("| 0 | 0/3, 0/0 |"))
+        row = next(line for line in text.splitlines() if line.startswith("| sencillo | adaptativo | 10.0 | 3 |"))
+        self.assertTrue(row.endswith("| 200 | 1/3, 4/4 |"))
+
     def test_unknown_names_are_rejected(self):
         row = at.to_row(made("sencillo", "bajo", 0, 10))
         for change in (dict(scenario="/home/persona"), dict(variant="ses_1"), dict(closed="x"), dict(rep=-1),

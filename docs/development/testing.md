@@ -85,7 +85,7 @@ PYTHONPATH=. python3 tests/adaptive_trial.py --simulate
 
 La simulación usa un motor falso y un reloj inyectado, sin red. Su resultado solo comprueba el mecanismo y no dice nada de la política.
 
-Por plan se registran el peso aprobado en plazo y el peso correcto, que además supera el oráculo, el tiempo activo, los tokens generados con su cobertura, los rechazos, los relevos, las decisiones con nivel degradado, las subidas de nivel de Adaptativo y el coste por nivel solicitado. Una subida es una decisión de una fase de trabajo, por fallos o rechazos, con un nivel superior al que corresponde al peso de la tarea. El informe resume por escenario y variante la mediana y el rango del tiempo por unidad de peso correcto, el peso correcto mediano, los planes sin completar y los fallos de oráculo. Un escenario sin subidas aparece como límite.
+Por plan se registran el peso aprobado en plazo y el peso correcto, que además supera el oráculo, el tiempo activo, los tokens generados con su cobertura, los rechazos, los relevos, las decisiones con nivel degradado, las subidas de nivel de Adaptativo y el coste por nivel solicitado. Una subida es una decisión de una fase de trabajo, por fallos o rechazos, con un nivel superior al que corresponde al peso de la tarea. El informe resume por escenario y variante la mediana y el rango del tiempo por unidad de peso correcto, el peso correcto y el aprobado medianos, los planes sin completar y su tiempo activo, los fallos de oráculo, los cierres por tipo, los relevos, los tokens con su cobertura y el coste por nivel. Un escenario sin subidas aparece como límite.
 
 La regla compara Adaptativo con cada variante fija por separado y solo decide con el tiempo activo por unidad. Los tokens por unidad se informan como contexto:
 
