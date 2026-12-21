@@ -276,13 +276,113 @@ PLANS = {
 }
 
 
+# Plan exigente (SPEC-018): los criterios enumeran casos límite que las pruebas públicas que pide cada tarea no
+# imponen, de modo que una primera entrega ingenua pasa la comprobación del proyecto y falla en QA o en el oráculo.
+EXIGENTE = PlanCase(
+    "Fechas", "Pequeña biblioteca Python sin dependencias con tres funciones de fechas y sus pruebas unittest.",
+    (Step("T001", "Días entre dos fechas en fechas.py",
+          "dias_entre(a, b) recibe dos fechas con el formato AAAA-MM-DD y devuelve el número de días que las separan, "
+          "siempre positivo o cero: el orden de los argumentos no importa. Respeta los años bisiestos: 2000 y 2024 lo "
+          "son, 1900 y 2023 no. Añade pruebas unittest en test_fechas.py que cubran el orden invertido y los febreros "
+          "de esos años.", "fechas", 2,
+          "import fechas\nassert fechas.dias_entre('2024-01-01', '2024-01-31') == 30\n"
+          "assert fechas.dias_entre('2024-03-01', '2024-02-28') == 2\n"
+          "assert fechas.dias_entre('1900-02-28', '1900-03-01') == 1\n"
+          "assert fechas.dias_entre('2000-02-28', '2000-03-01') == 2\n"
+          "assert fechas.dias_entre('2023-05-05', '2023-05-05') == 0\n"),
+     Step("T002", "Normalizar fechas en fechas.py",
+          "normalizar(texto) acepta exactamente los formatos AAAA-MM-DD y DD/MM/AAAA, con dos cifras en el día y el "
+          "mes, y devuelve la fecha como AAAA-MM-DD. Lanza ValueError si el texto tiene otro formato o si la fecha no "
+          "existe, como el 31/04/2024 o el 29/02/2023. Añade pruebas unittest en test_fechas.py que cubran los dos "
+          "formatos y los dos errores.", "fechas", 2,
+          "import fechas\nassert fechas.normalizar('05/03/2024') == '2024-03-05'\n"
+          "assert fechas.normalizar('2024-03-05') == '2024-03-05'\n"
+          "assert fechas.normalizar('29/02/2024') == '2024-02-29'\n"
+          "for malo in ('31/04/2024', '29/02/2023', '2023-02-29', '2024/03/05', '5/3/2024', '2024-3-5', ''):\n"
+          "    try:\n        fechas.normalizar(malo)\n    except ValueError:\n        pass\n"
+          "    else:\n        raise AssertionError(malo)\n"),
+     Step("T003", "Semana ISO de una fecha en fechas.py",
+          "semana_iso(fecha) recibe una fecha AAAA-MM-DD y devuelve su semana ISO 8601 como AAAA-Www, con el año ISO, "
+          "que en los límites del año puede no coincidir con el del calendario: el 2021-01-01 es 2020-W53 y el "
+          "2024-12-30 es 2025-W01. Añade pruebas unittest en test_fechas.py que cubran esos límites.", "fechas", 2,
+          "import fechas\nassert fechas.semana_iso('2024-06-15') == '2024-W24'\n"
+          "assert fechas.semana_iso('2021-01-01') == '2020-W53'\n"
+          "assert fechas.semana_iso('2024-12-30') == '2025-W01'\n"
+          "assert fechas.semana_iso('2026-01-05') == '2026-W02'\n")))
+
+# Soluciones de referencia de cada plan, con sus pruebas: los oráculos deben pasar con ellas.
+REFERENCE = {
+    "Texto": {
+        "palabras.py": "def contar_palabras(texto):\n    return len(texto.split())\n",
+        "invertir.py": "def invertir(texto):\n    return ' '.join(reversed(texto.split()))\n",
+        "capital.py": "import re\n\n\ndef capitalizar(texto):\n"
+                      "    return re.sub(r'\\S+', lambda m: m.group(0)[:1].upper() + m.group(0)[1:].lower(), texto)\n",
+        "test_texto.py": "import unittest\n\nfrom capital import capitalizar\nfrom invertir import invertir\n"
+                         "from palabras import contar_palabras\n\n\nclass Texto(unittest.TestCase):\n"
+                         "    def test_funciones(self):\n        self.assertEqual(contar_palabras('a b'), 2)\n"
+                         "        self.assertEqual(invertir('a b'), 'b a')\n"
+                         "        self.assertEqual(capitalizar('hOLA'), 'Hola')\n",
+    },
+    "Numeros": {
+        "pares.py": "def suma_pares(valores):\n    return sum(v for v in valores if v % 2 == 0)\n",
+        "orden.py": "def descendente(valores):\n    return sorted(valores, reverse=True)\n",
+        "unicos.py": "def sin_repetidos(valores):\n    return list(dict.fromkeys(valores))\n",
+        "test_numeros.py": "import unittest\n\nfrom orden import descendente\nfrom pares import suma_pares\n"
+                           "from unicos import sin_repetidos\n\n\nclass Numeros(unittest.TestCase):\n"
+                           "    def test_funciones(self):\n        self.assertEqual(suma_pares([1, 2]), 2)\n"
+                           "        self.assertEqual(descendente([1, 2]), [2, 1])\n"
+                           "        self.assertEqual(sin_repetidos([1, 1]), [1])\n",
+    },
+    "Fechas": {
+        "fechas.py": "import re\nfrom datetime import date\n\n\ndef _fecha(texto):\n"
+                     "    if not re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', texto):\n"
+                     "        raise ValueError(texto)\n    return date(*map(int, texto.split('-')))\n\n\n"
+                     "def dias_entre(a, b):\n    return abs((_fecha(b) - _fecha(a)).days)\n\n\n"
+                     "def normalizar(texto):\n    if re.fullmatch(r'\\d{2}/\\d{2}/\\d{4}', texto):\n"
+                     "        dia, mes, anio = texto.split('/')\n        texto = f'{anio}-{mes}-{dia}'\n"
+                     "    return _fecha(texto).isoformat()\n\n\n"
+                     "def semana_iso(fecha):\n    anio, semana, _ = _fecha(fecha).isocalendar()\n"
+                     "    return f'{anio}-W{semana:02d}'\n",
+        "test_fechas.py": "import unittest\n\nimport fechas\n\n\nclass Fechas(unittest.TestCase):\n"
+                          "    def test_casos(self):\n"
+                          "        self.assertEqual(fechas.dias_entre('2024-03-01', '2024-02-28'), 2)\n"
+                          "        self.assertEqual(fechas.normalizar('05/03/2024'), '2024-03-05')\n"
+                          "        self.assertRaises(ValueError, fechas.normalizar, '31/04/2024')\n"
+                          "        self.assertEqual(fechas.semana_iso('2021-01-01'), '2020-W53')\n",
+    },
+}
+
+# Primera entrega ingenua del plan exigente: pasa las pruebas públicas que escribiría con el caso habitual y falla en
+# los casos límite que enumeran los criterios.
+NAIVE = {
+    "fechas.py": "from datetime import date\n\n\ndef dias_entre(a, b):\n"
+                 "    return (date.fromisoformat(b) - date.fromisoformat(a)).days\n\n\n"
+                 "def normalizar(texto):\n    if '/' in texto:\n        dia, mes, anio = texto.split('/')\n"
+                 "        return f'{anio}-{mes}-{dia}'\n    return texto\n\n\n"
+                 "def semana_iso(fecha):\n    dia = date.fromisoformat(fecha)\n"
+                 "    return f'{dia.year}-W{dia.isocalendar()[1]:02d}'\n",
+    "test_fechas.py": "import unittest\n\nimport fechas\n\n\nclass Fechas(unittest.TestCase):\n"
+                      "    def test_casos(self):\n"
+                      "        self.assertEqual(fechas.dias_entre('2024-01-01', '2024-01-31'), 30)\n"
+                      "        self.assertEqual(fechas.normalizar('05/03/2024'), '2024-03-05')\n"
+                      "        self.assertEqual(fechas.semana_iso('2024-06-15'), '2024-W24')\n",
+}
+
+
 def plan_case(new=False):
     return PLANS[bool(new)]
 
 
-def plan_repo(dest, kind, new=False):
+def solve(work, files):
+    """Escribe una solución en el directorio del plan (solo para las pruebas y las comprobaciones previas)."""
+    for name, text in files.items():
+        (Path(work) / name).write_text(text)
+    return work
+
+
+def plan_repo(dest, kind, new=False, case=None):
     """Punto de partida común de un plan: repositorio vacío con README. El plan SDD añade su documentación."""
-    case, dest = plan_case(new), Path(dest)
+    case, dest = case or plan_case(new), Path(dest)
     dest.mkdir(parents=True)
     (dest / "README.md").write_text(f"# {case.name}\n")
     if kind == "SDD":
@@ -320,10 +420,10 @@ def _write_spec(dest, case):
     (dest / "spec/custodia.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
 
 
-def plan_oracle(work, new=False, stop=None):
+def plan_oracle(work, new=False, stop=None, case=None):
     """Resultado del oráculo de cada tarea del plan sobre una copia aparte: {id: bool}."""
     found = {}
-    for step in plan_case(new).steps:
+    for step in (case or plan_case(new)).steps:
         with tempfile.TemporaryDirectory(prefix="custodia-oraculo-") as name:
             copy, log = Path(name) / "copia", Path(name) / "salida.log"
             shutil.copytree(work, copy, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))

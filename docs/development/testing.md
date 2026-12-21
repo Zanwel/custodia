@@ -130,6 +130,36 @@ El sesgo es prudente: un rechazo de una defectuosa cuenta como acierto sin clasi
 
 `--local` aplica las mismas condiciones de la entrada local que el ensayo de QA y se cierra sin ejecutar nada. `--local --run` ejecuta el piloto real con la reserva del motor. Requiere autorización expresa del responsable. El estado `piloto-dificil.json`, en los datos temporales, permite reanudar sin repetir revisiones. Su huella incluye los casos, el piloto, la sesión de revisión, la versión de Custodia y la configuración: si alguno cambia, el piloto no reanuda. Un motor que no está libre al reservar o durante el piloto lo cierra sin veredicto y conserva lo medido. El piloto termina con código 0 si da apto o saturado, 1 si se cierra sin veredicto y 2 si se usa mal.
 
+## Ensayo real del razonamiento adaptativo
+
+[`adaptive_trial.py`](../../tests/adaptive_trial.py) mide si la política Adaptativo de tres niveles ([SPEC-017](../../specs/017-adaptativo-tres-niveles/spec.md)) compensa frente a un nivel fijo. Ejecuta los mismos planes con tres variantes que solo difieren en la política y el nivel: Bajo fijo, Muy alto fijo y Adaptativo. Usa el `Office` real y la decisión de producción, sin sustituirla, y cada plan en una copia nueva. Es una herramienta de pruebas: no cambia la CLI ni la política de producción. La [especificación](../../specs/018-ensayo-real-adaptativo/spec.md) y su plan fijan la regla antes de medir.
+
+| Escenario | Plan | Qué ejercita |
+| --- | --- | --- |
+| `sencillo` | Manual `Texto`, pesos 3, 5 y 2 | Los tres niveles por peso |
+| `auditoria` | SDD `Numeros` | La auditoría final |
+| `exigente` | Manual `Fechas`, tres tareas de peso 2 | Casos límite que las pruebas propias no imponen, con rechazos que suben el nivel |
+
+Cada plan tiene una solución de referencia, y sus oráculos, que el agente no ve, deben pasar con ella. En `exigente`, una primera entrega ingenua supera la comprobación del proyecto y falla los oráculos. El calendario tiene 27 planes: tres repeticiones por escenario y variante, con el orden de las variantes rotado. La repetición de las tres variantes en un escenario forma un trío emparejado.
+
+```bash
+PYTHONPATH=. python3 tests/adaptive_trial.py --simulate
+```
+
+La simulación usa un motor falso y un reloj inyectado, sin red. Su resultado solo comprueba el mecanismo y no dice nada de la política.
+
+Por plan se registran el peso aprobado en plazo y el peso correcto, que además supera el oráculo, el tiempo activo, los tokens generados con su cobertura, los rechazos, los relevos, las decisiones con nivel degradado, las subidas de nivel de Adaptativo y el coste por nivel solicitado. Una subida es una decisión de una fase de trabajo, por fallos o rechazos, con un nivel superior al que corresponde al peso de la tarea. El informe resume por escenario y variante la mediana y el rango del tiempo por unidad de peso correcto, el peso correcto y el aprobado medianos, los planes sin completar y su tiempo activo, los fallos de oráculo, los cierres por tipo, los relevos, los tokens con su cobertura y el coste por nivel. Un escenario sin subidas aparece como límite.
+
+La regla compara Adaptativo con cada variante fija por separado y solo decide con el tiempo activo por unidad. Los tokens por unidad se informan como contexto:
+
+- **Trío:** Adaptativo lo gana si su tiempo por unidad es menor, o si la fija no completa nada y Adaptativo sí.
+- **Escenario favorable:** la mediana de Adaptativo es al menos un 10 % menor y gana al menos dos tríos. Desfavorable en el caso simétrico, con más de un 10 %.
+- **Resultado:** sin veredicto si algún escenario tiene menos de dos planes terminados por variante o hay decisiones degradadas. Si no, veto si Adaptativo reduce el peso correcto mediano o falla un oráculo en un trío que la fija superó. Si no, ventaja con al menos dos escenarios favorables y ninguno desfavorable. En otro caso, sin ventaja.
+
+`--local` aplica las condiciones de la entrada local del [ensayo de QA](#comparar-esfuerzos-de-razonamiento-en-qa), exige además el nivel Muy alto en los niveles que resuelve Custodia y ejecuta los oráculos con las soluciones de referencia en Bubblewrap. Se cierra sin ejecutar nada. `--local --run` ejecuta el ensayo real con la reserva del motor. Requiere autorización expresa del responsable y ocupa el motor más de un día: cada plan tiene un plazo de dos horas. `--budget-hours` (72 por defecto) cierra el ensayo sin veredicto si el tiempo de los planes guardados agota el presupuesto.
+
+El estado `ensayo-adaptativo.json`, en los datos temporales, guarda cada plan terminado. Al reanudar no se repiten, y el plan interrumpido empieza de nuevo en una copia limpia. Su huella incluye `adaptive_trial.py`, `review_cases.py`, `review_trial.py`, `live_review.py`, `live_engine.py`, la configuración base y el calendario. Un estado de otra versión o dañado se conserva intacto y el ensayo se niega a continuar. Un motor que deja de estar libre cierra el ensayo sin veredicto y conserva lo medido. Termina con código 0 si da veredictos frente a las dos variantes fijas, 1 si se cierra sin veredicto y 2 si se usa mal. El informe solo contiene agregados, sin rutas, sesiones, recibos ni código.
+
 ## Disponibilidad del motor
 
 Antes de empezar, `live`, `live-queue` y el banco con `--local` comprueban los bloqueos del servidor y la raíz seleccionados, el modelo y su ventana en `/v1/models` y la ocupación en `/metrics`. Las dos pruebas con inferencia mantienen también los bloqueos de los supervisores anteriores y vuelven a consultar el motor antes de reservar cada turno, incluidas las reanudaciones.

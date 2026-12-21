@@ -38,7 +38,7 @@ PYTHONPATH=. python3 tests/panel_reasoning.py
 
 El repositorio no incluye Playwright. Si está instalado fuera de él, indica su carpeta `node_modules` con `NODE_PATH`, por ejemplo `NODE_PATH=/opt/playwright/node_modules PYTHONPATH=. python3 tests/panel_reasoning.py`. Sin el paquete, Node termina con `Cannot find module 'playwright'`.
 
-**Rendimiento pendiente de medición.** NInfer estaba apagado. Queda por comprobar si el servidor real informa del razonamiento durante la generación y qué ahorro se obtiene frente a Bajo fijo y Predeterminado del motor. El [protocolo de comparación](../../specs/001-razonamiento-adaptativo/spec/testing.md#ensayo-de-rendimiento) usa copias independientes y mide tiempo, tokens, cobertura y calidad por peso aprobado. La suite simulada no mide ese ahorro.
+**Rendimiento pendiente de medición.** NInfer estaba apagado. Queda por comprobar si el servidor real informa del razonamiento durante la generación y qué ahorro se obtiene frente a Bajo fijo y Predeterminado del motor. El [ensayo real de SPEC-018](#ensayo-real-del-adaptativo-spec-018) midió después la escala de tres niveles de 2.7.0 frente a Bajo fijo y Muy alto fijo; Predeterminado del motor sigue sin medir. El [protocolo de comparación](../../specs/001-razonamiento-adaptativo/spec/testing.md#ensayo-de-rendimiento) usa copias independientes y mide tiempo, tokens, cobertura y calidad por peso aprobado. La suite simulada no mide ese ahorro.
 
 ## Correcciones de la auditoría (13-12-2026)
 
@@ -284,3 +284,57 @@ El 2026-12-21, con la autorización del responsable, se ejecutó `tests/hard_pil
 | K | 0 | 8 |
 
 Resultado: **saturado**. 40 de 40 revisiones, ninguna inconclusa ni interceptada por Custodia, y ningún error: el revisor rechazó todas las entregas defectuosas y aprobó todas las correctas y alternativas. Con el criterio fijado antes de medir, el conjunto G a K no distingue a este revisor con la política de producción y no justifica una especificación que lo use en un ensayo de políticas. El sesgo del piloto es prudente: un rechazo de una defectuosa cuenta como acierto sin clasificar su fundamento.
+
+## Ensayo real del adaptativo (SPEC-018)
+
+El 2026-12-21, con la autorización del responsable, se ejecutó `tests/adaptive_trial.py --local --run` desde el commit `d268195`, con el motor local configurado por defecto (`ninfer/qwen4-35b-a3b`), un solo carril, sin Internet ni nube, y hogar, datos y raíz temporales. El servicio del responsable estaba en pausa y el motor libre. Los 27 planes terminaron en 52 minutos, muy por debajo de la estimación de más de un día. La salida, sin cambios salvo el formato:
+
+| Escenario | Variante | Planes | Peso correcto mediano | Tiempo por unidad (s) | Rango | Tokens por unidad | Sin completar | Fallos de oráculo | Rechazos | Subidas | Degradadas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sencillo | bajo | 3 | 10.0 | 6.4 | 6.2–8.5 | 2046.4 | 0 | 1 | 0 | — | 0 |
+| sencillo | muy-alto | 3 | 10.0 | 11.8 | 7.9–12.3 | 4354.2 | 0 | 0 | 0 | — | 0 |
+| sencillo | adaptativo | 3 | 10.0 | 8.8 | 7.1–12.8 | 3015.0 | 0 | 0 | 0 | 0 | 0 |
+| auditoria | bajo | 3 | 10.0 | 6.7 | 5.6–7.0 | 2106.2 | 0 | 0 | 0 | — | 0 |
+| auditoria | muy-alto | 3 | 10.0 | 9.0 | 8.7–11.4 | 3121.3 | 0 | 0 | 0 | — | 0 |
+| auditoria | adaptativo | 3 | 10.0 | 9.2 | 8.4–10.4 | 3170.1 | 0 | 0 | 0 | 0 | 0 |
+| exigente | bajo | 3 | 6.0 | 20.5 | 19.1–32.4 | 7619.7 | 0 | 0 | 1 | — | 0 |
+| exigente | muy-alto | 3 | 6.0 | 35.8 | 29.3–38.4 | 14506.5 | 0 | 0 | 0 | — | 0 |
+| exigente | adaptativo | 3 | 6.0 | 25.2 | 22.0–38.3 | 9244.2 | 0 | 0 | 0 | 0 | 0 |
+
+| Escenario | Variante | Peso aprobado mediano | Terminó | Plazo | Bloqueo | Turnos | Relevos | Tiempo activo total (s) | Sin completar: tiempo activo (s) | Tokens generados | Cobertura de tokens (planes, peticiones) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sencillo | bajo | 10.0 | 3 | 0 | 0 | 0 | 0 | 195 | 0 | 62531 | 3/3, 134/134 |
+| sencillo | muy-alto | 10.0 | 3 | 0 | 0 | 0 | 0 | 320 | 0 | 114964 | 3/3, 144/144 |
+| sencillo | adaptativo | 10.0 | 3 | 0 | 0 | 0 | 0 | 288 | 0 | 98576 | 3/3, 165/165 |
+| auditoria | bajo | 10.0 | 3 | 0 | 0 | 0 | 0 | 193 | 0 | 61346 | 3/3, 161/161 |
+| auditoria | muy-alto | 10.0 | 3 | 0 | 0 | 0 | 0 | 291 | 0 | 99841 | 3/3, 172/172 |
+| auditoria | adaptativo | 10.0 | 3 | 0 | 0 | 0 | 0 | 281 | 0 | 95030 | 3/3, 182/182 |
+| exigente | bajo | 6.0 | 3 | 0 | 0 | 0 | 0 | 432 | 0 | 158751 | 3/3, 220/220 |
+| exigente | muy-alto | 6.0 | 3 | 0 | 0 | 0 | 0 | 621 | 0 | 245418 | 3/3, 213/213 |
+| exigente | adaptativo | 6.0 | 3 | 0 | 0 | 0 | 0 | 513 | 0 | 190764 | 3/3, 228/228 |
+
+Coste por nivel solicitado (turnos, segundos activos, tokens generados):
+
+
+- bajo: low 65 turnos, 820 s, 282628 tokens
+- muy-alto: xhigh 57 turnos, 1231 s, 460223 tokens
+- adaptativo: low 18 turnos, 323 s, 116186 tokens; high 27 turnos, 548 s, 194109 tokens; xhigh 16 turnos, 210 s, 74075 tokens
+
+Límite: en sencillo, el escenario no provocó subidas de nivel.
+Límite: en auditoria, el escenario no provocó subidas de nivel.
+Límite: en exigente, el escenario no provocó subidas de nivel.
+Adaptativo frente a bajo: sin ventaja. 0 escenarios favorables; desfavorables: sencillo, auditoria, exigente.
+- sencillo: 0 tríos ganados, 3 perdidos, 0 neutros; mediana 8.8 s frente a 6.4 s.
+- auditoria: 0 tríos ganados, 3 perdidos, 0 neutros; mediana 9.2 s frente a 6.7 s.
+- exigente: 1 tríos ganados, 2 perdidos, 0 neutros; mediana 25.2 s frente a 20.5 s.
+Adaptativo frente a muy-alto: ventaja. escenarios favorables: sencillo, exigente.
+- sencillo: 2 tríos ganados, 1 perdidos, 0 neutros; mediana 8.8 s frente a 11.8 s.
+- auditoria: 2 tríos ganados, 1 perdidos, 0 neutros; mediana 9.2 s frente a 9.0 s.
+- exigente: 3 tríos ganados, 0 perdidos, 0 neutros; mediana 25.2 s frente a 35.8 s.
+
+Resultado según SPEC-018-FR-004:
+
+- **Adaptativo frente a Muy alto fijo: ventaja.** Reduce el tiempo activo por unidad aprobada en sencillo (8,8 s frente a 11,8 s) y en exigente (25,2 s frente a 35,8 s, los tres tríos ganados), con el mismo peso correcto y sin fallos de oráculo. En auditoría empata en la práctica (9,2 s frente a 9,0 s). Genera un 16 % menos de tokens en total (384.370 frente a 460.223); por unidad, un 31 % menos en sencillo, un 36 % menos en exigente y un 2 % más en auditoría.
+- **Adaptativo frente a Bajo fijo: sin ventaja.** Bajo es más rápido en los tres escenarios con el mismo peso correcto mediano, pero tuvo un fallo de oráculo en sencillo y un rechazo en exigente que las otras variantes no tuvieron.
+
+Límites: tres repeticiones por combinación, un solo modelo y planes sintéticos pequeños. Ningún escenario provocó subidas de nivel tras un rechazo, así que el ensayo no mide el tramo Muy alto de la escala por subida. El resultado orienta la configuración y no cambia nada por sí solo.
