@@ -20,4 +20,14 @@ Custodia es un proyecto abierto. Este código se aplica a quien participa en sus
 
 El responsable del proyecto aplica este código. Puede editar o borrar contribuciones, y limitar o retirar la participación de quien lo incumpla.
 
-Este repositorio no tiene ahora un canal privado para comunicar incidentes de conducta. Habilitarlo es una [decisión pendiente](specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto) del responsable. Mientras tanto, no describas el incidente ni identifiques a las personas implicadas en público. Abre un issue titulado «Solicitud de canal privado de conducta», sin detalles, y espera a que el responsable te indique un canal privado.
+### Cómo comunicar un incidente
+
+No describas el incidente ni identifiques a las personas implicadas en público.
+
+1. Abre un issue titulado «Solicitud de canal privado de conducta», sin ningún detalle.
+2. El responsable crea un repositorio privado temporal y te invita solo a ti. Responde a la invitación y comparte allí los detalles.
+3. El responsable resuelve el incidente y te informa en ese repositorio. Al cerrarlo, lo elimina.
+
+Límites: el procedimiento exige una cuenta de GitHub, y el issue muestra qué cuenta pidió el canal, aunque no el incidente.
+
+Si el incidente afecta al responsable del proyecto, no uses este procedimiento: [denúncialo a GitHub](https://docs.github.com/es/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).

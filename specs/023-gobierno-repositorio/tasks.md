@@ -36,7 +36,7 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 
 ### [ ] T003 — Definir el procedimiento privado de conducta
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-023-FR-003, SPEC-023-NFR-001
 - Criterios asociados: SPEC-023-AC-003
 - Dependencias: ninguna
