@@ -7,7 +7,6 @@ Custodia es un supervisor local que encarga tareas a agentes de programación, c
 - Este repositorio contiene el supervisor genérico: `custodia`, `core/`, `web/`, `tests/`, `docs/` y `specs/`.
 - No edites las aplicaciones gestionadas, los datos privados de `.local/` ni los supervisores anteriores al desarrollar Custodia.
 - No leas, muevas ni enlaces los archivos que excluye `.gitignore`, como los informes privados `docs/auditoria-*.md`.
-- Mantén la implementación de los proyectos nuevos en pausa. La autorización para generar su documentación se gestiona por separado.
 
 ## Lectura obligatoria y orden
 
@@ -44,6 +43,7 @@ Si no hay una especificación aplicable, empieza la fase que corresponda sin car
 - Mantén el panel en loopback. Valida el origen, el objeto y el destino de cada acción. Excluye los secretos del HTML y escapa cualquier texto dinámico, incluidas las respuestas del modelo.
 - Ejecuta los comandos de proyectos gestionados únicamente en Bubblewrap. Conserva el turno único de inferencia por pasarela, el bloqueo del repositorio, la comprobación independiente y el tratamiento de interrupciones.
 - No publiques credenciales, tokens, rutas personales, identificadores de sesión o de cuenta ni datos de `.local/`. Usa datos sintéticos en ejemplos y pruebas.
+- Conserva la pausa inicial de los proyectos nuevos: Custodia no empieza su implementación hasta que el usuario la autoriza. La documentación de esos proyectos tiene su propia cola y autorización, y puede ejecutarse durante la pausa, como establece el principio [X.3](specs/constitution.md#x-autonomía-controlada).
 - Los detalles están en los principios III y IV de la [constitución](specs/constitution.md#iii-seguridad-y-privacidad) y en [Sandbox y seguridad](docs/architecture/sandbox-and-security.md).
 
 ## Convenciones

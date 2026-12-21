@@ -2,7 +2,7 @@
 
 ## Resumen técnico
 
-Se elimina la línea 10 de `AGENTS.md` y se añade una línea equivalente en «Garantías del supervisor», redactada como comportamiento de Custodia y con enlace a X.3.
+Se elimina la línea 10 de `AGENTS.md` y se añade una línea equivalente en «Garantías del supervisor», en imperativo como las demás garantías, que pide conservar el comportamiento de Custodia descrito en X.3 y enlaza ese principio.
 
 ## Contexto arquitectónico
 
