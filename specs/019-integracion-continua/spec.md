@@ -1,7 +1,7 @@
 # SPEC-019 · Integración continua de la suite
 
 - Identificador: SPEC-019
-- Estado: DRAFT
+- Estado: IN_SPEC_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
@@ -92,11 +92,11 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 2026-12-21. El responsable pidió redactar esta especificación. Probar el flujo en GitHub exige enviar commits: cada push necesita su autorización expresa, según la [regla XI](../constitution.md#xi-git-y-publicación).
 
-Pendiente del responsable: si el flujo debe ejecutarse también en otras ramas y si quiere exigirlo para integrar en `main`.
+2026-12-21. El responsable delegó en el coordinador las decisiones abiertas. El flujo se ejecuta en los envíos a `main`, en las propuestas de cambio contra `main` y a petición manual. Las ramas de trabajo no lo ejecutan en cada envío, para no exigir un push por cada checkpoint. Exigirlo para integrar es un ajuste de GitHub que queda fuera de alcance: se recomendará al responsable cuando el flujo lleve tiempo estable.
 
 ## Suposiciones
 
-- Los ejecutores Ubuntu de GitHub pueden restringir los espacios de nombres sin privilegios mediante AppArmor. Se confirmará en la investigación y se elegirá entre ajustar el sistema del ejecutor o un perfil para `bwrap`.
+- Los ejecutores Ubuntu 24.04 de GitHub restringen los espacios de nombres sin privilegios mediante AppArmor. La [investigación](research.md) elige desactivar la restricción en el ejecutor efímero y se confirmará en la primera ejecución.
 - El repositorio es público y los minutos de GitHub Actions no tienen coste. Se confirmará antes del primer envío.
 
 ## Criterios de éxito
