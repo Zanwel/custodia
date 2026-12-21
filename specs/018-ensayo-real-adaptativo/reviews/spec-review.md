@@ -39,3 +39,52 @@
 No se ejecutó inferencia real ni el ejecutor, que aún no existe. La viabilidad de la duración (27 planes con plazo de dos horas) y de que `Exigente` provoque rechazos solo puede confirmarse al implementar. No bloquea la revisión de los artefactos. El informe lo escribe el propio revisor, sin transcripción del coordinador.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-21
+
+- Especificación: SPEC-018
+- Alcance: fases 1 a 6 y tratamiento de los hallazgos de la ronda 1: `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: `specs/018-ensayo-real-adaptativo/{spec,plan,tasks,analysis}.md`, `specs/018-ensayo-real-adaptativo/checklists/requirements.md`
+- Commit revisado: 2c7f52823d1c
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 2c7f52823d1c y el árbol está limpio |
+| `./custodia test` | 491 pruebas, OK (1 omitida), incluidas las de `tests/test_docs.py` |
+| Lectura de `core/reasoning.py` (`decide`, `effort_level`, `record_effort`) | Con política `configured` no hay desglose por nivel, y `decide` devuelve el esfuerzo manual en todas las fases. El plan lo trata como coste íntegro del nivel único (R1-02 resuelto) |
+| Lectura de `tests/review_trial.py` (`plan`, `decided`, `fingerprint`) y `tests/live_review.py` (`local_checks`) | `local_checks` exige política `adaptive` y niveles `low` y `high`: la base adaptativa del plan lo supera sin modificarlo. `plan()` mantiene su comprobación y `run_plan` queda fuera de ella (R1-03 resuelto). `decided()` sustituye también `quality` e `intervene`: el plan declara que el ensayo no sustituye nada, lo que es coherente con medir la política de producción |
+| Lectura de `core/common.py` y `core/office.py` (validación de `reasoning_effort`, aplicación de la decisión) | `configured` con `low` o `xhigh` es una configuración válida y se aplica a todos los turnos locales |
+| Contraste de la regla (plan, punto 8) con FR-003, FR-004 y AC-002 | Los seis casos de AC-002 se corresponden con los cuatro resultados del plan. Hay dos desajustes (R2-01, R2-02) |
+
+### Estado de los hallazgos de la ronda 1
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 | Corregido | La regla exige mayoría de tríos emparejados además de la mediana, con criterio numérico fijado antes de medir y caso sintético en la matriz de pruebas. Queda la tensión con FR-004 (R2-01) |
+| R1-02 | Corregido | FR-003 y plan (punto 6) acotan el coste por nivel: desglose en Adaptativo y nivel único en las fijas |
+| R1-03 | Corregido | Variantes derivadas de una base adaptativa, `run_plan` sin comprobación de política y `live_review.py` intacto. Verificado contra el código |
+| R1-04 | Corregido | Comprobación previa de oráculos con la referencia (punto 3) y observador de decisiones con motivos `fallback`, `limited` y `unknown` (punto 5), ambos en T002 |
+| R1-05 | Corregido | Unidad, denominador, peso cero, veto y nombres de resultados definidos en puntos 6 y 8. Persiste la ambigüedad de la métrica (R2-02) |
+| R1-06 | Corregido | `Exigente` concretado con tareas, oráculos y solución ingenua. Su falta de subidas se informa como límite |
+| R1-07 | Corregido | `report()` en el punto 11, AC-005 y T002 |
+| R1-08 | Corregido | La fila de riesgos fija la coordinación con SPEC-016 y SPEC-021 |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `spec.md` FR-004, `plan.md:63-68` y Alternativas | SPEC-018-FR-004, SPEC-018-AC-002 | FR-004 (MUST) manda cerrar sin veredicto si las mediciones son «inconsistentes». La regla del plan solo produce sin veredicto por menos de dos planes completos o por decisiones degradadas. La dispersión o la falta de mayoría emparejada llevan a «sin ventaja», como fija AC-002. La fila de Alternativas aún dice «Se cierra sin veredicto si la dispersión impide decidir». Requisito, criterio y plan se contradicen. | Redefinir «inconsistentes» en FR-004 como la falta de datos o la degradación, y corregir la fila de Alternativas. O bien añadir al plan un criterio de inconsistencia que produzca sin veredicto y reflejarlo en AC-002. |
+| R2-02 | MEDIUM | `plan.md:62-64` | SPEC-018-FR-004 | La métrica del escenario favorable es ambigua. «Tiempo por unidad, o tokens por unidad si hay cobertura completa» no dice si la segunda sustituye a la primera o si basta con cualquiera. FR-004 admite «tiempo o tokens». Con tiempo menor y tokens mayores el escenario sería favorable y desfavorable a la vez. Tampoco se dice cómo se compara un trío en el que una variante tiene peso correcto 0 y por tanto no tiene coste por unidad. | Fijar una métrica por escenario con una regla de selección y de desempate, y definir el voto del trío con peso correcto 0 (por ejemplo, pierde quien no completa). Añadir un caso sintético a T002. |
+| R2-03 | LOW | `plan.md:68` (punto 10) | SPEC-018-FR-005 | La huella del estado cubre `adaptive_trial.py` y `review_cases.py`, pero no `review_trial.py` ni `live_review.py`, que contienen `run_plan` y las comprobaciones. Un cambio en ellos no invalidaría un estado guardado. El banco de QA sí incluye `live_review.py` en la suya. | Incluir `review_trial.py` y `live_review.py` en la huella del ensayo. |
+| R2-04 | LOW | `plan.md` puntos 6 y 7, `tasks.md` T002 | Caso límite de `Exigente` | Se promete informar que `Exigente` no provoca subidas de nivel en Adaptativo, pero ni el resumen ni T002 indican cómo se detecta (por ejemplo, ausencia de filas `high` o `xhigh` en `adaptive_effort`) ni que lo imprime el informe. | Definir la señal y añadirla al resumen, al informe y a la aceptación de T002. |
+
+### Limitaciones
+
+No se ejecutó el ejecutor ni inferencia real, que aún no existe. La duración, la discriminación de `Exigente` y la ausencia de degradación en el perfil real solo se comprueban al implementar y en T003. No bloquea la revisión de los artefactos. El informe lo escribe el propio revisor.
+
+- Veredicto: CHANGES_REQUESTED
