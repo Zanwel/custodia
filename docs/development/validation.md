@@ -340,3 +340,7 @@ Resultado según SPEC-018-FR-004:
 - **Adaptativo frente a Bajo fijo: sin ventaja.** Bajo es más rápido en los tres escenarios con el mismo peso correcto mediano, pero tuvo un fallo de oráculo en sencillo y un rechazo en exigente que las otras variantes no tuvieron.
 
 Límites: tres repeticiones por combinación, un solo modelo y planes sintéticos pequeños. Ningún escenario provocó subidas de nivel tras un rechazo, así que el ensayo no mide el tramo Muy alto de la escala por subida. El resultado orienta la configuración y no cambia nada por sí solo.
+
+## Gobierno del repositorio (SPEC-023)
+
+El 2026-12-21, tras la publicación autorizada de `main` y de la etiqueta `v2.9.2`, `gh api repos/Zanwel/custodia --jq .license.spdx_id` devolvió `MIT`: GitHub detecta la licencia de `LICENSE`. `gh api repos/Zanwel/custodia/private-vulnerability-reporting` devuelve `{"enabled":true}`. El flujo de releases creó «Custodia 2.9.2» y la marcó como la más reciente, y la suite de ese envío pasó en verde.
