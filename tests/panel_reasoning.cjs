@@ -43,6 +43,10 @@ async function check(browser) {
   await fits();
   await save.click();
   await page.waitForFunction(() => S.config.reasoning_policy === 'adaptive' && S.config.reasoning_effort === 'off');
+  await go('help');
+  const guide = await locate('.guide').innerText();
+  assert.ok(guide.includes(en ? 'Low, High or Extra high for each attempt' : 'Bajo, Alto o Muy alto en cada intento'));
+  assert.ok(!guide.includes(en ? 'start on Low' : 'empezar en Bajo'));
   await go('home');
   assert.ok((await locate('.engine').innerText()).includes(en ? 'Adaptive' : 'Adaptativo'));
   await go('gauge');

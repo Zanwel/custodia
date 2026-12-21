@@ -4,7 +4,7 @@ Términos propios de Custodia tal como aparecen en el panel, en el código y en 
 
 | Término | Definición | Más información |
 | --- | --- | --- |
-| Adaptativo (modo) | Política de razonamiento (`reasoning_policy: adaptive`). Pide un nivel bajo de razonamiento y sube a alto tras dos fallos de entrega o dos rechazos de QA de la misma tarea. La alternativa es `configured`, que usa el nivel guardado | [Razonamiento](../architecture/reasoning.md) |
+| Adaptativo (modo) | Política de razonamiento (`reasoning_policy: adaptive`). Pide Bajo, Alto o Muy alto en cada intento local según el peso, el trabajo visual, los fallos y rechazos de la tarea y el tipo de revisión, dentro de los niveles que admite el perfil. La alternativa es `configured`, que usa el nivel guardado | [Razonamiento](../architecture/reasoning.md) |
 | Agente | Programa que trabaja en un proyecto dentro de Bubblewrap: OpenCode con el motor local, o Claude Code y Codex como agentes de nube | [Entorno de los agentes](agent-environment.md) |
 | Auditoría | Última tarea de QA de un proyecto SDD o de vigilancia. Verifica el producto completo contra la definición de terminado. Cuenta en el peso total | [Ciclo de una tarea](../architecture/orchestration.md), [SDD](../guides/spec-driven-development.md) |
 | Bloqueo (tarea o proyecto) | Estado de una tarea que alcanzó un límite tras la tercera ronda de recuperación. Un proyecto queda Bloqueado si no hay tareas que puedan avanzar. **Desbloquear** reinicia los contadores | [Vigilancia y recuperación](../architecture/recovery.md#recuperación), [Proyectos gestionados](../guides/managed-projects.md#estados-de-un-proyecto) |

@@ -223,3 +223,5 @@ El 2026-12-21 el recorrido de Chromium pasó en español e inglés a 320, 360, 3
 La prueba de transporte comprueba el nivel solicitado. No se midieron la aplicación interna del nivel, el coste real ni la calidad con un servidor de inferencia.
 
 Para T002, `Policy.test_cost_by_requested_level` cierra intentos de Bajo y Alto en desarrollo, corrección y QA, repite un cierre tardío y reinicia la oficina. Los agregados por nivel suman lo mismo que `stats.evaluation` y omiten el trabajo manual. `test_invalid_level_costs_are_ignored` comprueba que un mapa inválido se omite del estado y vuelve a empezar al cerrar el siguiente intento. El recorrido de Chromium muestra en ambos idiomas y en los cuatro anchos un proyecto con medición completa, parcial, sin peticiones con tiempo cero y sin tokens medidos, y la ausencia de datos ante un mapa corrupto. Los datos son sintéticos y no reflejan el coste de un motor real.
+
+Para T003, el recorrido comprueba en ambos idiomas y en los cuatro anchos que la tarjeta de la guía del panel describe la escala de tres niveles y no la política de 2.6.0.
