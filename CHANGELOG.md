@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 2.9.1 · 2026-12-21
+
+- Incremento: PATCH
+- Especificaciones: SPEC-016
+
+- [SPEC-016](specs/016-segunda-ronda-ensayo-qa/spec.md) cierra la segunda ronda del ensayo real de QA sin veredicto y sin cambiar la política de producción. Sus correcciones de las herramientas del ensayo entraron con 2.7.0. `202ba1e` registra la medición real: el piloto de presentabilidad cerró el ensayo antes de la matriz, con 6, 7 y 7 rechazos presentables de 12 por variante, por debajo de los dos tercios exigidos. `2af03b8` registra el resultado de la ronda sin clasificación humana.
+
 ## 2.9.0 · 2026-12-21
 
 - Incremento: MINOR

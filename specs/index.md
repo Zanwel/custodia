@@ -19,7 +19,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-013 | Evidencia de detección y pruebas ejecutadas en live y live-queue | VERIFIED | Corrección | SPEC-012 | [spec.md](013-evidencia-live/spec.md) | [revisión final](013-evidencia-live/reviews/final-review.md) |
 | SPEC-014 | Clasificación ciega y decisión del ensayo de QA | VERIFIED | Corrección | SPEC-008 | [spec.md](014-decision-ensayo-qa/spec.md) | [revisión final](014-decision-ensayo-qa/reviews/final-review.md) |
 | SPEC-015 | Detección de versiones omitidas y referencias legadas ausentes | VERIFIED | Corrección | SPEC-011 | [spec.md](015-validacion-versiones/spec.md) | [revisión final](015-validacion-versiones/reviews/final-review.md) |
-| SPEC-016 | Segunda ronda del ensayo real de QA | IN_PROGRESS | Corrección | SPEC-008, SPEC-010, SPEC-012, SPEC-013, SPEC-014 | [spec.md](016-segunda-ronda-ensayo-qa/spec.md) | — |
+| SPEC-016 | Segunda ronda del ensayo real de QA | IN_FINAL_REVIEW | Corrección | SPEC-008, SPEC-010, SPEC-012, SPEC-013, SPEC-014 | [spec.md](016-segunda-ronda-ensayo-qa/spec.md) | — |
 | SPEC-017 | Adaptativo de tres niveles | VERIFIED | Funcionalidad | SPEC-007, SPEC-008, SPEC-010 | [spec.md](017-adaptativo-tres-niveles/spec.md) | [revisión final](017-adaptativo-tres-niveles/reviews/final-review.md) |
 | SPEC-018 | Ensayo real del razonamiento adaptativo de tres niveles | VERIFIED | Funcionalidad | SPEC-012, SPEC-013, SPEC-017 | [spec.md](018-ensayo-real-adaptativo/spec.md) | [revisión final](018-ensayo-real-adaptativo/reviews/final-review.md) |
 | SPEC-019 | Integración continua de la suite | VERIFIED | Proceso | ninguna | [spec.md](019-integracion-continua/spec.md) | [revisión final](019-integracion-continua/reviews/final-review.md) |
