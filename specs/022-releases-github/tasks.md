@@ -8,7 +8,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 
 ### [ ] T001 — Extraer las notas y proponer el commit de cada versión
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-022-FR-001, SPEC-022-FR-002, SPEC-022-NFR-001, SPEC-022-NFR-002
 - Criterios asociados: SPEC-022-AC-001, SPEC-022-AC-002
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Aceptación: las pruebas cubren los casos de la estrategia de pruebas del plan. `versiones` sobre la historia real propone un commit para cada versión del registro, con la regla `citada` solo en 2.0.0, 2.1.0 y 2.2.0, y con el commit de verificación en las demás.
 - Validación: `./custodia test` y `python3 tests/release_notes.py versiones`
 - Evidencias: salida de las órdenes en el commit.
-- Commit: pendiente
+- Commit: 17b87abd6978
 - QA: pendiente
 
 ### [ ] T002 — Crear las releases desde GitHub Actions
