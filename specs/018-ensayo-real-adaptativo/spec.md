@@ -1,7 +1,7 @@
 # SPEC-018 · Ensayo real del razonamiento adaptativo de tres niveles
 
 - Identificador: SPEC-018
-- Estado: READY
+- Estado: IN_PROGRESS
 - Tipo: Funcionalidad
 - Creada: 2026-12-21
 - Dependencias: SPEC-012, SPEC-013, SPEC-017
