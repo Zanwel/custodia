@@ -32,9 +32,9 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 - Commit: f2ad5a9efb64
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Leer rutas con tildes y espacios
+### [x] T003 — Leer rutas con tildes y espacios
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-020-FR-002, SPEC-020-FR-006
 - Criterios asociados: SPEC-020-AC-001, SPEC-020-AC-006
 - Dependencias: T001
@@ -44,4 +44,4 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 - Validación: `python3 -m unittest discover -s tests -p test_vigencia.py`, `python3 tests/vigencia.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: f412568a1c8f
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
