@@ -12,7 +12,7 @@ Esta carpeta gobierna el desarrollo de Custodia: el supervisor, el panel, la CLI
 | [definition-of-ready.md](definition-of-ready.md) | Condiciones para empezar a implementar |
 | [definition-of-done.md](definition-of-done.md) | Condiciones para cerrar una especificación |
 | [index.md](index.md) | Registro oficial de especificaciones y su estado |
-| [roadmap.md](roadmap.md) | Propuestas y decisiones pendientes, todavía sin especificación aprobada |
+| [roadmap.md](roadmap.md) | Propuestas sin especificación aprobada y decisiones del responsable |
 | [templates/](templates/) | Plantillas de los artefactos |
 | `NNN-nombre/` | Una especificación |
 

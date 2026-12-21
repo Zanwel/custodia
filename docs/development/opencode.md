@@ -10,7 +10,7 @@ OpenCode lee el `AGENTS.md` global y los del directorio de trabajo y sus superio
 
 - En cada directorio, `AGENTS.md` prevalece sobre `CLAUDE.md`. En la raíz de Custodia existen los dos, así que OpenCode lee `AGENTS.md` y no duplica las reglas.
 - Los enlaces de `AGENTS.md` no se cargan solos. El agente lee cada documento cuando el orden de lectura lo indica.
-- Tus instrucciones personales van en la configuración global de OpenCode, fuera del repositorio. No añadas un `opencode.json` ni un `opencode.jsonc` al repositorio: los perfiles versionados de agentes son una decisión pendiente del [roadmap](../../specs/roadmap.md), y `.opencode/` está excluido por `.gitignore`.
+- Tus instrucciones personales van en la configuración global de OpenCode, fuera del repositorio. No añadas un `opencode.json` ni un `opencode.jsonc` al repositorio: los perfiles de agentes no se versionan, según [SPEC-023](../../specs/023-gobierno-repositorio/spec.md#aclaraciones), y `.opencode/` está excluido por `.gitignore`.
 
 ## Cuándo conviene un modelo local
 

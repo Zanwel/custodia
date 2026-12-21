@@ -4,13 +4,7 @@ Propuestas y decisiones identificadas que todavía no tienen una especificación
 
 ## Decisiones pendientes del responsable del proyecto
 
-| Tema | Situación | Fuente |
-| --- | --- | --- |
-| Licencia | El repositorio es público y no declara licencia | Hallazgo H8 de la [investigación de SPEC-005](005-sdd-foundation/research.md#hallazgos-de-la-auditoría) |
-| Canal privado de vulnerabilidades | El aviso privado de vulnerabilidades de GitHub está desactivado. `SECURITY.md` explica qué hacer mientras tanto | Hallazgo H8 de SPEC-005 |
-| Perfiles versionados de agentes | Perfiles de arquitecto, implementador y revisor para Claude Code, Codex u OpenCode. Requieren cambiar `.gitignore`, que excluye `.claude/`, `.codex/` y `.opencode/`, y un análisis de seguridad | Decisión del responsable del 2026-12-14, en las [aclaraciones de SPEC-005](005-sdd-foundation/spec.md#aclaraciones) |
-| Canal para incidencias de conducta | Acordar cómo comunicar y gestionar incidentes sin divulgar datos personales | SR-15 de la [revisión de SPEC-005](005-sdd-foundation/reviews/spec-review.md) |
-| Exclusiones locales | Evaluar la exclusión de `CLAUDE.local.md`, que puede contener instrucciones personales. No prepararlo en Git | SR-21 de la misma revisión y FR-017 |
+No hay ninguna. Las cinco que abrió SPEC-005 se cerraron en [SPEC-023](023-gobierno-repositorio/spec.md#aclaraciones): licencia MIT, aviso privado de vulnerabilidades de GitHub, procedimiento privado de incidentes de conducta, perfiles de agentes sin versionar y exclusión de `CLAUDE.local.md`.
 
 ## Propuestas
 

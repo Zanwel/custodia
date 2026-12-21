@@ -58,7 +58,7 @@ La [política de QA](../../specs/qa-policy.md#independencia) exige un revisor qu
 - `read-only` sirve para explorar. Para implementar y para revisar, usa `workspace-write`: el revisor necesita ejecutar las pruebas y escribir su informe, y la [política de QA](../../specs/qa-policy.md#modo-de-revisión) le prohíbe modificar nada más. No uses la opción que omite las aprobaciones y el sandbox.
 - El sandbox de Codex protege la máquina de desarrollo. No sustituye al aislamiento con Bubblewrap que Custodia aplica a los proyectos gestionados.
 - Aprobar automáticamente una orden no autoriza a publicar. Cada `git push` requiere la autorización expresa del responsable del proyecto para ese envío, como establece la [constitución](../../specs/constitution.md#xi-git-y-publicación).
-- Los perfiles personales (`.codex/`, `auth.json`) están excluidos por `.gitignore` y no se publican. Los perfiles versionados de agentes son una decisión pendiente del [roadmap](../../specs/roadmap.md). Consulta también el [entorno de desarrollo](setup.md).
+- Los perfiles personales (`.codex/`, `auth.json`) están excluidos por `.gitignore` y no se publican. Los perfiles de agentes no se versionan, según [SPEC-023](../../specs/023-gobierno-repositorio/spec.md#aclaraciones). Consulta también el [entorno de desarrollo](setup.md).
 
 ## Persistencia y límites de cuota
 

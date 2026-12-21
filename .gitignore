@@ -13,6 +13,7 @@
 .aws/
 .claude/
 .claude.json
+CLAUDE.local.md
 .codex/
 .opencode/
 .ssh/

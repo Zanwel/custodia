@@ -50,7 +50,7 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 
 ### [ ] T004 — Excluir CLAUDE.local.md y cerrar las decisiones del roadmap
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-023-FR-004, SPEC-023-FR-005, SPEC-023-FR-006, SPEC-023-NFR-001
 - Criterios asociados: SPEC-023-AC-004, SPEC-023-AC-005
 - Dependencias: ninguna

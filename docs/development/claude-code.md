@@ -11,7 +11,7 @@ Se consultó la documentación oficial el 2026-12-14 con Claude Code 2.1.347: [m
 - Con la configuración por defecto, si hay un `CLAUDE.md` o un `CLAUDE.local.md` en el directorio de trabajo o en uno superior, Claude Code lee esos archivos y no busca `AGENTS.md` por su cuenta. La importación garantiza que lo lea igualmente.
 - No añadas reglas a `CLAUDE.md`. Las reglas que valen para cualquier agente van en `AGENTS.md` o en `specs/`, según la [jerarquía](../../specs/constitution.md#jerarquía).
 - Los enlaces de `AGENTS.md` son enlaces Markdown, no importaciones. Claude Code no carga esos documentos al empezar, así que los lee cuando el orden de lectura lo indica.
-- Tus instrucciones personales pueden ir en `CLAUDE.local.md` o en `~/.claude/CLAUDE.md`, pero nunca en Git. La exclusión de `CLAUDE.local.md` en `.gitignore` es una decisión pendiente del [roadmap](../../specs/roadmap.md). Mientras tanto, compruébalo con `git status` antes de cada commit.
+- Tus instrucciones personales pueden ir en `CLAUDE.local.md` o en `~/.claude/CLAUDE.md`, pero nunca en Git. `.gitignore` excluye `CLAUDE.local.md` en cualquier carpeta. Aun así, revisa `git status` antes de cada commit.
 - Para saber qué instrucciones se han cargado, usa `/memory` en la sesión. Una política administrada puede limitar las instrucciones del proyecto. Si una sesión no muestra las reglas de `AGENTS.md`, pide al agente que lo lea antes de trabajar.
 
 ## Distribución orientativa de modelos
@@ -59,7 +59,7 @@ La [política de QA](../../specs/qa-policy.md#independencia) exige un revisor qu
 
 - Claude Code actúa dentro de sus permisos efectivos: el modo de permisos de la sesión, las reglas de permisos y las del subagente. Ninguna regla del proyecto amplía esos permisos.
 - Aprobar automáticamente una herramienta no autoriza a publicar. Cada `git push` requiere la autorización expresa del responsable del proyecto para ese envío, como establece la [constitución](../../specs/constitution.md#xi-git-y-publicación).
-- Los perfiles personales (`.claude/`, `.claude.json`) están excluidos por `.gitignore` y no se publican. Los perfiles versionados de agentes son una decisión pendiente del [roadmap](../../specs/roadmap.md).
+- Los perfiles personales (`.claude/`, `.claude.json`) están excluidos por `.gitignore` y no se publican. Los perfiles de agentes no se versionan, según [SPEC-023](../../specs/023-gobierno-repositorio/spec.md#aclaraciones).
 - Durante el desarrollo, no ejecutes los comandos de los proyectos gestionados fuera de Bubblewrap ni toques `.local/`. Consulta el [entorno de desarrollo](setup.md).
 
 ## Persistencia y límites de cuota
