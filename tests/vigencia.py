@@ -13,13 +13,16 @@ import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+# Los formatos de índice, tareas e informes los fija y comprueba test_docs.py: se reutilizan sus analizadores.
+from test_docs import ROW, SHA, TASK, field, parse_tasks, review_rounds, reviewed_commit  # noqa: E402
+
 ACTIVE = ("DRAFT", "IN_SPEC_REVIEW", "CHANGES_REQUESTED", "READY", "IN_PROGRESS", "IN_FINAL_REVIEW", "BLOCKED")
-ROW = re.compile(r"^\|\s*SPEC-(\d{3,})\s*\|[^|]*\|\s*([A-Z_]+)\s*\|.*\]\((\d{3,}-[a-z0-9-]+)/spec\.md\)", re.M)
+LINK = re.compile(r"\]\((\d{3,}-[a-z0-9-]+)/spec\.md\)")
 REPORT = re.compile(r"^(spec-review|final-review|(T\d{3,})-review)\.md$")
-TASK = re.compile(r"^### \[[ x]\] (T\d{3,}) — ")
 ADMIN_TASK = re.compile(r"^- (Estado|Commit|QA|Bloqueo):")
 EDITORIAL = re.compile(r"^Revisión editorial: APPROVED\b", re.M)
-SHA = re.compile(r"[0-9a-f]{7,40}")
 # Ajustes de versionado: constante, fila de Configuración y encabezados del registro de cambios.
 VERSIONING = {
     "core/common.py": re.compile(r"^VERSION = "),
@@ -64,30 +67,24 @@ class Repo:
             self._blobs.wait()
 
 
-def field(text, name):
-    m = re.search(rf"^- {re.escape(name)}: *(.*?) *$", text, re.M)
-    return m.group(1) if m else None
-
-
 def last_round(text):
     """(veredicto, commit revisado) de la última ronda. Cualquiera puede ser None si falta."""
-    parts = re.split(r"^(?=## Ronda )", text, flags=re.M)[1:]
-    if not parts:
+    rounds = review_rounds(text)
+    if not rounds:
         return None, None
-    part = parts[-1]
+    part = rounds[-1][2]
     lines = [line for line in part.splitlines() if line.strip()]
     m = re.match(r"^- Veredicto: *(\S+) *$", lines[-1]) if lines else None
-    commit = field(part, "Commit revisado")
-    return (m.group(1) if m else None), (commit.strip("`") if commit else None)
+    return (m.group(1) if m else None), reviewed_commit(part)
 
 
 def sections(text):
-    """{TNNN: texto de su sección} de un tasks.md."""
+    """{TNNN: texto de su sección con su encabezado} de un tasks.md, con el encabezado de test_docs.py."""
     found, current = {}, None
     for line in text.splitlines(keepends=True):
-        m = TASK.match(line)
+        m = TASK.match(line.rstrip("\n"))
         if m:
-            current = m.group(1)
+            current = m.group(2)
             found[current] = ""
         elif line.startswith("## ") or line.startswith("### "):
             current = None
@@ -144,7 +141,7 @@ class Review:
 
 def reviews(repo, number, folder, head):
     """Revisiones de una especificación en HEAD: (etiqueta, Review o None, estado, detalle)."""
-    tasks = sections(repo.blob(head, f"specs/{folder}/tasks.md") or "")
+    tasks = {tid: entries[0][1] for tid, entries in parse_tasks(repo.blob(head, f"specs/{folder}/tasks.md") or "")[0].items()}
     artifacts = [f"specs/{folder}/"]
     out = []
     listed = repo.git("ls-tree", "--name-only", f"{head}:specs/{folder}/reviews", check=False).stdout.split()
@@ -208,7 +205,14 @@ def check(repo, review, commit):
 
 
 def active(index):
-    return [(m.group(1), m.group(3)) for m in ROW.finditer(index) if m.group(2) in ACTIVE]
+    """(número, carpeta) de las filas activas del índice."""
+    found = []
+    for m in ROW.finditer(index):
+        cells = [cell.strip() for cell in m.group(2).split("|")]
+        link = LINK.search(m.group(2))
+        if len(cells) > 1 and cells[1] in ACTIVE and link:
+            found.append((m.group(1), link.group(1)))
+    return found
 
 
 def run(root, out=print):

@@ -43,7 +43,7 @@ TASKS = """# Tareas · SPEC-001
 ### [ ] T001 — Sumar
 
 - Estado: IN_QA
-- Archivos: `src/suma.py`, `docs/`
+- Archivos: `src/suma.py`, `docs/`, `CHANGELOG.md`
 - Commit: pendiente
 - QA: pendiente
 
@@ -76,6 +76,8 @@ class Repo:
         self.write("docs/guia.md", "# Guía\n")
         self.write("core/common.py", 'VERSION = "1.0.0"\n')
         self.write("CHANGELOG.md", "# Cambios\n\n## 1.0.0 · 2026-01-01\n\n- Inicio.\n")
+        self.write("docs/reference/configuration.md", "# Configuración\n\n| Campo | Valor |\n| --- | --- |\n"
+                                                      "| Versión | `1.0.0` |\n")
         self.reviewed = self.commit("Estado inicial")
 
     def run(self, *args):
@@ -101,9 +103,15 @@ class Repo:
     def review(self, name="T001-review.md", commit=None, **kw):
         self.write(f"specs/001-ejemplo/reviews/{name}", report(commit or self.reviewed, **kw))
 
+    def snapshot(self):
+        status = self.run("status", "--porcelain", "--untracked-files=all")
+        return status, hashlib.sha256((self.path / ".git" / "index").read_bytes()).hexdigest()
+
     def check(self):
-        lines = []
+        """Ejecuta la orden y comprueba en cada caso que no cambia el árbol ni el índice."""
+        lines, before = [], self.snapshot()
         code = vigencia.main(["--root", str(self.path)], out=lines.append)
+        assert self.snapshot() == before, "la orden modificó el árbol o el índice"
         return code, lines
 
 
@@ -135,23 +143,29 @@ class Vigencia(unittest.TestCase):
         """AC-002: registros de estado, informe, índice, versionado y editoriales aprobados no invalidan."""
         r = self.repo
         r.review()
+        r.write("specs/001-ejemplo/reviews/spec-review.md", report(r.reviewed))
         r.edit("specs/001-ejemplo/tasks.md", "### [ ] T001", "### [x] T001")
         r.edit("specs/001-ejemplo/tasks.md", "- Estado: IN_QA", "- Estado: VERIFIED")
         r.edit("specs/001-ejemplo/tasks.md", "- Commit: pendiente\n- QA: pendiente\n\n### [ ] T002",
                "- Commit: abc1234\n- QA: [T001](reviews/T001-review.md)\n- Bloqueo: ninguno\n\n### [ ] T002")
         r.edit("specs/001-ejemplo/spec.md", "- Estado: IN_PROGRESS", "- Estado: IN_FINAL_REVIEW")
-        r.edit("specs/001-ejemplo/spec.md", "- Versión: pendiente", "- Versión: 1.1.0")
+        r.edit("specs/001-ejemplo/spec.md", "- Versión: pendiente", "- Versión: 1.1.0\n- Bloqueo: ninguno")
         r.edit("specs/index.md", "| IN_PROGRESS |", "| IN_FINAL_REVIEW |")
         r.commit("docs: registra la aprobación de T001")
         r.edit("core/common.py", "1.0.0", "1.1.0")
-        r.edit("CHANGELOG.md", "## 1.0.0 · 2026-01-01", "## 1.1.0 · 2026-01-02\n\n- Suma.\n\n## 1.0.0 · 2026-01-01")
+        r.edit("docs/reference/configuration.md", "`1.0.0`", "`1.1.0`")
+        r.edit("CHANGELOG.md", "## 1.0.0 · 2026-01-01", "## 1.0.1 · 2026-01-02")
         r.commit("chore: fija la versión")
         r.edit("docs/guia.md", "# Guía", "# Guía de uso")
         r.commit("docs: aclara el título\n\nRevisión editorial: APPROVED, revisor, 2026-01-02")
         r.edit("specs/001-ejemplo/tasks.md", "- Archivos: `src/resta.py`", "- Archivos: `src/resta.py`, `src/x.py`")
-        r.commit("docs: amplía T002")
+        other = r.commit("docs: amplía T002")
         code, lines = r.check()
-        self.assertEqual((code, self.line(lines, "T001")), (0, "SPEC-001 T001: vigente"), lines)
+        self.assertEqual(self.line(lines, "T001"), "SPEC-001 T001: vigente")
+        # La revisión de especificación descarta estado, bloqueo y versión de spec.md, pero no otra tarea.
+        self.assertEqual(self.line(lines, "spec-review"),
+                         f"SPEC-001 spec-review: candidatos: {other[:7]} specs/001-ejemplo/tasks.md")
+        self.assertEqual(code, 1)
 
     def test_registration_that_changes_files_is_candidate(self):
         """AC-003: un registro que además cambia el campo Archivos de la tarea es candidato."""
