@@ -89,3 +89,53 @@ Es una revisión de especificación: no existe implementación que ejecutar. El 
 Es una revisión de especificación: no existe implementación. El NFR de cinco segundos solo se evaluó por el diseño y el tamaño del repositorio. No hay hallazgos CRITICAL ni HIGH. El MEDIUM R2-01 deja una regla de clasificación ambigua y debe resolverse antes de aprobar. Los LOW pueden aceptarse como deuda si se justifican.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-21
+
+- Especificación: SPEC-020
+- Alcance: spec.md, plan.md, tasks.md, analysis.md y checklists/requirements.md (fases 1 a 6), incluido el tratamiento de los hallazgos de las rondas 1 y 2
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: specs/020-vigencia-aprobaciones/spec.md, plan.md, tasks.md, analysis.md, checklists/requirements.md; contraste con specs/qa-policy.md, specs/workflow.md, specs/roadmap.md, specs/definition-of-ready.md y tests/test_docs.py
+- Commit revisado: 1b5aac522808
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 a R1-07 | Corregidos | Ya valorados como corregidos o corregidos en lo esencial en la ronda 2. Los restos se retomaron como R2-01 a R2-05 |
+| R2-01 | Corregido | FR-003, el caso límite de versión (`spec.md:74`), el plan (apartado 4, viñetas de `spec.md` y versionado) y AC-007 aplican una sola regla: el versionado se descarta en las revisiones de tarea y de especificación y es candidato en la auditoría final. Coincide con la política (`qa-policy.md`, Invalidación), que reserva a la auditoría la primera asignación y el recálculo con cambio de incremento |
+| R2-02 | Corregido | AC-007 cubre carpeta, borrado, renombrado, fusión, versionado por tipo de revisión y última ronda sin aprobar. T001 lo cita en criterios y en aceptación |
+| R2-03 | Corregido | FR-001 fija que una revisión cuya última ronda no es `APPROVED` se informa como `sin aprobación vigente` y no se compara. Es una decisión distinta de la sugerida (informar en lugar de omitir), coherente con el plan y con AC-007 |
+| R2-04 | Corregido con reserva | AC-004 y el plan fijan cinco segundos de reloj sin margen, y ya no hay ambigüedad. Queda el riesgo de inestabilidad (R3-02) |
+| R2-05 | Corregido | T002 incluye `specs/qa-policy.md` en `Archivos` y sustituye el procedimiento manual por un enlace a la orden |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 1b5aac522808 y el árbol está limpio |
+| `./custodia test` | 491 pruebas, OK (1 omitida), 93 s |
+| Contraste de FR-003 con `workflow.md#commits-e-integración` | El registro de QA permite estados, casillas, `Commit`, `QA`, `- Bloqueo:`, fila del índice e informes: coincide con FR-003 y el plan |
+| Contraste del versionado con `workflow.md#versionado` y `qa-policy.md#invalidación` | Regla por tipo de revisión coherente entre FR-003, caso límite, plan y AC-007 |
+| Campo `Archivos` de las 64 tareas del repositorio | Todas las rutas van entre comillas invertidas, salvo «ambos README». No hay comodines ni entradas con espacios. Ninguna termina en `/` hoy, de modo que la regla de carpetas es previsión y la cubre AC-007 |
+| Suposición sobre las líneas administrativas (historial de `tasks.md` de SPEC-016 y SPEC-017) | Reproducida de forma aproximada con `git log -p` sobre los commits «registra»: la mayoría de las líneas empiezan por casilla, `Estado`, `Commit`, `QA` o `- Bloqueo:` y el resto son altas o correcciones de tareas, como la de R1-03 de SPEC-017. Las cifras exactas del texto (165 y 8) dependen del método de recuento y no se reprodujeron |
+| Consistencia de `analysis.md` y checklist | 7 requisitos (6 FR y 1 NFR) y 7 criterios, todos con tarea. Estado `IN_SPEC_REVIEW` igual en `spec.md` y en el índice |
+| Contraste con la Definition of Ready | Objetivos, alcance, requisitos, plan, tareas, riesgos, constitución y análisis presentes. Falta solo la aprobación (criterio 12), que es esta revisión. Autorizaciones: la aclaración del 2026-12-21 deja constancia de que no se necesita ninguna |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `spec.md:30-40`, `plan.md:48-53`, `tasks.md` (T002) | SPEC-020-FR-005 | La política manda examinar también las dependencias, las entradas de la revisión y el árbol de trabajo (`git diff HEAD`). La orden solo compara commits sobre el alcance declarado: no mira cambios sin commitear, el `spec.md` de una revisión de tarea ni las tareas de las que depende. Ni la especificación ni T002 enumeran qué queda a cargo del coordinador, aunque T002 promete la «revisión a mano solo para lo que la orden no decide» | Enumerar en `spec.md` (Fuera de alcance) o en la aceptación de T002 los límites: árbol de trabajo, entradas y dependencias. La guía de pruebas los documenta |
+| R3-02 | LOW | `spec.md:87`, `plan.md:98` | SPEC-020-AC-004, SPEC-020-NFR-001 | La prueba automática afirma cinco segundos de reloj sin margen dentro de una suite de 93 s. Una máquina cargada o con la caché de Git fría puede dar un falso fallo. La decisión consta en el plan, pero no el riesgo ni cómo atenuarlo | Aceptable si T001 lo registra como límite. Opciones: medir la duración de la orden en una ejecución aislada, o documentar que un fallo por tiempo se repite antes de investigarlo |
+| R3-03 | LOW | `spec.md:56,88`, `tasks.md` (T002) | SPEC-020-FR-005 | T002 modifica también `specs/qa-policy.md` (R2-05), pero FR-005 y AC-005 solo hablan del flujo. Ningún criterio comprueba el enlace desde la política | Citar la política en FR-005 y en AC-005, o en la aceptación de T002 (ya lo hace) con una comprobación concreta |
+| R3-04 | LOW | `spec.md:54`, `plan.md:51` | SPEC-020-FR-003 | La política de versionado conserva las fechas y el texto de las secciones del registro. FR-003 descarta «los encabezados de versión» sin precisar si un cambio de fecha en el encabezado también se descarta | Precisar que solo se ignora el número de versión del encabezado `## X.Y.Z · AAAA-MM-DD` y que un cambio de fecha o de texto es candidato |
+| R3-05 | LOW | `spec.md:55` | SPEC-020-FR-004 | FR-004 habla de informar «vigente o con candidatos», pero FR-001 y FR-006 añaden `sin aprobación vigente` y `error`. El código de salida de una especificación con revisiones sin aprobación vigente (0 si no hay candidatos) puede leerse como «todo vigente» | Enumerar en FR-004 los cuatro resultados y aclarar que `sin aprobación vigente` no cambia el código de salida |
+
+### Limitaciones
+
+Es una revisión de especificación: no existe implementación. El NFR de cinco segundos se evaluó solo por el diseño (una llamada a `rev-list` por revisión y dos `git show` por archivo afectado, con 83 informes y dos especificaciones activas en la ronda 2). Las cifras de la suposición sobre el historial no se reprodujeron exactamente. Ningún hallazgo es CRITICAL, HIGH ni MEDIUM; los cinco LOW pueden aceptarse como deuda o atenderse en la implementación sin devolver la especificación a revisión.
+
+- Veredicto: APPROVED
