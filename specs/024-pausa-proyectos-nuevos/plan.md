@@ -35,7 +35,7 @@ No aplica: el cambio es documental. El comportamiento descrito está en `core/of
 1. En «Ámbito», borrar la línea «Mantén la implementación de los proyectos nuevos en pausa. La autorización para generar su documentación se gestiona por separado.»
 2. En «Garantías del supervisor», añadir antes de la línea que remite a los principios III y IV:
    ```markdown
-   - Custodia mantiene en pausa la implementación de los proyectos nuevos hasta que el usuario la autoriza. La documentación tiene su propia cola y autorización, y puede ejecutarse durante la pausa, como dice el principio [X.3](specs/constitution.md#x-autonomía-controlada).
+   - Conserva la pausa inicial de los proyectos nuevos: Custodia no empieza su implementación hasta que el usuario la autoriza. La documentación de esos proyectos tiene su propia cola y autorización, y puede ejecutarse durante la pausa, como establece el principio [X.3](specs/constitution.md#x-autonomía-controlada).
    ```
 
 ## Flujo de datos
@@ -48,7 +48,7 @@ No aplica: sin cambios de CLI, API, configuración, eventos ni formatos.
 
 ## Archivos relevantes
 
-- `AGENTS.md`: único archivo que cambia.
+- `AGENTS.md`: único archivo que cambia T001. El registro de estados y la asignación de versión tocan además `specs/index.md` y los archivos de [Versionado](../workflow.md#asignación-y-registro).
 - `specs/constitution.md`: fuente de la regla; no cambia.
 
 ## Dependencias

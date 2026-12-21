@@ -29,6 +29,8 @@ T001 no depende de ninguna tarea. SPEC-024 no depende de otras especificaciones;
 | --- | --- | --- | --- |
 | AN-01 | LOW | `borradores/AGENTS.md` conservará la redacción antigua | Aceptado: SPEC-023 decidió no modificar `borradores/`; se registra en «Fuera de alcance» y en los riesgos del plan |
 
+Ronda 1 de revisión. R1-01: la línea propuesta, FR-001 y AC-001 nombran la documentación de los proyectos. R1-02: NFR-001 se limita al commit de T001 y el alcance incluye los ajustes administrativos. R1-03: la línea se redacta en imperativo.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH. Puede pasar a revisión de especificación.

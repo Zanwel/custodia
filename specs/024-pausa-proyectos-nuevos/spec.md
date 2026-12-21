@@ -15,7 +15,7 @@
 
 ## Problema
 
-`AGENTS.md:10` resume X.3 en la sección «Ámbito», en imperativo y dirigido al agente: «Mantén la implementación de los proyectos nuevos en pausa. La autorización para generar su documentación se gestiona por separado.» Las demás líneas de esa sección delimitan qué puede tocar el agente, así que la regla se puede leer como una prohibición de trabajar en proyectos nuevos, cuando describe una garantía del producto. Una auditoría de las instrucciones de agentes del 2026-12-21 la señaló como ambigua.
+`AGENTS.md:10` resume X.3 en la sección «Ámbito», en imperativo y dirigido al agente: «Mantén la implementación de los proyectos nuevos en pausa. La autorización para generar su documentación se gestiona por separado.» Las demás líneas de esa sección delimitan qué puede tocar el agente, así que la regla se puede leer como una prohibición de trabajar en proyectos nuevos, cuando describe una garantía del producto. Una auditoría de las instrucciones de agentes hecha en una sesión del 2026-12-21, sin documento versionado, la señaló como ambigua.
 
 ## Motivación
 
@@ -29,6 +29,7 @@ Los modelos actuales siguen las instrucciones al pie de la letra. Una regla ambi
 ## Alcance
 
 - La línea 10 de `AGENTS.md` y la sección «Garantías del supervisor» del mismo archivo.
+- Los ajustes administrativos del flujo: la fila de [index.md](../index.md) y la asignación de versión de [Versionado](../workflow.md#asignación-y-registro).
 
 ## Fuera de alcance
 
@@ -47,12 +48,12 @@ Custodia crea los proyectos en pausa (`core/office.py:1314` y `:1397`). La docum
 
 ## Requisitos funcionales
 
-- **SPEC-024-FR-001** (MUST) La sección «Garantías del supervisor» de `AGENTS.md` incluye la pausa de los proyectos nuevos como comportamiento de Custodia, con el significado de X.3: la implementación de un proyecto nuevo queda en pausa hasta que el usuario la autoriza, y la documentación tiene su propia cola y autorización y puede ejecutarse durante la pausa. Enlaza el principio X.3.
+- **SPEC-024-FR-001** (MUST) La sección «Garantías del supervisor» de `AGENTS.md` pide al agente, con la misma forma imperativa que las demás garantías, que conserve la pausa de los proyectos nuevos con el significado de X.3: Custodia no empieza la implementación de un proyecto nuevo hasta que el usuario la autoriza, y la documentación de esos proyectos tiene su propia cola y autorización y puede ejecutarse durante la pausa. Enlaza el principio X.3.
 - **SPEC-024-FR-002** (MUST) La sección «Ámbito» de `AGENTS.md` deja de contener la regla de pausa.
 
 ## Requisitos no funcionales
 
-- **SPEC-024-NFR-001** (MUST) El cambio solo afecta a `AGENTS.md` y a los artefactos de esta especificación, y `./custodia test` pasa.
+- **SPEC-024-NFR-001** (MUST) El commit de T001 solo cambia `AGENTS.md` y artefactos de esta especificación, y `./custodia test` pasa. Los ajustes administrativos del flujo quedan fuera de esta restricción.
 
 ## Invariantes
 
@@ -70,7 +71,7 @@ Custodia crea los proyectos en pausa (`core/office.py:1314` y `:1397`). La docum
 
 ## Criterios de aceptación
 
-- **SPEC-024-AC-001** (SPEC-024-FR-001) Given `AGENTS.md`, When se lee la sección «Garantías del supervisor», Then una línea describe que Custodia mantiene en pausa la implementación de los proyectos nuevos hasta que el usuario la autoriza, que la documentación tiene su propia cola y autorización y puede ejecutarse durante la pausa, y enlaza `specs/constitution.md#x-autonomía-controlada`.
+- **SPEC-024-AC-001** (SPEC-024-FR-001) Given `AGENTS.md`, When se lee la sección «Garantías del supervisor», Then una línea en imperativo pide conservar la pausa, dice que Custodia no empieza la implementación de un proyecto nuevo hasta que el usuario la autoriza, que la documentación de esos proyectos tiene su propia cola y autorización y puede ejecutarse durante la pausa, y enlaza `specs/constitution.md#x-autonomía-controlada`.
 - **SPEC-024-AC-002** (SPEC-024-FR-002) Given `AGENTS.md`, When se ejecuta `grep -n "en pausa" AGENTS.md`, Then la única coincidencia está en la sección «Garantías del supervisor».
 - **SPEC-024-AC-003** (SPEC-024-NFR-001) Given el commit de la tarea, When se ejecutan `git show --stat` y `./custodia test`, Then solo cambian `AGENTS.md` y artefactos de `specs/024-pausa-proyectos-nuevos/`, y la suite pasa.
 
@@ -81,6 +82,8 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 ## Aclaraciones
 
 2026-12-21. El responsable pidió abrir esta especificación tras la auditoría de las instrucciones de agentes. El cambio no altera X.3 ni ninguna decisión de producto: `AGENTS.md` pasa a resumir la regla con el sentido que ya tiene en la constitución y en el código. No se necesitan otras autorizaciones.
+
+2026-12-21. Ronda 1 de revisión. La línea propuesta nombra «la documentación de esos proyectos», porque en `AGENTS.md` «la documentación» sin más es la de Custodia. Se redacta en imperativo, como las demás garantías. NFR-001 se limita al commit de T001 y el alcance incluye los ajustes administrativos del flujo.
 
 ## Suposiciones
 
