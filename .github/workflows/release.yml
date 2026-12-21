@@ -1,0 +1,51 @@
+# Release de GitHub de una versión, con su sección de CHANGELOG.md como notas (SPEC-022).
+# Se ejecuta al enviar una etiqueta vX.Y.Z o a mano desde main con una etiqueta ya publicada.
+# La herramienta y el registro salen siempre de main. Sin secretos propios: solo el token del flujo.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Etiqueta vX.Y.Z ya publicada
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  # Una ejecución por etiqueta a la vez; las repeticiones esperan en cola sin cancelarse.
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  release:
+    name: Crear o actualizar la release
+    # La ejecución manual solo se admite desde main.
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Obtener main con su historial y sus etiquetas
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Instalar Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Publicar la release de la etiqueta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 tests/release_notes.py --ref origin/main publicar "$TAG"

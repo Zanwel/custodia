@@ -22,7 +22,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 
 ### [ ] T002 — Crear las releases desde GitHub Actions
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-022-FR-003, SPEC-022-FR-004
 - Criterios asociados: SPEC-022-AC-003
 - Dependencias: T001

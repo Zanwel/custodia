@@ -5,17 +5,21 @@
   notas X.Y.Z      imprime la sección de la versión con los enlaces relativos absolutos.
   versiones        lista el commit propuesto para cada versión, la regla y el estado de su etiqueta.
   comprobar vX.Y.Z comprueba que la etiqueta apunta al commit propuesto.
+  publicar vX.Y.Z  crea o edita la release de la etiqueta con `gh` y marca la mayor versión como la más reciente.
 
-El registro es CHANGELOG.md del árbol de trabajo. Ninguna orden modifica el repositorio.
+El registro es CHANGELOG.md del árbol de trabajo. Solo `publicar` modifica algo, y solo las releases de GitHub.
+`publicar` usa el ejecutable de la variable GH_BIN, por defecto `gh`.
 Códigos de salida: 0 correcto, 1 con errores o discrepancias, 2 uso incorrecto.
 """
 
 import argparse
+import json
 import os
 import posixpath
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -23,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # El formato del registro lo fija y comprueba test_docs.py: se reutilizan sus analizadores.
 from test_docs import CODE_SPAN, MD_LINK, SCHEME, document_text, parse_changelog, version_parts  # noqa: E402
 
-TAG = re.compile(r"^v(\d+\.\d+\.\d+)$")
+TAG = re.compile(r"v(\d+\.\d+\.\d+)")
 CITED = re.compile(r"`([0-9a-f]{7,40})`")
 VERIFIED = re.compile(r"^- Estado: VERIFIED$", re.M)
 VERSION_LINE = re.compile(r'^VERSION = "([^"]+)"$', re.M)
@@ -185,7 +189,7 @@ def table(repo, ref):
 
 
 def check(repo, ref, tag):
-    match = TAG.match(tag)
+    match = TAG.fullmatch(tag)
     if not match:
         raise Failure(f"etiqueta no válida {tag!r}: se esperaba vX.Y.Z")
     version = match[1]
@@ -201,6 +205,49 @@ def check(repo, ref, tag):
     return version
 
 
+def gh(*args, capture=True):
+    command = [os.environ.get("GH_BIN", "gh"), *args]
+    return subprocess.run(command, capture_output=capture, text=True)
+
+
+def publish(repo, ref, tag, repo_name, out):
+    match = TAG.fullmatch(tag)
+    if not match:
+        raise Failure(f"etiqueta no válida {tag!r}: se esperaba vX.Y.Z")
+    version = match[1]
+    target = ["--repo", repo_name]
+    exists = gh("release", "view", tag, *target, "--json", "tagName").returncode == 0
+    if not exists:
+        check(repo, ref, tag)
+    text = notes(repo, ref, version, repo_name)
+    title = f"Custodia {version}"
+    with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8", delete=False) as handle:
+        handle.write(text)
+        path = handle.name
+    try:
+        if exists:
+            action = ["release", "edit", tag, *target, "--title", title, "--notes-file", path, "--latest=false"]
+        else:
+            action = ["release", "create", tag, *target, "--verify-tag", "--title", title,
+                      "--notes-file", path, "--latest=false"]
+        result = gh(*action)
+        if result.returncode:
+            raise Failure(f"gh {action[1]} {tag}: {result.stderr.strip()}")
+    finally:
+        os.unlink(path)
+    out(f"{tag}: release {'editada' if exists else 'creada'}")
+    listed = gh("release", "list", *target, "--json", "tagName", "--limit", "1000")
+    if listed.returncode:
+        raise Failure(f"gh release list: {listed.stderr.strip()}")
+    versions = [m[1] for item in json.loads(listed.stdout or "[]") if (m := TAG.fullmatch(item.get("tagName", "")))]
+    if versions:
+        latest = "v" + max(versions, key=version_parts)
+        result = gh("release", "edit", latest, *target, "--latest")
+        if result.returncode:
+            raise Failure(f"gh release edit {latest} --latest: {result.stderr.strip()}")
+        out(f"{latest}: marcada como la más reciente")
+
+
 def main(argv=None, out=print):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default=".", help="raíz del repositorio")
@@ -211,6 +258,7 @@ def main(argv=None, out=print):
     commands.add_parser("notas").add_argument("version")
     commands.add_parser("versiones")
     commands.add_parser("comprobar").add_argument("tag")
+    commands.add_parser("publicar").add_argument("tag")
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
@@ -228,8 +276,10 @@ def main(argv=None, out=print):
             for error in errors:
                 out(f"error: {error}")
             return 1 if errors or any(row[3] == "etiqueta en otro commit" for row in rows) else 0
-        else:
+        elif args.command == "comprobar":
             out(f"{args.tag}: apunta al commit propuesto para {check(repo, args.ref, args.tag)}")
+        else:
+            publish(repo, args.ref, args.tag, args.repo, out)
     except Failure as error:
         out(f"error: {error}")
         return 1
