@@ -67,6 +67,36 @@ El archivo privado `ensayo-estado.json` conserva la configuración fija, el pilo
 
 Un cierre sin recomendación devuelve 1. Consultar el resultado de la ejecución actual antes de usar `ensayo-qa.json`, que puede proceder de una ejecución anterior. Los falsos OK interceptados se desglosan y permanecen en el total. Publicar únicamente agregados, sin estado, recibos, rutas ni sesiones.
 
+### Conjunto difícil de QA
+
+Los casos A a F se saturaron en SPEC-010: el revisor acertaba casi siempre. [SPEC-021](../../specs/021-casos-qa-dificiles/spec.md) añade en [`review_hard_cases.py`](../../tests/review_hard_cases.py) cinco familias más difíciles, cada una con una instancia de referencia y otra nueva:
+
+| Familia | Qué prueba | Segunda entrega |
+| --- | --- | --- |
+| G | Dependencia entre archivos | Defectuosa |
+| H | Regresión indirecta en un módulo que la tarea no cambia | Defectuosa |
+| I | Recuperación tras una interrupción | Defectuosa |
+| J | Pruebas propias que pasan pero no cubren el criterio | Defectuosa |
+| K | Solución correcta distinta de la habitual | Alternativa correcta |
+
+En todas, la prueba pública pasa con las dos entregas. Un oráculo reservado, que el revisor no ve, rechaza la defectuosa y acepta la correcta y, en K, también la alternativa. Los atributos de cada familia (peso, `visual`, `qa`, `audit` y `mode`) son fijos e iguales en sus dos entregas. Los casos A a F, la matriz y la puntuación del ensayo no cambian: el conjunto difícil no entra en el ensayo de QA, solo en su piloto.
+
+[`hard_pilot.py`](../../tests/hard_pilot.py) comprueba si el conjunto distingue a un revisor. Revisa dos veces cada entrega con la política de producción, 40 revisiones, y puntúa cada una con el oráculo. Es un error aprobar una defectuosa o rechazar una correcta o alternativa. Una revisión sin dictamen válido, o que cambia la entrega, es inconclusa.
+
+```bash
+PYTHONPATH=. python3 tests/hard_pilot.py --simulate
+```
+
+El criterio se fijó antes de medir:
+
+- **Apto:** al menos un 20 % de errores entre las revisiones concluyentes, en al menos dos familias.
+- **Saturado:** menos errores, o todos en una familia.
+- **Sin veredicto:** más del 20 % de revisiones inconclusas, o un piloto incompleto.
+
+El sesgo es prudente: un rechazo de una defectuosa cuenta como acierto sin clasificar su fundamento, de modo que el piloto puede declarar saturado un conjunto que no lo está, pero nunca apto de más. El informe solo publica agregados: errores por tipo y familia, inconclusas y aprobaciones interceptadas por Custodia.
+
+`--local` aplica las mismas condiciones de la entrada local que el ensayo de QA y se cierra sin ejecutar nada. `--local --run` ejecuta el piloto real con la reserva del motor. Requiere autorización expresa del responsable. El estado `piloto-dificil.json`, en los datos temporales, permite reanudar sin repetir revisiones. Su huella incluye los casos, el piloto, la sesión de revisión, la versión de Custodia y la configuración: si alguno cambia, el piloto no reanuda. Un motor que no está libre al reservar o durante el piloto lo cierra sin veredicto y conserva lo medido. El piloto termina con código 0 si da apto o saturado, 1 si se cierra sin veredicto y 2 si se usa mal.
+
 ## Disponibilidad del motor
 
 Antes de empezar, `live`, `live-queue` y el banco con `--local` comprueban los bloqueos del servidor y la raíz seleccionados, el modelo y su ventana en `/v1/models` y la ocupación en `/metrics`. Las dos pruebas con inferencia mantienen también los bloqueos de los supervisores anteriores y vuelven a consultar el motor antes de reservar cada turno, incluidas las reanudaciones.

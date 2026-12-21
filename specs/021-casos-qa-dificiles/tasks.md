@@ -34,7 +34,7 @@ Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T
 
 ### [ ] T003 — Documentar el conjunto difícil y su piloto
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-021-FR-006
 - Criterios asociados: SPEC-021-AC-003
 - Dependencias: T002
