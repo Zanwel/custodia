@@ -4,9 +4,9 @@
 
 T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas para documentar el flujo real. T004 no depende de ninguna, pero la aceptación de T001 en GitHub necesita que T004 esté en la propuesta de prueba. La validación en GitHub de T001 y T002 necesita un push autorizado.
 
-### [ ] T001 — Ejecutar la suite en GitHub Actions
+### [x] T001 — Ejecutar la suite en GitHub Actions
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-019-FR-001, SPEC-019-FR-002, SPEC-019-FR-003, SPEC-019-FR-004, SPEC-019-NFR-001
 - Criterios asociados: SPEC-019-AC-001, SPEC-019-AC-002, SPEC-019-AC-003
 - Dependencias: ninguna
@@ -16,11 +16,11 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Validación: `./custodia test` en local y ejecuciones en GitHub en una propuesta de prueba, tras autorizar el push y la propuesta
 - Evidencias: enlaces a las ejecuciones y resultado en el commit.
 - Commit: e505719e739d
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Ejecutar el recorrido de navegador en GitHub Actions
+### [x] T002 — Ejecutar el recorrido de navegador en GitHub Actions
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-019-FR-005, SPEC-019-NFR-002
 - Criterios asociados: SPEC-019-AC-004
 - Dependencias: T001
@@ -30,7 +30,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Validación: ejecución en GitHub en la propuesta de prueba
 - Evidencias: enlace a la ejecución y duración en el commit.
 - Commit: e505719e739d
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
 ### [ ] T003 — Documentar la integración continua
 
@@ -46,9 +46,9 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Commit: pendiente
 - QA: pendiente
 
-### [ ] T004 — Hacer portable la prueba de estructuras inesperadas
+### [x] T004 — Hacer portable la prueba de estructuras inesperadas
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-019-FR-007, SPEC-019-NFR-001
 - Criterios asociados: SPEC-019-AC-006
 - Dependencias: ninguna
@@ -58,4 +58,4 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Validación: `./custodia test` en local y la ejecución en la propuesta de prueba
 - Evidencias: salida local, la comprobación de la mutación y el enlace a la ejecución en el commit.
 - Commit: 4a1c48c7c9a9
-- QA: pendiente
+- QA: [revisión](reviews/T004-review.md)
