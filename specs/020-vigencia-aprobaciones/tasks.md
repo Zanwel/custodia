@@ -31,3 +31,17 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 - Evidencias: salida de la validación en el commit.
 - Commit: f2ad5a9efb64
 - QA: [revisión](reviews/T002-review.md)
+
+### [ ] T003 — Leer rutas con tildes y espacios
+
+- Estado: PENDING
+- Requisitos: SPEC-020-FR-002, SPEC-020-FR-006
+- Criterios asociados: SPEC-020-AC-001, SPEC-020-AC-006
+- Dependencias: T001
+- Archivos: `tests/vigencia.py`, `tests/test_vigencia.py`
+- Implementación: hallazgos R1-01 y R1-02 de la auditoría final. La lista de cambios se lee con `-z` para que Git no cite ni escape las rutas no ASCII, y la lectura de contenidos reconoce las cabeceras `missing` y `ambiguous` de `git cat-file --batch` sin interrumpir la orden.
+- Aceptación: un cambio en una ruta con tildes del alcance es candidato, y una ruta con espacios añadida o borrada se clasifica sin error y con el código que corresponde. Las demás revisiones se siguen comprobando.
+- Validación: `python3 -m unittest discover -s tests -p test_vigencia.py`, `python3 tests/vigencia.py`, `./custodia test`
+- Evidencias: salida de las órdenes en el commit.
+- Commit: pendiente
+- QA: pendiente
