@@ -25,8 +25,8 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 - Criterios asociados: SPEC-018-AC-002, SPEC-018-AC-003, SPEC-018-AC-005
 - Dependencias: T001
 - Archivos: `tests/adaptive_trial.py`, `tests/test_adaptive_trial.py`, `docs/development/testing.md`
-- Implementación: agregados por plan con la unidad del plan, observador de decisiones degradadas, resumen por escenario y variante, regla con tríos emparejados y sus cuatro resultados, informe de agregados, estado con huella y escritura atómica, comprobaciones de `--local` con los oráculos de referencia y los niveles `low`, `high` y `xhigh`, y guía de uso.
-- Aceptación: matrices sintéticas dan los resultados de AC-002. Un entorno no temporal, un motor ocupado, un perfil sin `xhigh` o un oráculo que falla con la referencia se rechazan antes de reservar. Una reanudación no repite planes completos. El informe simulado no contiene rutas, sesiones, recibos ni código.
+- Implementación: agregados por plan con la unidad del plan, observador de decisiones degradadas y de subidas, resumen por escenario y variante, regla con tríos emparejados y sus cuatro resultados, informe de agregados, estado con huella y escritura atómica, comprobaciones de `--local` con los oráculos de referencia y los niveles `low`, `high` y `xhigh`, y guía de uso.
+- Aceptación: matrices sintéticas dan los resultados de AC-002, con tríos de peso correcto 0 según el voto del plan, y un escenario sin subidas aparece como límite en el resumen. Un entorno no temporal, un motor ocupado, un perfil sin `xhigh` o un oráculo que falla con la referencia se rechazan antes de reservar. Una reanudación no repite planes completos. El informe simulado no contiene rutas, sesiones, recibos ni código.
 - Validación: `python3 -m unittest discover -s tests -p test_adaptive_trial.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: pendiente

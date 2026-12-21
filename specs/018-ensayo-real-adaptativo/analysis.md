@@ -33,6 +33,8 @@ T001, T002 y T003 son secuenciales. T003 necesita la autorización del responsab
 
 Ronda 1 de revisión. R1-01: la regla exige mayoría de tríos emparejados además de la mediana. R1-02: FR-003 y el plan definen el coste por nivel de las variantes fijas. R1-03: las variantes derivan de una base adaptativa que supera `local_checks` sin modificar `live_review.py`, y `run_plan` no exige la política. R1-04: el plan comprueba los oráculos con soluciones de referencia antes de reservar y detecta la degradación con un observador de decisiones. R1-05: el plan define la unidad, los denominadores y el orden de los resultados, y AC-002 usa sus nombres. R1-06: el plan concreta `Exigente` y su solución ingenua, y su falta de subidas es un límite informado. R1-07: AC-005 y T002 cubren el informe. R1-08: los riesgos del plan fijan la coordinación con SPEC-016 y SPEC-021.
 
+Ronda 2 de revisión. R2-01: FR-004 define las mediciones insuficientes o no válidas, que dan sin veredicto, y la falta de mayoría, que da sin ventaja; la alternativa de cinco repeticiones dice lo mismo. R2-02: la regla decide solo con el tiempo por unidad, define el voto de un trío con peso correcto 0 y AC-002 añade el caso de tokens mayores. R2-03: la huella incluye los módulos del banco. R2-04: el observador cuenta las subidas y el resumen informa el escenario sin subidas.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH. Puede pasar a revisión de especificación.
