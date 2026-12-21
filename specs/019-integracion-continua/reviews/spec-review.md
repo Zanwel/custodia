@@ -86,3 +86,49 @@ No se puede ejecutar el flujo en GitHub, porque no existe y un push requiere aut
 No se puede ejecutar el flujo en GitHub: no existe y un push requiere autorización expresa (regla XI). No se contrastaron aquí las afirmaciones externas sobre AppArmor, el nombre del archivo de OpenCode 2.6.3, la presencia de Node en `ubuntu-24.04` ni que Chromium arranque sin el ajuste de `sysctl` en el trabajo `browser`, que el plan aplica solo a `suite`. Todo ello queda como riesgo para la validación real de T001 y T002, con alternativa documentada, y no bloquea la aprobación de la especificación.
 
 - Veredicto: APPROVED
+
+## Ronda 3 · 2026-12-21
+
+- Especificación: SPEC-019
+- Alcance: cambio de alcance del commit efc2c1dbf13e (FR-007, AC-006, T004 y su reflejo en spec.md, plan.md, tasks.md, analysis.md y specs/index.md)
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: specs/019-integracion-continua/ (spec.md, plan.md, tasks.md, analysis.md) y specs/index.md, en la versión del commit revisado
+- Commit revisado: efc2c1dbf13e
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R2-01 | Pendiente | Sin cambios en este alcance. Sigue siendo LOW y no bloquea |
+| R2-02 | Pendiente | Sin cambios en este alcance. Sigue siendo LOW y no bloquea |
+| R2-03 | Pendiente | Sin cambios en este alcance. Sigue siendo LOW y no bloquea |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es efc2c1dbf13e y el árbol está limpio |
+| Diff del commit | Solo cinco archivos de especificación. Sin cambios de código ni de pruebas |
+| `python3 -m unittest discover -s tests -p test_docs.py` | 56 pruebas, OK |
+| Lectura de `tests/test_review_cost.py:793-820` y `tests/live_review.py:681-760` | La prueba usa un `motor.json` de 100 000 niveles y exige hoy «Falta el motor.json», que solo sale por `RecursionError`. Con un análisis completo sale «motor.json no es un objeto». Ambos mensajes nombran `motor.json`, así que la descripción de FR-007, AC-006 y T004 es técnicamente correcta. La captura de `RecursionError` existe en `live_review.py:757` |
+| Prueba de `json.loads` con ese anidamiento en Python 3.14.4 local | Lanza `RecursionError`, coherente con lo registrado |
+| Gestión de cambios (`workflow.md`) | Aclaración con fecha y motivo, estado `IN_SPEC_REVIEW` en spec.md e index.md, T001 y T002 siguen en `IN_PROGRESS` (no estaban verificadas), plan y análisis actualizados (9 requisitos, 6 criterios, AN-03). Se cumplen los pasos 2 a 7 |
+| Trazabilidad | FR-007 tiene AC-006 y T004. T004 cita FR-007, NFR-001 y AC-006. Sin ciclos ni referencias inexistentes |
+| Alcance y no producto | El cambio es de pruebas, sin tocar el producto. La inclusión en «Alcance» y en el objetivo O1 es coherente. No exige una especificación aparte según el paso 4 |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `spec.md` AC-006; `tasks.md` T004 | SPEC-019-AC-006 | AC-006 y la aceptación de T004 exigen que la prueba pase «en local con Python 3.11 y 3.14», pero el equipo de desarrollo solo dispone de Python 3.14 (no hay `python3.11`). La parte de 3.11 solo se puede verificar en el ejecutor | Reformular como «en local con Python 3.14 y en el ejecutor con 3.11 y 3.14», o declarar cómo se obtiene 3.11 en local |
+| R3-02 | LOW | `tasks.md` T001 y orden y paralelismo | SPEC-019-AC-001 | La aceptación de T001 (pasar en la propuesta) depende de T004, pero T001 declara «Dependencias: ninguna» y T004 también. La dependencia solo figura en el texto de orden | Añadir T004 a las dependencias de T001, o anotar en T001 que su aceptación en GitHub requiere T004 |
+| R3-03 | LOW | `spec.md` FR-007 y Alcance | SPEC-019-FR-007 | FR-007 y la línea de alcance admiten «pruebas que fallen en el ejecutor por depender del intérprete o del equipo» sin límite. Es abierto, mientras AN-03 y la aclaración solo cubren un caso. No hay riesgo para el producto, pero un fallo futuro se podría arreglar sin nueva revisión. Además, la aclaración dice que la prueba «espera RecursionError» sin precisar que el cierre se detecta por el mensaje «Falta el motor.json» | Acotar FR-007 a las pruebas que fallen en la validación de AC-001 y exigir que cada corrección quede registrada en T004 o en una tarea nueva con su revisión. Precisar el mensaje esperado en la aclaración |
+| R3-04 | LOW | `plan.md` estrategia de implementación; `tasks.md` T004 | SPEC-019-AC-006 | El doble que sustituye `json.loads` debe limitarse al módulo del ensayo; un parche global de `json.loads` afectaría a otras lecturas del mismo ensayo (por ejemplo `opencode.json`). El plan no lo indica y la verificación por mutación solo cubre la captura de `live_review.py:757`, no la de `:682` | Indicar que el doble se aplica con `patch` solo durante la llamada a `bench.main` y que la mutación cubre la captura probada |
+
+### Limitaciones
+
+No se ejecutó `./custodia test` completa, porque el commit solo cambia artefactos de especificación y se comprobó `test_docs.py`. No se ejecutó Python 3.11 ni Python 3.14.10 (solo hay 3.14.4), así que el comportamiento del análisis en el ejecutor se toma del registro de la primera ejecución y de la lectura del código, sin reproducirlo. Ningún hallazgo bloquea la aprobación.
+
+- Veredicto: APPROVED
