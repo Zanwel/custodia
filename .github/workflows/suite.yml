@@ -13,8 +13,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Las propuestas cancelan su ejecución anterior; cada envío a main conserva su resultado.
+  # Las propuestas comparten grupo por referencia y cancelan su ejecución anterior. Los envíos a main y
+  # las ejecuciones manuales tienen un grupo propio por ejecución: ninguna cancela otra, ni en curso ni pendiente.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -52,7 +53,8 @@ jobs:
       - name: Permitir espacios de nombres de usuario a Bubblewrap
         run: |
           set -euo pipefail
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          key=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e "$key" ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
           bwrap --unshare-user --ro-bind / / true || { echo "::error::Bubblewrap no puede crear un espacio de nombres de usuario"; exit 1; }
 
       - name: Instalar OpenCode ${{ env.OPENCODE_VERSION }} con su suma
@@ -110,7 +112,8 @@ jobs:
           set -euo pipefail
           sudo apt-get update -q
           sudo apt-get install -y -q bubblewrap
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          key=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e "$key" ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
 
       - name: Instalar Playwright desde el archivo de bloqueo
         # npm ci comprueba la suma de integridad de cada paquete de .github/ci/package-lock.json.

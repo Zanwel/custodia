@@ -62,7 +62,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 
 ### [ ] T005 — Atender los hallazgos de la auditoría final
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-019-FR-001, SPEC-019-FR-002
 - Criterios asociados: SPEC-019-AC-001, SPEC-019-AC-003
 - Dependencias: T001, T002

@@ -36,7 +36,7 @@ Un flujo de GitHub Actions, `.github/workflows/suite.yml`, con un trabajo de sui
 
 ## Diseño propuesto
 
-1. **Disparadores.** `push` a `main`, `pull_request` contra `main` y `workflow_dispatch`. Nunca `pull_request_target`. `concurrency` con el grupo `${{ github.workflow }}-${{ github.ref }}` y `cancel-in-progress` solo cuando el evento es `pull_request`, de modo que cada envío a `main` conserva su resultado.
+1. **Disparadores.** `push` a `main`, `pull_request` contra `main` y `workflow_dispatch`. Nunca `pull_request_target`. `concurrency` con el grupo `${{ github.workflow }}-${{ github.ref }}` en las propuestas de cambio, que cancelan su ejecución anterior, y con un grupo propio por ejecución (`github.run_id`) en los envíos a `main` y las ejecuciones manuales. GitHub solo mantiene una ejecución pendiente por grupo y cancela la anterior aunque `cancel-in-progress` sea falso: un grupo compartido por `main` cancelaría envíos seguidos.
 2. **Permisos.** `permissions: contents: read` en el flujo. Cada acción se fija por SHA de commit con un comentario de su versión.
 3. **Trabajo `suite`.** `runs-on: ubuntu-24.04`, matriz de Python `3.11` (mínima admitida) y `3.14` (la del entorno de desarrollo). La segunda se actualiza en un cambio aparte cuando el entorno de desarrollo adopte otra versión estable. Pasos:
    - `actions/checkout` con `fetch-depth: 0`, porque `test_evidence` de `tests/test_docs.py` necesita el historial completo y se omite en un clon superficial;
@@ -99,7 +99,7 @@ La suite tardó 95 segundos en local el 2026-12-21 con Python 3.14. Con la prepa
 
 ## Concurrencia
 
-`concurrency` cancela las ejecuciones anteriores de la misma propuesta de cambio. Las de `main` se ejecutan todas.
+`concurrency` cancela las ejecuciones anteriores de la misma propuesta de cambio. Las de `main` y las manuales tienen cada una su grupo y se ejecutan todas.
 
 ## Persistencia
 
