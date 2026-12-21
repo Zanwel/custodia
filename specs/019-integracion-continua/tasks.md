@@ -62,7 +62,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 
 ### [ ] T005 — Atender los hallazgos de la auditoría final
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-019-FR-001, SPEC-019-FR-002
 - Criterios asociados: SPEC-019-AC-001, SPEC-019-AC-003
 - Dependencias: T001, T002
@@ -71,6 +71,6 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Aceptación: el grupo de un envío a `main` es único por ejecución y el de una propuesta es estable por referencia, según la documentación de concurrencia de GitHub Actions. La primera ejecución en `main` tras publicar termina en verde.
 - Validación: `./custodia test` y lectura del flujo; la ejecución en `main` se comprueba después de publicar, con autorización
 - Evidencias: diff y enlace a la ejecución de `main` en el registro de validación.
-- Commit: pendiente
+- Commit: 5c846ea64490
 - QA: pendiente
 
