@@ -108,7 +108,7 @@ class Publish(unittest.TestCase):
         return [c for c in self.state()["calls"] if c["args"][:2] == ["release", verb]]
 
     def test_malformed_tag_calls_nothing(self):
-        for tag in ("2.1.0", "v2.1", "v2.1.0;x", "v2.1.0\n"):
+        for tag in ("2.1.0", "v2.1", "v2.1.0;x", "v2.1.0\n", "v\u0662.1.0"):
             with self.subTest(tag=tag):
                 code, text = self.repo.run("publicar", tag)
                 self.assertEqual(code, 1)

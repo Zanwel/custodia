@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # El formato del registro lo fija y comprueba test_docs.py: se reutilizan sus analizadores.
 from test_docs import CODE_SPAN, MD_LINK, SCHEME, document_text, parse_changelog, version_parts  # noqa: E402
 
-TAG = re.compile(r"v(\d+\.\d+\.\d+)")
+TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
 CITED = re.compile(r"`([0-9a-f]{7,40})`")
 VERIFIED = re.compile(r"^- Estado: VERIFIED$", re.M)
 VERSION_LINE = re.compile(r'^VERSION = "([^"]+)"$', re.M)
@@ -71,10 +71,13 @@ def sections(text):
     problems, parsed = parse_changelog(text)
     if problems:
         raise Failure("; ".join(problems))
-    bodies = {}
-    for section in re.split(r"^## ", document_text(text), flags=re.M)[1:]:
-        title, _, content = section.partition("\n")
-        bodies[title.split(" · ")[0]] = content
+    # Los encabezados se buscan sin bloques de código ni comentarios, que conservan las líneas,
+    # y el cuerpo se toma del texto íntegro para no perder esos bloques en las notas.
+    lines = text.splitlines(keepends=True)
+    heads = [(i, line[3:].split(" · ")[0].strip()) for i, line in enumerate(document_text(text).splitlines())
+             if line.startswith("## ")]
+    bodies = {title: "".join(lines[i + 1:end]) for (i, title), end
+              in zip(heads, [i for i, _ in heads[1:]] + [len(lines)])}
     return {version: (bodies[version], specs) for version, _, specs in parsed}
 
 

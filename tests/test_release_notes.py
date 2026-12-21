@@ -94,6 +94,15 @@ class Notes(unittest.TestCase):
         self.assertIn("`[no](enlace.md)`", text)
         self.assertNotIn("## 2.1.0", text)
 
+    def test_code_blocks_are_kept(self):
+        block = "```bash\n## 9.9.9 · no es una sección\ncustodia update\n```"
+        self.repo.changelog(section("2.1.0", "SPEC-001", f"- Entrega.\n\n{block}"),
+                            section("2.0.0", body=f"- `{self.base[:7]}` Base."))
+        code, text = self.repo.run("notas", "2.1.0")
+        self.assertEqual(code, 0, text)
+        self.assertTrue(text.rstrip().endswith(block), text)
+        self.assertEqual(self.repo.run("notas", "9.9.9")[0], 1)
+
     def test_notes_are_deterministic(self):
         self.assertEqual(self.repo.run("notas", "2.1.0"), self.repo.run("notas", "2.1.0"))
 
