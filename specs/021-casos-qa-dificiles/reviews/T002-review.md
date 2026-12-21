@@ -36,3 +36,43 @@
 No se ejecutó el piloto con el motor real, por quedar fuera del alcance y requerir autorización. La puntuación sin clasificar el fundamento del rechazo es el sesgo prudente ya documentado en la especificación. T003 (documentación) queda fuera de esta revisión.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-21
+
+- Especificación: SPEC-021
+- Alcance: T002 (corrección de los hallazgos de la ronda 1)
+- Fecha: 2026-12-21
+- Revisor: Claude Code, agente de revisión QA con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/021-casos-qa-dificiles/tasks.md`, `tests/hard_pilot.py`, `tests/test_hard_pilot.py`, diff 29ac0037ba75..648f018f9267
+- Commit revisado: 648f018f9267
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | 648f018f9267, árbol limpio |
+| `python3 -m unittest discover -s tests -p "test_*review*.py"` | 141 pruebas, OK |
+| `python3 -m unittest discover -s tests -p test_hard_pilot.py` | 15 pruebas, OK |
+| `PYTHONPATH=. python3 tests/live_review.py --simulate` | Sin cambios de comportamiento, recomendación y cobertura coherentes |
+| `PYTHONPATH=. python3 tests/hard_pilot.py --simulate` | Código 0, saturado (5 errores de 40), informe sin recibos ni rutas |
+| `./custodia test` | 514 pruebas, OK (1 omitida) |
+| Lectura del diff de código 29ac003..c8df441 | `run_local` convierte `Unavailable` (al reservar y durante `conduct`) en `Interrupted`; `valid_rows` valida forma, claves del calendario, duplicados, familia y entrega, etiqueta e `intercepted` |
+
+### Hallazgos
+
+Estado de los anteriores:
+
+- R1-01: corregido. `run_local` captura `Unavailable` y cierra con `Interrupted` (código 1); la prueba cubre el fallo al reservar y a mitad del piloto, y la reanudación posterior hasta 40 revisiones.
+- R1-02: corregido. `run_local` se prueba con `reserve` y sesión inyectados, incluido el modelo distinto.
+- R1-03: corregido. Un estado con la huella correcta y filas ausentes, mal formadas, repetidas o ajenas cierra con «dañado» sin revisar, y un estado válido parcial reanuda con 39 revisiones.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| Ninguno | | | | Sin hallazgos nuevos | |
+
+### Limitaciones
+
+No se ejecutó el piloto con el motor real, por quedar fuera del alcance y requerir autorización. T003 queda fuera de esta revisión.
+
+- Veredicto: APPROVED

@@ -18,9 +18,9 @@ Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T
 - Commit: 2741671ed5d9
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Crear el piloto del conjunto difícil
+### [x] T002 — Crear el piloto del conjunto difícil
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-021-FR-004, SPEC-021-FR-005, SPEC-021-FR-006, SPEC-021-NFR-003
 - Criterios asociados: SPEC-021-AC-002, SPEC-021-AC-003, SPEC-021-AC-006
 - Dependencias: T001
