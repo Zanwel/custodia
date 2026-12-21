@@ -20,7 +20,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 
 ### [ ] T002 — Resumir, decidir y reanudar
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-018-FR-003, SPEC-018-FR-004, SPEC-018-FR-005, SPEC-018-FR-006
 - Criterios asociados: SPEC-018-AC-002, SPEC-018-AC-003, SPEC-018-AC-005
 - Dependencias: T001
@@ -30,7 +30,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 - Validación: `python3 -m unittest discover -s tests -p test_adaptive_trial.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: 7805fb8a6730
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
 ### [ ] T003 — Ejecutar el ensayo real y registrar el resultado
 
