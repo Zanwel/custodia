@@ -121,7 +121,7 @@ No la invalidan:
 - Los cambios en archivos ajenos al alcance revisado que no afectan a su comportamiento.
 - El cambio de proveedor o de modelo.
 
-Para comprobar la vigencia, compara el SHA de la última ronda con HEAD y con el árbol de trabajo mediante `git diff SHA HEAD` y `git diff HEAD`. Examina también las dependencias y las entradas de la revisión. Documenta qué aprobaciones se ven afectadas y por qué.
+Para comprobar la vigencia, ejecuta la [comprobación de vigencia](workflow.md#trazabilidad), que aplica estas reglas a los commits posteriores al SHA de cada última ronda. Revisa a mano lo que la orden no decide: el árbol de trabajo con `git diff HEAD`, las dependencias y las entradas de la revisión, y si un cambio candidato es sustancial. Documenta qué aprobaciones se ven afectadas y por qué.
 
 El coordinador devuelve los elementos afectados a su estado de trabajo en el mismo commit que integra el cambio que invalida la aprobación, como indica el [flujo de trabajo](workflow.md#estados-de-una-tarea), y pide una ronda nueva. Si el cambio lo prepara otro agente, este lo señala al entregarlo.
 

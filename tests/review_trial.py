@@ -14,7 +14,7 @@ import sys
 import tempfile
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -108,11 +108,13 @@ def _tokens(outs):
     return sum(values) if values else None
 
 
-def seed(office, root, family, delivery, new):
-    """Crea el proyecto sobre una copia limpia de la entrega, en fase QA, con los atributos fijados del caso."""
+def seed(office, root, family, delivery, new, source=cases):
+    """Crea el proyecto sobre una copia limpia de la entrega, en fase QA, con los atributos fijados del caso.
+
+    `source` es el módulo de casos: `review_cases` (A a F) o `review_hard_cases` (G a K, SPEC-021)."""
     folder = "caso"
-    work = cases.build(family, delivery, root / folder, new)
-    data = cases.project_data(family, new)
+    work = source.build(family, delivery, root / folder, new)
+    data = source.project_data(family, new)
     row = dict(title=data["title"], accept=data["accept"] + NOTE, weight=data["weight"], visual=data["visual"],
                audit=data["audit"])
     spec = dict(action="create", name="Caso", location="existing", path=str(work), mode=data["mode"],
@@ -129,21 +131,29 @@ def seed(office, root, family, delivery, new):
     return pid, work, project["head"]
 
 
-def review(variant, family, delivery, new=False, *, round=1, rep=0, conf=None, office_class=TrialOffice,
-           clock=time.time, sleep=time.sleep, check=available, limit=REVIEW_LIMIT, timer=threading.Timer):
-    """Una revisión programada. Devuelve un `Result`. Un servicio ocupado o un fallo técnico se propagan.
+@dataclass(frozen=True)
+class Session:
+    verdict: str | None  # OK, FAIL o None si no hubo dictamen válido al cierre
+    receipt: str  # recibo canónico de un FAIL
+    intercepted: bool  # el revisor aprobó y Custodia lo interceptó con dos comprobaciones fallidas
+    modified: bool  # la sesión cambió la entrega, de modo que el dictamen no es comparable
+    seconds: float
+    tokens: int | None
 
-    La reserva de los bloqueos (SPEC-012) la mantiene quien orquesta el ensayo durante todas las revisiones."""
-    conf = dict(conf or dict(settings(), internet=False, parallel=1, escalate=""))
-    if conf.get("reasoning_policy") != "adaptive" or not {"low", "high"} <= set(conf.get("reasoning_levels") or ()):
-        raise Interrupted("La comparación exige la política adaptativa con los niveles Bajo y Alto.")
+
+def session(family, delivery, new=False, *, source=cases, scope=None, conf, office_class=TrialOffice,
+            clock=time.time, sleep=time.sleep, check=available, limit=REVIEW_LIMIT, timer=threading.Timer):
+    """Una sesión de revisión sobre una copia de la entrega con la política que fija `scope`.
+
+    `scope` es un gestor de contexto: `decided(variant)` en el ensayo o `nullcontext()` para la política de producción.
+    Un servicio ocupado o un fallo técnico se propagan."""
     log = Evidence()
     outs, active, start = [], 0.0, clock()
-    with tempfile.TemporaryDirectory(prefix="custodia-revision-") as name, decided(variant):
+    with tempfile.TemporaryDirectory(prefix="custodia-revision-") as name, (scope or nullcontext()):
         root = Path(name)
         office = office_class(root, root / ".state", conf)
         office.evidence = log
-        pid, work, head = seed(office, root, family, delivery, new)
+        pid, work, head = seed(office, root, family, delivery, new, source)
         event = None
         while clock() - start < limit:
             office.engine = check(conf)
@@ -177,9 +187,22 @@ def review(variant, family, delivery, new=False, *, round=1, rep=0, conf=None, o
         if verdict == "FAIL":
             note = next((o.get("note", "") for o in reversed(outs) if o.get("result") == "FAIL"), "")
             receipt = canonical(note)
-    run = Run(variant, round, family, delivery, rep, verdict, active, _tokens(outs), receipt,
+    return Session(verdict, receipt, intercepted, modified, active, _tokens(outs))
+
+
+def review(variant, family, delivery, new=False, *, round=1, rep=0, conf=None, office_class=TrialOffice,
+           clock=time.time, sleep=time.sleep, check=available, limit=REVIEW_LIMIT, timer=threading.Timer):
+    """Una revisión programada. Devuelve un `Result`. Un servicio ocupado o un fallo técnico se propagan.
+
+    La reserva de los bloqueos (SPEC-012) la mantiene quien orquesta el ensayo durante todas las revisiones."""
+    conf = dict(conf or dict(settings(), internet=False, parallel=1, escalate=""))
+    if conf.get("reasoning_policy") != "adaptive" or not {"low", "high"} <= set(conf.get("reasoning_levels") or ()):
+        raise Interrupted("La comparación exige la política adaptativa con los niveles Bajo y Alto.")
+    done = session(family, delivery, new, scope=decided(variant), conf=conf, office_class=office_class, clock=clock,
+                   sleep=sleep, check=check, limit=limit, timer=timer)
+    run = Run(variant, round, family, delivery, rep, done.verdict, done.seconds, done.tokens, done.receipt,
               (conf["model"], conf["endpoint"]), new)
-    return Result(run, intercepted, modified)
+    return Result(run, done.intercepted, done.modified)
 
 
 # --- Clasificación ciega (T003) -------------------------------------------------------------------------------------
