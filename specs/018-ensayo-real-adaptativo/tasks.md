@@ -32,9 +32,9 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 - Commit: 7805fb8a6730, 7c17150293fd
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Ejecutar el ensayo real y registrar el resultado
+### [x] T003 — Ejecutar el ensayo real y registrar el resultado
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-018-FR-006, SPEC-018-NFR-002
 - Criterios asociados: SPEC-018-AC-004
 - Dependencias: T002
@@ -44,4 +44,4 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 - Validación: comprobaciones del propio ensayo y `./custodia test`
 - Evidencias: agregados en el registro de validación.
 - Commit: eccc02191fb1, cc380df3ba7c
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
