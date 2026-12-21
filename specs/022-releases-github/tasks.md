@@ -2,7 +2,7 @@
 
 ## Orden y paralelismo
 
-T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas para documentar las órdenes reales. T004 depende de las tres y necesita la autorización del responsable para enviar las etiquetas y publicar las releases.
+T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas para documentar las órdenes reales. T004 depende de las tres y necesita la autorización del responsable para enviar las etiquetas y publicar las releases. T004 publica desde el equipo del coordinador con la orden `publicar`, porque el flujo solo existe en `main` tras integrar la especificación.
 
 ## Implementación
 
@@ -34,9 +34,9 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Commit: 4efe8ac3e094
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Documentar la publicación de versiones
+### [x] T003 — Documentar la publicación de versiones
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-022-FR-005
 - Criterios asociados: SPEC-022-AC-004
 - Dependencias: T001, T002
@@ -46,7 +46,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
 - Commit: 237b2fc5d67c
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
 
 ### [ ] T004 — Publicar las versiones existentes
 
@@ -55,7 +55,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Criterios asociados: SPEC-022-AC-005
 - Dependencias: T001, T002, T003
 - Archivos: `docs/development/validation.md`
-- Implementación: con `main` integrado y publicado, crear las etiquetas anotadas de la tabla de `versiones`, pedir la autorización con la tabla y las ejecuciones manuales previstas, enviarlas y ejecutar el flujo a mano para cada etiqueta cuyo commit no lo contiene. Repetir una ejecución para comprobar que edita sin duplicar. Registrar la tabla y las ejecuciones.
+- Implementación: crear las etiquetas anotadas de la tabla de `versiones` para las versiones ya integradas en `origin/main`, pedir la autorización con la tabla y las publicaciones previstas, enviar las etiquetas y ejecutar `python3 tests/release_notes.py --ref origin/main publicar vX.Y.Z` para cada una desde el equipo del coordinador, con `gh` autenticado. Repetir una publicación para comprobar que edita sin duplicar. Registrar la tabla y las publicaciones.
 - Aceptación: cada versión del registro tiene su etiqueta en el commit propuesto y su release con el título y las notas de su sección; la mayor está marcada como la más reciente; la repetición no crea otra release.
 - Validación: `gh release list` y `git ls-remote --tags origin`
 - Evidencias: tabla y enlaces en `validation.md` y en el commit.

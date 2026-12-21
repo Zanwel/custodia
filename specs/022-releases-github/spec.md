@@ -1,7 +1,7 @@
 # SPEC-022 · Versiones publicadas en GitHub
 
 - Identificador: SPEC-022
-- Estado: IN_PROGRESS
+- Estado: IN_SPEC_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: SPEC-019
@@ -105,6 +105,8 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 2026-12-21. Ronda 1 de revisión. La regla de commits pasa de la introducción de `VERSION`, que es el commit de primera convergencia anterior a la auditoría final, a la verificación de las especificaciones de la sección. Las notas salen siempre del registro de `main`. La validación real del flujo pasa a T004.
 
 2026-12-21. Ronda 2 de revisión. Los enlaces a archivos que no existen en el commit de la versión apuntan a `main`. Las etiquetas publicadas son inmutables salvo autorización. La lógica de publicación pasa a una orden de la herramienta, de modo que el flujo solo la invoca y la suite la prueba con un `gh` simulado.
+
+2026-12-21. Durante la implementación. T004 debe estar verificada antes de la auditoría final, pero el flujo solo existe en `main` después de integrar la especificación. Las versiones existentes se publican con la orden `publicar` desde el equipo del coordinador, que aplica las mismas comprobaciones que el flujo. La primera ejecución del flujo en GitHub será la de la etiqueta de la versión de SPEC-022, tras su verificación, y se anotará en el registro de validación. Ningún requisito ni criterio cambia.
 
 ## Suposiciones
 
