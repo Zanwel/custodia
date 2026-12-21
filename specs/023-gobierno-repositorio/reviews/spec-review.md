@@ -82,3 +82,43 @@ No se consultó la API de GitHub (el estado actual del aviso privado y la licenc
 No se consultó la API de GitHub (estado del aviso privado, plantilla `licenses/mit` ni licencia detectada), por la regla de no consumir servicios externos ni ampliar permisos. Esas afirmaciones quedan sin comprobar y no bloquean la ronda. No hay navegador ni cambios en `web/`.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-21
+
+- Especificación: SPEC-023
+- Alcance: spec.md, plan.md, tasks.md, analysis.md, checklists/requirements.md y la fila de specs/index.md
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: specs/023-gobierno-repositorio/{spec,plan,tasks,analysis}.md, checklists/requirements.md, specs/index.md, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, docs/development/{claude-code,codex,opencode}.md, specs/README.md
+- Commit revisado: 59bfb8436682
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R2-01 | Corregido | `codex.md` y `opencode.md` figuran en los componentes afectados, en el punto 4 del diseño y en los archivos de T004; con ello las 7 coincidencias de la búsqueda de AC-005 tienen tarea (T001 a T004) |
+| R2-02 | Corregido | `specs/README.md` entra en FR-006, en AC-005, en el plan y en T004 |
+| R2-03 | Corregido | Los criterios de éxito indican dónde se anota la detección tras publicar y cómo se corrige si no es MIT |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 59bfb8436682 y el árbol está limpio |
+| `./custodia test` | 582 pruebas, OK (1 omitida) |
+| Búsqueda de AC-005 antes de implementar | 7 resultados: CONTRIBUTING.md:5, SECURITY.md:11, CODE_OF_CONDUCT.md:23, claude-code.md:14 y :62, codex.md:61, opencode.md:13 y specs/README.md:15; todos cubiertos por T001 a T004 |
+| Trazabilidad y consistencia | 6 FR y 1 NFR con criterio y tarea; plan, componentes, tareas y aclaraciones coinciden; fila del índice coherente |
+| Contraste con la constitución | Sin conflictos |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `spec.md:35-41`, `tasks.md:17-30` | SPEC-023-FR-006 | La sección Alcance no menciona las guías de Codex y OpenCode ni `specs/README.md`, que FR-006 sí incluye. Además, la anotación de la licencia detectada «en el registro de validación» no figura en los archivos de ninguna tarea | Añadir esos archivos al Alcance y precisar en el cierre quién anota la detección; no bloquea |
+
+### Limitaciones
+
+No se consultó la API de GitHub (aviso privado, plantilla `licenses/mit`, licencia detectada) por la regla de no consumir servicios externos. No bloquea la ronda. No hay cambios en `web/`.
+
+- Veredicto: APPROVED

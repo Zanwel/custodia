@@ -8,7 +8,7 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 
 ### [ ] T001 — Declarar la licencia MIT
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-023-FR-001, SPEC-023-NFR-001
 - Criterios asociados: SPEC-023-AC-001
 - Dependencias: ninguna

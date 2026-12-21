@@ -1,7 +1,7 @@
 # SPEC-023 · Decisiones de gobierno del repositorio
 
 - Identificador: SPEC-023
-- Estado: IN_SPEC_REVIEW
+- Estado: IN_PROGRESS
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
@@ -34,7 +34,7 @@ El responsable delegó en el coordinador, el 2026-12-21, las cinco decisiones. C
 - La activación del aviso privado de vulnerabilidades de GitHub y la actualización de `SECURITY.md`.
 - El procedimiento de incidentes de conducta en `CODE_OF_CONDUCT.md`.
 - La exclusión de `CLAUDE.local.md` en `.gitignore` y la guía de Claude Code.
-- La decisión sobre los perfiles de agentes y la actualización del roadmap.
+- La decisión sobre los perfiles de agentes en las guías de Claude Code, Codex y OpenCode, y la actualización del roadmap y de su descripción en `specs/README.md`.
 
 ## Fuera de alcance
 
