@@ -36,7 +36,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 
 ### [ ] T003 — Documentar la publicación de versiones
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-022-FR-005
 - Criterios asociados: SPEC-022-AC-004
 - Dependencias: T001, T002
@@ -45,7 +45,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Aceptación: las órdenes documentadas coinciden con las de la herramienta y del flujo, y la suite documental pasa.
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
-- Commit: pendiente
+- Commit: 237b2fc5d67c
 - QA: pendiente
 
 ### [ ] T004 — Publicar las versiones existentes
