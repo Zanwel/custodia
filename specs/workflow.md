@@ -178,7 +178,7 @@ Los papeles se definen en la [política de QA](qa-policy.md#roles). El coordinad
 | 7. Spec Review | Revisor QA | Artefactos de las fases 1 a 6 en un commit | `reviews/spec-review.md` | Veredicto `APPROVED` y autorizaciones adicionales obtenidas. Se cumple la [Definition of Ready](definition-of-ready.md) y el estado pasa a `READY` |
 | 8. Implement | Implementador | Tareas `READY` | Cambios, pruebas y un commit por tarea. Tarea en `IMPLEMENTED` | Las validaciones de la tarea pasan y el commit cita la tarea. Anota el SHA en el siguiente commit antes de pedir QA |
 | 9. Task QA | Revisor QA | Tarea `IMPLEMENTED`, su commit y sus validaciones | `reviews/TNNN-review.md` | Con `APPROVED` y las dependencias verificadas, la tarea pasa a `VERIFIED`. Con `APPROVED` y alguna dependencia pendiente, sigue en `IN_QA` hasta que se verifique. Con `CHANGES_REQUESTED` vuelve a implementación con las observaciones |
-| 10. Convergence | Coordinador | Todos los requisitos y la implementación completa | Tareas nuevas para los hallazgos dentro del alcance. Desviaciones justificadas de requisitos SHOULD o MAY registradas en `spec.md`. [Versión asignada](#asignación-y-registro) en el commit que solicita la primera auditoría final | Se verifica la cobertura de cada requisito y se justifican las desviaciones opcionales. No quedan hallazgos bloqueantes |
+| 10. Convergence | Coordinador | Todos los requisitos, la implementación completa y la salida de la [comprobación de vigencia](#trazabilidad) | Tareas nuevas para los hallazgos dentro del alcance y la decisión sobre cada aprobación candidata. Desviaciones justificadas de requisitos SHOULD o MAY registradas en `spec.md`. [Versión asignada](#asignación-y-registro) en el commit que solicita la primera auditoría final | Se verifica la cobertura de cada requisito y se justifican las desviaciones opcionales. No quedan hallazgos bloqueantes |
 | 11. Final Audit | Revisor QA | La especificación completa en un commit y las validaciones de `quickstart.md` cuando exista | `reviews/final-review.md` | `APPROVED`. Se cumple la [Definition of Done](definition-of-done.md) y el estado pasa a `VERIFIED` |
 | 12. Publication | Coordinador y responsable del proyecto | Commits locales verificados | Resumen de entrega y petición de autorización | El responsable autoriza ese push concreto. La publicación no forma parte de la Definition of Done |
 
@@ -326,11 +326,15 @@ La cadena se reconstruye a partir de los propios artefactos:
 SPEC-NNN → SPEC-NNN-FR-NNN → SPEC-NNN-AC-NNN → TNNN → prueba → commit → reviews/TNNN-review.md
 ```
 
-`./custodia test` ejecuta `tests/test_docs.py`, que detecta requisitos sin criterio o sin tarea, criterios sin tarea, tareas sin requisitos, identificadores duplicados, dependencias inexistentes o circulares, casillas que no corresponden a su estado, tareas verificadas sin revisión aprobada, commits citados que no existen o que no contiene el commit revisado, y estados incoherentes con el índice. No detecta las aprobaciones invalidadas por cambios posteriores. Para comprobarlas, define REVISION con el SHA revisado y ARCHIVO con la ruta que quieras comparar. Repite para las entradas y salidas del alcance.
+`./custodia test` ejecuta `tests/test_docs.py`, que detecta requisitos sin criterio o sin tarea, criterios sin tarea, tareas sin requisitos, identificadores duplicados, dependencias inexistentes o circulares, casillas que no corresponden a su estado, tareas verificadas sin revisión aprobada, commits citados que no existen o que no contiene el commit revisado, y estados incoherentes con el índice. No detecta las aprobaciones invalidadas por cambios posteriores: de eso se encarga una orden aparte, de solo lectura, que aplica las reglas de [invalidación](qa-policy.md#invalidación).
 
 ```bash
-git diff "$REVISION" HEAD -- "$ARCHIVO"
+python3 tests/vigencia.py
 ```
+
+La orden recorre las especificaciones activas del índice y escribe una línea por revisión: `vigente`, `sin aprobación vigente` cuando la última ronda no está aprobada, `candidatos` con los commits y archivos posteriores que cambian su alcance, o `error` con el motivo. Termina con código 0 sin candidatos ni errores, 1 con candidatos y 2 con algún error, que prevalece sobre el 1. Compara el commit revisado con `HEAD`, no con el árbol de trabajo. El alcance de una tarea son las rutas entre comillas invertidas de su campo `Archivos`, con «ambos README» como los dos README; una carpeta solo cubre su contenido si su ruta termina en `/`.
+
+Ejecútala antes de pedir la revisión de una tarea o la auditoría final y en la convergencia. Cada candidato es una decisión del coordinador, no una invalidación automática: o el cambio invalida la aprobación y se aplica la [invalidación](qa-policy.md#invalidación), o no la invalida y se explica por qué en el cuerpo del commit que pide la revisión. La orden no examina el árbol de trabajo, las dependencias ni las entradas de la revisión, que siguen a cargo del coordinador.
 
 ## Gestión de cambios
 
