@@ -6,9 +6,9 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 
 ## Implementación
 
-### [ ] T001 — Declarar la licencia MIT
+### [x] T001 — Declarar la licencia MIT
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-023-FR-001, SPEC-023-NFR-001
 - Criterios asociados: SPEC-023-AC-001
 - Dependencias: ninguna
@@ -18,11 +18,11 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 - Validación: `./custodia test`
 - Evidencias: diff y salida de la suite en el commit.
 - Commit: f8c7be22df2c
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Activar el aviso privado de vulnerabilidades
+### [x] T002 — Activar el aviso privado de vulnerabilidades
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-023-FR-002, SPEC-023-NFR-001
 - Criterios asociados: SPEC-023-AC-002
 - Dependencias: ninguna
@@ -32,11 +32,11 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 - Validación: `./custodia test` y `gh api repos/Zanwel/custodia/private-vulnerability-reporting`
 - Evidencias: respuesta de la API y salida de la suite en el commit.
 - Commit: 2ba0dbbf9917
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Definir el procedimiento privado de conducta
+### [x] T003 — Definir el procedimiento privado de conducta
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-023-FR-003, SPEC-023-NFR-001
 - Criterios asociados: SPEC-023-AC-003
 - Dependencias: ninguna
@@ -46,11 +46,11 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 - Validación: `./custodia test`
 - Evidencias: diff y salida de la suite en el commit.
 - Commit: 35b4c19b0552
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
 
-### [ ] T004 — Excluir CLAUDE.local.md y cerrar las decisiones del roadmap
+### [x] T004 — Excluir CLAUDE.local.md y cerrar las decisiones del roadmap
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-023-FR-004, SPEC-023-FR-005, SPEC-023-FR-006, SPEC-023-NFR-001
 - Criterios asociados: SPEC-023-AC-004, SPEC-023-AC-005
 - Dependencias: ninguna
@@ -60,4 +60,4 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 - Validación: `./custodia test`, `git check-ignore` y la búsqueda de SPEC-023-AC-005
 - Evidencias: salida de las comprobaciones en el commit.
 - Commit: eecdf5bf6b1d
-- QA: pendiente
+- QA: [revisión](reviews/T004-review.md)
