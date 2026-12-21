@@ -8,7 +8,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 
 ### [ ] T001 — Extraer las notas y proponer el commit de cada versión
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-022-FR-001, SPEC-022-FR-002, SPEC-022-NFR-001, SPEC-022-NFR-002
 - Criterios asociados: SPEC-022-AC-001, SPEC-022-AC-002
 - Dependencias: ninguna

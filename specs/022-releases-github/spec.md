@@ -1,7 +1,7 @@
 # SPEC-022 · Versiones publicadas en GitHub
 
 - Identificador: SPEC-022
-- Estado: READY
+- Estado: IN_PROGRESS
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: SPEC-019
