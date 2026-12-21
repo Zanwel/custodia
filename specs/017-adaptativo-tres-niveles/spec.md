@@ -84,6 +84,8 @@ Los datos nuevos son opcionales. Se conserva la selección del usuario y la form
 
 2026-12-21. El responsable autorizó la política propuesta y la medición por nivel. Esta decisión de producto no se basa en una superioridad medida. No se requiere autorización adicional para desarrollar y probar con datos sintéticos. Se mantiene la configuración manual y no se reinicia el servicio como parte de la implementación.
 
+2026-12-21. El responsable decidió integrar en `main` esta rama junto con los commits de [SPEC-016](../016-segunda-ronda-ensayo-qa/spec.md) que contiene, en lugar de separarlos (R1-04 de la auditoría final). SPEC-016 entra en `BLOCKED`, con versión pendiente y sin asignación en 2.7.0: sus tareas verificadas solo cambian las herramientas de prueba del ensayo de QA, no el producto. Su piloto real y su auditoría final siguen pendientes. La integración se hace por avance rápido o commit de merge, después de la aprobación de la auditoría final de SPEC-017. Cada push requiere una autorización aparte.
+
 ## Suposiciones
 
 Se toma el primer fallo como peldaño intermedio y se conserva el umbral de protección de Alto también en Muy alto. Los rechazos no se suman a los fallos de entrega.
