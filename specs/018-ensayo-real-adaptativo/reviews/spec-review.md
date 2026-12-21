@@ -88,3 +88,46 @@ No se ejecutó inferencia real ni el ejecutor, que aún no existe. La viabilidad
 No se ejecutó el ejecutor ni inferencia real, que aún no existe. La duración, la discriminación de `Exigente` y la ausencia de degradación en el perfil real solo se comprueban al implementar y en T003. No bloquea la revisión de los artefactos. El informe lo escribe el propio revisor.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-21
+
+- Especificación: SPEC-018
+- Alcance: fases 1 a 6 y tratamiento de los hallazgos de las rondas 1 y 2: `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: `specs/018-ensayo-real-adaptativo/{spec,plan,tasks,analysis}.md`, `specs/018-ensayo-real-adaptativo/checklists/requirements.md`
+- Commit revisado: b0b779c1ec01
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es b0b779c1ec01 y el árbol está limpio |
+| `./custodia test` | 491 pruebas, OK (1 omitida), incluidas las de `tests/test_docs.py` |
+| Lectura de `core/reasoning.py` (`decide`) | Con política `configured` los motivos son `default` o `manual`, nunca `fallback`, `limited` ni `unknown`: el observador solo puede degradar en Adaptativo. Los motivos `rejections` y `failures` (plural) exigen dos acumulados. Con uno solo el motivo es `rejection` o `failure` y el destino es Alto |
+| Lectura de `tests/review_trial.py` (`plan`, `decided`) y `tests/live_review.py` (`local_checks`) | Confirmado que `plan()` conserva su comprobación y que `local_checks` se supera con la base adaptativa sin modificarlo. `local_checks` solo exige `low` y `high`, y el plan añade `xhigh` aparte |
+| Contraste de AC-002 con la regla (plan, punto 8) | Los siete casos de AC-002 dan los resultados esperados |
+| Contraste de FR-004 y Suposiciones con el plan y la fila de Alternativas | Consistentes. R2-01 queda resuelto |
+
+### Estado de los hallazgos de la ronda 2
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R2-01 | Corregido | FR-004 define insuficientes o no válidas como causa de sin veredicto, y la falta de mayoría como sin ventaja. Suposiciones y Alternativas coinciden con la regla |
+| R2-02 | Corregido | El tiempo por unidad es la única métrica que vota, los tokens se informan, y el voto de un trío con peso correcto 0 está definido. AC-002 incluye el caso de tokens mayores |
+| R2-03 | Corregido | La huella del punto 10 incluye `review_trial.py`, `live_review.py` y `live_engine.py` |
+| R2-04 | Parcial | El punto 7, el punto 5 y T002 definen la señal y el informe, pero la señal omite las subidas a Alto (ver R3-02) |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | MEDIUM | `plan.md:48` y `plan.md:56` (puntos 6 y 8) | SPEC-018-FR-004, SPEC-018-AC-002 | «Plan completo» se usa en la regla sin definición. El punto 6 dice que un plan con peso correcto 0 es «sin completar», y el punto 10 y Recuperación llaman «planes completos» a las ejecuciones terminadas. Según la primera lectura, si Adaptativo logra peso correcto 0 en dos de tres repeticiones de un escenario, la condición «menos de dos planes completos por variante» da sin veredicto antes de evaluar la regresión. La regresión más grave queda oculta bajo «insuficiente» y AC-002 («regresión» frente a «repeticiones insuficientes») no se distingue en ese caso. Tampoco se dice si un plan con peso correcto mínimo cuenta como completo. | Definir «plan completo» (por ejemplo, peso correcto mayor que 0) y distinguirlo de la ejecución terminada. Evaluar la regresión de peso correcto mediano antes de la condición de insuficiencia cuando es la propia Adaptativo la que no completa, o justificar el orden y añadir ese caso a la matriz de T002. |
+| R3-02 | LOW | `plan.md:47` (punto 5), `plan.md:49` (punto 7), `core/reasoning.py:58-67` | SPEC-018-FR-002 | Las subidas se cuentan con los motivos `failures` o `rejections`, que exigen dos acumulados. Una primera subida a Alto tras un rechazo o un fallo (`rejection`, `failure`) no cuenta. El resumen podría informar «el escenario no provocó subidas de nivel» aunque Adaptativo haya pasado de Bajo a Alto. | Contar las subidas por nivel resuelto superior al base de la tarea o incluir los motivos `rejection` y `failure`, y cubrirlo en la prueba del resumen sin subidas de T002. |
+
+### Limitaciones
+
+No se ejecutó el ejecutor ni inferencia real, que aún no existe. La duración, la discriminación de `Exigente` y la ausencia de degradación en el perfil real solo se comprueban al implementar y en T003. No bloquea la revisión de los artefactos. El informe lo escribe el propio revisor.
+
+- Veredicto: CHANGES_REQUESTED
