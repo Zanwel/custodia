@@ -24,7 +24,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-019 | Integración continua de la suite | VERIFIED | Proceso | ninguna | [spec.md](019-integracion-continua/spec.md) | [revisión final](019-integracion-continua/reviews/final-review.md) |
 | SPEC-020 | Detección de aprobaciones invalidadas | VERIFIED | Proceso | ninguna | [spec.md](020-vigencia-aprobaciones/spec.md) | [revisión final](020-vigencia-aprobaciones/reviews/final-review.md) |
 | SPEC-021 | Casos de QA más difíciles para el banco de revisión | VERIFIED | Funcionalidad | SPEC-008, SPEC-010 | [spec.md](021-casos-qa-dificiles/spec.md) | [revisión final](021-casos-qa-dificiles/reviews/final-review.md) |
-| SPEC-022 | Versiones publicadas en GitHub | IN_SPEC_REVIEW | Proceso | SPEC-019 | [spec.md](022-releases-github/spec.md) | — |
+| SPEC-022 | Versiones publicadas en GitHub | READY | Proceso | SPEC-019 | [spec.md](022-releases-github/spec.md) | — |
 
 ## Notas
 

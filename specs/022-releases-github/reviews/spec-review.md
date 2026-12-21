@@ -81,3 +81,43 @@ No se ejecutó `./custodia test` completa ni se probó el flujo en GitHub: SPEC-
 No se ejecutó el flujo ni `gh`: SPEC-022 no tiene código, etiquetas ni releases. Las órdenes de `gh` se evalúan por la investigación del artefacto, sin contrastar contra Internet. No bloquea la valoración. No hay hallazgos HIGH ni CRITICAL: R2-01 es un defecto de contenido de las releases retroactivas que se corrige en la especificación antes de implementar.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-21
+
+- Especificación: SPEC-022
+- Alcance: fases 1 a 6 (`spec.md`, `plan.md`, `tasks.md`, `research.md`, `analysis.md`, `checklists/requirements.md`), ronda 3
+- Fecha: 2026-12-21
+- Revisor: Claude Code, agente revisor de QA con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/022-releases-github/` completa y el diff del commit 957dae23c375
+- Commit revisado: 957dae23c375
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 a R1-05 | Corregido | Confirmados en la ronda 2 y sin cambios en esta |
+| R2-01 | Corregido | FR-001, AC-001 y Diseño 1 fijan el enlace a la etiqueta si la ruta existe en el commit propuesto y a `main` si no. Queda un resto menor en R3-01 |
+| R2-02 | Corregido | FR-002, AC-002 y Diseño 2 y 3: la etiqueta publicada es inmutable, `versiones` la señala con código 1 y la edición de una release existente no comprueba el commit |
+| R2-03 | Corregido | La publicación pasa a la orden `publicar`; T002 lista `tests/test_release_workflow.py`, AC-003 queda solo en T002 y la validación es `./custodia test` |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 957dae23c375 y el árbol está limpio |
+| `python3 -m unittest discover -s tests -p test_docs.py` | 56 pruebas, OK. No se ejecutó la suite completa: el alcance es documental y la ronda 2 la dio en verde |
+| Diff del commit 957dae2 sobre los artefactos | Plan, spec, tareas y análisis coherentes entre sí: cuatro órdenes, T002 con sus tres archivos, AC-003 solo en T002 |
+| Búsqueda de referencias obsoletas (`tres órdenes`, `comprobar` en el flujo) | Sin restos: el flujo usa `publicar` y `comprobar` queda como orden de procedimiento |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `plan.md` Estrategia de pruebas; `tasks.md` T001 (Aceptación) | SPEC-022-FR-001, SPEC-022-FR-002 | Los dos comportamientos añadidos en la ronda 2 no figuran en la lista de casos de prueba de la herramienta: el enlace a `main` cuando la ruta no existe en el commit (solo está en AC-001) y el aviso `etiqueta en otro commit` con código 1 de `versiones` (solo en AC-002). T001 solo exige cubrir «los casos de la estrategia» | Añadir ambos casos a la estrategia de pruebas del plan, con la ruta ausente en 2.1.0 y 2.2.0 como caso real, para que T001 los exija |
+
+### Limitaciones
+
+No se ejecutó el flujo ni `gh`: SPEC-022 no tiene código, etiquetas ni releases. Las órdenes de `gh` se evalúan por la investigación del artefacto. No bloquea la valoración. R3-01 es una precisión de la estrategia de pruebas, no un defecto de diseño: no hay hallazgos CRITICAL, HIGH ni MEDIUM.
+
+- Veredicto: APPROVED
