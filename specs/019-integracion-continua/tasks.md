@@ -60,9 +60,9 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Commit: 4a1c48c7c9a9
 - QA: [revisión](reviews/T004-review.md)
 
-### [ ] T005 — Atender los hallazgos de la auditoría final
+### [x] T005 — Atender los hallazgos de la auditoría final
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-019-FR-001, SPEC-019-FR-002
 - Criterios asociados: SPEC-019-AC-001, SPEC-019-AC-003
 - Dependencias: T001, T002
@@ -72,5 +72,5 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Validación: `./custodia test` y lectura del flujo; la ejecución en `main` se comprueba después de publicar, con autorización
 - Evidencias: diff y enlace a la ejecución de `main` en el registro de validación.
 - Commit: 5c846ea64490
-- QA: pendiente
+- QA: [revisión](reviews/T005-review.md)
 
