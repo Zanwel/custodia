@@ -38,3 +38,54 @@
 Es una revisión de especificación: no existe implementación que ejecutar. El NFR de cinco segundos no se pudo medir y solo se evaluó su viabilidad por el diseño (una llamada a `rev-list` por revisión y dos `git show` por archivo afectado). No hay hallazgos CRITICAL ni HIGH. Los MEDIUM exigen corrección antes de aprobar porque dejan ambigua la clasificación y los errores.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-21
+
+- Especificación: SPEC-020
+- Alcance: spec.md, plan.md, tasks.md, analysis.md y checklists/requirements.md (fases 1 a 6), incluido el tratamiento de los hallazgos de la ronda 1
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: specs/020-vigencia-aprobaciones/spec.md, plan.md, tasks.md, analysis.md, checklists/requirements.md; contraste con specs/qa-policy.md, specs/workflow.md, specs/index.md y tests/test_docs.py
+- Commit revisado: aa48ac0f3188
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 | Corregido | FR-003, el plan y el análisis citan el registro de QA del flujo, que enumera estados, casillas, `Commit`, `QA`, `- Bloqueo:` y fila del índice. Coinciden en las mismas líneas descartadas |
+| R1-02 | Corregido | El plan aplica el filtro de `tasks.md` al archivo entero en las revisiones de especificación y auditoría y por sección en las de tarea. FR-001 define el alcance de la auditoría final |
+| R1-03 | Corregido | FR-006 y AC-006 cubren los errores y el código 2. T001 los incluye en la aceptación. Persiste una laguna menor de criterios (R2-02) |
+| R1-04 | Corregido | La suposición queda marcada como confirmada con las cifras del historial |
+| R1-05 | Corregido en lo esencial | El plan omite la revisión cuya última ronda no es `APPROVED`. FR-001 no lo dice de forma expresa (R2-03) |
+| R1-06 | Corregido en parte | Casos límite y plan cubren borrados, renombrados, fusiones, carpetas y alcance vacío. El tratamiento de la versión sigue contradictorio (R2-01) |
+| R1-07 | Corregido en lo esencial | El plan limita la prueba sobre el repositorio real a duración e inmutabilidad. AC-004 sigue exigiendo cinco segundos sin margen (R2-04) |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es aa48ac0f3188 y el árbol está limpio |
+| `git log e2208bc9f176..HEAD` | Dos commits: registro de la ronda 1 y atención de los hallazgos. Solo tocan artefactos de SPEC-020 |
+| `./custodia test` | 491 pruebas, OK (1 omitida), 95 s |
+| Contraste de FR-003 con `workflow.md#commits-e-integración` | El registro de QA permite estados, casillas, `Commit`, `QA`, `- Bloqueo:`, fila del índice e informes: coincide con FR-003 |
+| Contraste del versionado con `qa-policy.md#invalidación` y `workflow.md#asignación-y-registro` | La política deja en la auditoría final la primera asignación y el recálculo con cambio de incremento. Hay contradicción con el plan (R2-01) |
+| Campo `Archivos` de todas las tareas del repositorio | Todas usan comillas invertidas salvo la expresión «ambos README», que el plan cubre |
+| Especificaciones activas y número de informes | 2 activas y 83 informes: el NFR de cinco segundos es viable por diseño. No hay implementación que medir |
+| Consistencia de `analysis.md` y del índice | Recuentos correctos: 6 FR y 1 NFR, 6 AC. El estado `IN_SPEC_REVIEW` coincide en `spec.md` y en el índice |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `spec.md:57,78`, `plan.md:51-53` | SPEC-020-FR-003 | FR-003 y el plan descartan `- Versión:` y los ajustes de versionado en todo tipo de revisión. El caso límite dice que se descartan «en las revisiones de tarea y de especificación porque la primera asignación la examina la auditoría final», lo que implica no descartarlos en la auditoría. El plan lo contradice («incluida su primera asignación … que examina la auditoría final») y la política de QA deja en la auditoría la primera asignación y el recálculo con cambio de incremento. Un commit posterior a una auditoría aprobada que recalcula con otro incremento no se señalaría. | Decidir y escribir una sola regla por tipo de revisión. Por ejemplo, descartar la versión y sus ajustes solo en tarea y especificación, y en la auditoría descartar los recálculos que conservan el incremento, o informar como candidato todo cambio de versión posterior a la auditoría. Reflejarla en FR-003, el caso límite, el plan y un criterio. |
+| R2-02 | LOW | `spec.md:68-76,86-93` | SPEC-020-FR-002, SPEC-020-FR-003 | Los casos límite de carpeta, borrado, renombrado, fusión y versión no tienen criterio de aceptación propio. Solo AC-003 cubre el cambio mixto. El plan los incluye en la estrategia de pruebas, pero ni AC ni la aceptación de T001 los nombran, así que `test_docs.py` y el revisor no pueden exigirlos. | Añadir un criterio, o ampliar AC-001 y AC-003, que enumere borrado, renombrado, fusión, carpeta y alcance de auditoría final, y citarlo en T001. |
+| R2-03 | LOW | `spec.md:55` | SPEC-020-FR-001 | FR-001 dice «tomar la última ronda … si su veredicto es APPROVED» pero no dice qué se informa cuando la última ronda no está aprobada. Solo el plan indica que se omite. Es un comportamiento observable que un requisito MUST debería fijar. | Añadir a FR-001 o FR-004 que una revisión cuya última ronda no es `APPROVED` no se informa. |
+| R2-04 | LOW | `spec.md:90`, `plan.md:100` | SPEC-020-AC-004 | AC-004 exige menos de cinco segundos sin margen. El plan dice que la prueba afirma la duración «con margen» sin fijarlo. Una suite de unos 95 s en máquinas lentas puede hacer inestable un umbral exacto. | Fijar en el plan o la aceptación de T001 el umbral de la prueba, por ejemplo 5 s medidos en la orden y un margen explícito para la aserción automática. |
+| R2-05 | LOW | `tasks.md:30`, `qa-policy.md` (sección Invalidación) | SPEC-020-FR-005 | La política de QA describe la comprobación manual con `git diff SHA HEAD` y T002 solo modifica `workflow.md`, la guía de pruebas y el roadmap. La política quedaría con un procedimiento distinto del flujo, contra la regla de enlazar en lugar de copiar. | Añadir a T002 un enlace desde la política a la orden, o justificar en las aclaraciones por qué no se toca. |
+
+### Limitaciones
+
+Es una revisión de especificación: no existe implementación. El NFR de cinco segundos solo se evaluó por el diseño y el tamaño del repositorio. No hay hallazgos CRITICAL ni HIGH. El MEDIUM R2-01 deja una regla de clasificación ambigua y debe resolverse antes de aprobar. Los LOW pueden aceptarse como deuda si se justifican.
+
+- Veredicto: CHANGES_REQUESTED
