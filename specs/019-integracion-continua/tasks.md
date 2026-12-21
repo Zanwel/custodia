@@ -2,7 +2,7 @@
 
 ## Orden y paralelismo
 
-T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas para documentar el flujo real. La validación en GitHub de T001 y T002 necesita un push autorizado.
+T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas para documentar el flujo real. T004 no depende de ninguna, pero la aceptación de T001 en GitHub necesita que T004 esté en la propuesta de prueba. La validación en GitHub de T001 y T002 necesita un push autorizado.
 
 ### [ ] T001 — Ejecutar la suite en GitHub Actions
 
@@ -43,5 +43,19 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Aceptación: las órdenes documentadas coinciden con las del flujo y la suite documental pasa.
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T004 — Hacer portable la prueba de estructuras inesperadas
+
+- Estado: PENDING
+- Requisitos: SPEC-019-FR-007, SPEC-019-NFR-001
+- Criterios asociados: SPEC-019-AC-006
+- Dependencias: ninguna
+- Archivos: `tests/test_review_cost.py`
+- Implementación: con el `motor.json` muy anidado, la prueba exige el código 1 y un mensaje de cierre que nombre `motor.json`, tanto si el análisis termina como si lanza `RecursionError`. Un caso nuevo sustituye `json.loads` por un doble que lanza `RecursionError` y exige «Falta el motor.json». El producto y los ensayos no cambian.
+- Aceptación: la prueba pasa en local con Python 3.11 y 3.14 y en el ejecutor con ambas versiones. El caso con el doble falla si se elimina `RecursionError` de la captura de `tests/live_review.py`.
+- Validación: `./custodia test` en local y la ejecución en la propuesta de prueba
+- Evidencias: salida local, la comprobación de la mutación y el enlace a la ejecución en el commit.
 - Commit: pendiente
 - QA: pendiente

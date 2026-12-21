@@ -1,7 +1,7 @@
 # SPEC-019 · Integración continua de la suite
 
 - Identificador: SPEC-019
-- Estado: IN_PROGRESS
+- Estado: IN_SPEC_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
@@ -32,6 +32,7 @@ Custodia se actualiza desde `main` de GitHub. Repetir la suite en un entorno lim
 - Un flujo de GitHub Actions en `.github/workflows/`.
 - La preparación de Bubblewrap, OpenCode y Node en el ejecutor.
 - La documentación de pruebas y de publicación.
+- Las pruebas de la suite que fallen en el ejecutor por depender del intérprete o del equipo, sin cambiar el producto.
 
 ## Fuera de alcance
 
@@ -56,6 +57,7 @@ Custodia se actualiza desde `main` de GitHub. Repetir la suite en un entorno lim
 - **SPEC-019-FR-004** (MUST) Usar solo permisos de lectura del contenido, acciones fijadas por SHA de commit, ningún secreto y ningún disparador `pull_request_target`. Las herramientas que se descargan en el ejecutor tienen versión fijada y comprobación de integridad.
 - **SPEC-019-FR-005** (SHOULD) Ejecutar en un trabajo aparte el recorrido de navegador con Playwright y Chromium instalados solo en el ejecutor.
 - **SPEC-019-FR-006** (MUST) Documentar en las guías de pruebas y de publicación qué comprueba el flujo, qué omite y cómo reproducir un fallo en local.
+- **SPEC-019-FR-007** (MUST) Corregir las pruebas que fallen en el ejecutor por depender del intérprete o del equipo, como un límite de recursión que varía entre versiones de parche, sin cambiar el producto ni reducir lo que comprueban.
 
 ## Requisitos no funcionales
 
@@ -83,6 +85,7 @@ Custodia se actualiza desde `main` de GitHub. Repetir la suite en un entorno lim
 - **SPEC-019-AC-003** (SPEC-019-FR-004, SPEC-019-NFR-001) Given el archivo del flujo, When se inspecciona, Then declara permisos de solo lectura, fija cada acción por SHA, no usa secretos ni `pull_request_target`, comprueba la integridad de OpenCode y Playwright, y el producto no cambia.
 - **SPEC-019-AC-004** (SPEC-019-FR-005, SPEC-019-NFR-002) Given el trabajo del navegador, When termina, Then el recorrido pasa en ambos idiomas y anchos, y el flujo completo dura menos de 15 minutos.
 - **SPEC-019-AC-005** (SPEC-019-FR-006) Given la documentación, When se sigue para reproducir un fallo, Then las órdenes coinciden con las del flujo.
+- **SPEC-019-AC-006** (SPEC-019-FR-007) Given la prueba `test_unexpected_structures_close_with_a_controlled_error` de `tests/test_review_cost.py`, When el intérprete analiza el `motor.json` muy anidado o lanza `RecursionError`, Then el ensayo se cierra con un error controlado que nombra `motor.json` en ambos casos, la rama de `RecursionError` se comprueba de forma determinista y la prueba pasa con Python 3.11 y 3.14 en local y en el ejecutor.
 
 ## Compatibilidad
 
@@ -93,6 +96,8 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 2026-12-21. El responsable pidió redactar esta especificación. Probar el flujo en GitHub exige enviar una rama de prueba y abrir una propuesta de cambio contra `main`: cada push y la propuesta necesitan su autorización expresa, según la [regla XI](../constitution.md#xi-git-y-publicación).
 
 2026-12-21. El responsable delegó en el coordinador las decisiones abiertas. El flujo se ejecuta en los envíos a `main`, en las propuestas de cambio contra `main` y a petición manual. Las ramas de trabajo no lo ejecutan en cada envío, para no exigir un push por cada checkpoint. Exigirlo para integrar es un ajuste de GitHub que queda fuera de alcance: se recomendará al responsable cuando el flujo lleve tiempo estable.
+
+2026-12-21. La primera ejecución en la [propuesta de prueba](https://github.com/Zanwel/custodia/pull/1) pasó con Python 3.11 y falló con Python 3.14.10 en `test_review_cost`. La prueba analiza un `motor.json` con 100 000 niveles de anidamiento y espera `RecursionError`. En el equipo de desarrollo, con 3.14.4, se lanza; en el ejecutor, el análisis termina y el ensayo se cierra con «motor.json no es un objeto». Ambos son cierres controlados: el producto no tiene el defecto, la prueba depende del intérprete. Corregirla es necesario para cumplir AC-001 y pertenece al objetivo O1, así que se amplía el alcance con FR-007, AC-006 y la tarea T004. La especificación vuelve a revisión, según la [gestión de cambios](../workflow.md#gestión-de-cambios). T001 y T002 no estaban verificadas.
 
 ## Suposiciones
 

@@ -62,6 +62,7 @@ No cambian. El flujo usa las órdenes documentadas de la suite.
 - `custodia`: orden `test`.
 - `tests/panel_reasoning.py` y `tests/panel_reasoning.cjs`: recorrido de navegador.
 - `docs/development/setup.md`: requisitos del entorno.
+- `tests/test_review_cost.py`: prueba que depende del límite de recursión del intérprete (T004).
 
 ## Dependencias
 
@@ -78,7 +79,7 @@ Acciones `actions/checkout` y `actions/setup-python`, fijadas por SHA. OpenCode,
 
 ## Estrategia de implementación
 
-T001 crea el trabajo `suite`. T002 añade el trabajo `browser`. T003 documenta. La validación real de T001 y T002 necesita enviar una rama de prueba y abrir con ella una propuesta de cambio contra `main`, que es lo que dispara el flujo. Ambas acciones requieren la autorización del responsable. La propuesta se cierra sin integrar y la rama se elimina después, también con autorización.
+T001 crea el trabajo `suite`. T002 añade el trabajo `browser`. T003 documenta. T004 hace que `test_unexpected_structures_close_with_a_controlled_error` acepte los dos cierres controlados del `motor.json` muy anidado, por análisis completo o por `RecursionError`, y añade un caso que fuerza `RecursionError` con un doble de `json.loads` para que esa rama se compruebe siempre. La validación real de T001 y T002 necesita enviar una rama de prueba y abrir con ella una propuesta de cambio contra `main`, que es lo que dispara el flujo. Ambas acciones requieren la autorización del responsable. La propuesta se cierra sin integrar y la rama se elimina después, también con autorización.
 
 ## Estrategia de pruebas
 
