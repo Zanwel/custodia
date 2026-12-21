@@ -61,7 +61,7 @@ El responsable delegó en el coordinador, el 2026-12-21, las cinco decisiones. C
 - **SPEC-023-FR-003** (MUST) Definir en `CODE_OF_CONDUCT.md` un procedimiento privado de incidentes de conducta que no publique detalles ni datos personales: un issue sin detalles y un repositorio privado temporal, creado por el responsable e invitando solo a la persona que informa, para el intercambio, que se elimina al cerrar el incidente. El procedimiento declara sus límites: exige una cuenta de GitHub y el issue revela qué cuenta pidió el canal, aunque no el incidente.
 - **SPEC-023-FR-004** (MUST) Excluir `CLAUDE.local.md` en `.gitignore`, en cualquier carpeta, y actualizar la guía de Claude Code.
 - **SPEC-023-FR-005** (MUST) Registrar en las aclaraciones de esta especificación y en el roadmap que los perfiles de agentes no se versionan, y mantener sus exclusiones en `.gitignore`.
-- **SPEC-023-FR-006** (MUST) Retirar del roadmap las cinco decisiones pendientes y actualizar los documentos que remiten a ellas.
+- **SPEC-023-FR-006** (MUST) Retirar del roadmap las cinco decisiones pendientes y actualizar los documentos que remiten a ellas, incluidas las guías de Claude Code, Codex y OpenCode y la descripción del roadmap en `specs/README.md`.
 
 ## Requisitos no funcionales
 
@@ -89,7 +89,7 @@ El responsable delegó en el coordinador, el 2026-12-21, las cinco decisiones. C
 - **SPEC-023-AC-002** (SPEC-023-FR-002) Given el repositorio, When se consulta el aviso privado de vulnerabilidades en la API de GitHub, Then devuelve `{"enabled":true}`, y `SECURITY.md` explica cómo usarlo y qué versiones tienen soporte, sin remitir a decisiones pendientes.
 - **SPEC-023-AC-003** (SPEC-023-FR-003) Given `CODE_OF_CONDUCT.md`, When se lee su apartado de aplicación, Then describe el issue sin detalles, el repositorio privado temporal, su eliminación, los límites del procedimiento y el caso en que el responsable está implicado, sin datos personales.
 - **SPEC-023-AC-004** (SPEC-023-FR-004, SPEC-023-FR-005) Given un `CLAUDE.local.md` en la raíz y en una subcarpeta, When se ejecuta `git check-ignore`, Then ambos se ignoran, `.gitignore` conserva `.claude/`, `.codex/`, `.opencode/` y `.agents/`, y las aclaraciones de esta especificación y el roadmap registran que los perfiles no se versionan.
-- **SPEC-023-AC-005** (SPEC-023-FR-006, SPEC-023-NFR-001) Given el árbol de trabajo, When se ejecuta `grep -rniE "decisi(ón|ones) pendiente" README.md README.en.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md docs/`, Then no hay resultados; la sección «Decisiones pendientes del responsable del proyecto» del roadmap no tiene filas y remite a esta especificación; y `./custodia test` pasa.
+- **SPEC-023-AC-005** (SPEC-023-FR-006, SPEC-023-NFR-001) Given el árbol de trabajo, When se ejecuta `grep -rniE "decisi(ón|ones) pendiente" README.md README.en.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md docs/ specs/README.md`, Then no hay resultados; la sección «Decisiones pendientes del responsable del proyecto» del roadmap no tiene filas y remite a esta especificación; y `./custodia test` pasa.
 
 ## Compatibilidad
 
@@ -107,6 +107,8 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 2026-12-21. Ronda 1 de revisión. AC-001 compara `LICENSE` con la plantilla de GitHub, verificable antes de publicar; la detección en la página del repositorio queda como criterio de éxito. AC-005 fija la búsqueda exacta. El procedimiento de conducta declara que exige una cuenta de GitHub y que el issue revela la cuenta. Las versiones con soporte se precisan. La activación del aviso y el procedimiento de conducta se separan en dos tareas.
 
+2026-12-21. Ronda 2 de revisión. T004 incluye las guías de Codex y OpenCode y la segunda mención de la guía de Claude Code, que remiten a la decisión sobre los perfiles, y la descripción del roadmap en `specs/README.md`, que entra en la búsqueda de AC-005. La detección de la licencia tras publicar se anota en el registro de validación.
+
 ## Suposiciones
 
 - El titular de la cuenta del repositorio puede activar el aviso privado de vulnerabilidades con su sesión de `gh`.
@@ -114,5 +116,5 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 ## Criterios de éxito
 
-- La página del repositorio muestra la licencia MIT y el botón para informar de una vulnerabilidad.
+- La página del repositorio muestra la licencia MIT y el botón para informar de una vulnerabilidad. Tras la publicación autorizada de `main`, el coordinador consulta `gh api repos/Zanwel/custodia --jq .license.spdx_id` y anota el resultado en el registro de validación; si GitHub no detecta MIT, lo corrige con un cambio editorial.
 - El roadmap no tiene decisiones pendientes del responsable.

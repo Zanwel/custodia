@@ -54,7 +54,7 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 - Requisitos: SPEC-023-FR-004, SPEC-023-FR-005, SPEC-023-FR-006, SPEC-023-NFR-001
 - Criterios asociados: SPEC-023-AC-004, SPEC-023-AC-005
 - Dependencias: ninguna
-- Archivos: `.gitignore`, `docs/development/claude-code.md`, `specs/roadmap.md`
+- Archivos: `.gitignore`, `docs/development/claude-code.md`, `docs/development/codex.md`, `docs/development/opencode.md`, `specs/README.md`, `specs/roadmap.md`
 - Implementación: puntos 4 y 5 del diseño.
 - Aceptación: `git check-ignore` ignora `CLAUDE.local.md` en la raíz y en una subcarpeta; `.gitignore` conserva las exclusiones de perfiles; el roadmap no tiene decisiones pendientes y registra la de los perfiles; la búsqueda de SPEC-023-AC-005 no da resultados.
 - Validación: `./custodia test`, `git check-ignore` y la búsqueda de SPEC-023-AC-005

@@ -37,3 +37,48 @@
 No se consultó la API de GitHub (el estado actual del aviso privado y la licencia detectada), por la regla de no consumir servicios externos ni ampliar permisos. Las afirmaciones sobre el estado remoto del repositorio quedan sin comprobar y no bloquean esta ronda. No hay navegador ni cambios en `web/`.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-21
+
+- Especificación: SPEC-023
+- Alcance: spec.md, plan.md, tasks.md, analysis.md, checklists/requirements.md y la fila de specs/index.md
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: specs/023-gobierno-repositorio/{spec,plan,tasks,analysis}.md, checklists/requirements.md, specs/index.md, SECURITY.md, CODE_OF_CONDUCT.md, CONTRIBUTING.md, docs/development/{claude-code,codex,opencode}.md, specs/README.md
+- Commit revisado: 8560ceaae37c
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 | Pendiente en parte | AC-005 ya fija la expresión regular (singular y plural) y el alcance de la búsqueda. Sin embargo, esa búsqueda sobre `docs/` aún da resultados que ninguna tarea corrige (véase R2-01). Sigue sin decidirse qué se hace con `specs/README.md:15`, aunque queda fuera de la búsqueda de AC-005 (R2-02) |
+| R1-02 | Corregido | AC-001 se comprueba antes de publicar contra la plantilla de GitHub y la detección pasa a criterio de éxito. Queda un detalle menor (R2-03) |
+| R1-03 | Corregido | FR-003 y el plan declaran los límites: cuenta de GitHub obligatoria y el issue revela la cuenta. AC-003 lo comprueba |
+| R1-04 | Corregido | `docs/development/claude-code.md` figura en los componentes afectados y en T004, y AC-004 comprueba el registro de la decisión sobre los perfiles |
+| R1-05 | Corregido | FR-002 y el plan precisan que las correcciones van a `main` y a una release nueva, y cómo se distribuyen |
+| R1-06 | Corregido | La activación y SECURITY.md (T002) quedan separadas del procedimiento de conducta (T003); la recuperación del plan lo recoge |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 8560ceaae37c y el árbol está limpio |
+| `./custodia test` | 582 pruebas, OK (1 omitida) |
+| `grep -rniE "decisi(ón|ones) pendiente" README.md README.en.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md docs/` (AC-005 antes de implementar) | Resultados esperados en CONTRIBUTING.md:5, SECURITY.md:11, CODE_OF_CONDUCT.md:23 y docs/development/claude-code.md:14 y :62, cubiertos por T001 a T004. Además, docs/development/codex.md:61 y docs/development/opencode.md:13, que ninguna tarea toca |
+| Trazabilidad y consistencia entre artefactos | 6 FR y 1 NFR con criterio y tarea; las cuatro tareas coinciden con el plan, los componentes y las aclaraciones; la fila del índice (IN_SPEC_REVIEW, Proceso) coincide con spec.md |
+| Contraste con la constitución | Sin conflictos: la única acción externa es la activación delegada del aviso y publicar sigue sujeto a XI.2 |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `spec.md:92`, `plan.md:57`, `tasks.md:55`, `docs/development/codex.md:61`, `docs/development/opencode.md:13` | SPEC-023-AC-005, SPEC-023-FR-006 | AC-005 exige cero resultados bajo `docs/`, pero `codex.md:61` y `opencode.md:13` dicen que los perfiles versionados de agentes son una decisión pendiente. Ni los componentes afectados ni los archivos de T004 los incluyen, así que ejecutar las tareas tal como están deja AC-005 sin cumplirse y deja guías contradiciendo la decisión de no versionar perfiles | Añadir `docs/development/codex.md` y `docs/development/opencode.md` a los componentes afectados, al punto 4 del diseño y a los archivos y la aceptación de T004 (guía de Claude Code, FR-004/FR-005), indicando que el perfil no se versiona y por qué |
+| R2-02 | LOW | `specs/README.md:15`, `specs/roadmap.md:5` | SPEC-023-FR-006 | `specs/README.md` describe el roadmap como «Propuestas y decisiones pendientes». Tras vaciar la sección puede quedar impreciso, y la especificación no lo menciona ni lo excluye expresamente de AC-005 | Anotar en las aclaraciones o en el plan que `specs/README.md` se deja tal cual (porque el roadmap sigue acogiendo propuestas) o ajustarlo en T004 |
+| R2-03 | LOW | `spec.md:84`, `spec.md:86`, `spec.md:113` | SPEC-023-AC-001 | Si GitHub no detecta MIT tras publicar, el criterio de éxito falla y no se declara qué ocurre ni dónde se registra la comprobación posterior a la publicación | Indicar que la detección se comprueba tras la publicación autorizada y se anota en la auditoría final o en una nota fechada; si no se detecta, se abre una corrección menor sobre `LICENSE` |
+
+### Limitaciones
+
+No se consultó la API de GitHub (estado del aviso privado, plantilla `licenses/mit` ni licencia detectada), por la regla de no consumir servicios externos ni ampliar permisos. Esas afirmaciones quedan sin comprobar y no bloquean la ronda. No hay navegador ni cambios en `web/`.
+
+- Veredicto: CHANGES_REQUESTED

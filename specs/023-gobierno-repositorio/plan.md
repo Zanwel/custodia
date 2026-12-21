@@ -34,7 +34,9 @@ Los documentos de la comunidad están en la raíz y `tests/test_docs.py` comprue
 | `SECURITY.md` | Aviso privado de vulnerabilidades y versiones con soporte |
 | `CODE_OF_CONDUCT.md` | Procedimiento privado de incidentes |
 | `.gitignore` | Exclusión de `CLAUDE.local.md` |
-| `docs/development/claude-code.md` | Exclusión vigente |
+| `docs/development/claude-code.md` | Exclusión vigente y perfiles sin versionar |
+| `docs/development/codex.md`, `docs/development/opencode.md` | Perfiles sin versionar |
+| `specs/README.md` | Descripción del roadmap |
 | `specs/roadmap.md` | Sin decisiones pendientes |
 | Ajustes del repositorio en GitHub | Aviso privado de vulnerabilidades activado |
 
@@ -43,7 +45,7 @@ Los documentos de la comunidad están en la raíz y `tests/test_docs.py` comprue
 1. **Licencia.** `LICENSE` con el texto MIT estándar, `Copyright (c) 2026 Zanwel`. Una sección «Licencia» al final de cada README, con el mismo contenido en los dos idiomas. `CONTRIBUTING.md` sustituye la frase de la decisión pendiente por la licencia de las contribuciones.
 2. **Vulnerabilidades.** `gh api -X PUT repos/Zanwel/custodia/private-vulnerability-reporting` y comprobación con `gh api repos/Zanwel/custodia/private-vulnerability-reporting`, que debe devolver `{"enabled":true}`. `SECURITY.md` explica que se informa desde la pestaña «Security» con «Report a vulnerability», que solo el responsable ve el aviso y qué no publicar. Las correcciones se publican en `main` y en una release nueva; `custodia update` las distribuye desde `main` y no se corrigen releases anteriores.
 3. **Conducta.** `CODE_OF_CONDUCT.md`: issue «Solicitud de canal privado de conducta» sin detalles; el responsable crea un repositorio privado temporal e invita solo a quien informa; los detalles se comparten allí; el repositorio se elimina al cerrar el incidente. El apartado declara que el procedimiento exige una cuenta de GitHub y que el issue revela qué cuenta pidió el canal. Si el responsable está implicado, se usa la denuncia de abuso de GitHub.
-4. **Exclusiones.** `CLAUDE.local.md` en la sección de perfiles de `.gitignore`. La guía de Claude Code dice que el archivo ya está excluido.
+4. **Exclusiones.** `CLAUDE.local.md` en la sección de perfiles de `.gitignore`. La guía de Claude Code dice que el archivo ya está excluido. Las guías de Claude Code, Codex y OpenCode dicen que los perfiles de agentes no se versionan, con enlace a esta especificación. `specs/README.md` describe el roadmap como propuestas sin especificación aprobada y decisiones del responsable.
 5. **Roadmap.** La sección de decisiones pendientes se conserva sin filas, porque `borradores/` enlaza su ancla, con una frase que remite a esta especificación y resume las cinco decisiones, incluida la de no versionar los perfiles.
 
 ## Flujo de datos
@@ -78,7 +80,7 @@ T001 declara la licencia. T002 activa el aviso privado y actualiza `SECURITY.md`
 
 ## Estrategia de pruebas
 
-`./custodia test` para enlaces, anclas y sincronía de los README. `LICENSE` frente a la plantilla de `gh api licenses/mit`. `git check-ignore` con archivos `CLAUDE.local.md` temporales en la raíz y en una subcarpeta. La API de GitHub para el aviso privado. La búsqueda exacta de AC-005.
+`./custodia test` para enlaces, anclas y sincronía de los README. `LICENSE` frente a la plantilla de `gh api licenses/mit`. `git check-ignore` con archivos `CLAUDE.local.md` temporales en la raíz y en una subcarpeta. La API de GitHub para el aviso privado. La búsqueda exacta de AC-005. Tras publicar, la licencia detectada, anotada en el registro de validación.
 
 ## Seguridad
 

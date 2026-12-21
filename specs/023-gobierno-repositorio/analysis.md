@@ -31,6 +31,8 @@ Las cuatro tareas son independientes. SPEC-023 no depende de otras especificacio
 
 Ronda 1 de revisión. R1-01: AC-005 fija la búsqueda exacta. R1-02: AC-001 se verifica antes de publicar. R1-03: el procedimiento de conducta declara sus límites. R1-04: AC-004 comprueba el registro de la decisión sobre los perfiles. R1-05: se precisan las versiones con soporte. R1-06: T002 se divide en dos tareas.
 
+Ronda 2 de revisión. R2-01: T004 incluye las guías de Codex y OpenCode. R2-02: `specs/README.md` entra en T004 y en la búsqueda de AC-005. R2-03: la detección de la licencia tras publicar se anota en el registro de validación.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH. Puede pasar a revisión de especificación.
