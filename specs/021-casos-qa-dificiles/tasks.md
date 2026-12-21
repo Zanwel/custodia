@@ -4,9 +4,9 @@
 
 Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T002.
 
-### [ ] T001 — Crear las familias G a K con sus oráculos
+### [x] T001 — Crear las familias G a K con sus oráculos
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-021-FR-001, SPEC-021-FR-002, SPEC-021-FR-003, SPEC-021-NFR-001, SPEC-021-NFR-002
 - Criterios asociados: SPEC-021-AC-001, SPEC-021-AC-004, SPEC-021-AC-005
 - Dependencias: ninguna
@@ -16,7 +16,7 @@ Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T
 - Validación: `python3 -m unittest discover -s tests -p test_review_hard_cases.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: 2741671ed5d9
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Crear el piloto del conjunto difícil
 
