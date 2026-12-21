@@ -78,9 +78,9 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Commit: 202ba1e7d247
 - QA: [revisión](reviews/T005-review.md)
 
-### [ ] T006 — Clasificar y registrar el resultado
+### [x] T006 — Clasificar y registrar el resultado
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-016-FR-005, SPEC-016-FR-006, SPEC-016-FR-007
 - Criterios asociados: SPEC-016-AC-003, SPEC-016-AC-004
 - Dependencias: T005
@@ -90,4 +90,4 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Validación: `./custodia test`
 - Evidencias: registro de validación actualizado.
 - Commit: 2af03b8f6699
-- QA: pendiente
+- QA: [revisión](reviews/T006-review.md)
