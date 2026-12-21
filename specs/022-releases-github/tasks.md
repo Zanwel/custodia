@@ -50,7 +50,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 
 ### [ ] T004 — Publicar las versiones existentes
 
-- Estado: IN_PROGRESS
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-022-FR-006, SPEC-022-NFR-001
 - Criterios asociados: SPEC-022-AC-005
 - Dependencias: T001, T002, T003

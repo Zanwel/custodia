@@ -234,3 +234,30 @@ La versión final del flujo, con un grupo de concurrencia propio para cada ejecu
 
 El flujo no mide el rendimiento ni sustituye a las pruebas con inferencia real.
 
+## Releases en GitHub (SPEC-022)
+
+El 2026-12-21, con autorización del responsable, se enviaron las etiquetas `v2.0.0` a `v2.8.1` y se crearon sus releases con `python3 tests/release_notes.py --ref origin/main publicar vX.Y.Z` desde el equipo del coordinador. Las 18 [releases](https://github.com/Zanwel/custodia/releases) tienen el título «Custodia X.Y.Z» y las notas de su sección del registro. La 2.8.1 quedó marcada como la más reciente. Repetir la publicación de `v2.8.1` editó su release sin crear otra, y sus notas coinciden con la salida de `notas 2.8.1`.
+
+| Versión | Commit | Regla |
+| --- | --- | --- |
+| 2.8.1 | `487ffe4` | verificada |
+| 2.8.0 | `72b8091` | verificada |
+| 2.7.1 | `c0ab6b4` | verificada |
+| 2.7.0 | `afbaed9` | verificada |
+| 2.6.0 | `0ee852d` | verificada |
+| 2.5.5 | `c5e165a` | verificada |
+| 2.5.4 | `7ba1fc0` | verificada |
+| 2.5.3 | `92768e1` | verificada |
+| 2.5.2 | `b079e50` | verificada |
+| 2.5.1 | `397baf2` | verificada |
+| 2.5.0 | `8925a12` | verificada |
+| 2.4.0 | `891aba1` | verificada |
+| 2.3.0 | `7811567` | verificada |
+| 2.2.2 | `d201d1d` | verificada |
+| 2.2.1 | `506a9d2` | verificada |
+| 2.2.0 | `b15dae7` | citada |
+| 2.1.0 | `6041679` | citada |
+| 2.0.0 | `065e121` | citada |
+
+Las notas de 2.1.0 y 2.2.0 enlazan a `main` en los documentos que no existían en esos commits. El flujo `.github/workflows/release.yml` aún no se ha ejecutado en GitHub: lo hará por primera vez con la etiqueta de la versión de SPEC-022.
+
