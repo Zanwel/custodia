@@ -34,7 +34,7 @@ Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T
 
 ### [ ] T003 — Documentar el conjunto difícil y su piloto
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-021-FR-006
 - Criterios asociados: SPEC-021-AC-003
 - Dependencias: T002
@@ -43,5 +43,5 @@ Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T
 - Aceptación: la guía coincide con las opciones, los códigos y el criterio implementados, y la suite documental pasa.
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
-- Commit: pendiente
+- Commit: 3562674fb3f0
 - QA: pendiente
