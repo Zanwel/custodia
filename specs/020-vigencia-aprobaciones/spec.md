@@ -1,7 +1,7 @@
 # SPEC-020 · Detección de aprobaciones invalidadas
 
 - Identificador: SPEC-020
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
@@ -49,11 +49,12 @@ Cada especificación acumula varias revisiones, y las tareas posteriores tocan a
 
 ## Requisitos funcionales
 
-- **SPEC-020-FR-001** (MUST) Para cada especificación activa, tomar la última ronda `APPROVED` de cada revisión, su commit revisado y su alcance: los archivos de la tarea en `tasks.md` o los artefactos de la especificación en la revisión de especificación.
+- **SPEC-020-FR-001** (MUST) Para cada especificación activa, tomar la última ronda de cada informe de revisión, si su veredicto es `APPROVED`, con su commit revisado y su alcance: en una tarea, los archivos de su campo `Archivos` y su sección de `tasks.md`; en la revisión de especificación, los artefactos de la carpeta salvo `reviews/`; en la auditoría final, esos artefactos más los archivos de todas sus tareas.
 - **SPEC-020-FR-002** (MUST) Listar los commits posteriores al commit revisado que modifican archivos de ese alcance.
-- **SPEC-020-FR-003** (MUST) Descartar los cambios no invalidantes de la política: el propio informe, las líneas de estado, casilla, `Commit`, `QA` y `- Bloqueo:` de `tasks.md`, la fila del índice, los ajustes administrativos de versionado y los commits editoriales aprobados.
-- **SPEC-020-FR-004** (MUST) Informar por cada revisión si tiene candidatos, con los commits y archivos implicados, y terminar con un código distinto cuando haya alguno.
+- **SPEC-020-FR-003** (MUST) Descartar los cambios que la [política de QA](../qa-policy.md#invalidación) declara no invalidantes, con los campos que el [registro de QA](../workflow.md#commits-e-integración) permite actualizar: los informes de `reviews/`; en `tasks.md`, las casillas y las líneas `Estado`, `Commit`, `QA` y `- Bloqueo:` de cualquier tarea; en `spec.md`, las líneas `- Estado:`, `- Bloqueo:` y `- Versión:`; la fila de la especificación en el índice; los ajustes administrativos de versionado y los commits editoriales aprobados.
+- **SPEC-020-FR-004** (MUST) Informar por cada revisión si está vigente o tiene candidatos, con los commits y archivos implicados. Terminar con código 0 sin candidatos ni errores y con código 1 si hay candidatos.
 - **SPEC-020-FR-005** (MUST) Documentar en el flujo cuándo ejecutarla y cómo registrar la decisión del coordinador.
+- **SPEC-020-FR-006** (MUST) Informar como error de la revisión, sin detener las demás, un informe sin commit revisado, un commit revisado ausente o ajeno a la historia de `HEAD` y un alcance de tarea vacío. Terminar entonces con código 2, que prevalece sobre el 1, igual que ante un uso incorrecto.
 
 ## Requisitos no funcionales
 
@@ -66,6 +67,11 @@ Cada especificación acumula varias revisiones, y las tareas posteriores tocan a
 ## Casos límite
 
 - Una revisión cita un commit que no está en la historia de `HEAD`: se informa como error, no como aprobación vigente.
+- El campo `Archivos` no contiene rutas entre comillas invertidas: el alcance queda vacío y se informa como error, nunca como vigente.
+- Una entrada de `Archivos` es una carpeta: cubre todos los archivos que contiene.
+- Un archivo del alcance se borra o se renombra: el commit se informa como candidato con la ruta original.
+- Un commit de fusión cambia un archivo del alcance respecto de su primer padre: se informa como candidato.
+- El cambio de `- Versión:` en `spec.md` es la primera asignación o un recálculo: se descarta en las revisiones de tarea y de especificación, porque la primera asignación la examina la auditoría final.
 - Un commit mezcla líneas administrativas y de contenido en `tasks.md`: se informa como candidato.
 - Una tarea posterior de la misma especificación modifica un archivo de una tarea anterior: se informa como candidato para que decida el coordinador.
 
@@ -80,6 +86,7 @@ Cada especificación acumula varias revisiones, y las tareas posteriores tocan a
 - **SPEC-020-AC-003** (SPEC-020-FR-003) Given un commit de registro que también cambia el campo `Archivos`, When se ejecuta, Then lo informa como candidato.
 - **SPEC-020-AC-004** (SPEC-020-NFR-001) Given el repositorio actual, When se ejecuta, Then termina en menos de cinco segundos sin cambiar el árbol ni el índice.
 - **SPEC-020-AC-005** (SPEC-020-FR-005) Given el flujo de trabajo, When se consulta la convergencia, Then indica ejecutar la comprobación y registrar la decisión sobre cada candidato.
+- **SPEC-020-AC-006** (SPEC-020-FR-006) Given un informe sin commit revisado, otro con un commit ajeno a la historia y una tarea sin rutas en `Archivos`, When se ejecuta, Then informa cada error con su revisión, sigue con las demás y termina con código 2.
 
 ## Compatibilidad
 
@@ -93,7 +100,7 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 ## Suposiciones
 
-- Las líneas administrativas de `tasks.md` se pueden reconocer por su prefijo de campo. Se confirmará en el plan con el historial de SPEC-016 y SPEC-017.
+- Las líneas administrativas de `tasks.md` se pueden reconocer por su prefijo de campo. Confirmada el 2026-12-21 con `git log -p` sobre los `tasks.md` de SPEC-016 y SPEC-017: las 165 líneas cambiadas en los registros de estado empiezan por la casilla o por `Estado`, `Commit`, `QA` y `- Bloqueo:`. Las ocho restantes crean o corrigen tareas.
 
 ## Criterios de éxito
 

@@ -7,12 +7,12 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 ### [ ] T001 — Listar las aprobaciones con cambios posteriores
 
 - Estado: PENDING
-- Requisitos: SPEC-020-FR-001, SPEC-020-FR-002, SPEC-020-FR-003, SPEC-020-FR-004, SPEC-020-NFR-001
-- Criterios asociados: SPEC-020-AC-001, SPEC-020-AC-002, SPEC-020-AC-003, SPEC-020-AC-004
+- Requisitos: SPEC-020-FR-001, SPEC-020-FR-002, SPEC-020-FR-003, SPEC-020-FR-004, SPEC-020-FR-006, SPEC-020-NFR-001
+- Criterios asociados: SPEC-020-AC-001, SPEC-020-AC-002, SPEC-020-AC-003, SPEC-020-AC-004, SPEC-020-AC-006
 - Dependencias: ninguna
 - Archivos: `tests/vigencia.py`, `tests/test_vigencia.py`
 - Implementación: orden de solo lectura según el diseño del plan, con alcance por tipo de revisión, clasificación de cambios no invalidantes y códigos de salida 0, 1 y 2.
-- Aceptación: los repositorios temporales de cada caso dan la clasificación y el código esperados, sin cambios en el árbol ni en el índice, y la orden termina en menos de cinco segundos sobre el repositorio.
+- Aceptación: los repositorios temporales de cada caso, incluidos los errores, dan la clasificación y los códigos 0, 1 y 2 esperados, sin cambios en el árbol ni en el índice. Sobre el repositorio real, la orden termina en menos de cinco segundos sin modificarlo.
 - Validación: `python3 -m unittest discover -s tests -p test_vigencia.py`, `python3 tests/vigencia.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: pendiente

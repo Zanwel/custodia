@@ -37,20 +37,20 @@ Una orden de desarrollo, `python3 tests/vigencia.py`, recorre las especificacion
 ## Diseño propuesto
 
 1. **Especificaciones activas.** Leer `specs/index.md` y quedarse con las filas en `DRAFT`, `IN_SPEC_REVIEW`, `CHANGES_REQUESTED`, `READY`, `IN_PROGRESS`, `IN_FINAL_REVIEW` o `BLOCKED`. Las verificadas, canceladas y sustituidas se omiten.
-2. **Aprobaciones vigentes.** Por cada informe de `reviews/`, tomar la última ronda. Solo cuenta si su veredicto es `APPROVED`. Su commit revisado debe ser antecesor de `HEAD`; si no lo es o falta, se informa un error de esa revisión.
+2. **Aprobaciones vigentes.** Por cada informe de `reviews/`, tomar la última ronda. Solo cuenta si su veredicto es `APPROVED`: si la última ronda pide cambios, la revisión no tiene aprobación vigente y se omite. El commit revisado debe existir y ser antecesor de `HEAD`; si falta o no lo es, se informa un error de esa revisión.
 3. **Alcance.**
-   - Tarea: las rutas entre comillas invertidas del campo `Archivos` y la expresión «ambos README», que equivale a `README.md` y `README.en.md`, más la propia sección de la tarea en `tasks.md`.
+   - Tarea: las rutas entre comillas invertidas del campo `Archivos` y la expresión «ambos README», que equivale a `README.md` y `README.en.md`, más la propia sección de la tarea en `tasks.md`. Una ruta que termina en `/` cubre la carpeta. Si no queda ninguna ruta, es un error de esa revisión.
    - Especificación: los artefactos de la carpeta salvo `reviews/`.
-   - Auditoría final: cualquier archivo.
+   - Auditoría final: los artefactos de la carpeta salvo `reviews/` más la unión de los campos `Archivos` de todas sus tareas.
 4. **Candidatos.** `git rev-list --reverse SHA..HEAD -- rutas` da los commits. Para cada commit y archivo se descarta el cambio si:
    - el commit contiene la línea `Revisión editorial: APPROVED`;
    - el archivo es un informe de `reviews/`;
-   - en `tasks.md`, la sección de la tarea solo cambia en su casilla y en las líneas `Estado`, `Commit`, `QA` y `- Bloqueo:`. Se compara el texto de la sección antes y después del commit sin esas líneas;
-   - en `spec.md`, solo cambian las líneas `- Estado:`, `- Versión:` y `- Bloqueo:`;
+   - en `tasks.md`, solo cambian casillas y líneas `Estado`, `Commit`, `QA` y `- Bloqueo:`. En una revisión de tarea se compara solo su sección; en las de especificación y auditoría, el archivo entero. Se compara el texto antes y después del commit sin esas líneas;
+   - en `spec.md`, solo cambian las líneas `- Estado:`, `- Versión:` y `- Bloqueo:`. El estado y el bloqueo son los campos del [registro de QA](../workflow.md#commits-e-integración). La versión, incluida su primera asignación, es un ajuste de versionado que examina la auditoría final;
    - en `specs/index.md`, solo cambia la fila de la especificación;
    - es un ajuste de versionado: la asignación `VERSION` de `core/common.py`, la fila `Versión` de `docs/reference/configuration.md` o los encabezados de versión de `CHANGELOG.md`.
-   Cualquier otra línea modificada convierte el cambio en candidato.
-5. **Salida.** Una línea por revisión: `vigente`, `candidatos` con los SHA cortos y las rutas, o `error` con el motivo. Código 0 sin candidatos ni errores, 1 con candidatos y 2 con errores o uso incorrecto.
+   Cualquier otra línea modificada convierte el cambio en candidato. Un borrado o un renombrado se informa con la ruta original. Un commit de fusión se compara con su primer padre.
+5. **Salida.** Una línea por revisión: `vigente`, `candidatos` con los SHA cortos y las rutas, o `error` con el motivo. Código 0 sin candidatos ni errores, 1 con candidatos y 2 con algún error o uso incorrecto. El 2 prevalece sobre el 1.
 
 ## Flujo de datos
 
@@ -83,7 +83,7 @@ T001 implementa la orden y sus pruebas. T002 actualiza el flujo, la guía de pru
 
 ## Estrategia de pruebas
 
-`tests/test_vigencia.py` crea repositorios temporales con un índice, una especificación activa, una tarea aprobada y commits posteriores de cada clase. Comprueba el código de salida, la clasificación y que el árbol y el índice de Git no cambian. Una prueba mide la ejecución sobre el repositorio real.
+`tests/test_vigencia.py` crea repositorios temporales con un índice, una especificación activa, una tarea aprobada y commits posteriores de cada clase. Comprueba el código de salida, la clasificación, los errores, las carpetas, los borrados, las fusiones y que el árbol y el índice de Git no cambian. Una prueba ejecuta la orden sobre el repositorio real y solo afirma la duración y la inmutabilidad, porque su código de salida depende del estado de las especificaciones activas.
 
 ## Seguridad
 
