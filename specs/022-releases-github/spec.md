@@ -1,13 +1,13 @@
 # SPEC-022 · Versiones publicadas en GitHub
 
 - Identificador: SPEC-022
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: SPEC-019
 - Relacionadas: SPEC-011
 - Incremento: PATCH
-- Versión: pendiente
+- Versión: 2.8.2
 
 ## Contexto
 
