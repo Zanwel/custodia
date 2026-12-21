@@ -20,7 +20,7 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 
 ### [ ] T002 — Integrar la comprobación en el flujo
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-020-FR-005
 - Criterios asociados: SPEC-020-AC-005
 - Dependencias: T001
