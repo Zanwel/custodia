@@ -20,7 +20,7 @@ Secuenciales por archivos compartidos.
 
 ### [ ] T002 — Medir y publicar el coste por nivel en el panel
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-017-FR-006, SPEC-017-NFR-001
 - Criterios asociados: SPEC-017-AC-004
 - Dependencias: T001
@@ -29,5 +29,5 @@ Secuenciales por archivos compartidos.
 - Aceptación: las cifras se conservan al reiniciar, con separación de niveles y de políticas, y se distinguen cero, ausencia y cobertura parcial. El panel no desborda en los anchos probados.
 - Validación: `python3 -m unittest discover -s tests -p test_reasoning.py`, `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_reasoning.py`, `./custodia test`
 - Evidencias: pruebas en el commit y navegador en el registro.
-- Commit: pendiente
+- Commit: 857ad2526917
 - QA: pendiente
