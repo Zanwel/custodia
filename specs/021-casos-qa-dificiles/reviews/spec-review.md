@@ -40,3 +40,56 @@
 Es una revisión de especificación: no se ha implementado nada, y la viabilidad de los oráculos de G a K y del saneado de sus recibos solo puede juzgarse con el código futuro. No se ha ejecutado inferencia real. Los artefactos de SDD pasan `tests/test_docs.py` dentro de la suite. Ninguna limitación bloquea la aceptación, pero R1-01 impide aprobar.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-21
+
+- Especificación: SPEC-021
+- Alcance: fases 1 a 6 (`spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `checklists/requirements.md`) y tratamiento de los hallazgos de la ronda 1
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/021-casos-qa-dificiles/spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `checklists/requirements.md`, contrastados con `tests/review_cases.py`, `tests/review_trial.py`, `tests/live_review.py`, `tests/live_engine.py` y `core/office.py`
+- Commit revisado: e9eb3d983e2f
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 | Corregido | El conjunto no entra en la matriz: `live_review.py` no se toca y `CASES`, `Run` y `check_coverage` siguen siendo A a F. El piloto propio evita la generalización. Decisión registrada en las aclaraciones y en el plan |
+| R1-02 | Corregido | El plan fija `visual`, `qa`, `audit`, `mode` y peso de cada familia. La "fase" ya no existe porque no hay `CASES` |
+| R1-03 | Corregido | El plan enumera la interfaz completa de `HardInstance` y del módulo (`FAMILIES`, `ATTRIBUTES`, `INSTANCES`, `DELIVERIES`, `expected`, `instance`, `attributes`, `project_data`, `build`, `public_passes`, `oracle_passes`, `verify`). La vista ciega no se usa |
+| R1-04 | Corregido | `expected(family, delivery)` modela K sin "defectuosa". FR-002, los casos límite y AC-003 cubren la puntuación del rechazo de K |
+| R1-05 | Corregido | La compatibilidad reconoce que cambian los bytes de `review_trial.py` y la huella de SPEC-016. Contrastado: SPEC-016 T005 sigue `BLOCKED`. La huella del piloto incluye el módulo nuevo (con la salvedad de R2-01) |
+| R1-06 | Corregido | El piloto de saturación tiene calendario (40 revisiones), puntuación por oráculo, tratamiento de inconclusas y de rechazos sin fundamento, y su criterio (FR-005, FR-006, plan 5 a 7) |
+| R1-07 | Corregido | FR-006 usa la tasa de errores y el ruido consta en Riesgos y en Suposiciones |
+| R1-08 | Corregido | AC-005 verifica la invariante del oráculo |
+| R1-09 | Corregido | Compatibilidad, Riesgos y AN-02 tratan el orden de integración con SPEC-016 |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD en e9eb3d983e2f, árbol limpio |
+| `./custodia test` | 491 pruebas, OK (1 omitida). Incluye `tests/test_docs.py` con los artefactos SDD |
+| Lectura de `review_trial.py` (`seed`, `review`, `decided`, `fingerprint`) | `session` es una extracción viable del bucle de `review`: `seed` solo usa `build` y `project_data`. `decided(variant)` se puede sustituir por `nullcontext` para usar la política de producción |
+| Lectura de `review_cases.py` | Verificación en Bubblewrap mediante `core.sandbox`. Los atributos, `COMMAND` y el commit neutro son replicables para varios archivos |
+| Lectura de `live_review.local_environment`, `local_checks` y `live_engine.reservation` | Existen y cubren AC-006: entrada temporal, motor local, ocupación y reserva. Reutilizables sin tocar `live_review.py` |
+| Lectura de `core/office.py` (`QA_GATE`) | Un aprobado seguido de dos comprobaciones fallidas devuelve `QA_GATE`, que `review` traduce a `OK` con `intercepted` |
+| Cobertura de requisitos y criterios | 6 FR y 3 NFR con criterio y tarea, 6 AC con tarea, sin referencias rotas. Coherente con `analysis.md` |
+| Cumplimiento de la constitución | Sin conflicto: sin publicación, sin cambios en el producto, motor real sujeto a autorización, datos sintéticos |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `plan.md:60` | SPEC-021-FR-005, SPEC-021-NFR-003 | La huella del estado del piloto incluye `review_hard_cases.py`, `hard_pilot.py` y la configuración, pero no `review_trial.py` (que contiene `session`) ni identifica la política de producción que se está midiendo. El piloto dura horas y puede reanudarse tras cambiar esa política o la sesión: se mezclarían revisiones de políticas distintas bajo un mismo veredicto | Incluir en la huella los bytes de `review_trial.py` y la versión o los bytes de `core/reasoning.py`, y reflejarlo en la prueba de reanudación de T002 |
+| R2-02 | LOW | `spec.md:7` | Trazabilidad | Las dependencias declaradas son SPEC-008 y SPEC-010, pero NFR-003 exige la reserva de SPEC-012 y la política que se mide es la de SPEC-017 (2.7.0). Ninguna aparece como dependencia ni relacionada | Añadir SPEC-012 a Dependencias y SPEC-017 a Relacionadas, y el índice en consecuencia |
+| R2-03 | LOW | `plan.md:56-57` | SPEC-021-FR-006 | El criterio suma los errores por aprobar una defectuosa y por rechazar una correcta. Un revisor excesivamente estricto, sin dificultad real de los defectos, produciría un 50 % de errores y un veredicto apto. La tasa agregada no distingue esos dos casos | Informar de los errores separados por tipo (aprobada defectuosa, rechazada correcta o alternativa) en la salida del piloto, y declarar en la guía que un apto dominado por rechazos de correctas exige revisar los resultados antes de gastar un ensayo |
+| R2-04 | LOW | `plan.md:54-56` | SPEC-021-FR-005 | El plan no dice qué hace `session` con la precondición de política adaptativa y niveles que hoy valida `review`, ni cómo puntúa el piloto un `QA_GATE` (aprobado e interceptado), que `review` registra como `OK` con `intercepted`. En G a K las pruebas públicas pasan en ambas entregas, así que es improbable, pero el caso queda indefinido | Indicar dónde vive la validación de la configuración y que un aprobado interceptado cuenta como `OK` del revisor (es decir, igual que un aprobado) |
+| R2-05 | LOW | `spec.md:19`, `plan.md:50` | SPEC-021-FR-001 | El Problema afirma que falta la recuperación, pero F ya cubre una reanudación con error de límite. La familia I no explica qué cubre de nuevo (duplicados desde un diario) frente a F | Aclarar en el plan la diferencia de I respecto de F, o ajustar el Problema |
+
+### Limitaciones
+
+Es una revisión de especificación: no se ha implementado nada, así que la viabilidad de los oráculos de G a K, la ausencia de pistas en sus nombres frente a `LEAKS` y `HINTS` (que incluyen palabras comunes como modo, sesión, alto y bajo) y la calibración real del umbral solo pueden juzgarse con el código y el piloto autorizado. No se ha ejecutado inferencia real. Ninguna limitación bloquea la aceptación. Los hallazgos MEDIUM y LOW pueden resolverse durante T001 y T002 sin devolver la especificación a revisión, porque no cambian requisitos ni criterios.
+
+- Veredicto: APPROVED
