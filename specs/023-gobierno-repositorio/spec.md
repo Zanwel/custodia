@@ -1,13 +1,13 @@
 # SPEC-023 · Decisiones de gobierno del repositorio
 
 - Identificador: SPEC-023
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
 - Relacionadas: SPEC-005, SPEC-022
 - Incremento: PATCH
-- Versión: pendiente
+- Versión: 2.9.2
 
 ## Contexto
 

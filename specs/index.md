@@ -26,7 +26,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-020 | Detección de aprobaciones invalidadas | VERIFIED | Proceso | ninguna | [spec.md](020-vigencia-aprobaciones/spec.md) | [revisión final](020-vigencia-aprobaciones/reviews/final-review.md) |
 | SPEC-021 | Casos de QA más difíciles para el banco de revisión | VERIFIED | Funcionalidad | SPEC-008, SPEC-010 | [spec.md](021-casos-qa-dificiles/spec.md) | [revisión final](021-casos-qa-dificiles/reviews/final-review.md) |
 | SPEC-022 | Versiones publicadas en GitHub | VERIFIED | Proceso | SPEC-019 | [spec.md](022-releases-github/spec.md) | [revisión final](022-releases-github/reviews/final-review.md) |
-| SPEC-023 | Decisiones de gobierno del repositorio | IN_PROGRESS | Proceso | ninguna | [spec.md](023-gobierno-repositorio/spec.md) | — |
+| SPEC-023 | Decisiones de gobierno del repositorio | IN_FINAL_REVIEW | Proceso | ninguna | [spec.md](023-gobierno-repositorio/spec.md) | — |
 
 ## Notas
 

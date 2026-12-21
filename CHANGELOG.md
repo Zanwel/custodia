@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 2.9.2 · 2026-12-21
+
+- Incremento: PATCH
+- Especificaciones: SPEC-023
+
+- [SPEC-023](specs/023-gobierno-repositorio/spec.md) cierra las cinco decisiones de gobierno pendientes del roadmap sin cambiar el producto. `f8c7be2` declara la licencia MIT. `2ba0dbb` activa el aviso privado de vulnerabilidades de GitHub y actualiza la política de seguridad con las versiones con soporte. `35b4c19` define un procedimiento privado para los incidentes de conducta. `eecdf5b` excluye `CLAUDE.local.md` en `.gitignore`, registra que los perfiles de agentes no se versionan y deja el roadmap sin decisiones pendientes.
+
 ## 2.9.1 · 2026-12-21
 
 - Incremento: PATCH
