@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 2.9.0 · 2026-12-21
+
+- Incremento: MINOR
+- Especificaciones: SPEC-018
+
+- [SPEC-018](specs/018-ensayo-real-adaptativo/spec.md) mide con el motor local si el razonamiento Adaptativo de tres niveles compensa frente a un nivel fijo, sin cambiar la política de producción. `81dc9ee` añade `tests/adaptive_trial.py`, que ejecuta los escenarios sencillo, de auditoría y exigente con Bajo fijo, Muy alto fijo y Adaptativo en copias independientes, con oráculos reservados. `7805fb8` y `7c17150` añaden los agregados por plan, la regla de decisión fijada antes de medir y la reanudación. `eccc021` y `cc380df` registran el ensayo real: Adaptativo tiene ventaja frente a Muy alto fijo y ninguna frente a Bajo fijo.
+
 ## 2.8.2 · 2026-12-21
 
 - Incremento: PATCH
