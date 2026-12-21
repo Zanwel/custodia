@@ -1,13 +1,13 @@
 # SPEC-020 · Detección de aprobaciones invalidadas
 
 - Identificador: SPEC-020
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
 - Relacionadas: SPEC-005, SPEC-011
 - Incremento: PATCH
-- Versión: pendiente
+- Versión: 2.7.1
 
 ## Contexto
 

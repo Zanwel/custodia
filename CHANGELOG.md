@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`.
 
+## 2.7.1 · 2026-12-21
+
+- Incremento: PATCH
+- Especificaciones: SPEC-020
+
+- [SPEC-020](specs/020-vigencia-aprobaciones/spec.md) añade la comprobación de vigencia de las aprobaciones. `762e36d` y `2446097` crean `tests/vigencia.py`, una orden de solo lectura que lista, por cada revisión aprobada de las especificaciones activas, los commits posteriores que cambian su alcance, descartando lo que la política de QA declara no invalidante. `f2ad5a9` la integra en la trazabilidad y la convergencia del flujo, en la política de QA y en la guía de pruebas.
+
 ## 2.7.0 · 2026-12-21
 
 - Incremento: MINOR
