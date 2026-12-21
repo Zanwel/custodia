@@ -129,6 +129,8 @@ def conduct(conf, data, session, *, out=print, write=None):
             raise Interrupted("El estado del piloto no se puede leer.") from None
         if not isinstance(saved, dict) or saved.get("fingerprint") != stamp:
             raise Interrupted("El estado del piloto es de otra versión de los casos, del piloto o de la configuración.")
+        if not valid_rows(saved.get("rows")):
+            raise Interrupted("El estado del piloto está dañado: sus revisiones no tienen la forma esperada.")
         state = saved
     items = schedule()
     done = {row["key"] for row in state["rows"]}
@@ -141,6 +143,27 @@ def conduct(conf, data, session, *, out=print, write=None):
                                   intercepted=bool(result.intercepted), seconds=round(result.seconds, 3)))
         write(path, state)
     return criterion(state["rows"], len(items))
+
+
+LABELS = ("acierto", "error", "inconclusa")
+
+
+def valid_rows(found):
+    """Las filas guardadas tienen la forma que escribe `conduct` y claves del calendario, sin repetir."""
+    if not isinstance(found, list):
+        return False
+    known = {key(item): item for item in schedule()}
+    seen = set()
+    for row in found:
+        if not isinstance(row, dict) or row.get("key") not in known or row["key"] in seen:
+            return False
+        item = known[row["key"]]
+        if (row.get("family"), row.get("delivery")) != (item["family"], item["delivery"]):
+            return False
+        if row.get("label") not in LABELS or not isinstance(row.get("intercepted"), bool):
+            return False
+        seen.add(row["key"])
+    return True
 
 
 class Simulated:
@@ -202,9 +225,12 @@ def main(argv=None, out=print, probe=None, session=None):
         return 1
 
 
-def run_local(env, conf, session=None):
-    """Piloto real con la configuración de Custodia en el entorno temporal y la reserva de SPEC-012."""
-    from live_engine import reservation
+def run_local(env, conf, session=None, reserve=None):
+    """Piloto real con la configuración de Custodia en el entorno temporal y la reserva de SPEC-012.
+
+    Un motor que no está libre al reservar o que deja de estarlo durante el piloto lo cierra sin veredicto y conserva
+    lo medido."""
+    from live_engine import Unavailable, reservation
     from review_trial import session as review_session
 
     from core.common import settings
@@ -215,8 +241,12 @@ def run_local(env, conf, session=None):
     def production(family, delivery, new):
         return review_session(family, delivery, new, source=hard, scope=nullcontext(), conf=full)
 
-    with reservation():
-        return conduct(full, env["CUSTODIA_DATA"], session or production)
+    try:
+        with (reserve or reservation)():
+            return conduct(full, env["CUSTODIA_DATA"], session or production)
+    except Unavailable as exc:
+        raise Interrupted(f"El motor no está libre y el piloto se cierra sin veredicto: {exc} Se conserva lo medido.") \
+            from None
 
 
 if __name__ == "__main__":

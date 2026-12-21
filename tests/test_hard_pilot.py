@@ -105,6 +105,27 @@ class Pilot(unittest.TestCase):
             with self.assertRaisesRegex(Interrupted, "otra versión"):
                 pilot.conduct(CONF, data, flaky)
 
+    def test_damaged_state_closes_without_verdict(self):
+        """R1-03: un estado con la huella correcta pero con filas que no tienen la forma esperada."""
+        good = dict(key=pilot.key(pilot.schedule()[0]), family=pilot.schedule()[0]["family"],
+                    delivery=pilot.schedule()[0]["delivery"], label="acierto", intercepted=False, seconds=1.0)
+        damaged = (None, {}, [None], [dict(good, key="Z0-x-0")], [dict(good, label="quizá")], [good, good],
+                   [dict(good, family="K" if good["family"] != "K" else "G")], [dict(good, intercepted="no")])
+        with tempfile.TemporaryDirectory() as data:
+            for found in damaged:
+                with self.subTest(rows=found):
+                    state = dict(fingerprint=pilot.fingerprint(CONF))
+                    if found is not None:
+                        state["rows"] = found
+                    (Path(data) / pilot.STATE_FILE).write_text(json.dumps(state))
+                    with self.assertRaisesRegex(Interrupted, "dañado"):
+                        pilot.conduct(CONF, data, lambda *a: self.fail("no debe revisar"))
+            (Path(data) / pilot.STATE_FILE).write_text(json.dumps(dict(fingerprint=pilot.fingerprint(CONF),
+                                                                       rows=[good])))
+            calls = []
+            pilot.conduct(CONF, data, lambda *a: calls.append(a) or Session("OK", "", False, False, 1.0, 1))
+            self.assertEqual(len(calls), 39)
+
     def test_fingerprint_follows_version_configuration_and_code(self):
         base = pilot.fingerprint(CONF)
         self.assertNotEqual(base, pilot.fingerprint(dict(CONF, model="otro")))
@@ -155,9 +176,9 @@ class LocalEntry(unittest.TestCase):
         profile.parent.mkdir(parents=True)
         profile.write_text(json.dumps(dict(provider={"local": provider})))
         self.profile = profile
-        runner = patch.object(pilot, "run_local", side_effect=AssertionError("no debe reservar"))
-        self.runner = runner.start()
-        self.addCleanup(runner.stop)
+        self.patcher = patch.object(pilot, "run_local", side_effect=AssertionError("no debe reservar"))
+        self.runner = self.patcher.start()
+        self.addCleanup(patch.stopall)
 
     def probe(self, **changes):
         state = dict(opencode=self.profile, ok=True, free=True, levels=["low", "high"], invalid="")
@@ -187,6 +208,49 @@ class LocalEntry(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("No se ejecutó nada", text)
         self.runner.assert_not_called()
+
+    def test_run_local_closes_without_verdict_when_the_engine_is_not_free(self):
+        """R1-01 y R1-02: al reservar y a mitad del piloto, sin traza y conservando lo medido."""
+        from contextlib import contextmanager
+
+        from live_engine import Unavailable
+
+        self.patcher.stop()
+        conf = json.loads((self.data / "motor.json").read_text())
+        full = dict(conf, reasoning_levels=["low", "high", "xhigh"])
+        env = dict(CUSTODIA_DATA=self.data)
+
+        @contextmanager
+        def busy():
+            raise Unavailable("ocupado por otra sesión.")
+            yield
+
+        @contextmanager
+        def free():
+            yield
+
+        calls = []
+
+        def stops(family, delivery, new):
+            calls.append(family)
+            if len(calls) == 4:
+                raise Unavailable("lo tomó otra sesión.")
+            return Session("OK", "", False, False, 1.0, 1)
+
+        with patch("core.common.settings", return_value=full):
+            with self.assertRaisesRegex(Interrupted, "no está libre.*ocupado"):
+                pilot.run_local(env, conf, stops, reserve=busy)
+            self.assertEqual(calls, [])
+            with self.assertRaisesRegex(Interrupted, "Se conserva lo medido"):
+                pilot.run_local(env, conf, stops, reserve=free)
+            saved = json.loads((self.data / pilot.STATE_FILE).read_text())
+            self.assertEqual(len(saved["rows"]), 3)
+            calls.append("x")  # la sesión falsa ya no vuelve a fallar
+            verdict, _, summary = pilot.run_local(env, conf, stops, reserve=free)
+            self.assertEqual((summary["done"], len(calls)), (40, 42))
+            with patch("core.common.settings", return_value=dict(full, model="otro")), \
+                    self.assertRaisesRegex(Interrupted, "no coincide"):
+                pilot.run_local(env, conf, stops, reserve=free)
 
     def test_run_with_valid_entry_reaches_the_pilot(self):
         self.runner.side_effect = None
