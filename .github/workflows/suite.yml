@@ -65,7 +65,7 @@ jobs:
           echo "${OPENCODE_SHA256}  $dir/opencode.tar.gz" | sha256sum --check --strict \
             || { echo "::error::La suma de OpenCode no coincide"; exit 1; }
           tar -xzf "$dir/opencode.tar.gz" -C "$dir" opencode
-          # Comprobación negativa de SPEC-019-AC-002: OpenCode no se añade al PATH.
+          echo "$dir" >> "$GITHUB_PATH"
 
       - name: Mostrar las versiones
         run: |
