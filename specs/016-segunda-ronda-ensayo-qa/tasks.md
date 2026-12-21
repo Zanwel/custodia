@@ -66,7 +66,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T005 — Ejecutar la medición real hasta la clasificación
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-016-FR-007, SPEC-016-NFR-001
 - Criterios asociados: SPEC-016-AC-004
 - Dependencias: T004
@@ -75,7 +75,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Aceptación: cierre temprano documentado si falla el piloto o cobertura completa de 360 revisiones y 24 planes, la proporción de presentables por variante cumple la cota o el ensayo cierra con su causa. Solo si pasa queda esperando clasificación.
 - Validación: comprobaciones de cobertura del propio ensayo y `./custodia test`
 - Evidencias: agregados de cobertura y proporciones en el registro de validación, sin recibos ni sesiones.
-- Commit: pendiente
+- Commit: 202ba1e7d247
 - QA: pendiente
 
 ### [ ] T006 — Clasificar y registrar el resultado
