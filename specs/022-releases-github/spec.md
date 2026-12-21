@@ -1,7 +1,7 @@
 # SPEC-022 · Versiones publicadas en GitHub
 
 - Identificador: SPEC-022
-- Estado: IN_FINAL_REVIEW
+- Estado: IN_SPEC_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: SPEC-019
@@ -53,7 +53,7 @@ El responsable pidió el 2026-12-21 registrar los cambios de cada versión de fo
 ## Requisitos funcionales
 
 - **SPEC-022-FR-001** (MUST) Extraer las notas de una versión: el contenido de su sección en el `CHANGELOG.md` de `main` sin el encabezado, con los enlaces relativos convertidos en enlaces absolutos al repositorio: en la etiqueta de esa versión si el destino existe en su commit y, si no, en `main`. Fallar si la versión no tiene sección o si la sección está vacía.
-- **SPEC-022-FR-002** (MUST) Proponer el commit de cada versión del registro, en la historia de `main`. Regla `verificada`: si cada especificación de la línea `- Especificaciones:` tiene un commit que deja su `spec.md` en `VERIFIED` con una `VERSION` no mayor que la de la sección, el más reciente de esos commits por especificación y, entre ellos, el que desciende de los demás: el estado aprobado en la auditoría final. Regla `citada`: si no, el commit citado en la sección que desciende de todos los demás citados. Informar con un error de las versiones sin commit determinable. Una etiqueta ya publicada no se mueve: si la regla propone después otro commit, la herramienta lo señala y moverla exige la autorización de XI.4.
+- **SPEC-022-FR-002** (MUST) Proponer el commit de cada versión del registro, en la historia de `main`. Regla `verificada`: si cada especificación de la línea `- Especificaciones:` tiene un commit que deja su `spec.md` en `VERIFIED` con una `VERSION` no mayor que la de la sección, el más reciente de esos commits por especificación y, entre ellos, el que desciende de los demás: el estado aprobado en la auditoría final. Regla `citada`: si alguna especificación de la sección no tiene `spec.md` en la historia de `main`, el commit citado en la sección que desciende de todos los demás citados. Si todas tienen `spec.md` y alguna no tiene commit de verificación, la versión no tiene commit determinable. Informar con un error de las versiones sin commit determinable. Una etiqueta ya publicada no se mueve: si la regla propone después otro commit, la herramienta lo señala y moverla exige la autorización de XI.4.
 - **SPEC-022-FR-003** (MUST) Un flujo de GitHub Actions que, al recibir una etiqueta `vX.Y.Z` o a petición manual desde `main` con el nombre de una etiqueta existente, compruebe, al crear la release, que la etiqueta apunta al commit que propone FR-002 para esa versión, extraiga las notas y cree la release o actualice sus notas si ya existe. Al terminar, la release de la mayor versión con etiqueta queda marcada como la más reciente.
 - **SPEC-022-FR-004** (MUST) El flujo de releases solo tiene permiso de escritura sobre el contenido, no usa secretos propios ni `pull_request_target`, fija sus acciones por SHA, no se ejecuta en propuestas de cambio, rechaza la ejecución manual fuera de `main` y valida el nombre de la etiqueta antes de usarlo, pasándolo a los pasos por variables de entorno.
 - **SPEC-022-FR-005** (MUST) Documentar en la guía de publicación cómo etiquetar y publicar una versión nueva y cómo pedir la autorización, que nombra cada etiqueta, su commit, la release que se crea y las ejecuciones manuales del flujo que publican. El registro de cambios indica dónde se ven las releases.
@@ -117,3 +117,5 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 - La página de releases del repositorio muestra todas las versiones del registro con sus notas.
 - Publicar una versión nueva añade un solo paso autorizado al procedimiento de publicación.
+
+2026-12-21. Tras la auditoría final, ronda 1 (R1-01). FR-002 aplicaba la regla `citada` a cualquier especificación sin commit de verificación, pero la herramienta, la investigación y la guía solo la aplican cuando falta su `spec.md`; si existe y no está verificada, la versión da error. Se mantiene el comportamiento de la herramienta, que no etiqueta una versión cuya especificación aún no está aprobada, y se reformulan FR-002 y el plan. AC-002 ya lo cubre con su caso sin commit determinable. Se añade T005 para los hallazgos menores R1-03 y R1-04.

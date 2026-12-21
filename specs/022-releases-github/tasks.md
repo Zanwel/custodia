@@ -2,7 +2,7 @@
 
 ## Orden y paralelismo
 
-T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas para documentar las órdenes reales. T004 depende de las tres y necesita la autorización del responsable para enviar las etiquetas y publicar las releases. T004 publica desde el equipo del coordinador con la orden `publicar`, porque el flujo solo existe en `main` tras integrar la especificación.
+T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas para documentar las órdenes reales. T004 depende de las tres y necesita la autorización del responsable para enviar las etiquetas y publicar las releases. T004 publica desde el equipo del coordinador con la orden `publicar`, porque el flujo solo existe en `main` tras integrar la especificación. T005 corrige hallazgos menores de la auditoría final en la herramienta y sus pruebas.
 
 ## Implementación
 
@@ -61,3 +61,17 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Evidencias: tabla y enlaces en `validation.md` y en el commit.
 - Commit: 80af2cc408a3
 - QA: [revisión](reviews/T004-review.md)
+
+### [ ] T005 — Corregir los hallazgos menores de la auditoría final
+
+- Estado: PENDING
+- Requisitos: SPEC-022-FR-001, SPEC-022-FR-003
+- Criterios asociados: SPEC-022-AC-001, SPEC-022-AC-003
+- Dependencias: T001, T002
+- Archivos: `tests/release_notes.py`, `tests/test_release_notes.py`, `tests/test_release_workflow.py`
+- Implementación: validar las etiquetas solo con dígitos ASCII (R1-03) y tomar el cuerpo de cada sección del texto íntegro del registro, usando el texto sin bloques ni comentarios solo para localizar los encabezados (R1-04).
+- Aceptación: `v٢.1.0` se rechaza; una sección con un bloque de código lo conserva en sus notas; las notas de las versiones actuales no cambian.
+- Validación: `./custodia test` y `notas` de las 18 versiones igual que las releases publicadas.
+- Evidencias: commit y salida de las pruebas.
+- Commit: pendiente
+- QA: pendiente
