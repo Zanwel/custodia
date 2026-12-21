@@ -89,3 +89,51 @@ Estado de los hallazgos de la ronda 1:
 - El criterio 12 de la Definition of Ready depende de este veredicto.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-21
+
+- Especificación: SPEC-024
+- Alcance: artefactos de las fases 1 a 6 (`spec.md`, `plan.md`, `checklists/requirements.md`, `tasks.md`, `analysis.md`) y su fila en `specs/index.md`
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Opus 5.5
+- Documentos evaluados: `specs/024-pausa-proyectos-nuevos/spec.md`, `plan.md`, `checklists/requirements.md`, `tasks.md`, `analysis.md`, `reviews/spec-review.md` (rondas 1 y 2), `specs/index.md`, `AGENTS.md`, `CLAUDE.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/definition-of-ready.md`
+- Commit revisado: b23fae8bc513
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | `b23fae8bc513…`, árbol limpio |
+| `git show --stat b23fae8` y `git diff 853d5c7 b23fae8` | Solo cambia archivos de `specs/024-pausa-proyectos-nuevos/`: añade la ronda 2, cambia AC-002 (`spec.md:75`) y la validación de T001 (`tasks.md:18`) a `grep -n "pausa"`, y añade aclaración (`spec.md:88`) y nota de análisis (`analysis.md:5`, `:34`). La cabecera y `specs/index.md:30` siguen en `IN_SPEC_REVIEW` |
+| `CUSTODIA_DATA="$(mktemp -d)" ./custodia test` | 582 pruebas, OK |
+| `python3 tests/vigencia.py` | `SPEC-024 spec-review: sin aprobación vigente (CHANGES_REQUESTED)`, código 0 |
+| Simulación del diseño de `plan.md:35-39` sobre una copia de `b23fae8` extraída con `git archive` en un directorio temporal | `diff` contra `AGENTS.md` original: solo se elimina la línea 10 y se añade la nueva línea antes de la que remite a III y IV. Las demás reglas conservan su texto (invariante de `spec.md:60`) |
+| `grep -n "pausa" AGENTS.md` sobre la copia | Una sola línea (46), dentro de «Garantías del supervisor». AC-002 es verificable con el diseño. En el `AGENTS.md` actual la única coincidencia es la línea 10, en «Ámbito» |
+| `python3 -m unittest tests.test_docs` sobre la copia | Solo falla `test_evidence`, porque la copia carece del historial y no encuentra los commits citados en las revisiones. Las pruebas de enlaces y anclas pasan con la línea nueva y su enlace `specs/constitution.md#x-autonomía-controlada` |
+| Contraste de FR-001, AC-001 y `plan.md:38` con X.3 (`specs/constitution.md:93`) | La línea conserva la pausa de la implementación hasta la autorización del usuario y la cola y autorización propias de la documentación de los proyectos, que puede ejecutarse durante la pausa. Está en imperativo («Conserva…») como las demás garantías y nombra «la documentación de esos proyectos» |
+| Contraste de la suposición de `spec.md:92` con el código | `core/office.py:1314` crea el proyecto con `status="paused"`; `core/office.py:1380-1387` crea `p["doc"]` y lo encola con `queue_docs` si se pide; `core/office.py:1397` registra «Proyecto añadido en pausa». `README.md:66` y `docs/guides/managed-projects.md:7` y `:14` lo describen igual. Confirmada |
+| `CLAUDE.md` y `borradores/` | `CLAUDE.md` solo contiene `@AGENTS.md`; `borradores/` no cambia en el commit revisado |
+| Cabecera, tipo, incremento y fila del índice | `Documentación`, `PATCH` (mínimo del tipo), `Versión: pendiente`; `specs/index.md:30` coincide con la cabecera |
+| Trazabilidad | FR-001 → AC-001, FR-002 → AC-002, NFR-001 → AC-003; T001 cubre los tres requisitos y los tres criterios; sin dependencias |
+| Definition of Ready, criterios 1-11 y 13 | Evidencias presentes: objetivos observables, alcance y fuera de alcance, requisitos MUST con criterio Given/When/Then verificable, aclaraciones sin preguntas abiertas y con constancia de que no se necesitan autorizaciones, plan completo con comprobación de la constitución y riesgos, tarea con todos sus campos, análisis sin CRITICAL ni HIGH |
+
+Estado de los hallazgos anteriores:
+
+- R1-01, R1-02 y R1-03: siguen corregidos.
+- R2-01: corregido. `spec.md:75` y `tasks.md:18` usan `grep -n "pausa" AGENTS.md`; con el diseño aplicado devuelve una sola línea, en «Garantías del supervisor». `analysis.md:5` registra la simulación.
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `specs/024-pausa-proyectos-nuevos/plan.md:5` | SPEC-024-FR-001 | El resumen técnico dice que la línea nueva se redacta «como comportamiento de Custodia», pero tras R1-03 el diseño de `plan.md:38` y FR-001 la formulan en imperativo al agente, con una descripción del comportamiento. No afecta a la implementación, que sigue el diseño literal | Opcional: ajustar el resumen, por ejemplo «redactada en imperativo, como las demás garantías, y con enlace a X.3» |
+
+### Limitaciones
+
+- La simulación del diseño se hizo en una copia temporal fuera del repositorio, ya borrada. `test_evidence` falla en ella solo por la falta de historial; la suite completa pasa sobre el commit revisado. No bloquea.
+- No se leyó la auditoría citada en `spec.md:18`, excluida por `.gitignore`. El problema se contrastó con `AGENTS.md`, la constitución y el código. No bloquea.
+- Sigue fuera de alcance la observación de la ronda 2 sobre `docs/integrations/coding-agents.md:11`. No afecta a esta aceptación.
+- El criterio 12 de la Definition of Ready depende de este veredicto.
+
+- Veredicto: APPROVED

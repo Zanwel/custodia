@@ -27,7 +27,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-021 | Casos de QA más difíciles para el banco de revisión | VERIFIED | Funcionalidad | SPEC-008, SPEC-010 | [spec.md](021-casos-qa-dificiles/spec.md) | [revisión final](021-casos-qa-dificiles/reviews/final-review.md) |
 | SPEC-022 | Versiones publicadas en GitHub | VERIFIED | Proceso | SPEC-019 | [spec.md](022-releases-github/spec.md) | [revisión final](022-releases-github/reviews/final-review.md) |
 | SPEC-023 | Decisiones de gobierno del repositorio | VERIFIED | Proceso | ninguna | [spec.md](023-gobierno-repositorio/spec.md) | [revisión final](023-gobierno-repositorio/reviews/final-review.md) |
-| SPEC-024 | Regla de pausa de los proyectos nuevos en AGENTS.md | IN_SPEC_REVIEW | Documentación | ninguna | [spec.md](024-pausa-proyectos-nuevos/spec.md) | — |
+| SPEC-024 | Regla de pausa de los proyectos nuevos en AGENTS.md | IN_PROGRESS | Documentación | ninguna | [spec.md](024-pausa-proyectos-nuevos/spec.md) | — |
 
 ## Notas
 

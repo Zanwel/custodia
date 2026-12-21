@@ -8,7 +8,7 @@ Una sola tarea, sin dependencias.
 
 ### [ ] T001 — Mover la regla de pausa a las garantías del supervisor
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-024-FR-001, SPEC-024-FR-002, SPEC-024-NFR-001
 - Criterios asociados: SPEC-024-AC-001, SPEC-024-AC-002, SPEC-024-AC-003
 - Dependencias: ninguna
