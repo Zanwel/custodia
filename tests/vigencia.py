@@ -53,8 +53,10 @@ class Repo:
                                            stdout=subprocess.PIPE)
         self._blobs.stdin.write(f"{commit}:{path}\n".encode())
         self._blobs.stdin.flush()
-        header = self._blobs.stdout.readline().decode().split()
-        if len(header) != 3:
+        # "<sha> <tipo> <tamaño>" o "<objeto> missing" / "<objeto> ambiguous". El objeto puede llevar espacios:
+        # se decide por los últimos campos.
+        header = self._blobs.stdout.readline().decode(errors="replace").rstrip("\n").rsplit(" ", 2)
+        if len(header) != 3 or not header[2].isdigit():
             return None
         data = self._blobs.stdout.read(int(header[2]))
         self._blobs.stdout.read(1)
@@ -129,7 +131,7 @@ class Review:
             lines = [line for line in lines if not re.match(rf"^\|\s*SPEC-{self.number}\s*\|", line)]
         elif path in VERSIONING and not self.final:
             lines = [line for line in lines if not VERSIONING[path].match(line)]
-        return "\n".join(lines)
+        return "\n".join(lines).strip()  # el espacio en blanco al principio y al final no es un cambio
 
     def candidate(self, repo, commit, parent, status, path):
         if re.match(r"specs/[^/]+/reviews/", path):
@@ -180,16 +182,25 @@ def reviews(repo, number, folder, head):
 
 def changes(repo, commit, scope):
     """[(sha, primer padre, estado, ruta original, cuerpo)] de los commits posteriores en la línea principal."""
-    text = repo.git("log", "--reverse", "--first-parent", "-m", "-M", "--name-status",
+    # Con -z Git no cita ni escapa las rutas: estado y rutas van separados por NUL.
+    text = repo.git("log", "-z", "--reverse", "--first-parent", "-m", "-M", "--name-status",
                     "--format=%x1e%H%x1f%P%x1f%B%x1f", f"{commit}..HEAD", "--", *scope).stdout
     out = []
     for record in text.split("\x1e")[1:]:
         sha, parents, body, files = record.split("\x1f", 3)
         parent = parents.split()[0] if parents.split() else None
-        for line in files.strip().splitlines():
-            parts = line.split("\t")
-            if len(parts) >= 2 and parent:
-                out.append((sha, parent, parts[0], parts[1], body))
+        fields = [field for field in files.strip("\n\x00").split("\x00")]
+        index = 0
+        while index < len(fields):
+            status = fields[index].strip()
+            if not status:
+                index += 1
+                continue
+            width = 3 if status[0] in "RC" else 2  # renombrado y copia llevan ruta original y nueva
+            paths = fields[index + 1:index + width]
+            index += width
+            if paths and parent:
+                out.append((sha, parent, status, paths[0], body))
     return out
 
 

@@ -34,7 +34,7 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 
 ### [ ] T003 — Leer rutas con tildes y espacios
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-020-FR-002, SPEC-020-FR-006
 - Criterios asociados: SPEC-020-AC-001, SPEC-020-AC-006
 - Dependencias: T001

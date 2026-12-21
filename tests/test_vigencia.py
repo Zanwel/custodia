@@ -271,6 +271,38 @@ class Vigencia(unittest.TestCase):
         self.assertEqual(self.line(lines, "T001"), "SPEC-001 T001: sin aprobación vigente (CHANGES_REQUESTED)")
         self.assertEqual(self.line(lines, "T002"), "SPEC-001 T002: vigente")
 
+    def test_paths_with_accents_and_spaces(self):
+        """T003: rutas no ASCII y con espacios, añadidas, cambiadas y borradas, sin error y con su código."""
+        r = self.repo
+        r.write("docs/guía de uso.md", "# Guía\n")
+        r.reviewed = r.commit("docs: guía con tildes y espacios")
+        r.review()
+        r.write("specs/001-ejemplo/reviews/final-review.md", report(r.reviewed))
+        r.commit("docs: informes")
+        r.edit("docs/guía de uso.md", "# Guía", "# Guía nueva")
+        changed = r.commit("docs: cambia la guía")
+        r.write("docs/otra guía.md", "# Otra\n")
+        added = r.commit("docs: añade otra guía")
+        r.run("rm", "-q", "docs/otra guía.md")
+        removed = r.commit("docs: borra la otra guía")
+        code, lines = r.check()
+        self.assertEqual(code, 1, lines)
+        self.assertEqual(self.line(lines, "T001"), "SPEC-001 T001: candidatos: " + ", ".join(
+            [f"{changed[:7]} docs/guía de uso.md", f"{added[:7]} docs/otra guía.md",
+             f"{removed[:7]} docs/otra guía.md"]))
+        self.assertTrue(self.line(lines, "final-review").startswith("SPEC-001 final-review: candidatos:"))
+
+    def test_new_task_does_not_touch_the_previous_section(self):
+        """T003: añadir una tarea al final no cambia la sección de la anterior."""
+        r = self.repo
+        r.review("T002-review.md")
+        r.commit("docs: informe")
+        r.write("specs/001-ejemplo/tasks.md", TASKS.rstrip("\n") + "\n\n### [ ] T003 — Multiplicar\n\n"
+                "- Estado: PENDING\n- Archivos: `src/mult.py`\n")
+        r.commit("docs: añade T003")
+        code, lines = r.check()
+        self.assertEqual((code, self.line(lines, "T002")), (0, "SPEC-001 T002: vigente"), lines)
+
     def test_inactive_specs_are_skipped(self):
         r = self.repo
         r.write("specs/002-cerrada/reviews/T001-review.md", report("0123456"))
