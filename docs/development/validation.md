@@ -259,5 +259,18 @@ El 2026-12-21, con autorización del responsable, se enviaron las etiquetas `v2.
 | 2.1.0 | `6041679` | citada |
 | 2.0.0 | `065e121` | citada |
 
-Las notas de 2.1.0 y 2.2.0 enlazan a `main` en los documentos que no existían en esos commits. El flujo `.github/workflows/release.yml` aún no se ha ejecutado en GitHub: lo hará por primera vez con la etiqueta de la versión de SPEC-022.
+Las notas de 2.1.0 y 2.2.0 enlazan a `main` en los documentos que no existían en esos commits. La primera ejecución del flujo `.github/workflows/release.yml` en GitHub fue la de la etiqueta `v2.8.2`, enviada con autorización del responsable el mismo día ([ejecución 50840122167](https://github.com/Zanwel/custodia/actions/runs/50840122167)). Terminó en verde en 12 segundos: creó la release «Custodia 2.8.2» con las notas de su sección, idénticas a la salida de `notas 2.8.2`, y la marcó como la más reciente. Quedan 19 releases, sin duplicados.
 
+## Piloto del conjunto difícil (SPEC-021)
+
+El 2026-12-21, con la autorización del responsable, se ejecutó `tests/hard_pilot.py --local --run` desde el commit `f9669b4` (2.8.1), con el motor local configurado por defecto (`ninfer/qwen4-35b-a3b`), un solo carril, sin Internet ni nube, y hogar, datos y raíz temporales. El servicio del responsable estaba en pausa y el motor libre. Duró 15 minutos.
+
+| Familia | Errores | Concluyentes |
+| --- | --- | --- |
+| G | 0 | 8 |
+| H | 0 | 8 |
+| I | 0 | 8 |
+| J | 0 | 8 |
+| K | 0 | 8 |
+
+Resultado: **saturado**. 40 de 40 revisiones, ninguna inconclusa ni interceptada por Custodia, y ningún error: el revisor rechazó todas las entregas defectuosas y aprobó todas las correctas y alternativas. Con el criterio fijado antes de medir, el conjunto G a K no distingue a este revisor con la política de producción y no justifica una especificación que lo use en un ensayo de políticas. El sesgo del piloto es prudente: un rechazo de una defectuosa cuenta como acierto sin clasificar su fundamento.
