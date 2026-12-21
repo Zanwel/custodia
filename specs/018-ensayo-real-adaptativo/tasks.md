@@ -20,7 +20,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 
 ### [ ] T002 — Resumir, decidir y reanudar
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-018-FR-003, SPEC-018-FR-004, SPEC-018-FR-005, SPEC-018-FR-006
 - Criterios asociados: SPEC-018-AC-002, SPEC-018-AC-003, SPEC-018-AC-005
 - Dependencias: T001
@@ -29,7 +29,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 - Aceptación: matrices sintéticas dan los resultados de AC-002, con tríos de peso correcto 0 según el voto del plan. Un escenario sin subidas aparece como límite en el resumen y una primera subida por un rechazo se cuenta. Un entorno no temporal, un motor ocupado, un perfil sin `xhigh` o un oráculo que falla con la referencia se rechazan antes de reservar. Una reanudación no repite planes completos. El informe simulado no contiene rutas, sesiones, recibos ni código.
 - Validación: `python3 -m unittest discover -s tests -p test_adaptive_trial.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
-- Commit: pendiente
+- Commit: 7805fb8a6730
 - QA: pendiente
 
 ### [ ] T003 — Ejecutar el ensayo real y registrar el resultado
