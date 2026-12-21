@@ -101,6 +101,8 @@ Se conservan las opciones y los códigos de `tests/live_review.py`. SPEC-008 y S
 
 2026-12-20. La auditoría y el encargo de continuar reabren el diseño y el desarrollo sintético. Con 56, 56 y 60 recibos presentables sobre 60 por variante, el filtro global permite atribuir al razonamiento una ventaja de formato. Por ello añadimos una prueba emparejada y un veto conservador a la adopción. El encargo y la extracción de primeras frases ya existen en SPEC-010. T001 debe conservarlos y comprobarlos.
 
+2026-12-21. Integración. El responsable decidió integrar en `main` los commits de esta especificación junto con [SPEC-017](../017-adaptativo-tres-niveles/spec.md), cuya rama los contiene. La especificación sigue en `BLOCKED`, con versión pendiente y sin asignación en 2.7.0. La sección 2.7.0 del [registro](../../CHANGELOG.md) cita sus commits.
+
 ## Suposiciones
 
 - Con el encargo de formato y el saneado por segmentos, una mayoría de los rechazos serán presentables. Se confirma con el piloto de T005 antes de la ejecución completa.

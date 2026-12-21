@@ -11,7 +11,7 @@ La versión del producto sigue la [regla de versionado](specs/workflow.md#versio
 
 - [SPEC-017](specs/017-adaptativo-tres-niveles/spec.md) amplía el razonamiento adaptativo a tres niveles. `385b906` pide Bajo, Alto o Muy alto por intento según el peso, el trabajo visual, los fallos, los rechazos y el tipo de revisión, explica el motivo en el panel y conserva la referencia histórica del ensayo de QA. `857ad25` mide por nivel solicitado los intentos, el tiempo, los tokens, los rechazos y el peso aprobado, y los muestra en el detalle del proyecto. `4f6d7ff` actualiza la guía del panel y el glosario.
 
-Esta versión incluye también los commits técnicos de [SPEC-016](specs/016-segunda-ronda-ensayo-qa/spec.md) (`51e38a8`, `61ba3ef`, `5108af4`, `738e03b`, `948006e`), que corrigen las herramientas de prueba del ensayo de QA. SPEC-016 sigue bloqueada y sin versión asignada: no cambia el comportamiento del producto.
+Esta versión incluye también los commits técnicos de [SPEC-016](specs/016-segunda-ronda-ensayo-qa/spec.md) (`51e38a8`, `61ba3ef`, `5108af4`, `738e03b`, `948006e`), que corrigen las herramientas de prueba del ensayo de QA, y `610e0b5`, que documenta la clasificación y la decisión conservadora en la guía de pruebas, el registro de validación y el contrato del ensayo de SPEC-008. SPEC-016 sigue bloqueada y sin versión asignada: no cambia el comportamiento del producto.
 
 ## 2.6.0 · 2026-12-18
 
