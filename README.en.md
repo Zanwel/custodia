@@ -155,3 +155,7 @@ Read [Contributing](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) and the [project co
 - [Agent environment](docs/reference/agent-environment.md) details what each agent can access.
 - [Validation record](docs/development/validation.md) lists checks performed and their limits.
 - [Changelog](CHANGELOG.md) summarizes the Git history of Custodia.
+
+## License
+
+Custodia is released under the [MIT License](LICENSE).

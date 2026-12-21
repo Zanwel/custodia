@@ -155,3 +155,7 @@ Antes de proponer un cambio, lee [Cómo contribuir](CONTRIBUTING.md), [AGENTS.md
 - [Entorno](docs/reference/agent-environment.md) detalla qué ve y qué puede hacer cada agente.
 - [Registro de validación](docs/development/validation.md) recoge las pruebas y sus límites.
 - [Registro de cambios](CHANGELOG.md) resume el historial de Git de Custodia.
+
+## Licencia
+
+Custodia se distribuye bajo la [licencia MIT](LICENSE).

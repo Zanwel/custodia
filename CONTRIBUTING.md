@@ -2,7 +2,7 @@
 
 Gracias por tu interés en Custodia. Este documento explica cómo proponer un cambio. Las reglas completas están en [specs/](specs/README.md): la [constitución](specs/constitution.md) y el [flujo de trabajo](specs/workflow.md). Si colaboras con un agente de programación, empieza por [AGENTS.md](AGENTS.md).
 
-El repositorio aún no declara licencia. Es una [decisión pendiente](specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto) del responsable del proyecto.
+Custodia se distribuye bajo la [licencia MIT](LICENSE). Al contribuir, aceptas que tu contribución se publique bajo la misma licencia.
 
 ## Informar de un error
 
