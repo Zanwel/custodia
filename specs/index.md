@@ -20,7 +20,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-014 | Clasificación ciega y decisión del ensayo de QA | VERIFIED | Corrección | SPEC-008 | [spec.md](014-decision-ensayo-qa/spec.md) | [revisión final](014-decision-ensayo-qa/reviews/final-review.md) |
 | SPEC-015 | Detección de versiones omitidas y referencias legadas ausentes | VERIFIED | Corrección | SPEC-011 | [spec.md](015-validacion-versiones/spec.md) | [revisión final](015-validacion-versiones/reviews/final-review.md) |
 | SPEC-016 | Segunda ronda del ensayo real de QA | BLOCKED | Corrección | SPEC-008, SPEC-010, SPEC-012, SPEC-013, SPEC-014 | [spec.md](016-segunda-ronda-ensayo-qa/spec.md) | — |
-| SPEC-017 | Adaptativo de tres niveles | IN_PROGRESS | Funcionalidad | SPEC-007, SPEC-008, SPEC-010 | [spec.md](017-adaptativo-tres-niveles/spec.md) | [revisión final](017-adaptativo-tres-niveles/reviews/final-review.md) |
+| SPEC-017 | Adaptativo de tres niveles | IN_FINAL_REVIEW | Funcionalidad | SPEC-007, SPEC-008, SPEC-010 | [spec.md](017-adaptativo-tres-niveles/spec.md) | [revisión final](017-adaptativo-tres-niveles/reviews/final-review.md) |
 
 ## Notas
 
