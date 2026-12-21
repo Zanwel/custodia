@@ -9,7 +9,7 @@ Medidas obtenidas con `python3 -m unittest discover -s tests -p test_docs.py`, q
 | Requisitos | 9: siete funcionales y dos no funcionales |
 | Requisitos con criterio de aceptación | 9 de 9 |
 | Requisitos con tarea | 9 de 9 |
-| Criterios con tarea | 4 de 4 |
+| Criterios con tarea | 5 de 5 |
 | Tareas sin requisitos o sin criterios | 0 |
 | Referencias a identificadores inexistentes | 0 |
 | Criterios que no se pueden verificar | 0 |
@@ -29,7 +29,9 @@ T001, T002 y T003 son secuenciales. T003 necesita la autorización del responsab
 | --- | --- | --- | --- |
 | AN-01 | MEDIUM | La ejecución real puede superar un día de motor | El plan fija plazos y presupuesto. La autorización se pedirá con la estimación |
 | AN-02 | LOW | Los umbrales del 10 % se fijan sin datos previos | Se fijan antes de medir para no ajustarlos a los resultados |
-| AN-03 | LOW | Extraer el bucle de `plan()` toca el banco de QA, que SPEC-016 también modifica | Las pruebas del banco deben pasar sin cambios. Al integrar se resolverán los conflictos con SPEC-016 en `main` |
+| AN-03 | LOW | Extraer el bucle de `plan()` toca el banco de QA, que comparten SPEC-016 y SPEC-021 | Las pruebas del banco deben pasar sin cambios. El plan fija el orden de integración y la huella del ensayo de SPEC-016 |
+
+Ronda 1 de revisión. R1-01: la regla exige mayoría de tríos emparejados además de la mediana. R1-02: FR-003 y el plan definen el coste por nivel de las variantes fijas. R1-03: las variantes derivan de una base adaptativa que supera `local_checks` sin modificar `live_review.py`, y `run_plan` no exige la política. R1-04: el plan comprueba los oráculos con soluciones de referencia antes de reservar y detecta la degradación con un observador de decisiones. R1-05: el plan define la unidad, los denominadores y el orden de los resultados, y AC-002 usa sus nombres. R1-06: el plan concreta `Exigente` y su solución ingenua, y su falta de subidas es un límite informado. R1-07: AC-005 y T002 cubren el informe. R1-08: los riesgos del plan fijan la coordinación con SPEC-016 y SPEC-021.
 
 ## Resultado
 

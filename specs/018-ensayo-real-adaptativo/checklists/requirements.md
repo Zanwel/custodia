@@ -3,7 +3,7 @@
 ## Claridad
 
 - [x] CHK-001 Cada requisito expresa una sola obligación con MUST, SHOULD o MAY. FR-003 enumera las métricas de un mismo registro.
-- [x] CHK-002 Los términos propios están definidos: variante, escenario, unidad aprobada y oráculo, en el plan y en el protocolo de SPEC-001.
+- [x] CHK-002 Los términos propios están definidos en el plan: variante (punto 1), escenario (2), trío emparejado (4), unidad aprobada (6) y los cuatro resultados de la regla (8).
 
 ## Consistencia
 

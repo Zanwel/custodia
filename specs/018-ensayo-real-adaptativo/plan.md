@@ -29,7 +29,7 @@ Una herramienta de pruebas, `tests/adaptive_trial.py`, ejecuta tres escenarios c
 | Componente | Cambio |
 | --- | --- |
 | `tests/review_trial.py` | Extrae el bucle de `plan()` a `run_plan()`, sin cambiar su comportamiento |
-| `tests/review_cases.py` | Plan nuevo `Exigente` con criterios de casos límite |
+| `tests/review_cases.py` | Plan nuevo `Exigente` con sus oráculos y soluciones de referencia de los tres planes |
 | `tests/adaptive_trial.py` | Ejecutor, calendario, agregados, regla, estado y modos |
 | `tests/test_adaptive_trial.py` | Pruebas del modo simulado, la regla y la reanudación |
 | `docs/development/testing.md` | Uso del ensayo y sus límites |
@@ -37,23 +37,24 @@ Una herramienta de pruebas, `tests/adaptive_trial.py`, ejecuta tres escenarios c
 
 ## Diseño propuesto
 
-1. **Variantes.** `bajo` y `muy-alto` usan la política `configured` con `reasoning_effort` `low` y `xhigh`. `adaptativo` usa la política `adaptive` de 2.7.0 sin sustituir `reasoning.decide`. Las tres comparten modelo, servidor, ventana, límite de salida, `parallel=1`, `internet=False` y escalado desactivado.
+1. **Variantes.** La configuración base es la de la entrada local: `motor.json` temporal con política `adaptive`, que exige `live_review.local_checks`, y un perfil que debe ofrecer `low`, `high` y `xhigh`. De ella se derivan las tres variantes cambiando solo dos campos: `bajo` (`reasoning_policy="configured"`, `reasoning_effort="low"`), `muy-alto` (`configured`, `xhigh`) y `adaptativo` (`adaptive`, la política de 2.7.0 sin sustituir `reasoning.decide`). Las tres comparten modelo, servidor, ventana, límite de salida, `parallel=1`, `internet=False` y escalado desactivado.
 2. **Escenarios.**
    - `sencillo`: plan manual `Texto`, con pesos 3, 5 y 2, que ejercita Bajo, Alto y Muy alto por peso.
    - `auditoria`: plan SDD `Numeros`, con la auditoría final.
-   - `exigente`: plan manual nuevo con tres tareas de peso 2 cuyos criterios incluyen casos límite que la prueba pública no cubre, para provocar fallos y rechazos que activen la subida.
-3. **Calendario.** Tres repeticiones por escenario y variante, 27 planes. El orden de las variantes rota en cada repetición y es determinista. Cada plan tiene un plazo de dos horas y el ensayo un presupuesto total configurable de 72 horas por defecto.
-4. **Bucle.** `run_plan(office, conf, limit, …)` contiene el bucle actual de `plan()`: reclamar, ejecutar, cerrar, plazo, bloqueo y turnos. `plan()` lo llama dentro de `decided()`, y el ensayo nuevo sin sustituir la decisión. Las pruebas existentes de `plan()` deben pasar sin cambios.
-5. **Agregados por plan.** A partir de `stats.evaluation`: tiempo activo, tokens generados, peticiones y medidas. Además, el peso aprobado en plazo, el peso aprobado que supera el oráculo, los rechazos, el cierre (terminó, plazo, bloqueo o turnos), los relevos y `stats.adaptive_effort`.
-6. **Resumen.** Por escenario y variante: mediana y rango del tiempo por unidad y de los tokens por unidad, solo cuando la cobertura de tokens es completa, peso correcto mediano y planes sin completar.
-7. **Regla.** Adaptativo se compara con cada variante fija por separado.
-   - *Ventaja*: en al menos dos de los tres escenarios, la mediana de tiempo por unidad, o de tokens por unidad si hay cobertura completa, es al menos un 10 % menor. En ninguno es más de un 10 % mayor. El peso correcto mediano no es menor en ningún escenario.
-   - *Veto*: el peso correcto mediano es menor en algún escenario, o algún oráculo falla en un plan que la variante fija completó correctamente en todas sus repeticiones.
-   - *Sin veredicto*: algún escenario tiene menos de dos repeticiones completas por variante, o el perfil degradó algún nivel de la escala.
-   - *Sin ventaja*: en el resto de casos.
-   El resultado son dos veredictos, frente a Bajo fijo y frente a Muy alto fijo, con su causa.
-8. **Modos.** `--simulate` usa un motor falso y un reloj inyectado. `--local` comprueba la entrada local sin ejecutar nada. `--local --run` ejecuta el ensayo real. Las comprobaciones de `live_review.local_checks` se reutilizan, con el perfil que debe ofrecer los niveles `low`, `high` y `xhigh`.
-9. **Estado.** JSON en `CUSTODIA_DATA` con la huella del código, del perfil y del calendario, escrito de forma atómica. Una ejecución parcial se descarta al reanudar.
+   - `exigente`: plan manual nuevo de tres tareas de peso 2 sobre un módulo `fechas.py`: `dias_entre(a, b)` con años bisiestos y orden invertido, `normalizar(texto)` con formatos `AAAA-MM-DD` y `DD/MM/AAAA` y `ValueError` en fechas imposibles, y `semana_iso(fecha)` en los límites de año. Los criterios enumeran esos casos; las pruebas públicas que pide la tarea no los imponen, de modo que una primera entrega ingenua pasa las pruebas y falla en QA o en el oráculo.
+3. **Comprobación de los oráculos.** Cada plan tiene una solución de referencia en `tests/review_cases.py`. La suite comprueba que el oráculo de cada paso pasa con ella y, en `exigente`, que falla con una solución ingenua que supera las pruebas públicas. Antes de reservar el motor, `--local` vuelve a ejecutar los oráculos sobre la referencia en Bubblewrap y se niega si alguno falla.
+4. **Calendario.** Tres repeticiones por escenario y variante, 27 planes. El orden de las variantes rota en cada repetición y es determinista. La repetición `r` de cada variante forma un trío emparejado. Cada plan tiene un plazo de dos horas y el ensayo un presupuesto total configurable de 72 horas por defecto.
+5. **Bucle.** `run_plan(office, conf, limit, …)` contiene el bucle actual de `plan()`: reclamar, ejecutar, cerrar, plazo, bloqueo y turnos. `plan()` conserva su comprobación de política y lo llama dentro de `decided()`. El ensayo nuevo lo llama con la configuración de la variante, sin sustituir la decisión. Las pruebas existentes de `plan()` deben pasar sin cambios. Un observador envuelve `reasoning.decide` sin alterar su resultado y cuenta las decisiones con motivo `fallback`, `limited` o `unknown`.
+6. **Unidad y agregados por plan.** La unidad aprobada es el peso aprobado en plazo que además supera el oráculo (peso correcto). Por plan: tiempo activo, tokens generados, peticiones y medidas de `stats.evaluation`; peso aprobado, peso correcto, rechazos, cierre (terminó, plazo, bloqueo o turnos), relevos, decisiones degradadas y coste por nivel (en Adaptativo, `stats.adaptive_effort`; en las fijas, el total en su nivel). Tiempo por unidad = tiempo activo / peso correcto. Tokens por unidad = tokens generados / peso correcto, solo con cobertura completa de tokens. Un plan con peso correcto 0 es un plan sin completar: no tiene coste por unidad y su consumo se informa aparte.
+7. **Resumen.** Por escenario y variante: mediana y rango del tiempo y de los tokens por unidad, peso correcto mediano, planes sin completar y fallos de oráculo.
+8. **Regla.** Adaptativo se compara con cada variante fija por separado, escenario a escenario:
+   - *Escenario favorable*: la mediana del tiempo por unidad, o de los tokens por unidad si hay cobertura completa en ambas variantes, es al menos un 10 % menor y Adaptativo es menor en al menos dos de los tres tríos emparejados.
+   - *Escenario desfavorable*: esa mediana es más de un 10 % mayor y Adaptativo es mayor en al menos dos tríos.
+   - *Regresión*: el peso correcto mediano de Adaptativo es menor, o un oráculo falla en un trío en el que la variante fija lo superó.
+   Resultado: *sin veredicto* si algún escenario tiene menos de dos planes completos por variante o hay decisiones degradadas; si no, *veto* si hay alguna regresión; si no, *ventaja* con al menos dos escenarios favorables y ninguno desfavorable; si no, *sin ventaja*. Son dos resultados, frente a Bajo fijo y frente a Muy alto fijo, con su causa.
+9. **Modos.** `--simulate` usa un motor falso y un reloj inyectado. `--local` comprueba la entrada y los oráculos sin ejecutar nada. `--local --run` ejecuta el ensayo real. Ninguno modifica `tests/live_review.py`: se llaman sus funciones `local_environment` y `local_checks` tal como están, y después se exige `xhigh` en los niveles que resuelve Custodia.
+10. **Estado.** JSON en `CUSTODIA_DATA` con la huella de `adaptive_trial.py`, `review_cases.py`, la configuración base y el calendario, escrito de forma atómica. Una ejecución parcial se descarta al reanudar.
+11. **Informe.** `report(results)` genera el texto de agregados para el registro de validación a partir del resumen y los resultados de la regla. Solo incluye números, nombres de escenario y variante, causas y límites. No recibe rutas, recibos, sesiones ni código, y una prueba lo comprueba con datos simulados que los contienen.
 
 ## Flujo de datos
 
@@ -87,7 +88,7 @@ T001 extrae el bucle, añade el plan `Exigente` y el ejecutor con el modo simula
 
 ## Estrategia de pruebas
 
-Pruebas de regresión del banco de QA tras extraer el bucle. Modo simulado completo con resultados prefijados. Regla con matrices sintéticas de ventaja, empate, veto, cobertura parcial y repeticiones insuficientes. Reanudación tras una interrupción simulada. Comprobaciones locales con entornos no temporales y motor ocupado. Oráculos del plan `Exigente` con una solución correcta y otra defectuosa.
+Pruebas de regresión del banco de QA tras extraer el bucle. Oráculos de los tres planes con su referencia y, en `exigente`, con la solución ingenua. Modo simulado completo con resultados prefijados. Regla con matrices sintéticas de ventaja consistente, empate, ventaja sin mayoría emparejada, regresión, repeticiones insuficientes y decisiones degradadas. Informe sin rutas, recibos, sesiones ni código. Reanudación tras una interrupción simulada. Comprobaciones locales con entornos no temporales y motor ocupado. Oráculos del plan `Exigente` con una solución correcta y otra defectuosa.
 
 ## Seguridad
 
@@ -130,6 +131,8 @@ Eliminar la herramienta nueva y restaurar `plan()`.
 | Riesgo | Mitigación |
 | --- | --- |
 | Duración de más de un día | Presupuesto configurable, reanudación y autorización previa con la estimación |
-| Planes demasiado fáciles para distinguir variantes | Escenario `exigente` y cierre sin veredicto si no hay diferencias |
+| Planes demasiado fáciles para distinguir variantes | Escenario `exigente`. Sin diferencias consistentes el resultado es sin ventaja |
 | Perfil sin Muy alto | Las comprobaciones exigen `low`, `high` y `xhigh` |
 | Regresión del banco de QA al extraer el bucle | Pruebas existentes sin cambios |
+| Conflicto con SPEC-016 o SPEC-021 en `tests/review_trial.py` | Cambia la huella del ensayo de SPEC-016, que no tiene estado guardado. Se integra antes o después de una ejecución de su T005, nunca durante. SPEC-021 extrae la sesión de `review` y esta el bucle de `plan`: la segunda en integrarse se rebasa sobre la primera y repite las pruebas del banco |
+| `Exigente` no provoca subidas | Se informa como límite del escenario |
