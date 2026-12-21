@@ -1,13 +1,13 @@
 # SPEC-024 · Regla de pausa de los proyectos nuevos en AGENTS.md
 
 - Identificador: SPEC-024
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Documentación
 - Creada: 2026-12-21
 - Dependencias: ninguna
 - Relacionadas: SPEC-005
 - Incremento: PATCH
-- Versión: pendiente
+- Versión: 2.9.3
 
 ## Contexto
 
