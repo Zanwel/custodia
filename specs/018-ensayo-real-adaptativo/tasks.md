@@ -6,7 +6,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 
 ### [ ] T001 — Ejecutar los escenarios con cada variante
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-018-FR-001, SPEC-018-FR-002, SPEC-018-FR-007, SPEC-018-NFR-001
 - Criterios asociados: SPEC-018-AC-001
 - Dependencias: ninguna

@@ -283,10 +283,12 @@ class PlanResult:
     sessions: int
 
 
-def seed_plan(office, root, kind, new):
-    """Proyecto manual (tareas del plan) o SDD (documentación validada) sobre una copia limpia del punto de partida."""
-    work = cases.plan_repo(root / "plan", kind, new)
-    case = cases.plan_case(new)
+def seed_plan(office, root, kind, new, case=None):
+    """Proyecto manual (tareas del plan) o SDD (documentación validada) sobre una copia limpia del punto de partida.
+
+    `case` sustituye al plan de `new` (SPEC-018)."""
+    case = case or cases.plan_case(new)
+    work = cases.plan_repo(root / "plan", kind, new, case=case)
     spec = dict(action="create", name=case.name, location="existing", path=str(work), goal=case.goal,
                 check=cases.PLAN_COMMAND, mode="plan" if kind == "manual" else "spec")
     if kind == "manual":
@@ -297,6 +299,65 @@ def seed_plan(office, root, kind, new):
     return pid, work
 
 
+@dataclass(frozen=True)
+class Loop:
+    outs: list  # salidas de cada ejecución, en orden
+    active: float  # segundos de ejecución
+    closed: str  # terminó, plazo, bloqueo o turnos
+    approved: tuple  # tareas del plan aprobadas dentro del plazo
+
+
+def run_plan(office, conf, ids, *, clock=time.time, sleep=time.sleep, check=available, limit=PLAN_LIMIT,
+             timer=threading.Timer, turns=300):
+    """Bucle de un plan ya sembrado: reclamar, ejecutar y cerrar hasta terminar, bloquearse o agotar el plazo o los
+    turnos. Usa la política de razonamiento vigente al llamarlo."""
+    outs, active, start, closed, approved, idle = [], 0.0, clock(), "turnos", (), 0
+    for _ in range(turns):
+        if clock() - start >= limit:
+            closed = "plazo"
+            break
+        project = office.items[0]
+        if project["status"] == "done":
+            closed = "terminó"
+            break
+        if project["status"] == "blocked":
+            closed = "bloqueo"
+            break
+        office.engine = check(conf)
+        job = office.claim("local")
+        if not job:
+            # Espera al primer reintento pendiente, sin pasar del plazo. Sin nada que esperar, el plan está bloqueado.
+            waits = [t["retry"] / 1000 - clock() for t in project["tasks"]
+                     if t["status"] != "done" and t.get("retry", 0) / 1000 > clock()]
+            if not waits:
+                idle += 1
+                if idle >= 3:
+                    closed = "bloqueo"
+                    break
+                sleep(1)
+                continue
+            idle = 0
+            sleep(max(0.0, min(min(waits), limit - (clock() - start))))
+            continue
+        idle = 0
+        _, snapshot = job
+        began = clock()
+        watchdog = timer(max(0.0, limit - (began - start)),
+                         office.cancel.setdefault(snapshot["id"], threading.Event()).set)
+        watchdog.daemon = True
+        watchdog.start()
+        try:
+            out = office.execute(snapshot)
+        finally:
+            watchdog.cancel()
+        active += clock() - began
+        outs.append(out)
+        office.finish(snapshot, out)
+        if clock() - start <= limit:  # lo aprobado fuera de plazo no cuenta
+            approved = tuple(t["id"] for t in office.items[0]["tasks"] if t["status"] == "done" and t["id"] in ids)
+    return Loop(outs, active, closed, approved)
+
+
 def plan(variant, kind, new=False, *, round=1, conf=None, office_class=PlanOffice, clock=time.time,
          sleep=time.sleep, check=available, limit=PLAN_LIMIT, timer=threading.Timer, turns=300):
     """Un plan completo con la política de la variante, hasta terminar, bloquearse o agotar el plazo."""
@@ -305,61 +366,19 @@ def plan(variant, kind, new=False, *, round=1, conf=None, office_class=PlanOffic
     conf = dict(conf or dict(settings(), internet=False, parallel=1, escalate=""))
     if conf.get("reasoning_policy") != "adaptive" or not {"low", "high"} <= set(conf.get("reasoning_levels") or ()):
         raise Interrupted("La comparación exige la política adaptativa con los niveles Bajo y Alto.")
-    outs, active, start, closed, approved, idle = [], 0.0, clock(), "turnos", (), 0
     ids = {step.id for step in cases.plan_case(new).steps}
     with tempfile.TemporaryDirectory(prefix="custodia-plan-") as name, decided(variant):
         root = Path(name)
         office = office_class(root, root / ".state", conf)
         office.evidence = Evidence()
         pid, work = seed_plan(office, root, kind, new)
-        for _ in range(turns):
-            if clock() - start >= limit:
-                closed = "plazo"
-                break
-            project = office.items[0]
-            if project["status"] == "done":
-                closed = "terminó"
-                break
-            if project["status"] == "blocked":
-                closed = "bloqueo"
-                break
-            office.engine = check(conf)
-            job = office.claim("local")
-            if not job:
-                # Espera al primer reintento pendiente, sin pasar del plazo. Sin nada que esperar, el plan está bloqueado.
-                waits = [t["retry"] / 1000 - clock() for t in project["tasks"]
-                         if t["status"] != "done" and t.get("retry", 0) / 1000 > clock()]
-                if not waits:
-                    idle += 1
-                    if idle >= 3:
-                        closed = "bloqueo"
-                        break
-                    sleep(1)
-                    continue
-                idle = 0
-                sleep(max(0.0, min(min(waits), limit - (clock() - start))))
-                continue
-            idle = 0
-            _, snapshot = job
-            began = clock()
-            watchdog = timer(max(0.0, limit - (began - start)),
-                             office.cancel.setdefault(snapshot["id"], threading.Event()).set)
-            watchdog.daemon = True
-            watchdog.start()
-            try:
-                out = office.execute(snapshot)
-            finally:
-                watchdog.cancel()
-            active += clock() - began
-            outs.append(out)
-            office.finish(snapshot, out)
-            if clock() - start <= limit:  # lo aprobado fuera de plazo no cuenta
-                approved = tuple(t["id"] for t in office.items[0]["tasks"] if t["status"] == "done" and t["id"] in ids)
+        loop = run_plan(office, conf, ids, clock=clock, sleep=sleep, check=check, limit=limit, timer=timer,
+                        turns=turns)
         passed = cases.plan_oracle(work, new)
-        correct = tuple(i for i in approved if passed.get(i))
+        correct = tuple(i for i in loop.approved if passed.get(i))
     weights = {s.id: s.weight for s in cases.plan_case(new).steps}
-    done = Plan(variant, round, kind, sum(weights[i] for i in correct), active, _tokens(outs), new)
-    return PlanResult(done, approved, correct, closed, len(outs))
+    done = Plan(variant, round, kind, sum(weights[i] for i in correct), loop.active, _tokens(loop.outs), new)
+    return PlanResult(done, loop.approved, correct, loop.closed, len(loop.outs))
 
 
 # --- Orquestación del ensayo (T005) ----------------------------------------------------------------------------------
