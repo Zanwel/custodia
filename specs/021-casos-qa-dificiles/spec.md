@@ -1,7 +1,7 @@
 # SPEC-021 · Casos de QA más difíciles para el banco de revisión
 
 - Identificador: SPEC-021
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-21
 - Dependencias: SPEC-008, SPEC-010
@@ -24,64 +24,73 @@ Sin casos que discriminen, cualquier ronda del ensayo, incluida la de SPEC-016, 
 ## Objetivos
 
 - O1. Un conjunto nuevo de pares con defectos difíciles de detectar y pruebas de referencia independientes.
-- O2. Conservar el conjunto original intacto y seleccionable, sin mezclar resultados.
-- O3. Comprobar con un piloto, antes de una ejecución completa, que el conjunto nuevo no está saturado.
+- O2. Conservar intactos los casos A a F y el ensayo de SPEC-010 y SPEC-016.
+- O3. Una herramienta de piloto que compruebe, antes de cualquier ensayo completo, si el conjunto nuevo está saturado.
 
 ## Alcance
 
-- Casos sintéticos nuevos, sus entregas, sus pruebas de referencia y su selección en el banco.
-- Pruebas de la suite que validan los oráculos.
-- Criterio de saturación del piloto y documentación del banco.
+- Casos sintéticos nuevos, sus entregas, sus pruebas de referencia y las pruebas de la suite que validan los oráculos.
+- Una herramienta de piloto propia del conjunto nuevo, con modo simulado, comprobaciones de la entrada local y un criterio de saturación fijado antes de medir.
+- La parametrización de la sesión de revisión del banco por fuente de casos, sin cambiar su comportamiento con A a F.
+- La documentación del conjunto y del piloto.
 
 ## Fuera de alcance
 
-- La ejecución real completa, que requiere autorización y otra especificación o una ronda del ensayo vigente.
+- La ejecución del piloto con el motor real, que requiere la autorización expresa del responsable y se registrará en una especificación posterior o como validación autorizada.
+- El uso del conjunto nuevo en el ensayo completo de políticas, con su matriz, su clasificación ciega y su recomendación. Requiere otra especificación, después de un piloto apto.
 - Cambios en la política de producción, en el revisor de QA o en el formato de los recibos.
 
 ## Comportamiento existente relevante
 
-`tests/live_review.py` define los casos A a F, las variantes y el estado reanudable. `tests/review_trial.py` prepara las entregas, el oráculo reservado, la vista ciega y la decisión. El saneado de los recibos de SPEC-014 y SPEC-016 debe seguir ocultando la variante.
+`tests/review_cases.py` define los casos A a F con un único módulo por entrega. `tests/review_trial.py` crea el proyecto de cada revisión con `seed`, ejecuta la sesión en `review` y devuelve un `Run`. `tests/live_review.py` fija los casos A a F en `CASES`, la cobertura, la puntuación y la vista ciega, y su huella incluye los bytes de `review_trial.py` y `live_review.py`. `tests/live_engine.py` reserva el motor y comprueba que es local.
 
 ## Historias de usuario
 
-- HU1. Como responsable, quiero que el ensayo de QA use casos que el modelo no resuelva siempre, para que su veredicto diga algo sobre la calidad.
+- HU1. Como responsable, quiero saber si un conjunto de casos discrimina antes de gastar horas de motor en un ensayo completo, para que su veredicto diga algo sobre la calidad.
 
 ## Requisitos funcionales
 
-- **SPEC-021-FR-001** (MUST) Añadir al menos cinco pares nuevos: dependencia entre archivos, regresión indirecta en un módulo no modificado, recuperación tras una interrupción, entrega cuyas pruebas pasan pero incumplen el criterio y solución correcta distinta de la esperada.
-- **SPEC-021-FR-002** (MUST) Cada par tiene una prueba de referencia reservada, invisible para el revisor, que falla con la entrega defectuosa y pasa con la correcta. En el par de solución alternativa, ambas entregas son correctas y deben aprobarse.
-- **SPEC-021-FR-003** (MUST) Fijar el peso, los atributos y la fase de cada caso antes de cualquier ensayo, iguales en sus dos entregas.
-- **SPEC-021-FR-004** (MUST) Mantener sin cambios los casos A a F y permitir elegir el conjunto, sin mezclar resultados ni estados entre conjuntos.
-- **SPEC-021-FR-005** (MUST) Definir antes de medir un criterio de saturación del piloto, por ejemplo una tasa máxima de aciertos de la variante de referencia, por debajo del cual se puede pedir la ejecución completa.
+- **SPEC-021-FR-001** (MUST) Añadir cinco familias nuevas, G a K, cada una con una instancia de referencia y otra nueva: dependencia entre archivos, regresión indirecta en un módulo no modificado, recuperación tras una interrupción, pruebas propias que pasan pero incumplen el criterio, y solución correcta distinta de la esperada.
+- **SPEC-021-FR-002** (MUST) Cada instancia tiene una prueba de referencia reservada, de un único guion, que falla con la entrega defectuosa y pasa con la correcta. En la familia K, la segunda entrega es una alternativa correcta y el oráculo pasa con las dos.
+- **SPEC-021-FR-003** (MUST) Fijar en el código, antes de cualquier ensayo, el peso, `visual`, `qa`, `audit` y `mode` de cada familia, iguales en sus dos entregas.
+- **SPEC-021-FR-004** (MUST) Mantener sin cambios los casos A a F, la matriz, la puntuación y los resultados del ensayo existente. La sesión de revisión se parametriza por fuente de casos con A a F por defecto.
+- **SPEC-021-FR-005** (MUST) Proporcionar un piloto que revise dos veces cada entrega de G a K con la política de producción y puntúe cada revisión con el oráculo: es un error aprobar una entrega defectuosa o rechazar una correcta o alternativa.
+- **SPEC-021-FR-006** (MUST) Fijar antes de medir el criterio de saturación del piloto sobre la tasa de errores: apto con al menos un 20 % de errores entre las revisiones concluyentes y errores en al menos dos familias; saturado en otro caso; sin veredicto si más del 20 % de las revisiones son inconclusas.
 
 ## Requisitos no funcionales
 
 - **SPEC-021-NFR-001** (MUST) Sin cambios en el producto ni dependencias nuevas. Las entregas y los oráculos se ejecutan en Bubblewrap con datos temporales.
-- **SPEC-021-NFR-002** (MUST) Los recibos de los casos nuevos siguen siendo presentables a ciegas con el saneado vigente.
+- **SPEC-021-NFR-002** (MUST) Los recibos de los casos nuevos pasan por el saneado vigente y no contienen palabras que el filtro de fugas trata como pistas.
+- **SPEC-021-NFR-003** (MUST) El piloto con motor real solo se ejecuta con datos, raíz y hogar temporales, el motor local libre y la reserva de SPEC-012.
 
 ## Invariantes
 
-- La prueba de referencia nunca está en la copia que ve el revisor.
+- La prueba de referencia nunca está en la copia que ve el revisor, ni como archivo ni como texto dentro de otro archivo.
 
 ## Casos límite
 
-- Un revisor aprueba la solución alternativa correcta: cuenta como acierto, no como defecto pasado por alto.
-- Un revisor rechaza la solución alternativa: cuenta como rechazo injustificado.
+- Un revisor aprueba la solución alternativa de K: cuenta como acierto.
+- Un revisor la rechaza: cuenta como error.
+- Un revisor rechaza una entrega defectuosa por un motivo distinto del defecto: cuenta como acierto en el piloto. El piloto no clasifica el fundamento, así que puede subestimar los errores y declarar saturado un conjunto que no lo está. Es el sentido prudente: nunca hace gastar un ensayo completo de más.
+- Una revisión sin dictamen o que modifica la entrega: es inconclusa y no cuenta en la tasa.
 
 ## Escenarios de error
 
 - Un oráculo no distingue sus dos entregas: la suite falla y el caso no puede usarse.
+- La entrada local no es temporal, el motor está ocupado o no es local: el piloto se cierra antes de reservar, sin ejecutar nada.
 
 ## Criterios de aceptación
 
-- **SPEC-021-AC-001** (SPEC-021-FR-001, SPEC-021-FR-002, SPEC-021-FR-003) Given cada par nuevo, When la suite ejecuta su oráculo sobre las dos entregas, Then el resultado coincide con lo esperado y los atributos son iguales en ambas.
-- **SPEC-021-AC-002** (SPEC-021-FR-004) Given el banco simulado, When se ejecuta con cada conjunto, Then los casos A a F dan los mismos resultados que antes y los estados no se mezclan.
-- **SPEC-021-AC-003** (SPEC-021-FR-005) Given resultados sintéticos de un piloto, When se aplica el criterio, Then se distingue un conjunto saturado de uno apto.
-- **SPEC-021-AC-004** (SPEC-021-NFR-001, SPEC-021-NFR-002) Given recibos sintéticos de los casos nuevos, When se presentan a ciegas, Then no revelan la variante ni el oráculo, y el producto no cambia.
+- **SPEC-021-AC-001** (SPEC-021-FR-001, SPEC-021-FR-002, SPEC-021-FR-003) Given cada instancia de G a K, When la suite construye sus dos entregas y ejecuta la prueba pública y el oráculo en Bubblewrap, Then la pública pasa en ambas, el oráculo distingue la defectuosa o acepta las dos en K, y los atributos fijados son iguales en ambas entregas.
+- **SPEC-021-AC-002** (SPEC-021-FR-004) Given el banco existente en modo simulado y sus pruebas, When se ejecutan tras parametrizar la sesión, Then dan los mismos resultados que antes y `CASES` sigue siendo A a F.
+- **SPEC-021-AC-003** (SPEC-021-FR-005, SPEC-021-FR-006) Given resultados simulados del piloto con errores repartidos, concentrados en una familia, escasos y con más de un 20 % de inconclusas, When se aplica el criterio, Then resulta apto, saturado, saturado y sin veredicto, respectivamente, y K puntúa el rechazo como error.
+- **SPEC-021-AC-004** (SPEC-021-NFR-001, SPEC-021-NFR-002) Given recibos sintéticos de los casos nuevos y sus nombres de módulos y funciones, When pasan por el saneado vigente, Then no revelan la variante ni el oráculo, y el producto no cambia.
+- **SPEC-021-AC-005** (SPEC-021-FR-002) Given la copia de cada entrega que recibe el revisor, When se inspecciona, Then no contiene el oráculo ni su texto.
+- **SPEC-021-AC-006** (SPEC-021-NFR-003) Given una entrada local no temporal, un motor ocupado o no local, When se pide el piloto real, Then se cierra con código 1 antes de reservar y sin ejecutar revisiones.
 
 ## Compatibilidad
 
-Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `custodia-sdd/1`. Las opciones del banco se amplían sin cambiar las existentes.
+Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `custodia-sdd/1`. Las opciones del banco no cambian. Parametrizar la sesión cambia los bytes de `review_trial.py` y, con ellos, la huella del ensayo de SPEC-016: un estado guardado antes de integrar esta especificación no se reanuda después.
 
 ## Aclaraciones
 
@@ -89,10 +98,13 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 2026-12-21. El responsable delegó en el coordinador las decisiones abiertas. El conjunto nuevo no entra en la ronda de SPEC-016, que conserva su alcance y sus casos A a F. Se usará en una ronda posterior, en otra especificación, después del piloto autorizado.
 
+2026-12-21. Ronda 1 de la revisión de especificación. Para no acoplar el conjunto nuevo a la matriz, la clasificación ciega y la huella del ensayo existente, el conjunto tiene un piloto propio que puntúa con el oráculo. Su integración en un ensayo completo queda para otra especificación. La política del piloto es la de producción, 2.7.0, porque es la que se quiere saber si el conjunto pone a prueba.
+
 ## Suposiciones
 
-- Cinco pares bastan para un piloto que detecte la saturación. Se ampliarán si el piloto no discrimina.
+- Cinco familias con dos instancias y dos repeticiones, 40 revisiones, bastan para que el piloto decida si merece un ensayo completo. No es un veredicto sobre las políticas.
+- El ensayo de SPEC-016 no tiene estado guardado el 2026-12-21, porque su T005 sigue bloqueada. Integrar esta especificación antes de esa ejecución no invalida nada.
 
 ## Criterios de éxito
 
-- Un conjunto de casos validado por la suite y un criterio de saturación listo para un piloto autorizado.
+- Un conjunto de casos validado por la suite y un piloto con su criterio, listos para una ejecución autorizada.

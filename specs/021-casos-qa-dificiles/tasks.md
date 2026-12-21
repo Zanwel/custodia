@@ -2,46 +2,46 @@
 
 ## Orden y paralelismo
 
-Secuenciales: T002 usa las familias de T001 y T003 comparte `tests/review_trial.py` con T002.
+Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T002.
 
 ### [ ] T001 — Crear las familias G a K con sus oráculos
 
 - Estado: PENDING
-- Requisitos: SPEC-021-FR-001, SPEC-021-FR-002, SPEC-021-FR-003, SPEC-021-NFR-001
-- Criterios asociados: SPEC-021-AC-001
+- Requisitos: SPEC-021-FR-001, SPEC-021-FR-002, SPEC-021-FR-003, SPEC-021-NFR-001, SPEC-021-NFR-002
+- Criterios asociados: SPEC-021-AC-001, SPEC-021-AC-004, SPEC-021-AC-005
 - Dependencias: ninguna
-- Archivos: `tests/review_hard_cases.py`, `tests/test_review_trial.py`
-- Implementación: contrato `HardInstance`, familias G a K con instancia de referencia y nueva, atributos fijados y verificación del par según el plan.
-- Aceptación: `verify` se cumple en las diez instancias, con K aprobando ambas entregas, y los atributos son iguales en las dos entregas de cada par.
-- Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `./custodia test`
+- Archivos: `tests/review_hard_cases.py`, `tests/test_review_hard_cases.py`
+- Implementación: contrato `HardInstance`, familias G a K con instancia de referencia y nueva, atributos fijados, `expected` y la interfaz de `review_cases.py` según el plan.
+- Aceptación: `verify` se cumple en las diez instancias, con K aceptando sus dos entregas. Los atributos son iguales en las dos entregas de cada par. Ninguna copia construida contiene el oráculo ni su texto. Los recibos sintéticos y los nombres de G a K superan el saneado sin pistas.
+- Validación: `python3 -m unittest discover -s tests -p test_review_hard_cases.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: pendiente
 - QA: pendiente
 
-### [ ] T002 — Seleccionar el conjunto en el banco
+### [ ] T002 — Crear el piloto del conjunto difícil
 
 - Estado: PENDING
-- Requisitos: SPEC-021-FR-004, SPEC-021-NFR-002
-- Criterios asociados: SPEC-021-AC-002, SPEC-021-AC-004
+- Requisitos: SPEC-021-FR-004, SPEC-021-FR-005, SPEC-021-FR-006, SPEC-021-NFR-003
+- Criterios asociados: SPEC-021-AC-002, SPEC-021-AC-003, SPEC-021-AC-006
 - Dependencias: T001
-- Archivos: `tests/live_review.py`, `tests/review_trial.py`, `tests/test_review_trial.py`, `tests/test_review_cost.py`
-- Implementación: opción `--set`, conjunto en la huella del estado y en los resultados, puntuación de la entrega alternativa y saneado de los recibos de G a K.
-- Aceptación: el modo simulado da los mismos resultados que antes con el conjunto original, los estados no se reanudan con otro conjunto y los recibos sintéticos de G a K no revelan variante ni oráculo.
-- Validación: `PYTHONPATH=. python3 tests/live_review.py --simulate`, `PYTHONPATH=. python3 tests/live_review.py --simulate --set dificil`, `./custodia test`
+- Archivos: `tests/review_trial.py`, `tests/hard_pilot.py`, `tests/test_hard_pilot.py`
+- Implementación: `seed` con fuente de casos y `session` extraída de `review`, sin cambiar `review`. Piloto con calendario, puntuación, criterio, estado reanudable y modos simulado y local según el plan.
+- Aceptación: las pruebas existentes del banco y `live_review.py --simulate` dan los mismos resultados. Los pilotos simulados se clasifican como apto, saturado o sin veredicto según el criterio, con el rechazo de K como error. Una reanudación no repite revisiones completas y otra huella se rechaza. Una entrada no temporal o un motor ocupado o no local cierran con código 1 sin reservar.
+- Validación: `python3 -m unittest discover -s tests -p "test_*review*.py"`, `python3 -m unittest discover -s tests -p test_hard_pilot.py`, `PYTHONPATH=. python3 tests/live_review.py --simulate`, `PYTHONPATH=. python3 tests/hard_pilot.py --simulate`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: pendiente
 - QA: pendiente
 
-### [ ] T003 — Fijar el criterio de saturación y documentar los conjuntos
+### [ ] T003 — Documentar el conjunto difícil y su piloto
 
 - Estado: PENDING
-- Requisitos: SPEC-021-FR-005
+- Requisitos: SPEC-021-FR-006
 - Criterios asociados: SPEC-021-AC-003
 - Dependencias: T002
-- Archivos: `tests/review_trial.py`, `tests/test_review_trial.py`, `specs/008-revision-eficiente/contracts/ensayo.md`, `docs/development/testing.md`, `specs/roadmap.md`
-- Implementación: función del criterio del plan aplicada a los resultados del piloto, contrato del ensayo con el conjunto y la saturación, guía de pruebas y estado de la propuesta en el roadmap.
-- Aceptación: pilotos sintéticos saturados y aptos se clasifican según el umbral del plan, y la documentación coincide con las opciones.
-- Validación: `python3 -m unittest discover -s tests -p test_review_trial.py`, `./custodia test`
-- Evidencias: salida de las órdenes en el commit.
+- Archivos: `docs/development/testing.md`, `specs/roadmap.md`
+- Implementación: la guía de pruebas explica las familias, el piloto, sus modos, el criterio y su sesgo prudente, y que el conjunto no entra en el ensayo completo. El roadmap actualiza la propuesta.
+- Aceptación: la guía coincide con las opciones, los códigos y el criterio implementados, y la suite documental pasa.
+- Validación: `./custodia test`
+- Evidencias: salida de la validación en el commit.
 - Commit: pendiente
 - QA: pendiente

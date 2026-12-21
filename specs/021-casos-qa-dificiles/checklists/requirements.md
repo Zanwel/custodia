@@ -11,12 +11,12 @@
 
 ## Completitud
 
-- [x] CHK-004 Se cubren los casos límite, los escenarios de error y la compatibilidad: entrega alternativa, oráculo que no distingue y estados de versiones anteriores.
+- [x] CHK-004 Se cubren los casos límite, los escenarios de error y la compatibilidad: entrega alternativa, rechazo sin fundamento, revisiones inconclusas, oráculo que no distingue, entrada local no válida y huella del ensayo de SPEC-016.
 
 ## Viabilidad
 
-- [x] CHK-005 Los requisitos se pueden cumplir ampliando el contrato de `tests/review_cases.py` y las opciones de `tests/live_review.py`.
+- [x] CHK-005 Los requisitos se pueden cumplir replicando la interfaz de `tests/review_cases.py`, extrayendo la sesión de `review` y reutilizando las comprobaciones y la reserva del banco.
 
 ## Verificabilidad
 
-- [x] CHK-006 Cada criterio describe una observación concreta: resultado de `verify`, resultados simulados, clasificación del piloto y recibos saneados.
+- [x] CHK-006 Cada criterio describe una observación concreta: resultado de `verify`, resultados simulados, criterio del piloto, invariante del oráculo, recibos saneados y cierre por entrada no válida.
