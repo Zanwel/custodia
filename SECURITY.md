@@ -4,19 +4,17 @@ Custodia ejecuta agentes de programación sobre repositorios locales. Sus garant
 
 ## Versiones con soporte
 
-Solo la rama `main`. Custodia no publica versiones etiquetadas: las correcciones llegan a cada instalación con `custodia update`, como explica la [gestión del servicio](docs/operations/service-management.md).
+Solo la versión más reciente. Las correcciones se publican en `main` y en una [release](https://github.com/Zanwel/custodia/releases) nueva, y llegan a cada instalación con `custodia update`, que actualiza desde `main`, como explica la [gestión del servicio](docs/operations/service-management.md). Las releases anteriores no se corrigen.
 
 ## Cómo informar de una vulnerabilidad
 
-Este repositorio no tiene ahora ningún canal privado para informar de vulnerabilidades. El aviso privado de vulnerabilidades de GitHub está desactivado. Habilitar un canal es una [decisión pendiente](specs/roadmap.md#decisiones-pendientes-del-responsable-del-proyecto) del responsable del proyecto.
+Usa el aviso privado de vulnerabilidades de GitHub:
 
-Mientras tanto:
+1. Abre la pestaña [Security](https://github.com/Zanwel/custodia/security) del repositorio y pulsa «Report a vulnerability».
+2. Describe el problema, los pasos para reproducirlo y su impacto. Solo el responsable del proyecto ve el aviso.
+3. El responsable responde en el propio aviso. Allí se acuerdan la corrección y, si procede, su publicación.
 
-1. No publiques detalles de la vulnerabilidad en issues, pull requests, discusiones ni commits. Eso incluye los pasos para reproducirla, las pruebas de concepto, los registros y las capturas.
-2. Abre un issue titulado «Solicitud de canal privado de seguridad». Indica solo que necesitas comunicar un problema de seguridad, sin describirlo ni dar pistas sobre él.
-3. Espera a que el responsable habilite un canal privado y te lo indique en ese issue. Comparte los detalles solo por ese canal.
-
-Este documento se actualizará cuando exista un canal privado.
+No publiques detalles de la vulnerabilidad en issues, pull requests, discusiones ni commits. Eso incluye los pasos para reproducirla, las pruebas de concepto, los registros y las capturas. Necesitas una cuenta de GitHub.
 
 ## Qué incluye
 

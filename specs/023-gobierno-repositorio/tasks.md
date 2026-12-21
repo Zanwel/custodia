@@ -22,7 +22,7 @@ Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en ord
 
 ### [ ] T002 — Activar el aviso privado de vulnerabilidades
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-023-FR-002, SPEC-023-NFR-001
 - Criterios asociados: SPEC-023-AC-002
 - Dependencias: ninguna
