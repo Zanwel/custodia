@@ -66,7 +66,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T005 — Ejecutar la medición real hasta la clasificación
 
-- Estado: IN_PROGRESS
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-016-FR-007, SPEC-016-NFR-001
 - Criterios asociados: SPEC-016-AC-004
 - Dependencias: T004

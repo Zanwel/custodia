@@ -214,7 +214,15 @@ El estado y los recibos del ensayo son privados y no se publican. Deuda declarad
 
 El 2026-12-20 pasaron las 486 pruebas de la suite con datos temporales. La [revisión de la comparación](../../specs/016-segunda-ronda-ensayo-qa/reviews/T002-review.md) comprobó con datos sintéticos que 56, 56 y 60 rechazos presentables de 60 por variante pueden cambiar la recomendación con igual calidad y coste. La discrepancia entre la decisión ordinaria y la emparejada cerró el ensayo sin veredicto. La [revisión de reanudación](../../specs/016-segunda-ronda-ensayo-qa/reviews/T003-review.md) comprobó la interrupción durante la presentación y el rechazo de respuestas truncadas al cambiar de clasificador.
 
-La medición real y la clasificación humana siguen pendientes. Los resultados anteriores de SPEC-010 corresponden al protocolo original. Estas simulaciones no miden la calidad del motor ni autorizan cambios de política.
+El 2026-12-21, con la autorización del responsable, se ejecutó `tests/live_review.py --local --run` desde el commit `7f8cfc8` (2.8.2), con el motor local configurado por defecto (`ninfer/qwen4-35b-a3b`), un solo carril, sin Internet ni nube, y hogar, datos y raíz temporales. El servicio del responsable estaba en pausa y el motor libre. El ensayo se cerró sin recomendación a los 13 minutos, en el piloto de presentabilidad, antes de la matriz:
+
+| Variante | Rechazos de defectuosas | Presentables | Proporción | Tiempo (s) |
+| --- | --- | --- | --- | --- |
+| vigente | 12 | 6 | 50 % | 200 |
+| uniforme | 12 | 7 | 58 % | 248 |
+| candidata | 12 | 7 | 58 % | 192 |
+
+El piloto temporal previo midió tres revisiones (11 a 21 s) y un plan manual (73 s) y no cerró el ensayo. Causa del cierre: ninguna variante llega a los dos tercios de rechazos presentables que exige SPEC-016-FR-004. La matriz de 360 revisiones y 24 planes no se ejecutó y no hubo nada que clasificar. Los recibos de la segunda ronda siguen sin poder presentarse a ciegas en la proporción necesaria, aunque mejoran frente a SPEC-010, donde no se presentó ninguno. Los resultados anteriores de SPEC-010 corresponden al protocolo original. Estas simulaciones no miden la calidad del motor ni autorizan cambios de política.
 
 ## Adaptativo de tres niveles (SPEC-017)
 
