@@ -1,0 +1,133 @@
+# Suite de Custodia en cada envío a main y en cada propuesta de cambio contra main (SPEC-019).
+# Sin secretos, con permisos de solo lectura y con acciones y herramientas fijadas.
+name: Suite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Las propuestas cancelan su ejecución anterior; cada envío a main conserva su resultado.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  OPENCODE_VERSION: "2.6.3"
+  OPENCODE_SHA256: "26959fd66d96c5d9241d308725a98abfdece1937174198f5a400418b2f4a7d30"
+
+jobs:
+  suite:
+    name: Suite (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 es la mínima admitida; 3.14, la del entorno de desarrollo.
+        python: ["3.11", "3.14"]
+    steps:
+      - name: Obtener el repositorio con su historial
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # test_evidence necesita el historial completo
+          persist-credentials: false
+
+      - name: Instalar Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Instalar Bubblewrap y Git
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap git
+
+      - name: Permitir espacios de nombres de usuario a Bubblewrap
+        run: |
+          set -euo pipefail
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --unshare-user --ro-bind / / true || { echo "::error::Bubblewrap no puede crear un espacio de nombres de usuario"; exit 1; }
+
+      - name: Instalar OpenCode ${{ env.OPENCODE_VERSION }} con su suma
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/opencode"
+          mkdir -p "$dir"
+          curl -fsSL -o "$dir/opencode.tar.gz" \
+            "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz"
+          echo "${OPENCODE_SHA256}  $dir/opencode.tar.gz" | sha256sum --check --strict \
+            || { echo "::error::La suma de OpenCode no coincide"; exit 1; }
+          tar -xzf "$dir/opencode.tar.gz" -C "$dir" opencode
+          echo "$dir" >> "$GITHUB_PATH"
+
+      - name: Mostrar las versiones
+        run: |
+          set -euo pipefail
+          for tool in python3 git bwrap opencode node; do
+            command -v "$tool" >/dev/null || { echo "::error::Falta $tool"; exit 1; }
+          done
+          python3 --version
+          git --version
+          bwrap --version
+          opencode --version
+          node --version
+
+      - name: Ejecutar la suite
+        run: |
+          set -euo pipefail
+          export CUSTODIA_DATA="$RUNNER_TEMP/custodia-data" CUSTODIA_ROOT="$RUNNER_TEMP/custodia-root"
+          ./custodia test
+
+      - name: Comprobar la sintaxis del panel
+        run: node --check web/app.js
+
+  browser:
+    name: Recorrido del panel en Chromium
+    needs: suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Obtener el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Instalar Bubblewrap y permitir espacios de nombres de usuario
+        # Chromium también crea espacios de nombres de usuario para su aislamiento en Ubuntu 24.04.
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Instalar Playwright desde el archivo de bloqueo
+        # npm ci comprueba la suma de integridad de cada paquete de .github/ci/package-lock.json.
+        # Chromium es la revisión que fija esa versión de Playwright y se descarga por HTTPS sin suma propia:
+        # desviación aceptada en SPEC-019, porque este trabajo no tiene secretos ni permisos de escritura.
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/playwright"
+          mkdir -p "$dir"
+          cp .github/ci/package.json .github/ci/package-lock.json "$dir/"
+          npm ci --prefix "$dir" --ignore-scripts --no-audit --no-fund
+          (cd "$dir" && npx --no-install playwright install --with-deps chromium)
+          echo "NODE_PATH=$dir/node_modules" >> "$GITHUB_ENV"
+          node --version
+          (cd "$dir" && npx --no-install playwright --version)
+
+      - name: Recorrer el panel en español e inglés y a varios anchos
+        run: |
+          set -euo pipefail
+          PYTHONPATH=. python3 tests/panel_reasoning.py
