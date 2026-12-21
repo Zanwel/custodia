@@ -52,17 +52,17 @@ El responsable pidió el 2026-12-21 registrar los cambios de cada versión de fo
 
 ## Requisitos funcionales
 
-- **SPEC-022-FR-001** (MUST) Extraer las notas de una versión: el contenido de su sección del registro sin el encabezado, con los enlaces relativos convertidos en enlaces absolutos al repositorio en la etiqueta de esa versión. Fallar si la versión no tiene sección o si la sección está vacía.
-- **SPEC-022-FR-002** (MUST) Proponer el commit de cada versión del registro: el commit más reciente de la historia de `main` que introduce `VERSION = "X.Y.Z"` en `core/common.py`. Para una versión retroactiva sin ese commit, el commit citado en su sección que desciende de todos los demás citados. Informar con un error de las versiones sin commit determinable.
-- **SPEC-022-FR-003** (MUST) Un flujo de GitHub Actions que, al recibir una etiqueta `vX.Y.Z` o a petición manual con el nombre de una etiqueta existente, compruebe que la etiqueta apunta al commit que propone FR-002 para esa versión, extraiga las notas y cree la release o actualice sus notas si ya existe. La release solo se marca como la más reciente si su versión es la mayor publicada.
-- **SPEC-022-FR-004** (MUST) El flujo de releases solo tiene permiso de escritura sobre el contenido, no usa secretos propios ni `pull_request_target`, fija sus acciones por SHA y no se ejecuta en propuestas de cambio.
-- **SPEC-022-FR-005** (MUST) Documentar en la guía de publicación cómo etiquetar y publicar una versión nueva y cómo pedir la autorización, que nombra la etiqueta, el commit y la release que se crea. El registro de cambios indica dónde se ven las releases.
+- **SPEC-022-FR-001** (MUST) Extraer las notas de una versión: el contenido de su sección en el `CHANGELOG.md` de `main` sin el encabezado, con los enlaces relativos convertidos en enlaces absolutos al repositorio en la etiqueta de esa versión. Fallar si la versión no tiene sección o si la sección está vacía.
+- **SPEC-022-FR-002** (MUST) Proponer el commit de cada versión del registro, en la historia de `main`. Regla `verificada`: si cada especificación de la línea `- Especificaciones:` tiene un commit que deja su `spec.md` en `VERIFIED` con una `VERSION` no mayor que la de la sección, el más reciente de esos commits por especificación y, entre ellos, el que desciende de los demás: el estado aprobado en la auditoría final. Regla `citada`: si no, el commit citado en la sección que desciende de todos los demás citados. Informar con un error de las versiones sin commit determinable.
+- **SPEC-022-FR-003** (MUST) Un flujo de GitHub Actions que, al recibir una etiqueta `vX.Y.Z` o a petición manual desde `main` con el nombre de una etiqueta existente, compruebe que la etiqueta apunta al commit que propone FR-002 para esa versión, extraiga las notas y cree la release o actualice sus notas si ya existe. Al terminar, la release de la mayor versión con etiqueta queda marcada como la más reciente.
+- **SPEC-022-FR-004** (MUST) El flujo de releases solo tiene permiso de escritura sobre el contenido, no usa secretos propios ni `pull_request_target`, fija sus acciones por SHA, no se ejecuta en propuestas de cambio, rechaza la ejecución manual fuera de `main` y valida el nombre de la etiqueta antes de usarlo, pasándolo a los pasos por variables de entorno.
+- **SPEC-022-FR-005** (MUST) Documentar en la guía de publicación cómo etiquetar y publicar una versión nueva y cómo pedir la autorización, que nombra cada etiqueta, su commit, la release que se crea y las ejecuciones manuales del flujo que publican. El registro de cambios indica dónde se ven las releases.
 - **SPEC-022-FR-006** (MUST) Publicar, con la autorización expresa del responsable, las etiquetas y releases de las versiones existentes del registro.
 
 ## Requisitos no funcionales
 
 - **SPEC-022-NFR-001** (MUST) Sin cambios en el comportamiento del producto ni dependencias nuevas.
-- **SPEC-022-NFR-002** (MUST) La extracción es determinista: la misma sección produce las mismas notas.
+- **SPEC-022-NFR-002** (MUST) La extracción es determinista: la misma sección produce las mismas notas. Las notas de una release reflejan el registro de `main` en el momento de la ejecución, de modo que repetirla sincroniza las notas con el registro vigente.
 
 ## Invariantes
 
@@ -74,7 +74,8 @@ El responsable pidió el 2026-12-21 registrar los cambios de cada versión de fo
 
 - La sección base `2.0.0`, sin líneas de incremento ni de especificaciones.
 - Versiones retroactivas sin commit con su `VERSION`.
-- Versiones recalculadas: el commit más reciente que introduce la versión vigente.
+- Versiones recalculadas: la regla `verificada` usa el commit de verificación, posterior al recálculo.
+- Una especificación reabierta y verificada de nuevo en una versión posterior: la condición sobre `VERSION` conserva el commit de la versión anterior.
 - Una release ya existente: se actualizan sus notas en lugar de fallar.
 - Una etiqueta antigua cuyo commit no contiene el flujo: se publica a petición manual desde `main`.
 
@@ -86,10 +87,10 @@ El responsable pidió el 2026-12-21 registrar los cambios de cada versión de fo
 ## Criterios de aceptación
 
 - **SPEC-022-AC-001** (SPEC-022-FR-001, SPEC-022-NFR-002) Given el registro actual, When se extraen las notas de cada versión, Then cada resultado es su sección sin encabezado, con los enlaces relativos absolutos en su etiqueta, el mismo en dos ejecuciones, y una versión inexistente o vacía da un error.
-- **SPEC-022-AC-002** (SPEC-022-FR-002) Given la historia de `main`, When se proponen los commits, Then 2.0.0 y 2.5.0 a 2.8.x usan el commit que introduce su `VERSION`, 2.1.0 a 2.4.0 usan el commit citado más reciente de su sección, y un repositorio sintético sin commit determinable da un error.
-- **SPEC-022-AC-003** (SPEC-022-FR-003, SPEC-022-FR-004) Given el archivo del flujo, When se inspecciona y se ejecuta con una etiqueta publicada, Then tiene los disparadores y permisos exigidos, crea la release con el título y las notas esperados, y la vuelve a ejecutar sin duplicarla.
+- **SPEC-022-AC-002** (SPEC-022-FR-002) Given la historia de `main`, When se proponen los commits, Then 2.2.1 a 2.8.x usan el commit que verifica sus especificaciones, con su `VERSION` en las versiones desde 2.5.1, 2.0.0, 2.1.0 y 2.2.0 usan el commit citado que desciende de los demás, y repositorios sintéticos con una especificación reabierta, varias especificaciones o sin commit determinable dan el resultado esperado o un error.
+- **SPEC-022-AC-003** (SPEC-022-FR-003, SPEC-022-FR-004) Given el archivo del flujo, When se inspecciona y se ejecutan sus pasos de comprobación y extracción en local contra el repositorio, Then tiene los disparadores, permisos y validaciones exigidos, rechaza una etiqueta mal formada o en otro commit y produce las notas y la marca de la más reciente esperadas.
 - **SPEC-022-AC-004** (SPEC-022-FR-005) Given la guía de publicación, When se sigue para una versión nueva, Then las órdenes coinciden con las de la herramienta y el flujo.
-- **SPEC-022-AC-005** (SPEC-022-FR-006, SPEC-022-NFR-001) Given la autorización del responsable, When se publican las etiquetas, Then cada versión del registro tiene su etiqueta en el commit propuesto y su release con las notas de su sección, la mayor marcada como la más reciente, y el producto no cambia.
+- **SPEC-022-AC-005** (SPEC-022-FR-006, SPEC-022-NFR-001) Given la autorización del responsable, When se publican las etiquetas, Then cada versión del registro tiene su etiqueta en el commit propuesto y su release con el título y las notas de su sección, la mayor marcada como la más reciente, una segunda ejecución de una etiqueta edita su release sin duplicarla, y el producto no cambia.
 
 ## Compatibilidad
 
@@ -99,7 +100,9 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 2026-12-21. El responsable pidió una forma limpia de registrar los cambios de cada versión para verlos por versión en GitHub. Antes delegó en el coordinador las decisiones abiertas. Se eligen las releases de GitHub con las notas del registro existente, sin cambiar su formato.
 
-2026-12-21. Publicar etiquetas y releases exige la autorización expresa del responsable según [XI.4](../constitution.md#xi-git-y-publicación). La petición nombra cada etiqueta, su commit y la release que el flujo creará al recibirla, de modo que una sola autorización cubre las dos cosas. No se modifica la constitución.
+2026-12-21. Publicar etiquetas y releases exige la autorización expresa del responsable según [XI.4](../constitution.md#xi-git-y-publicación). La petición nombra cada etiqueta, su commit, la release que el flujo creará al recibirla y las ejecuciones manuales del flujo que publiquen o editen releases, de modo que una sola autorización cubre ese conjunto. No se modifica la constitución.
+
+2026-12-21. Ronda 1 de revisión. La regla de commits pasa de la introducción de `VERSION`, que es el commit de primera convergencia anterior a la auditoría final, a la verificación de las especificaciones de la sección. Las notas salen siempre del registro de `main`. La validación real del flujo pasa a T004.
 
 ## Suposiciones
 

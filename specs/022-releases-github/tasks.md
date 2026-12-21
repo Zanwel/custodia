@@ -14,7 +14,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Dependencias: ninguna
 - Archivos: `tests/release_notes.py`, `tests/test_release_notes.py`
 - Implementación: órdenes `notas`, `versiones` y `comprobar` del plan, con la biblioteca estándar y el analizador de secciones del registro de `tests/test_docs.py` si se puede reutilizar.
-- Aceptación: las pruebas cubren los casos de la estrategia de pruebas del plan. `versiones` sobre la historia real propone un commit para cada versión del registro, con la regla `citado` solo en 2.1.0 a 2.4.0.
+- Aceptación: las pruebas cubren los casos de la estrategia de pruebas del plan. `versiones` sobre la historia real propone un commit para cada versión del registro, con la regla `citada` solo en 2.0.0, 2.1.0 y 2.2.0, y con el commit de verificación en las demás.
 - Validación: `./custodia test` y `python3 tests/release_notes.py versiones`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: pendiente
@@ -27,9 +27,9 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Criterios asociados: SPEC-022-AC-003
 - Dependencias: T001
 - Archivos: `.github/workflows/release.yml`
-- Implementación: flujo del plan con disparo por etiqueta y manual, permisos de escritura de contenido, acciones fijadas, comprobación de la etiqueta, creación o edición de la release y cálculo de `--latest`.
-- Aceptación: la lectura del archivo cumple FR-004. La ejecución con la primera etiqueta autorizada crea la release con su título y notas, y una segunda ejecución manual de la misma etiqueta la edita sin duplicarla. Esa ejecución se registra en T004.
-- Validación: `./custodia test`, análisis del YAML y la ejecución de T004
+- Implementación: flujo del plan con disparo por etiqueta y manual sobre `main`, permisos de escritura de contenido, acciones fijadas, validación de la etiqueta por `env`, comprobación del commit, creación o edición de la release y marca de la más reciente.
+- Aceptación: la lectura del archivo cumple FR-004. Los pasos de comprobación y extracción, ejecutados en local con `gh` sustituido por un registro de llamadas, rechazan una etiqueta mal formada o en otro commit y producen las llamadas, títulos, notas y marca esperados.
+- Validación: `./custodia test`, análisis del YAML y la ejecución local de los pasos
 - Evidencias: diff y enlaces a las ejecuciones.
 - Commit: pendiente
 - QA: pendiente
@@ -55,8 +55,8 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Criterios asociados: SPEC-022-AC-005, SPEC-022-AC-003
 - Dependencias: T001, T002, T003
 - Archivos: `docs/development/validation.md`
-- Implementación: con `main` integrado y publicado, crear las etiquetas anotadas de la tabla de `versiones`, pedir la autorización con la tabla, enviarlas y ejecutar el flujo a mano para cada etiqueta cuyo commit no lo contiene. Registrar la tabla, las ejecuciones y la comprobación de que no se duplica.
-- Aceptación: cada versión del registro tiene su etiqueta en el commit propuesto y su release con las notas de su sección; la mayor está marcada como la más reciente.
+- Implementación: con `main` integrado y publicado, crear las etiquetas anotadas de la tabla de `versiones`, pedir la autorización con la tabla y las ejecuciones manuales previstas, enviarlas y ejecutar el flujo a mano para cada etiqueta cuyo commit no lo contiene. Repetir una ejecución para comprobar que edita sin duplicar. Registrar la tabla y las ejecuciones.
+- Aceptación: cada versión del registro tiene su etiqueta en el commit propuesto y su release con el título y las notas de su sección; la mayor está marcada como la más reciente; la repetición no crea otra release.
 - Validación: `gh release list` y `git ls-remote --tags origin`
 - Evidencias: tabla y enlaces en `validation.md` y en el commit.
 - Commit: pendiente
