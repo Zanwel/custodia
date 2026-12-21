@@ -80,7 +80,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T006 — Clasificar y registrar el resultado
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-016-FR-005, SPEC-016-FR-006, SPEC-016-FR-007
 - Criterios asociados: SPEC-016-AC-003, SPEC-016-AC-004
 - Dependencias: T005

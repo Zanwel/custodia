@@ -222,7 +222,9 @@ El 2026-12-21, con la autorización del responsable, se ejecutó `tests/live_rev
 | uniforme | 12 | 7 | 58 % | 248 |
 | candidata | 12 | 7 | 58 % | 192 |
 
-El piloto temporal previo midió tres revisiones (11 a 21 s) y un plan manual (73 s) y no cerró el ensayo. Causa del cierre: ninguna variante llega a los dos tercios de rechazos presentables que exige SPEC-016-FR-004. La matriz de 360 revisiones y 24 planes no se ejecutó y no hubo nada que clasificar. Los recibos de la segunda ronda siguen sin poder presentarse a ciegas en la proporción necesaria, aunque mejoran frente a SPEC-010, donde no se presentó ninguno. Los resultados anteriores de SPEC-010 corresponden al protocolo original. Estas simulaciones no miden la calidad del motor ni autorizan cambios de política.
+El piloto temporal previo midió tres revisiones (11 a 21 s) y un plan manual (73 s) y no cerró el ensayo. Causa del cierre: ninguna variante llega a los dos tercios de rechazos presentables que exige SPEC-016-FR-004. La matriz de 360 revisiones y 24 planes no se ejecutó y no hubo nada que clasificar. Los recibos de la segunda ronda siguen sin poder presentarse a ciegas en la proporción necesaria, aunque mejoran frente a SPEC-010, donde no se presentó ninguno. Los resultados anteriores de SPEC-010 corresponden al protocolo original.
+
+**Resultado de la segunda ronda: sin veredicto.** El cierre en el piloto es definitivo para esta ronda y no requiere clasificación humana. La política de QA de producción no cambia. Una ronda posterior necesitaría recibos que se puedan presentar a ciegas en al menos dos tercios de los rechazos, o un criterio de validez distinto, y requeriría su propia especificación y autorización.
 
 ## Adaptativo de tres niveles (SPEC-017)
 
