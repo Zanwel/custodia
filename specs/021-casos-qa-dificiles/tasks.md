@@ -20,7 +20,7 @@ Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T
 
 ### [ ] T002 — Crear el piloto del conjunto difícil
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-021-FR-004, SPEC-021-FR-005, SPEC-021-FR-006, SPEC-021-NFR-003
 - Criterios asociados: SPEC-021-AC-002, SPEC-021-AC-003, SPEC-021-AC-006
 - Dependencias: T001
@@ -30,7 +30,7 @@ Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T
 - Validación: `python3 -m unittest discover -s tests -p "test_*review*.py"`, `python3 -m unittest discover -s tests -p test_hard_pilot.py`, `PYTHONPATH=. python3 tests/live_review.py --simulate`, `PYTHONPATH=. python3 tests/hard_pilot.py --simulate`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: 6405fae8d4b8
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
 ### [ ] T003 — Documentar el conjunto difícil y su piloto
 
