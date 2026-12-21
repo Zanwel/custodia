@@ -31,3 +31,17 @@ Secuenciales por archivos compartidos.
 - Evidencias: pruebas en el commit y navegador en el registro.
 - Commit: 857ad2526917
 - QA: [revisión](reviews/T002-review.md)
+
+### [ ] T003 — Atender los hallazgos de la auditoría final
+
+- Estado: PENDING
+- Requisitos: SPEC-017-FR-005
+- Criterios asociados: SPEC-017-AC-003
+- Dependencias: T001, T002
+- Archivos: `web/app.js`, `tests/panel_reasoning.cjs`, `docs/reference/glossary.md`, `docs/development/validation.md`
+- Implementación: R1-01 (MEDIUM): la tarjeta «Ajustar el razonamiento local» de la guía del panel describe en español y en inglés la escala de tres niveles y remite a la ayuda de Configuración. R1-02 (MEDIUM): la entrada «Adaptativo (modo)» del glosario resume la política vigente y enlaza la escala de `docs/architecture/reasoning.md` sin copiar la tabla.
+- Aceptación: ningún texto del panel ni de `docs/` describe la política de 2.6.0 como vigente. El recorrido de navegador comprueba la tarjeta en ambos idiomas sin desbordamiento.
+- Validación: `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_reasoning.py`, `./custodia test`
+- Evidencias: salida de las órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
