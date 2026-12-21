@@ -18,9 +18,9 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 - Commit: 81dc9eea8a6c
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Resumir, decidir y reanudar
+### [x] T002 — Resumir, decidir y reanudar
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-018-FR-003, SPEC-018-FR-004, SPEC-018-FR-005, SPEC-018-FR-006
 - Criterios asociados: SPEC-018-AC-002, SPEC-018-AC-003, SPEC-018-AC-005
 - Dependencias: T001
@@ -34,7 +34,8 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 
 ### [ ] T003 — Ejecutar el ensayo real y registrar el resultado
 
-- Estado: PENDING
+- Estado: BLOCKED
+- Bloqueo: la ejecución real ocupa el motor local más de un día (27 planes con un plazo de dos horas cada uno) y requiere la autorización expresa del responsable, registrada en las aclaraciones. Estado previo PENDING.
 - Requisitos: SPEC-018-FR-006, SPEC-018-NFR-002
 - Criterios asociados: SPEC-018-AC-004
 - Dependencias: T002

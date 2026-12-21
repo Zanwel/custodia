@@ -1,13 +1,14 @@
 # SPEC-018 · Ensayo real del razonamiento adaptativo de tres niveles
 
 - Identificador: SPEC-018
-- Estado: IN_PROGRESS
+- Estado: BLOCKED
 - Tipo: Funcionalidad
 - Creada: 2026-12-21
 - Dependencias: SPEC-012, SPEC-013, SPEC-017
 - Relacionadas: SPEC-001, SPEC-010, SPEC-016
 - Incremento: MINOR
 - Versión: pendiente
+- Bloqueo: T003 requiere autorización expresa del responsable para usar el motor local más de un día. T001 y T002 están verificadas. Estado previo IN_PROGRESS.
 
 ## Contexto
 

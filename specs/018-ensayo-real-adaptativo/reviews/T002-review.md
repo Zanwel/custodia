@@ -34,3 +34,38 @@
 El modo real no se ejecutó (requiere autorización expresa, tarea T003). La simulación valida el mecanismo, no la calidad de un motor real. No se ejercitó Bubblewrap más allá de lo que cubre la suite.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-21
+
+- Especificación: SPEC-018
+- Alcance: T002 (resumir, decidir y reanudar)
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: `specs/018-ensayo-real-adaptativo/spec.md`, `plan.md`, `tasks.md`, `tests/adaptive_trial.py`, `tests/test_adaptive_trial.py`, `docs/development/testing.md`
+- Commit revisado: 6d28ded74bfa
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 6d28ded74bfa y el árbol está limpio |
+| `git diff bbaba02 6d28ded` | Cambios en `summarize`, `report`, una prueba nueva y `testing.md`, además de artefactos administrativos |
+| `python3 -m unittest discover -s tests -p test_adaptive_trial.py` | 35 pruebas, OK |
+| `./custodia test` | 526 pruebas, OK (1 omitida) |
+| `PYTHONPATH=. python3 tests/adaptive_trial.py --simulate` | 27 planes terminados, código 0. El informe incluye la tabla nueva con peso aprobado, cierres, relevos, tiempo activo, tiempo de planes sin completar, tokens y cobertura. Sin rutas, sesiones, recibos ni código |
+| Lectura de la prueba `test_report_publishes_every_measure_of_the_plan` | Comprueba el tiempo activo de un plan sin completar, los bloqueos, los relevos, los tokens y la cobertura |
+
+### Hallazgos
+
+Estado de los hallazgos anteriores: R1-01 corregido (el informe publica ahora peso aprobado mediano, cierres por tipo, relevos, tiempo activo total y de planes sin completar, tokens generados y cobertura por plan y por petición, con prueba y documentación actualizada).
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `tests/adaptive_trial.py:329`, `report` | SPEC-018-FR-003 | De los planes sin completar se informa aparte el tiempo activo, pero no los tokens generados, que quedan mezclados en el total. No afecta a la aceptación: los tokens son contexto y no deciden | Opcional: añadir los tokens de los planes sin completar si T003 los necesita |
+
+### Limitaciones
+
+El modo real no se ejecutó (requiere autorización expresa, tarea T003). La simulación valida el mecanismo, no la calidad de un motor real. No se ejercitó Bubblewrap más allá de lo que cubre la suite.
+
+- Veredicto: APPROVED
