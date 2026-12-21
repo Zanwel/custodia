@@ -18,9 +18,9 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 - Commit: 762e36de6c97, 2446097c362b
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Integrar la comprobación en el flujo
+### [x] T002 — Integrar la comprobación en el flujo
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-020-FR-005
 - Criterios asociados: SPEC-020-AC-005
 - Dependencias: T001
@@ -30,4 +30,4 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
 - Commit: f2ad5a9efb64
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
