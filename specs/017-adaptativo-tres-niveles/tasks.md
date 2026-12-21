@@ -32,9 +32,9 @@ Secuenciales por archivos compartidos.
 - Commit: 857ad2526917
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Atender los hallazgos de la auditoría final
+### [x] T003 — Atender los hallazgos de la auditoría final
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-017-FR-005
 - Criterios asociados: SPEC-017-AC-003
 - Dependencias: T001, T002
@@ -44,4 +44,4 @@ Secuenciales por archivos compartidos.
 - Validación: `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_reasoning.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el mensaje del commit.
 - Commit: 4f6d7fffbb8d
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
