@@ -38,7 +38,7 @@ PYTHONPATH=. python3 tests/panel_reasoning.py
 
 El repositorio no incluye Playwright. Si está instalado fuera de él, indica su carpeta `node_modules` con `NODE_PATH`, por ejemplo `NODE_PATH=/opt/playwright/node_modules PYTHONPATH=. python3 tests/panel_reasoning.py`. Sin el paquete, Node termina con `Cannot find module 'playwright'`.
 
-**Rendimiento pendiente de medición.** NInfer estaba apagado. Queda por comprobar si el servidor real informa del razonamiento durante la generación y qué ahorro se obtiene frente a Bajo fijo y Predeterminado del motor. El [protocolo de comparación](../../specs/001-razonamiento-adaptativo/spec/testing.md#ensayo-de-rendimiento) usa copias independientes y mide tiempo, tokens, cobertura y calidad por peso aprobado. La suite simulada no mide ese ahorro.
+**Rendimiento pendiente de medición.** NInfer estaba apagado. Queda por comprobar si el servidor real informa del razonamiento durante la generación y qué ahorro se obtiene frente a Bajo fijo y Predeterminado del motor. El [ensayo real de SPEC-018](#ensayo-real-del-adaptativo-spec-018) midió después la escala de tres niveles de 2.7.0 frente a Bajo fijo y Muy alto fijo; Predeterminado del motor sigue sin medir. El [protocolo de comparación](../../specs/001-razonamiento-adaptativo/spec/testing.md#ensayo-de-rendimiento) usa copias independientes y mide tiempo, tokens, cobertura y calidad por peso aprobado. La suite simulada no mide ese ahorro.
 
 ## Correcciones de la auditoría (13-12-2026)
 
@@ -310,7 +310,7 @@ Adaptativo frente a muy-alto: ventaja. escenarios favorables: sencillo, exigente
 
 Resultado según SPEC-018-FR-004:
 
-- **Adaptativo frente a Muy alto fijo: ventaja.** Reduce el tiempo activo por unidad aprobada en sencillo (8,8 s frente a 11,8 s) y en exigente (25,2 s frente a 35,8 s, los tres tríos ganados), con el mismo peso correcto y sin fallos de oráculo. En auditoría empata en la práctica (9,2 s frente a 9,0 s). Usa alrededor de un 30 % menos de tokens.
+- **Adaptativo frente a Muy alto fijo: ventaja.** Reduce el tiempo activo por unidad aprobada en sencillo (8,8 s frente a 11,8 s) y en exigente (25,2 s frente a 35,8 s, los tres tríos ganados), con el mismo peso correcto y sin fallos de oráculo. En auditoría empata en la práctica (9,2 s frente a 9,0 s). Genera un 16 % menos de tokens en total (384.370 frente a 460.223); por unidad, un 31 % menos en sencillo, un 36 % menos en exigente y un 2 % más en auditoría.
 - **Adaptativo frente a Bajo fijo: sin ventaja.** Bajo es más rápido en los tres escenarios con el mismo peso correcto mediano, pero tuvo un fallo de oráculo en sencillo y un rechazo en exigente que las otras variantes no tuvieron.
 
 Límites: tres repeticiones por combinación, un solo modelo y planes sintéticos pequeños. Ningún escenario provocó subidas de nivel tras un rechazo, así que el ensayo no mide el tramo Muy alto de la escala por subida. El resultado orienta la configuración y no cambia nada por sí solo.
