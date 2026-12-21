@@ -1,13 +1,14 @@
 # SPEC-019 · Integración continua de la suite
 
 - Identificador: SPEC-019
-- Estado: IN_PROGRESS
+- Estado: BLOCKED
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
 - Relacionadas: SPEC-005
 - Incremento: PATCH
 - Versión: pendiente
+- Bloqueo: T001 y T002 están escritas y se validan en GitHub. Hace falta la autorización expresa del responsable para enviar una rama de prueba y abrir con ella una propuesta de cambio contra main. T003 depende de ellas. Estado previo IN_PROGRESS.
 
 ## Contexto
 
