@@ -33,6 +33,7 @@ Antes de pedirla, indica el repositorio, el remoto, la rama, los commits, un res
 6. Pide la autorización del responsable con los datos del apartado anterior.
 7. Con la autorización, ejecuta `git push origin main`. No uses la API ni la CLI de GitHub para publicar por otra vía.
 8. Desde otro clon o carpeta, ejecuta `git fetch origin` y comprueba con `git branch -r --contains COMMIT` que `origin/main` contiene los commits publicados. `custodia update --check` confirma desde la instalación que hay novedades, sin aplicar nada. Comprueba también con `gh run list --branch main` que el flujo de integración continua de ese envío termina en verde. Si falla, la versión ya está publicada: corrígela con una especificación nueva o con el procedimiento que corresponda.
+9. Si el envío trae una versión nueva, publica su release según [Releases en GitHub](#releases-en-github).
 
 La actualización de un servicio ya instalado se prueba en clones temporales, como hace [test_update.py](../../tests/test_update.py). No pruebes `custodia update` sobre tu servicio activo antes de publicar.
 
@@ -41,3 +42,22 @@ La actualización de un servicio ya instalado se prueba en clones temporales, co
 La constante `VERSION` de [core/common.py](../../core/common.py) se muestra en el panel y en la orden `serve`. Cada especificación declara el incremento y recibe su versión SemVer en el commit de primera convergencia. Si `main` avanzó antes de integrar, aplica el procedimiento de [versionado](../../specs/workflow.md#versionado) y vuelve a comprobar la coherencia.
 
 `custodia update` sigue la referencia de `main` e identifica el commit instalado con sus diez primeros caracteres.
+
+## Releases en GitHub
+
+Cada versión del [registro de cambios](../../CHANGELOG.md) se publica como una release de GitHub titulada «Custodia X.Y.Z», con su sección del registro como notas, en la [página de releases](https://github.com/Zanwel/custodia/releases). Su etiqueta `vX.Y.Z` apunta al commit que verificó las especificaciones de la versión. Las versiones anteriores a las especificaciones con `spec.md` usan el commit más reciente que cita su sección. Lo define [SPEC-022](../../specs/022-releases-github/spec.md).
+
+1. Con `main` ya publicado, comprueba la tabla de versiones en un clon con el historial completo:
+
+   ```bash
+   git fetch origin --tags
+   python3 tests/release_notes.py --ref origin/main versiones
+   python3 tests/release_notes.py --ref origin/main notas X.Y.Z
+   ```
+
+   La versión nueva debe aparecer con la regla `verificada` y en estado `sin etiqueta`. El código 1 señala una versión sin commit determinable o una etiqueta en otro commit: resuélvelo antes de seguir.
+2. Crea la etiqueta anotada en el commit de la tabla: `git tag -a vX.Y.Z COMMIT -m "Custodia X.Y.Z"`.
+3. Pide la autorización del responsable ([XI.4](../../specs/constitution.md#xi-git-y-publicación)). Nombra cada etiqueta, su commit, la release que el flujo creará al recibirla y, si las hay, las ejecuciones manuales del flujo.
+4. Con la autorización, ejecuta `git push origin vX.Y.Z`. El flujo [Release](../../.github/workflows/release.yml) comprueba que la etiqueta apunta al commit propuesto, crea la release y marca como la más reciente la mayor versión publicada. Comprueba el resultado con `gh run list --workflow release.yml` y `gh release view vX.Y.Z`.
+
+Una etiqueta cuyo commit no contiene el flujo no lo dispara. Para publicar su release, o para sincronizar las notas de una release después de corregir el registro, ejecuta el flujo a mano desde `main`, también con autorización: `gh workflow run release.yml --ref main -f tag=vX.Y.Z`. Si la release ya existe, el flujo solo cambia su título y sus notas. Las etiquetas publicadas no se mueven sin autorización.

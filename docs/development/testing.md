@@ -55,6 +55,10 @@ Repite la suite con la versión de Python del trabajo que falló, por ejemplo co
 | Razonamiento adaptativo | Esfuerzo por intento, compatibilidad, relevo, persistencia y cobertura | [Política y medición](../../tests/test_reasoning.py) y [panel](../../tests/panel_reasoning.cjs) |
 | Revisión eficiente | Pauta de rechazo, contexto sin duplicados, liberación de copias y banco de comparación de esfuerzos con puntuación ciega | [Sesiones](../../tests/test_session_integrity.py), [copias](../../tests/test_qa_copies.py) y [banco](../../tests/test_review_cost.py) |
 
+## Notas de versión
+
+`python3 tests/release_notes.py` extrae las notas de una versión del registro, propone el commit de cada etiqueta y publica las releases, como explica la [guía de publicación](release-process.md#releases-en-github). Sus [pruebas](../../tests/test_release_notes.py) usan repositorios temporales con versiones verificadas, reabiertas, con varias especificaciones, citadas y sin commit determinable, y comprueban la historia real cuando el clon está completo. Las [pruebas del flujo](../../tests/test_release_workflow.py) leen `.github/workflows/release.yml` y ejecutan la publicación con un `gh` simulado.
+
 ## Vigencia de las aprobaciones
 
 `python3 tests/vigencia.py` lista las aprobaciones de las especificaciones activas que tienen commits posteriores en su alcance. Es de solo lectura, no forma parte de `./custodia test` y su uso, sus resultados y sus códigos están en la [trazabilidad del flujo](../../specs/workflow.md#trazabilidad). Sus [pruebas](../../tests/test_vigencia.py) usan repositorios temporales con cambios administrativos, editoriales, de versionado, carpetas, borrados, renombrados, fusiones y errores.
