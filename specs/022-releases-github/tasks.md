@@ -50,7 +50,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 
 ### [ ] T004 — Publicar las versiones existentes
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-022-FR-006, SPEC-022-NFR-001
 - Criterios asociados: SPEC-022-AC-005
 - Dependencias: T001, T002, T003
@@ -59,5 +59,5 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Aceptación: cada versión del registro tiene su etiqueta en el commit propuesto y su release con el título y las notas de su sección; la mayor está marcada como la más reciente; la repetición no crea otra release.
 - Validación: `gh release list` y `git ls-remote --tags origin`
 - Evidencias: tabla y enlaces en `validation.md` y en el commit.
-- Commit: pendiente
+- Commit: 80af2cc408a3
 - QA: pendiente
