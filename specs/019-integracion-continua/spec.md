@@ -1,13 +1,13 @@
 # SPEC-019 · Integración continua de la suite
 
 - Identificador: SPEC-019
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
 - Relacionadas: SPEC-005
 - Incremento: PATCH
-- Versión: pendiente
+- Versión: 2.8.1
 
 ## Contexto
 
