@@ -121,3 +121,43 @@ No se ejecutó el flujo ni `gh`: SPEC-022 no tiene código, etiquetas ni release
 No se ejecutó el flujo ni `gh`: SPEC-022 no tiene código, etiquetas ni releases. Las órdenes de `gh` se evalúan por la investigación del artefacto. No bloquea la valoración. R3-01 es una precisión de la estrategia de pruebas, no un defecto de diseño: no hay hallazgos CRITICAL, HIGH ni MEDIUM.
 
 - Veredicto: APPROVED
+
+## Ronda 4 · 2026-12-21
+
+- Especificación: SPEC-022
+- Alcance: cambio del commit 437170f2e52f sobre T004 y su reflejo en `spec.md` (aclaraciones), `plan.md`, `tasks.md` y `specs/index.md`
+- Fecha: 2026-12-21
+- Revisor: Claude Code, agente revisor de QA con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/022-releases-github/` y el diff del commit 437170f2e52f
+- Commit revisado: 437170f2e52f
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 a R2-03 | Corregido | Sin cambios desde la ronda 3 |
+| R3-01 | Corregido o no afectado | Esta ronda no lo reabre: la estrategia de pruebas de T001/T002 no cambia en el commit |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 437170f2e52f y el árbol está limpio |
+| `python3 -m unittest discover -s tests -p test_docs.py` | 56 pruebas, OK |
+| Diff del commit sobre plan, spec, tasks e índice | Cambio coherente: estado `IN_SPEC_REVIEW` en `spec.md` y en el índice, aclaración fechada en `spec.md`, T004 y Procedimiento 6 con la misma orden, T001 a T003 sin cambios de requisito. Ningún FR ni AC se modifica |
+| Sintaxis de la orden de T004 contra `tests/release_notes.py` | `--ref` es una opción global anterior al subcomando: `--ref origin/main publicar vX.Y.Z` es válida, igual que en `release.yml` |
+| Razonamiento del cambio | Correcto: el flujo no está en `main` hasta integrar, y `publicar` aplica las mismas comprobaciones (etiqueta en el commit propuesto, edición idempotente, marca de la mayor). AC-005 se sigue cumpliendo con esta vía. La primera ejecución real del flujo queda registrada para la etiqueta de SPEC-022 |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R4-01 | LOW | `plan.md:44-45` (Diseño 3 y 4) | SPEC-022-FR-003 | La sintaxis documentada, `publicar TAG --ref REF`, no es ejecutable: `--ref` solo se admite antes del subcomando. T004 y `release.yml` ya usan la forma correcta, de modo que el plan queda inconsistente con ambos | Escribir `python3 tests/release_notes.py --ref REF publicar TAG` en el plan |
+| R4-02 | LOW | `spec.md:59` (FR-005), `spec.md:80` y `spec.md:103`; `docs/development/release-process.md:60,63` | SPEC-022-FR-003, SPEC-022-FR-005 | El texto normativo sigue describiendo la autorización y las etiquetas antiguas como «ejecuciones manuales del flujo». Con el cambio, las versiones existentes se publican con la orden local, no con el flujo. La aclaración fechada lo precisa, pero los requisitos y el caso límite no lo reflejan. No bloquea: la guía sigue siendo válida para etiquetas futuras y el flujo manual existe | Añadir en la autorización de T004 las publicaciones con `publicar`, y matizar el caso límite de `spec.md:80` |
+
+### Limitaciones
+
+No se ejecutó la suite completa: el alcance es documental y no cambia código. No se ejecutó `gh` ni el flujo. No hay hallazgos CRITICAL, HIGH ni MEDIUM.
+
+- Veredicto: APPROVED
