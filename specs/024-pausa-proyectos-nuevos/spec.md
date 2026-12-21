@@ -72,7 +72,7 @@ Custodia crea los proyectos en pausa (`core/office.py:1314` y `:1397`). La docum
 ## Criterios de aceptación
 
 - **SPEC-024-AC-001** (SPEC-024-FR-001) Given `AGENTS.md`, When se lee la sección «Garantías del supervisor», Then una línea en imperativo pide conservar la pausa, dice que Custodia no empieza la implementación de un proyecto nuevo hasta que el usuario la autoriza, que la documentación de esos proyectos tiene su propia cola y autorización y puede ejecutarse durante la pausa, y enlaza `specs/constitution.md#x-autonomía-controlada`.
-- **SPEC-024-AC-002** (SPEC-024-FR-002) Given `AGENTS.md`, When se ejecuta `grep -n "en pausa" AGENTS.md`, Then la única coincidencia está en la sección «Garantías del supervisor».
+- **SPEC-024-AC-002** (SPEC-024-FR-002) Given `AGENTS.md`, When se ejecuta `grep -n "pausa" AGENTS.md`, Then hay una sola línea con coincidencias y está en la sección «Garantías del supervisor».
 - **SPEC-024-AC-003** (SPEC-024-NFR-001) Given el commit de la tarea, When se ejecutan `git show --stat` y `./custodia test`, Then solo cambian `AGENTS.md` y artefactos de `specs/024-pausa-proyectos-nuevos/`, y la suite pasa.
 
 ## Compatibilidad
@@ -84,6 +84,8 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 2026-12-21. El responsable pidió abrir esta especificación tras la auditoría de las instrucciones de agentes. El cambio no altera X.3 ni ninguna decisión de producto: `AGENTS.md` pasa a resumir la regla con el sentido que ya tiene en la constitución y en el código. No se necesitan otras autorizaciones.
 
 2026-12-21. Ronda 1 de revisión. La línea propuesta nombra «la documentación de esos proyectos», porque en `AGENTS.md` «la documentación» sin más es la de Custodia. Se redacta en imperativo, como las demás garantías. NFR-001 se limita al commit de T001 y el alcance incluye los ajustes administrativos del flujo.
+
+2026-12-21. Ronda 2 de revisión. La línea en imperativo ya no contiene «en pausa», así que AC-002 y la validación de T001 buscan «pausa». Sobre una copia de `AGENTS.md` con el diseño aplicado, la búsqueda da una sola línea, dentro de «Garantías del supervisor».
 
 ## Suposiciones
 

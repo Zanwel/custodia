@@ -42,3 +42,50 @@
 - El criterio 12 de la Definition of Ready depende de este veredicto.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-21
+
+- Especificación: SPEC-024
+- Alcance: artefactos de las fases 1 a 6 (`spec.md`, `plan.md`, `checklists/requirements.md`, `tasks.md`, `analysis.md`) y su fila en `specs/index.md`
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Opus 5.5
+- Documentos evaluados: `specs/024-pausa-proyectos-nuevos/spec.md`, `plan.md`, `checklists/requirements.md`, `tasks.md`, `analysis.md`, `reviews/spec-review.md` (ronda 1), `specs/index.md`, `AGENTS.md`, `CLAUDE.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/definition-of-ready.md`
+- Commit revisado: 853d5c7beea3
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | `853d5c7beea3…`, árbol limpio |
+| `git show 853d5c7` | Añade la ronda 1 al informe y corrige `spec.md`, `plan.md` y `analysis.md`. No toca archivos fuera de `specs/024-pausa-proyectos-nuevos/`. Mantiene `IN_SPEC_REVIEW` en la cabecera y en el índice, con el mismo patrón que SPEC-023 (`8560cea`) |
+| `CUSTODIA_DATA="$(mktemp -d)" ./custodia test` | 582 pruebas, OK |
+| `python3 tests/vigencia.py` | `SPEC-024 spec-review: sin aprobación vigente (CHANGES_REQUESTED)`, código 0 |
+| Contraste de FR-001, AC-001 y `plan.md:38` con X.3 (`specs/constitution.md:93`) | La línea propuesta conserva los elementos de X.3: pausa de la implementación hasta la autorización del usuario y documentación con cola y autorización propias que puede ejecutarse durante la pausa. Nombra «la documentación de esos proyectos» y usa el imperativo «Conserva…», como las demás garantías |
+| Contraste con el código | `core/office.py:1314` crea el proyecto con `status="paused"`; `core/office.py:1381-1387` crea `p["doc"]` y lo encola con `queue_docs` si se pide; `core/office.py:1397` registra «Proyecto añadido en pausa». `README.md:66` y `docs/guides/managed-projects.md:7` y `:14` lo describen igual. La suposición de `spec.md:90` se confirma |
+| Simulación del diseño de `plan.md:35-39` sobre una copia de `AGENTS.md` extraída con `git archive` fuera del repositorio | La línea queda en «Garantías del supervisor», antes de la que remite a III y IV. `grep -n "en pausa" AGENTS.md` no devuelve ninguna coincidencia (código 1); `grep -n "pausa"` devuelve solo esa línea |
+| Ancla `#x-autonomía-controlada` | `slug("X. Autonomía controlada")` de `tests/test_docs.py:165` devuelve `x-autonomía-controlada` |
+| `git grep -n "proyectos nuevos" -- '*.md'` | Fuera de esta especificación, la regla solo aparece en `AGENTS.md:10` y en `borradores/AGENTS.md:10`, fuera de alcance por SPEC-023 (`specs/023-gobierno-repositorio/spec.md:44`) |
+| Enlaces entrantes a `AGENTS.md#garantías-del-supervisor` | `docs/architecture/sandbox-and-security.md:111` y `docs/integrations/coding-agents.md:11`. Añadir una línea a la sección no rompe ninguno |
+| Cabecera, tipo, incremento y fila del índice | `Documentación`, `PATCH`, `Versión: pendiente`; `specs/index.md:30` coincide con la cabecera |
+| Definition of Ready, criterios 1-11 y 13 | Evidencias presentes salvo la verificabilidad de AC-002 con el diseño actual (criterio 4), según R2-01 |
+
+Estado de los hallazgos de la ronda 1:
+
+- R1-01: corregido. `plan.md:38`, `spec.md:51` y `spec.md:74` nombran «la documentación de esos proyectos».
+- R1-02: corregido. `spec.md:56` limita NFR-001 al commit de T001 y excluye los ajustes administrativos; `spec.md:32` y `plan.md:51` los incluyen en el alcance.
+- R1-03: corregido. La línea usa el imperativo «Conserva la pausa inicial…». La nueva redacción origina R2-01.
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `specs/024-pausa-proyectos-nuevos/spec.md:75`, `plan.md:38`, `tasks.md:18`, `analysis.md:15` | SPEC-024-AC-002, SPEC-024-FR-002 | La corrección de R1-03 cambió la línea propuesta de «Custodia mantiene en pausa…» a «Conserva la pausa inicial… durante la pausa», que ya no contiene la cadena «en pausa». AC-002 exige que `grep -n "en pausa" AGENTS.md` devuelva una única coincidencia en «Garantías del supervisor», pero aplicado el diseño de `plan.md` la búsqueda no devuelve ninguna (comprobado en una copia). T001 no puede cumplir a la vez el plan y AC-002: el criterio no es verificable con el diseño aprobado. El análisis de la ronda 1 no repitió la simulación y sigue declarando 0 criterios no verificables | Alinear el criterio y el diseño. Por ejemplo, cambiar AC-002 y la validación de `tasks.md:18` a `grep -n "pausa" AGENTS.md`, que con el diseño actual devuelve solo la línea de «Garantías del supervisor», o redactar la línea para que contenga «en pausa». Repetir el análisis comprobando la búsqueda sobre el texto propuesto |
+
+### Limitaciones
+
+- La simulación del diseño se hizo en una copia extraída con `git archive` fuera del repositorio y se borró después. La suite no se ejecutó sobre esa copia; la validez del ancla se comprobó con la función `slug` de `tests/test_docs.py`. No bloquea.
+- Fuera de alcance: `docs/integrations/coding-agents.md:11` llama «garantía del supervisor» a mantener la implementación en el modelo local y enlaza `AGENTS.md#garantías-del-supervisor`, pero esa sección no lo menciona. Es anterior a SPEC-024 y no afecta a su aceptación; el coordinador puede valorarlo como cambio editorial o registrarlo en el roadmap.
+- El criterio 12 de la Definition of Ready depende de este veredicto.
+
+- Veredicto: CHANGES_REQUESTED
