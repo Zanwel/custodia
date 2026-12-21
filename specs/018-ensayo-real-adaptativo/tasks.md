@@ -6,7 +6,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 
 ### [ ] T001 — Ejecutar los escenarios con cada variante
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-018-FR-001, SPEC-018-FR-002, SPEC-018-FR-007, SPEC-018-NFR-001
 - Criterios asociados: SPEC-018-AC-001
 - Dependencias: ninguna
@@ -15,7 +15,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 - Aceptación: el modo simulado recorre los 27 planes en copias independientes con el orden rotado y la configuración de cada variante. El banco de QA conserva sus resultados. Los oráculos pasan con las soluciones de referencia, y el de `Exigente` falla con la solución ingenua que supera las pruebas públicas.
 - Validación: `python3 -m unittest discover -s tests -p test_adaptive_trial.py`, `python3 -m unittest discover -s tests -p test_review_trial.py`, `PYTHONPATH=. python3 tests/adaptive_trial.py --simulate`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
-- Commit: pendiente
+- Commit: 81dc9eea8a6c
 - QA: pendiente
 
 ### [ ] T002 — Resumir, decidir y reanudar
