@@ -4,9 +4,9 @@
 
 Secuenciales por archivos compartidos.
 
-### [ ] T001 — Aplicar la escala por intento y explicar la decisión
+### [x] T001 — Aplicar la escala por intento y explicar la decisión
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-017-FR-001, SPEC-017-FR-002, SPEC-017-FR-003, SPEC-017-FR-004, SPEC-017-FR-005, SPEC-017-FR-007, SPEC-017-NFR-001
 - Criterios asociados: SPEC-017-AC-001, SPEC-017-AC-002, SPEC-017-AC-003, SPEC-017-AC-005
 - Dependencias: ninguna
@@ -16,7 +16,7 @@ Secuenciales por archivos compartidos.
 - Validación: `python3 -m unittest discover -s tests -p test_reasoning.py`, `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_reasoning.py`, `./custodia test`
 - Evidencias: resultados en el commit y validación de navegador en el registro.
 - Commit: 385b90608fd7
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Medir y publicar el coste por nivel en el panel
 
