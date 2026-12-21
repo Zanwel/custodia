@@ -20,7 +20,7 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 
 ### [ ] T002 — Integrar la comprobación en el flujo
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-020-FR-005
 - Criterios asociados: SPEC-020-AC-005
 - Dependencias: T001
@@ -29,5 +29,5 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 - Aceptación: el flujo, la política y la guía citan la orden real y sus códigos sin copiar su procedimiento, y la suite documental pasa.
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
-- Commit: pendiente
+- Commit: f2ad5a9efb64
 - QA: pendiente
