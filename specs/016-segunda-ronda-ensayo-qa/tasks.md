@@ -66,7 +66,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ### [ ] T005 — Ejecutar la medición real hasta la clasificación
 
-- Estado: BLOCKED
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-016-FR-007, SPEC-016-NFR-001
 - Criterios asociados: SPEC-016-AC-004
 - Dependencias: T004
@@ -77,7 +77,6 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Evidencias: agregados de cobertura y proporciones en el registro de validación, sin recibos ni sesiones.
 - Commit: pendiente
 - QA: pendiente
-- Bloqueo: el responsable debe autorizar esta ejecución local y confirmar la disponibilidad para clasificar antes de reservar el motor.
 
 ### [ ] T006 — Clasificar y registrar el resultado
 

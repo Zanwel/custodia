@@ -1,14 +1,13 @@
 # SPEC-016 · Segunda ronda del ensayo real de QA
 
 - Identificador: SPEC-016
-- Estado: BLOCKED
+- Estado: IN_PROGRESS
 - Tipo: Corrección
 - Creada: 2026-12-18
 - Dependencias: SPEC-008, SPEC-010, SPEC-012, SPEC-013, SPEC-014
 - Relacionadas: SPEC-004, SPEC-010, SPEC-014
 - Incremento: PATCH
 - Versión: pendiente
-- Bloqueo: T005 requiere autorización expresa del responsable para usar el motor local y confirmar disponibilidad para clasificar. Estado previo IN_PROGRESS.
 
 ## Contexto
 
@@ -102,6 +101,8 @@ Se conservan las opciones y los códigos de `tests/live_review.py`. SPEC-008 y S
 2026-12-20. La auditoría y el encargo de continuar reabren el diseño y el desarrollo sintético. Con 56, 56 y 60 recibos presentables sobre 60 por variante, el filtro global permite atribuir al razonamiento una ventaja de formato. Por ello añadimos una prueba emparejada y un veto conservador a la adopción. El encargo y la extracción de primeras frases ya existen en SPEC-010. T001 debe conservarlos y comprobarlos.
 
 2026-12-21. Integración. El responsable decidió integrar en `main` los commits de esta especificación junto con [SPEC-017](../017-adaptativo-tres-niveles/spec.md), cuya rama los contiene. La especificación sigue en `BLOCKED`, con versión pendiente y sin asignación en 2.7.0. La sección 2.7.0 del [registro](../../CHANGELOG.md) cita sus commits.
+
+2026-12-21. El responsable autorizó expresamente los ensayos reales pendientes con el motor local, que dejó encendido, y delegó en el coordinador las decisiones mientras está fuera. Se ejecuta T005 con `--local --run`, datos temporales, un solo carril y sin Internet, con su servicio en pausa. Su disponibilidad para clasificar no está confirmada: si la medición llega a la clasificación, el ensayo queda esperando sus respuestas, sin plazo, y T006 empieza cuando las dé.
 
 ## Suposiciones
 
