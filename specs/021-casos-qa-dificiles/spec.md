@@ -1,7 +1,7 @@
 # SPEC-021 · Casos de QA más difíciles para el banco de revisión
 
 - Identificador: SPEC-021
-- Estado: DRAFT
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-21
 - Dependencias: SPEC-008, SPEC-010
@@ -87,7 +87,7 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 2026-12-21. El responsable pidió redactar esta especificación. El desarrollo sintético no requiere autorizaciones. Cualquier piloto o ejecución con el motor real necesita su autorización expresa.
 
-Pendiente: si el conjunto nuevo se usa en la ronda de SPEC-016, lo que modificaría su alcance, o en una ronda posterior.
+2026-12-21. El responsable delegó en el coordinador las decisiones abiertas. El conjunto nuevo no entra en la ronda de SPEC-016, que conserva su alcance y sus casos A a F. Se usará en una ronda posterior, en otra especificación, después del piloto autorizado.
 
 ## Suposiciones
 
