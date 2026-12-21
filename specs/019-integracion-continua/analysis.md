@@ -27,8 +27,10 @@ T002 depende de T001 y T003 de ambas. La especificación no depende de otras. Si
 
 | Id | Severidad | Hallazgo | Resolución |
 | --- | --- | --- | --- |
-| AN-01 | MEDIUM | La validación real no puede hacerse sin un push autorizado | Las tareas lo indican. El coordinador pedirá la autorización con el resumen de la regla XI antes de cada envío |
+| AN-01 | MEDIUM | La validación real no puede hacerse sin un push y una propuesta de cambio autorizados | Las tareas lo indican. El coordinador pedirá la autorización con el resumen de la regla XI antes de cada envío |
 | AN-02 | LOW | El nombre del archivo de OpenCode puede cambiar | La investigación y el plan concentran versión y suma en un solo lugar |
+
+Ronda 1 de revisión. R1-01: AC-001, T001 y la estrategia de pruebas usan una propuesta de cambio contra `main`. R1-02: la cancelación solo afecta a las propuestas. R1-03: el checkout usa el historial completo. R1-04: la matriz fija Python 3.11 y 3.14 y cómo se actualiza. R1-05: Playwright se instala desde un archivo de bloqueo con integridad, Chromium queda como desviación aceptada y AC-003 comprueba la ausencia de `pull_request_target`. R1-06: el coste está confirmado, la versión de OpenCode fijada y la duración local medida. El ajuste de `sysctl` sigue como riesgo con su alternativa. R1-07: este análisis y el plan recogen los riesgos.
 
 ## Resultado
 

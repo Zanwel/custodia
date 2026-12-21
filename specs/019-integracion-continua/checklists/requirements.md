@@ -11,7 +11,7 @@
 
 ## Completitud
 
-- [x] CHK-004 Se cubren los casos límite, los escenarios de error y la compatibilidad: fallo de red, forks, Bubblewrap restringido y suite local sin cambios.
+- [x] CHK-004 Se cubren los casos límite, los escenarios de error y la compatibilidad: fallo de red, forks, Bubblewrap restringido, clon superficial, cancelación en `main`, integridad de las descargas y suite local sin cambios.
 
 ## Viabilidad
 

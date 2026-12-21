@@ -12,8 +12,8 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Dependencias: ninguna
 - Archivos: `.github/workflows/suite.yml`
 - Implementación: trabajo `suite` del plan con disparadores, permisos, acciones fijadas, Bubblewrap, OpenCode verificado, suite con datos temporales y comprobación del panel.
-- Aceptación: la ejecución en una rama de prueba pasa con las dos versiones de Python y muestra las versiones de las herramientas. Una prueba que falla a propósito y la ausencia de OpenCode hacen fallar el trabajo.
-- Validación: `./custodia test` en local y ejecuciones en GitHub tras un push autorizado
+- Aceptación: en una propuesta de prueba contra `main`, el flujo pasa con Python 3.11 y 3.14, sin omitir `test_evidence`, y muestra las versiones de las herramientas. Los commits con una prueba que falla a propósito y sin OpenCode hacen fallar el trabajo.
+- Validación: `./custodia test` en local y ejecuciones en GitHub en una propuesta de prueba, tras autorizar el push y la propuesta
 - Evidencias: enlaces a las ejecuciones y resultado en el commit.
 - Commit: pendiente
 - QA: pendiente
@@ -24,10 +24,10 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Requisitos: SPEC-019-FR-005, SPEC-019-NFR-002
 - Criterios asociados: SPEC-019-AC-004
 - Dependencias: T001
-- Archivos: `.github/workflows/suite.yml`
-- Implementación: trabajo `browser` con Playwright y Chromium fijados en el ejecutor y el recorrido de `tests/panel_reasoning.py`.
+- Archivos: `.github/workflows/suite.yml`, `.github/ci/package.json`, `.github/ci/package-lock.json`
+- Implementación: trabajo `browser` con Playwright instalado con `npm ci` desde el archivo de bloqueo, Chromium de esa versión y el recorrido de `tests/panel_reasoning.py`.
 - Aceptación: el recorrido pasa en ambos idiomas y anchos, y el flujo completo dura menos de 15 minutos.
-- Validación: ejecución en GitHub tras un push autorizado
+- Validación: ejecución en GitHub en la propuesta de prueba
 - Evidencias: enlace a la ejecución y duración en el commit.
 - Commit: pendiente
 - QA: pendiente
