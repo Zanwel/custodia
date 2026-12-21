@@ -13,7 +13,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Criterios asociados: SPEC-022-AC-001, SPEC-022-AC-002
 - Dependencias: ninguna
 - Archivos: `tests/release_notes.py`, `tests/test_release_notes.py`
-- Implementación: órdenes `notas`, `versiones` y `comprobar` del plan, con la biblioteca estándar y el analizador de secciones del registro de `tests/test_docs.py` si se puede reutilizar.
+- Implementación: órdenes `notas`, `versiones` y `comprobar` del plan, con el destino de los enlaces según exista la ruta en el commit y el aviso de etiqueta en otro commit, con la biblioteca estándar y el analizador de secciones del registro de `tests/test_docs.py` si se puede reutilizar.
 - Aceptación: las pruebas cubren los casos de la estrategia de pruebas del plan. `versiones` sobre la historia real propone un commit para cada versión del registro, con la regla `citada` solo en 2.0.0, 2.1.0 y 2.2.0, y con el commit de verificación en las demás.
 - Validación: `./custodia test` y `python3 tests/release_notes.py versiones`
 - Evidencias: salida de las órdenes en el commit.
@@ -26,10 +26,10 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Requisitos: SPEC-022-FR-003, SPEC-022-FR-004
 - Criterios asociados: SPEC-022-AC-003
 - Dependencias: T001
-- Archivos: `.github/workflows/release.yml`
-- Implementación: flujo del plan con disparo por etiqueta y manual sobre `main`, permisos de escritura de contenido, acciones fijadas, validación de la etiqueta por `env`, comprobación del commit, creación o edición de la release y marca de la más reciente.
-- Aceptación: la lectura del archivo cumple FR-004. Los pasos de comprobación y extracción, ejecutados en local con `gh` sustituido por un registro de llamadas, rechazan una etiqueta mal formada o en otro commit y producen las llamadas, títulos, notas y marca esperados.
-- Validación: `./custodia test`, análisis del YAML y la ejecución local de los pasos
+- Archivos: `.github/workflows/release.yml`, `tests/release_notes.py`, `tests/test_release_workflow.py`
+- Implementación: orden `publicar` de la herramienta y flujo del plan con disparo por etiqueta y manual sobre `main`, permisos de escritura de contenido, acciones fijadas y la etiqueta por `env`.
+- Aceptación: `tests/test_release_workflow.py` cubre los casos de la estrategia de pruebas del plan y pasa en la suite.
+- Validación: `./custodia test`
 - Evidencias: diff y enlaces a las ejecuciones.
 - Commit: pendiente
 - QA: pendiente
@@ -52,7 +52,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 
 - Estado: PENDING
 - Requisitos: SPEC-022-FR-006, SPEC-022-NFR-001
-- Criterios asociados: SPEC-022-AC-005, SPEC-022-AC-003
+- Criterios asociados: SPEC-022-AC-005
 - Dependencias: T001, T002, T003
 - Archivos: `docs/development/validation.md`
 - Implementación: con `main` integrado y publicado, crear las etiquetas anotadas de la tabla de `versiones`, pedir la autorización con la tabla y las ejecuciones manuales previstas, enviarlas y ejecutar el flujo a mano para cada etiqueta cuyo commit no lo contiene. Repetir una ejecución para comprobar que edita sin duplicar. Registrar la tabla y las ejecuciones.

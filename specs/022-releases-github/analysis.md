@@ -32,6 +32,8 @@ T002 depende de T001, T003 de ambas y T004 de las tres. SPEC-022 depende de SPEC
 
 Ronda 1 de revisión. R1-01: la regla de commits usa la verificación de las especificaciones, posterior a la auditoría final. R1-02: la ejecución real pasa a T004 y AC-005; T002 se valida en local. R1-03: las notas salen siempre del registro de `main`. R1-04: la ejecución manual se limita a `main` y la etiqueta se valida y llega por `env`. R1-05: cada ejecución marca al final la mayor versión, y la autorización nombra las ejecuciones manuales.
 
+Ronda 2 de revisión. R2-01: los enlaces cuyo destino no existe en el commit de la versión apuntan a `main`. R2-02: las etiquetas publicadas no se mueven sin autorización; la creación comprueba el commit y la edición no. R2-03: AC-003 queda solo en T002, que lo prueba en la suite con `tests/test_release_workflow.py` y la orden `publicar`.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH. Puede pasar a revisión de especificación.

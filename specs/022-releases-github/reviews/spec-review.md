@@ -36,3 +36,48 @@
 No se ejecutó `./custodia test` completa ni se probó el flujo en GitHub: SPEC-022 no tiene todavía código ni etiquetas. La revisión de `gh release create/edit` se basa en la investigación del artefacto, que cita el manual oficial, y no se contrastó contra Internet. El comportamiento de GitHub al empujar muchas etiquetas a la vez (no dispara flujos) no afecta al plan, porque las existentes se publican por disparo manual. No bloquea nada de lo anterior.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-21
+
+- Especificación: SPEC-022
+- Alcance: fases 1 a 6 (`spec.md`, `plan.md`, `tasks.md`, `research.md`, `analysis.md`, `checklists/requirements.md`), ronda 2
+- Fecha: 2026-12-21
+- Revisor: Claude Code, agente revisor de QA con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/022-releases-github/` completa, `specs/workflow.md`, `specs/qa-policy.md`, `CHANGELOG.md`, `core/common.py`
+- Commit revisado: 2b2bd1619ecf
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 | Corregido | La regla `verificada` usa el commit que deja `spec.md` en `VERIFIED` con `VERSION` no mayor que la de la sección, posterior a la auditoría y a sus correcciones. Verificado sobre la historia real (ver comprobaciones) |
+| R1-02 | Corregido | T002 se acepta por lectura y ejecución local con `gh` simulado. La ejecución real y la repetición sin duplicar pasan a T004 y AC-005. Queda un resto menor en R2-03 |
+| R1-03 | Corregido | FR-001 y NFR-002 fijan el registro de `main` como única fuente, con el flujo haciendo checkout de `main` |
+| R1-04 | Corregido | FR-004 y el plan exigen `env`, validación anclada y rechazo fuera de `main` |
+| R1-05 | Corregido | Cada creación o edición lleva `--latest=false` y al final se marca la mayor. La autorización nombra las ejecuciones manuales (FR-005, aclaraciones, T004) |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es 2b2bd1619ecf y el árbol está limpio |
+| `./custodia test` | 527 pruebas, OK (1 omitida) |
+| Regla `verificada` aplicada con un script temporal a las 18 versiones de `main` | Las versiones 2.2.1 a 2.8.1 obtienen un único commit de verificación: 2.5.1 a 2.8.1 con su `VERSION` y 2.2.1 a 2.5.0 con `VERSION` 2.0.0. 2.1.0 y 2.2.0 no tienen commit de verificación y caen en `citada`; 2.0.0 usa `citada`. Coincide con AC-002 y T001. Orden de versiones consistente con la descendencia en `main` |
+| Regla `citada` | 2.0.0 `065e121`, 2.1.0 `6041679` (desciende de `05f96f1` y `e9d24eb`), 2.2.0 `b15dae7` |
+| Existencia en el commit propuesto de cada destino de enlace relativo del registro | Todos existen salvo `specs/001-razonamiento-adaptativo/spec/overview.md` en 2.1.0 y `specs/002-recuperacion-qa/spec/overview.md` y `specs/003-integridad-y-continuidad/spec/overview.md` en 2.2.0 |
+| Trazabilidad de requisitos, criterios y tareas (lectura) | Cada FR, NFR y AC tiene tarea. Sin referencias a identificadores inexistentes |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `spec.md:55` (FR-001), `spec.md:89` (AC-001); `plan.md:41` (Diseño 1) | SPEC-022-FR-001 | Los enlaces relativos se reescriben a `blob/vX.Y.Z/RUTA`, pero las secciones retroactivas 2.1.0 y 2.2.0 enlazan a `spec/overview.md` de SPEC-001, SPEC-002 y SPEC-003, que SPEC-011 añadió después. En los commits propuestos (`6041679`, `b15dae7`) esos archivos no existen: las releases publicadas de esas dos versiones tendrían tres enlaces que dan 404, y AC-001 y AC-005 no lo detectan | Fijar el comportamiento: enlazar a la etiqueta solo si el destino existe en el commit de la versión y, si no, a `main`. O comprobar en T001 y `notas` que cada enlace resuelve y registrar la excepción en las aclaraciones. Añadirlo a AC-001 con un caso sintético y a AC-005 |
+| R2-02 | LOW | `spec.md:56` (FR-002), casos límite | SPEC-022-FR-002 | Una especificación reabierta y verificada de nuevo mientras `VERSION` sigue siendo la de su sección (la asignación se reutiliza) obtiene un commit `verificada` posterior. Si su etiqueta ya estaba publicada, `comprobar` fallaría después en cada ejecución. El caso límite solo cubre la reapertura tras una versión posterior | Decidir y escribir qué ocurre: la etiqueta publicada es inmutable y `comprobar` acepta cualquier commit anterior verificado, o se exige borrar y recrear la etiqueta con autorización. Añadir una prueba sintética |
+| R2-03 | LOW | `tasks.md:55` (T004), `tasks.md:27` (T002); `spec.md:91` (AC-003) | SPEC-022-FR-003 | T004 sigue citando AC-003 entre sus criterios, aunque su aceptación ya no lo verifica. T002 valida con «análisis del YAML» y «ejecución local de los pasos», pero la biblioteca estándar no analiza YAML y T002 no lista ningún archivo de pruebas: la evidencia sería puntual y no repetible | Dejar AC-003 solo en T002 (o repartir sus cláusulas). Precisar cómo se analiza el YAML y dónde vive la prueba (por ejemplo una prueba en `tests/` que lea `release.yml` y ejecute sus órdenes con `gh` simulado), y añadirla a los archivos de T002 |
+
+### Limitaciones
+
+No se ejecutó el flujo ni `gh`: SPEC-022 no tiene código, etiquetas ni releases. Las órdenes de `gh` se evalúan por la investigación del artefacto, sin contrastar contra Internet. No bloquea la valoración. No hay hallazgos HIGH ni CRITICAL: R2-01 es un defecto de contenido de las releases retroactivas que se corrige en la especificación antes de implementar.
+
+- Veredicto: CHANGES_REQUESTED
