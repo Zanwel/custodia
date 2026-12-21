@@ -59,3 +59,18 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Evidencias: salida local, la comprobación de la mutación y el enlace a la ejecución en el commit.
 - Commit: 4a1c48c7c9a9
 - QA: [revisión](reviews/T004-review.md)
+
+### [ ] T005 — Atender los hallazgos de la auditoría final
+
+- Estado: PENDING
+- Requisitos: SPEC-019-FR-001, SPEC-019-FR-002
+- Criterios asociados: SPEC-019-AC-001, SPEC-019-AC-003
+- Dependencias: T001, T002
+- Archivos: `.github/workflows/suite.yml`, `specs/019-integracion-continua/plan.md`
+- Implementación: R1-01 (HIGH): las ejecuciones que no vienen de una propuesta de cambio usan un grupo de concurrencia propio con `github.run_id`, de modo que ningún envío a `main` ni ejecución manual cancela otra, ni en curso ni pendiente. Las propuestas siguen agrupadas por referencia y cancelan su ejecución anterior. El plan describe ese grupo. R1-03 (LOW): el ajuste de AppArmor solo se aplica si la clave existe en el ejecutor, y la comprobación de Bubblewrap sigue dando el mensaje claro si falla.
+- Aceptación: el grupo de un envío a `main` es único por ejecución y el de una propuesta es estable por referencia, según la documentación de concurrencia de GitHub Actions. La primera ejecución en `main` tras publicar termina en verde.
+- Validación: `./custodia test` y lectura del flujo; la ejecución en `main` se comprueba después de publicar, con autorización
+- Evidencias: diff y enlace a la ejecución de `main` en el registro de validación.
+- Commit: pendiente
+- QA: pendiente
+
