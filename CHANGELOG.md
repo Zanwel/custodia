@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`.
 
+## 2.8.0 · 2026-12-21
+
+- Incremento: MINOR
+- Especificaciones: SPEC-021
+
+- [SPEC-021](specs/021-casos-qa-dificiles/spec.md) añade un conjunto difícil de casos de QA y su piloto, sin cambiar los casos A a F ni el ensayo existente. `2741671` crea las familias G a K en `tests/review_hard_cases.py`: dependencia entre archivos, regresión indirecta, recuperación tras una interrupción, pruebas propias que no cubren el criterio y una solución alternativa correcta, cada una con oráculo reservado. `6405fae` y `c8df441` separan la sesión de revisión del banco y crean `tests/hard_pilot.py`, que revisa dos veces cada entrega con la política de producción y aplica un criterio de saturación fijado antes de medir. `3562674` lo documenta en la guía de pruebas.
+
 ## 2.7.1 · 2026-12-21
 
 - Incremento: PATCH

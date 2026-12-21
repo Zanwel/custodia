@@ -1,13 +1,13 @@
 # SPEC-021 · Casos de QA más difíciles para el banco de revisión
 
 - Identificador: SPEC-021
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-21
 - Dependencias: SPEC-008, SPEC-010
 - Relacionadas: SPEC-014, SPEC-016
 - Incremento: MINOR
-- Versión: pendiente
+- Versión: 2.8.0
 
 ## Contexto
 
