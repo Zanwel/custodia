@@ -32,9 +32,9 @@ Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T
 - Commit: 6405fae8d4b8, c8df441e501c
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Documentar el conjunto difícil y su piloto
+### [x] T003 — Documentar el conjunto difícil y su piloto
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-021-FR-006
 - Criterios asociados: SPEC-021-AC-003
 - Dependencias: T002
@@ -44,4 +44,4 @@ Secuenciales: T002 usa las familias de T001 y T003 documenta la herramienta de T
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
 - Commit: 3562674fb3f0
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
