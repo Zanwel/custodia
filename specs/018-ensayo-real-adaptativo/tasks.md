@@ -34,8 +34,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 
 ### [ ] T003 — Ejecutar el ensayo real y registrar el resultado
 
-- Estado: BLOCKED
-- Bloqueo: la ejecución real ocupa el motor local más de un día (27 planes con un plazo de dos horas cada uno) y requiere la autorización expresa del responsable, registrada en las aclaraciones. Estado previo PENDING.
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-018-FR-006, SPEC-018-NFR-002
 - Criterios asociados: SPEC-018-AC-004
 - Dependencias: T002

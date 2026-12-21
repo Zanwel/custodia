@@ -1,14 +1,13 @@
 # SPEC-018 · Ensayo real del razonamiento adaptativo de tres niveles
 
 - Identificador: SPEC-018
-- Estado: BLOCKED
+- Estado: IN_PROGRESS
 - Tipo: Funcionalidad
 - Creada: 2026-12-21
 - Dependencias: SPEC-012, SPEC-013, SPEC-017
 - Relacionadas: SPEC-001, SPEC-010, SPEC-016
 - Incremento: MINOR
 - Versión: pendiente
-- Bloqueo: T003 requiere autorización expresa del responsable para usar el motor local más de un día. T001 y T002 están verificadas. Estado previo IN_PROGRESS.
 
 ## Contexto
 
@@ -103,6 +102,8 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 2026-12-21. El responsable pidió redactar esta especificación. La ejecución real requiere su autorización expresa, todavía pendiente, para usar el motor local durante varias horas.
 
 2026-12-21. El responsable delegó en el coordinador las decisiones abiertas. Las variantes son Bajo fijo, Muy alto fijo, que es su configuración actual, y Adaptativo con la política de 2.7.0. Se excluye Predeterminado del motor, que no es reproducible, para no alargar el ensayo. La autorización para usar el motor sigue pendiente: la tarea de ejecución real queda bloqueada hasta que el responsable la conceda de forma expresa.
+
+2026-12-21. El responsable autorizó expresamente los ensayos reales pendientes con el motor local, que dejó encendido, y delegó en el coordinador las decisiones mientras está fuera. Se ejecuta T003 con `--local --run`, datos temporales, un solo carril y sin Internet, con el servicio del responsable en pausa.
 
 ## Suposiciones
 
