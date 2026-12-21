@@ -1,7 +1,7 @@
 # SPEC-018 · Ensayo real del razonamiento adaptativo de tres niveles
 
 - Identificador: SPEC-018
-- Estado: DRAFT
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-21
 - Dependencias: SPEC-012, SPEC-013, SPEC-017
@@ -42,6 +42,8 @@ La política de 2.7.0 puede aumentar el coste en tareas complejas. Medirla ahora
 - Cambiar la política de producción, el modo predeterminado o la escala de SPEC-017. Una recomendación se aplicaría en otra especificación.
 - El esfuerzo de la revisión de QA aislada, que estudia SPEC-016.
 - Agentes de nube, acceso a Internet y proyectos gestionados reales.
+- El trabajo visual, que exige pantalla virtual y un modelo con visión. La regla de SPEC-017 para tareas visuales queda sin medir.
+- Predeterminado del motor como variante: su comportamiento depende del servidor y no se puede reproducir.
 - Cambios en la CLI, la API, la configuración o el estado de Custodia.
 
 ## Comportamiento existente relevante
@@ -55,7 +57,7 @@ La política de 2.7.0 puede aumentar el coste en tareas complejas. Medirla ahora
 ## Requisitos funcionales
 
 - **SPEC-018-FR-001** (MUST) Ejecutar cada plan del ensayo en copias independientes del mismo commit con cada variante, con el mismo modelo, servidor, contexto, límite de salida, red desactivada y presupuesto de tiempo. Alternar el orden de las variantes y repetir cada escenario al menos tres veces.
-- **SPEC-018-FR-002** (MUST) Incluir escenarios separados de tareas sencillas, tareas de peso alto o visuales, defectos que requieren varios intentos y auditorías finales, cada uno con pruebas de referencia que los agentes no ven.
+- **SPEC-018-FR-002** (MUST) Incluir escenarios separados que ejerciten tareas sencillas, tareas de peso alto, defectos que requieren varios intentos y una auditoría final, cada uno con pruebas de referencia que los agentes no ven.
 - **SPEC-018-FR-003** (MUST) Registrar por variante y escenario el tiempo activo y los tokens generados por unidad aprobada con su cobertura, el peso aprobado dentro del plazo, los rechazos, los bloqueos, los relevos, el resultado de las pruebas de referencia y el desglose de `stats.adaptive_effort`. Resumir con mediana y dispersión y conservar los casos sin completar.
 - **SPEC-018-FR-004** (MUST) Aplicar la regla fijada antes de medir: recomendar Adaptativo frente a una variante fija solo si reduce el tiempo o los tokens por unidad sin reducir el peso aprobado en plazo ni introducir regresiones en las pruebas de referencia. Si las mediciones son insuficientes o inconsistentes, cerrar sin veredicto e indicar la causa.
 - **SPEC-018-FR-005** (MUST) Comprobar las condiciones de la entrada local antes de reservar el motor y guardar el avance para reanudar sin repetir las ejecuciones completas.
@@ -97,11 +99,11 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 2026-12-21. El responsable pidió redactar esta especificación. La ejecución real requiere su autorización expresa, todavía pendiente, para usar el motor local durante varias horas.
 
-Pendiente del responsable: las variantes. Propuesta: Predeterminado del motor, Bajo fijo, Muy alto fijo (su configuración actual) y Adaptativo. Cada variante añadida alarga el ensayo.
+2026-12-21. El responsable delegó en el coordinador las decisiones abiertas. Las variantes son Bajo fijo, Muy alto fijo, que es su configuración actual, y Adaptativo con la política de 2.7.0. Se excluye Predeterminado del motor, que no es reproducible, para no alargar el ensayo. La autorización para usar el motor sigue pendiente: la tarea de ejecución real queda bloqueada hasta que el responsable la conceda de forma expresa.
 
 ## Suposiciones
 
-- Los planes del banco de SPEC-010, con pesos 3, 5 y 2, sirven de base y se amplían con un escenario visual y otro de defectos repetidos. Se confirmará en el plan.
+- Los planes del banco de SPEC-010, con pesos 3, 5 y 2, sirven de base, y un plan nuevo de criterios exigentes provoca defectos repetidos. El plan lo concreta.
 - Tres repeticiones bastan para detectar diferencias grandes. Si la dispersión lo impide, el ensayo se cierra sin veredicto en lugar de aumentar las repeticiones sin autorización.
 
 ## Criterios de éxito
