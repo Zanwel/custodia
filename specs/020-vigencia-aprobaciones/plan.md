@@ -37,7 +37,7 @@ Una orden de desarrollo, `python3 tests/vigencia.py`, recorre las especificacion
 ## Diseño propuesto
 
 1. **Especificaciones activas.** Leer `specs/index.md` y quedarse con las filas en `DRAFT`, `IN_SPEC_REVIEW`, `CHANGES_REQUESTED`, `READY`, `IN_PROGRESS`, `IN_FINAL_REVIEW` o `BLOCKED`. Las verificadas, canceladas y sustituidas se omiten.
-2. **Aprobaciones vigentes.** Por cada informe de `reviews/`, tomar la última ronda. Solo cuenta si su veredicto es `APPROVED`: si la última ronda pide cambios, la revisión no tiene aprobación vigente y se omite. El commit revisado debe existir y ser antecesor de `HEAD`; si falta o no lo es, se informa un error de esa revisión.
+2. **Aprobaciones vigentes.** Por cada informe de `reviews/`, tomar la última ronda. Solo cuenta si su veredicto es `APPROVED`: si no, se informa `sin aprobación vigente` y no se compara. El commit revisado debe existir y ser antecesor de `HEAD`; si falta o no lo es, se informa un error de esa revisión.
 3. **Alcance.**
    - Tarea: las rutas entre comillas invertidas del campo `Archivos` y la expresión «ambos README», que equivale a `README.md` y `README.en.md`, más la propia sección de la tarea en `tasks.md`. Una ruta que termina en `/` cubre la carpeta. Si no queda ninguna ruta, es un error de esa revisión.
    - Especificación: los artefactos de la carpeta salvo `reviews/`.
@@ -46,11 +46,11 @@ Una orden de desarrollo, `python3 tests/vigencia.py`, recorre las especificacion
    - el commit contiene la línea `Revisión editorial: APPROVED`;
    - el archivo es un informe de `reviews/`;
    - en `tasks.md`, solo cambian casillas y líneas `Estado`, `Commit`, `QA` y `- Bloqueo:`. En una revisión de tarea se compara solo su sección; en las de especificación y auditoría, el archivo entero. Se compara el texto antes y después del commit sin esas líneas;
-   - en `spec.md`, solo cambian las líneas `- Estado:`, `- Versión:` y `- Bloqueo:`. El estado y el bloqueo son los campos del [registro de QA](../workflow.md#commits-e-integración). La versión, incluida su primera asignación, es un ajuste de versionado que examina la auditoría final;
+   - en `spec.md`, solo cambian las líneas `- Estado:` y `- Bloqueo:`, que son campos del [registro de QA](../workflow.md#commits-e-integración), o además `- Versión:` en una revisión de tarea o de especificación;
    - en `specs/index.md`, solo cambia la fila de la especificación;
-   - es un ajuste de versionado: la asignación `VERSION` de `core/common.py`, la fila `Versión` de `docs/reference/configuration.md` o los encabezados de versión de `CHANGELOG.md`.
+   - en una revisión de tarea o de especificación, es un ajuste de versionado: la asignación `VERSION` de `core/common.py`, la fila `Versión` de `docs/reference/configuration.md` o los encabezados de versión de `CHANGELOG.md`. En la auditoría final estos cambios y `- Versión:` son candidatos, porque la política le reserva la primera asignación y el recálculo que cambia el incremento.
    Cualquier otra línea modificada convierte el cambio en candidato. Un borrado o un renombrado se informa con la ruta original. Un commit de fusión se compara con su primer padre.
-5. **Salida.** Una línea por revisión: `vigente`, `candidatos` con los SHA cortos y las rutas, o `error` con el motivo. Código 0 sin candidatos ni errores, 1 con candidatos y 2 con algún error o uso incorrecto. El 2 prevalece sobre el 1.
+5. **Salida.** Una línea por revisión: `vigente`, `sin aprobación vigente`, `candidatos` con los SHA cortos y las rutas, o `error` con el motivo. Código 0 sin candidatos ni errores, 1 con candidatos y 2 con algún error o uso incorrecto. El 2 prevalece sobre el 1.
 
 ## Flujo de datos
 
@@ -95,7 +95,7 @@ Solo muestra rutas versionadas y SHA.
 
 ## Rendimiento
 
-Una llamada a `rev-list` por revisión y dos `git show` por archivo afectado. Menos de cinco segundos sobre el repositorio actual.
+Una llamada a `rev-list` por revisión y dos `git show` por archivo afectado. Menos de cinco segundos de reloj sobre el repositorio actual, sin margen adicional en la prueba.
 
 ## Concurrencia
 

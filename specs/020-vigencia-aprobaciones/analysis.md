@@ -9,7 +9,7 @@ Medidas obtenidas con `python3 -m unittest discover -s tests -p test_docs.py`, q
 | Requisitos | 7: seis funcionales y uno no funcional |
 | Requisitos con criterio de aceptación | 7 de 7 |
 | Requisitos con tarea | 7 de 7 |
-| Criterios con tarea | 6 de 6 |
+| Criterios con tarea | 7 de 7 |
 | Tareas sin requisitos o sin criterios | 0 |
 | Referencias a identificadores inexistentes | 0 |
 | Criterios que no se pueden verificar | 0 |
@@ -30,6 +30,8 @@ T002 depende de T001. La especificación no depende de otras. Sin ciclos.
 | AN-01 | LOW | El alcance de una tarea depende de que `Archivos` use comillas invertidas | El plan define la equivalencia de «ambos README», FR-006 trata el alcance vacío como error y T002 documenta el formato |
 
 Ronda 1 de revisión. R1-01: FR-003, el plan y este análisis citan la política y el registro de QA. R1-02: el filtro de `tasks.md` cubre el archivo entero en las revisiones de especificación y auditoría, y FR-001 define el alcance de la auditoría. R1-03: FR-006 y AC-006 cubren los errores y el código 2, y T001 los incluye. R1-04: la suposición está confirmada con el historial. R1-05: FR-001 y el plan usan la última ronda si es `APPROVED`. R1-06: los casos límite y el plan cubren carpetas, borrados, renombrados, fusiones, alcance vacío y versionado. R1-07: la prueba sobre el repositorio real solo afirma duración e inmutabilidad.
+
+Ronda 2 de revisión. R2-01: FR-003, el caso límite y el plan descartan los ajustes de versionado en las revisiones de tarea y de especificación y los informan como candidatos en la auditoría final. R2-02: AC-007 cubre carpetas, borrados, renombrados, fusiones, versionado y rondas sin aprobación, y T001 los nombra. R2-03: FR-001 define `sin aprobación vigente`. R2-04: AC-004 y el plan fijan cinco segundos de reloj sin margen. R2-05: T002 sustituye el procedimiento manual de la política por un enlace a la orden.
 
 ## Resultado
 

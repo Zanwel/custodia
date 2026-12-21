@@ -1,7 +1,7 @@
 # SPEC-020 · Detección de aprobaciones invalidadas
 
 - Identificador: SPEC-020
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
@@ -49,9 +49,9 @@ Cada especificación acumula varias revisiones, y las tareas posteriores tocan a
 
 ## Requisitos funcionales
 
-- **SPEC-020-FR-001** (MUST) Para cada especificación activa, tomar la última ronda de cada informe de revisión, si su veredicto es `APPROVED`, con su commit revisado y su alcance: en una tarea, los archivos de su campo `Archivos` y su sección de `tasks.md`; en la revisión de especificación, los artefactos de la carpeta salvo `reviews/`; en la auditoría final, esos artefactos más los archivos de todas sus tareas.
+- **SPEC-020-FR-001** (MUST) Para cada especificación activa, tomar la última ronda de cada informe de revisión, si su veredicto es `APPROVED`, con su commit revisado y su alcance. Una revisión cuya última ronda no es `APPROVED` se informa como `sin aprobación vigente` y no se compara. El alcance es: en una tarea, los archivos de su campo `Archivos` y su sección de `tasks.md`; en la revisión de especificación, los artefactos de la carpeta salvo `reviews/`; en la auditoría final, esos artefactos más los archivos de todas sus tareas.
 - **SPEC-020-FR-002** (MUST) Listar los commits posteriores al commit revisado que modifican archivos de ese alcance.
-- **SPEC-020-FR-003** (MUST) Descartar los cambios que la [política de QA](../qa-policy.md#invalidación) declara no invalidantes, con los campos que el [registro de QA](../workflow.md#commits-e-integración) permite actualizar: los informes de `reviews/`; en `tasks.md`, las casillas y las líneas `Estado`, `Commit`, `QA` y `- Bloqueo:` de cualquier tarea; en `spec.md`, las líneas `- Estado:`, `- Bloqueo:` y `- Versión:`; la fila de la especificación en el índice; los ajustes administrativos de versionado y los commits editoriales aprobados.
+- **SPEC-020-FR-003** (MUST) Descartar los cambios que la [política de QA](../qa-policy.md#invalidación) declara no invalidantes, con los campos que el [registro de QA](../workflow.md#commits-e-integración) permite actualizar: los informes de `reviews/`; en `tasks.md`, las casillas y las líneas `Estado`, `Commit`, `QA` y `- Bloqueo:` de cualquier tarea; en `spec.md`, las líneas `- Estado:` y `- Bloqueo:`; la fila de la especificación en el índice; los commits editoriales aprobados; y los ajustes de versionado. Los ajustes de versionado son los cambios de la línea `- Versión:` de `spec.md`, la constante `VERSION`, la fila `Versión` de Configuración y los encabezados de versión del registro de cambios. Se descartan en las revisiones de tarea y de especificación. En la auditoría final se informan como candidatos, porque la política deja en ella la primera asignación y el recálculo que cambia el incremento, y la orden no puede distinguirlos de un recálculo que lo conserva.
 - **SPEC-020-FR-004** (MUST) Informar por cada revisión si está vigente o tiene candidatos, con los commits y archivos implicados. Terminar con código 0 sin candidatos ni errores y con código 1 si hay candidatos.
 - **SPEC-020-FR-005** (MUST) Documentar en el flujo cuándo ejecutarla y cómo registrar la decisión del coordinador.
 - **SPEC-020-FR-006** (MUST) Informar como error de la revisión, sin detener las demás, un informe sin commit revisado, un commit revisado ausente o ajeno a la historia de `HEAD` y un alcance de tarea vacío. Terminar entonces con código 2, que prevalece sobre el 1, igual que ante un uso incorrecto.
@@ -71,7 +71,7 @@ Cada especificación acumula varias revisiones, y las tareas posteriores tocan a
 - Una entrada de `Archivos` es una carpeta: cubre todos los archivos que contiene.
 - Un archivo del alcance se borra o se renombra: el commit se informa como candidato con la ruta original.
 - Un commit de fusión cambia un archivo del alcance respecto de su primer padre: se informa como candidato.
-- El cambio de `- Versión:` en `spec.md` es la primera asignación o un recálculo: se descarta en las revisiones de tarea y de especificación, porque la primera asignación la examina la auditoría final.
+- El cambio de `- Versión:` en `spec.md` u otro ajuste de versionado: se descarta en las revisiones de tarea y de especificación y se informa como candidato en la auditoría final, donde el coordinador decide si cambió el incremento.
 - Un commit mezcla líneas administrativas y de contenido en `tasks.md`: se informa como candidato.
 - Una tarea posterior de la misma especificación modifica un archivo de una tarea anterior: se informa como candidato para que decida el coordinador.
 
@@ -84,9 +84,10 @@ Cada especificación acumula varias revisiones, y las tareas posteriores tocan a
 - **SPEC-020-AC-001** (SPEC-020-FR-001, SPEC-020-FR-002, SPEC-020-FR-004) Given un repositorio temporal con una tarea aprobada y un commit posterior que cambia su código, When se ejecuta la comprobación, Then informa esa revisión con el commit y el archivo, y termina con el código de candidatos.
 - **SPEC-020-AC-002** (SPEC-020-FR-003) Given commits posteriores que solo registran estados, añaden el informe, ajustan el versionado o son editoriales aprobados, When se ejecuta, Then no informa ningún candidato.
 - **SPEC-020-AC-003** (SPEC-020-FR-003) Given un commit de registro que también cambia el campo `Archivos`, When se ejecuta, Then lo informa como candidato.
-- **SPEC-020-AC-004** (SPEC-020-NFR-001) Given el repositorio actual, When se ejecuta, Then termina en menos de cinco segundos sin cambiar el árbol ni el índice.
+- **SPEC-020-AC-004** (SPEC-020-NFR-001) Given el repositorio actual, When se ejecuta, Then termina en menos de cinco segundos, medidos de reloj desde el inicio del proceso, sin cambiar el árbol ni el índice.
 - **SPEC-020-AC-005** (SPEC-020-FR-005) Given el flujo de trabajo, When se consulta la convergencia, Then indica ejecutar la comprobación y registrar la decisión sobre cada candidato.
 - **SPEC-020-AC-006** (SPEC-020-FR-006) Given un informe sin commit revisado, otro con un commit ajeno a la historia y una tarea sin rutas en `Archivos`, When se ejecuta, Then informa cada error con su revisión, sigue con las demás y termina con código 2.
+- **SPEC-020-AC-007** (SPEC-020-FR-001, SPEC-020-FR-002, SPEC-020-FR-003) Given repositorios temporales con una entrada de carpeta en `Archivos`, un archivo del alcance borrado, otro renombrado, una fusión que cambia el alcance, un ajuste de versión y una revisión cuya última ronda pide cambios, When se ejecuta, Then la carpeta cubre su contenido, el borrado, el renombrado y la fusión son candidatos con la ruta original, el ajuste de versión se descarta en la revisión de tarea y es candidato en la auditoría final, y la revisión con cambios pedidos aparece como `sin aprobación vigente`.
 
 ## Compatibilidad
 
