@@ -6,7 +6,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 
 ### [ ] T001 — Ejecutar la suite en GitHub Actions
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-019-FR-001, SPEC-019-FR-002, SPEC-019-FR-003, SPEC-019-FR-004, SPEC-019-NFR-001
 - Criterios asociados: SPEC-019-AC-001, SPEC-019-AC-002, SPEC-019-AC-003
 - Dependencias: ninguna
@@ -15,12 +15,12 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Aceptación: en una propuesta de prueba contra `main`, el flujo pasa con Python 3.11 y 3.14, sin omitir `test_evidence`, y muestra las versiones de las herramientas. Los commits con una prueba que falla a propósito y sin OpenCode hacen fallar el trabajo.
 - Validación: `./custodia test` en local y ejecuciones en GitHub en una propuesta de prueba, tras autorizar el push y la propuesta
 - Evidencias: enlaces a las ejecuciones y resultado en el commit.
-- Commit: pendiente
+- Commit: e505719e739d
 - QA: pendiente
 
 ### [ ] T002 — Ejecutar el recorrido de navegador en GitHub Actions
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-019-FR-005, SPEC-019-NFR-002
 - Criterios asociados: SPEC-019-AC-004
 - Dependencias: T001
@@ -29,7 +29,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Aceptación: el recorrido pasa en ambos idiomas y anchos, y el flujo completo dura menos de 15 minutos.
 - Validación: ejecución en GitHub en la propuesta de prueba
 - Evidencias: enlace a la ejecución y duración en el commit.
-- Commit: pendiente
+- Commit: e505719e739d
 - QA: pendiente
 
 ### [ ] T003 — Documentar la integración continua
@@ -48,7 +48,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 
 ### [ ] T004 — Hacer portable la prueba de estructuras inesperadas
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-019-FR-007, SPEC-019-NFR-001
 - Criterios asociados: SPEC-019-AC-006
 - Dependencias: ninguna
@@ -57,5 +57,5 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Aceptación: la prueba pasa en local con Python 3.11 y 3.14 y en el ejecutor con ambas versiones. El caso con el doble falla si se elimina `RecursionError` de la captura de `tests/live_review.py`.
 - Validación: `./custodia test` en local y la ejecución en la propuesta de prueba
 - Evidencias: salida local, la comprobación de la mutación y el enlace a la ejecución en el commit.
-- Commit: pendiente
+- Commit: 4a1c48c7c9a9
 - QA: pendiente
