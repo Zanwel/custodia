@@ -18,16 +18,16 @@ Secuenciales por archivos compartidos.
 - Commit: 385b90608fd7
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Medir y publicar el coste por nivel en el panel
+### [x] T002 — Medir y publicar el coste por nivel en el panel
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-017-FR-006, SPEC-017-NFR-001
 - Criterios asociados: SPEC-017-AC-004
 - Dependencias: T001
-- Archivos: `core/office.py`, `core/reasoning.py`, `web/app.js`, `web/style.css`, `tests/test_reasoning.py`, `tests/panel_reasoning.py`, `tests/panel_reasoning.cjs`, `docs/reference/api.md`, `docs/architecture/telemetry.md`, `docs/development/validation.md`, ambos README
+- Archivos: `core/office.py`, `core/reasoning.py`, `web/app.js`, `tests/test_reasoning.py`, `tests/panel_reasoning.py`, `tests/panel_reasoning.cjs`, `docs/reference/api.md`, `docs/architecture/telemetry.md`, `docs/development/validation.md`, ambos README
 - Implementación: acumular y validar los agregados del modelo, exponer en estado y detalle y comprobar persistencia y cobertura.
 - Aceptación: las cifras se conservan al reiniciar, con separación de niveles y de políticas, y se distinguen cero, ausencia y cobertura parcial. El panel no desborda en los anchos probados.
 - Validación: `python3 -m unittest discover -s tests -p test_reasoning.py`, `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_reasoning.py`, `./custodia test`
 - Evidencias: pruebas en el commit y navegador en el registro.
 - Commit: 857ad2526917
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
