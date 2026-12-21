@@ -32,9 +32,9 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Commit: e505719e739d
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Documentar la integración continua
+### [x] T003 — Documentar la integración continua
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-019-FR-006
 - Criterios asociados: SPEC-019-AC-005
 - Dependencias: T001, T002
@@ -44,7 +44,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 - Validación: `./custodia test`
 - Evidencias: salida de la validación en el commit.
 - Commit: fb4370d2a348
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
 
 ### [x] T004 — Hacer portable la prueba de estructuras inesperadas
 
