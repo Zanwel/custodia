@@ -34,7 +34,7 @@ Secuenciales por archivos compartidos.
 
 ### [ ] T003 — Atender los hallazgos de la auditoría final
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-017-FR-005
 - Criterios asociados: SPEC-017-AC-003
 - Dependencias: T001, T002
@@ -43,5 +43,5 @@ Secuenciales por archivos compartidos.
 - Aceptación: ningún texto del panel ni de `docs/` describe la política de 2.6.0 como vigente. El recorrido de navegador comprueba la tarjeta en ambos idiomas sin desbordamiento.
 - Validación: `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_reasoning.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: 4f6d7fffbb8d
 - QA: pendiente
