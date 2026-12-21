@@ -230,5 +230,7 @@ Para T003, el recorrido comprueba en ambos idiomas y en los cuatro anchos que la
 
 El 2026-12-21 el flujo se validó en una [propuesta de prueba](https://github.com/Zanwel/custodia/pull/1) contra `main`. La primera ejecución pasó con Python 3.11 y falló con 3.14.10 en una prueba de `test_review_cost` que dependía de la pila del intérprete. Tras corregirla, la ejecución del commit `7cb3342` pasó en 4 min 15 s: 527 pruebas con Python 3.14.10 y con 3.11.18, una omitida (pantalla virtual), `test_evidence` ejecutada con el historial completo y el recorrido de Chromium en ambos idiomas y los cuatro anchos. Un commit con una prueba que fallaba a propósito y otro sin OpenCode en el `PATH` hicieron fallar los dos trabajos de la suite.
 
-El flujo no mide el rendimiento ni sustituye a las pruebas con inferencia real. Las ejecuciones en `main` empezarán cuando el flujo se integre.
+La versión final del flujo, con un grupo de concurrencia propio para cada ejecución de `main`, se ejecutó por primera vez al publicar `487ffe4` en `main` el 2026-12-21 y pasó en 4 min: 527 pruebas con Python 3.14.10 y con 3.11.18, una omitida, y el recorrido de Chromium en ambos idiomas y los cuatro anchos ([ejecución](https://github.com/Zanwel/custodia/actions/runs/50807974645)).
+
+El flujo no mide el rendimiento ni sustituye a las pruebas con inferencia real.
 
