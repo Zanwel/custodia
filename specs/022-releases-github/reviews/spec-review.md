@@ -161,3 +161,44 @@ No se ejecutó el flujo ni `gh`: SPEC-022 no tiene código, etiquetas ni release
 No se ejecutó la suite completa: el alcance es documental y no cambia código. No se ejecutó `gh` ni el flujo. No hay hallazgos CRITICAL, HIGH ni MEDIUM.
 
 - Veredicto: APPROVED
+
+## Ronda 5 · 2026-12-21
+
+- Especificación: SPEC-022
+- Alcance: cambio del commit a6fbe3056047 en `spec.md` (FR-002 y aclaraciones), `plan.md`, `tasks.md` (nueva T005) y `specs/index.md`, tras la auditoría final ronda 1
+- Fecha: 2026-12-21
+- Revisor: Claude Code, agente revisor de QA con contexto nuevo
+- Modelo: Claude Sonnet 5.5
+- Documentos evaluados: `specs/022-releases-github/`, `specs/022-releases-github/reviews/final-review.md`, `tests/release_notes.py` y el diff del commit a6fbe3056047
+- Commit revisado: a6fbe3056047
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R1-01 a R4-02 | Sin cambios | Esta ronda no los reabre; R4-01 ya estaba corregido y el cambio no toca esas líneas |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es a6fbe3056047 y el árbol está limpio |
+| `python3 -m unittest discover -s tests -p test_docs.py` | 56 pruebas, OK |
+| FR-002 y Diseño 2 frente a `propose` en `tests/release_notes.py` | Coinciden: `citada` solo si alguna especificación no tiene `spec.md` en `REF`; si todas lo tienen y alguna no tiene commit de verificación con VERSION no mayor, error. Resuelve R1-01 de la auditoría sin cambiar el código |
+| Coherencia con `research.md`, AC-002 y T001 | `research.md:20` coincide; AC-002 y T001 (`citada` solo en 2.0.0, 2.1.0 y 2.2.0) siguen siendo válidos |
+| Diseño 4 y 3 del plan | `--ref origin/main publicar "$TAG"` ya es ejecutable (R1-02 de la auditoría); regla de dígitos ASCII y texto íntegro añadidas a los Diseños 1 y 3 |
+| T005 | Requisitos, criterios, dependencias y archivos coherentes; alcance acotado a R1-03 y R1-04; validación y aceptación comprobables. Estado PENDING con casilla vacía, correcto |
+| Estados | `spec.md` e índice en `IN_SPEC_REVIEW`; el índice enlaza la revisión final. Aclaración fechada con la decisión y su justificación, conforme a la gestión de cambios |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R5-01 | LOW | `spec.md:56` (FR-002); `tests/release_notes.py:~113` | SPEC-022-FR-002 | La herramienta aplica también `citada` cuando la sección no tiene línea `- Especificaciones:` (`specs` vacío). La nueva redacción solo la prevé si «alguna especificación de la sección no tiene `spec.md`», y no cubre ese caso | Añadir «o la sección no cita especificaciones» a FR-002 y al Diseño 2; no bloquea |
+| R5-02 | LOW | `analysis.md:31` (AN-02) | SPEC-022-FR-002 | Describe la regla antigua («sin él, el commit citado»), ya reformulada | Ajustar la frase o anotar que la aclaración de 2026-12-21 la precisa; no bloquea |
+
+### Limitaciones
+
+No se ejecutó la suite completa: el alcance es documental. No se ejecutó `gh` ni el flujo. No hay hallazgos CRITICAL, HIGH ni MEDIUM.
+
+- Veredicto: APPROVED

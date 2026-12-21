@@ -64,7 +64,7 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 
 ### [ ] T005 — Corregir los hallazgos menores de la auditoría final
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-022-FR-001, SPEC-022-FR-003
 - Criterios asociados: SPEC-022-AC-001, SPEC-022-AC-003
 - Dependencias: T001, T002
