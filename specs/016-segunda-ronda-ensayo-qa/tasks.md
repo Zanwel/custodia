@@ -64,9 +64,9 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 
 ## Operativas
 
-### [ ] T005 — Ejecutar la medición real hasta la clasificación
+### [x] T005 — Ejecutar la medición real hasta la clasificación
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-016-FR-007, SPEC-016-NFR-001
 - Criterios asociados: SPEC-016-AC-004
 - Dependencias: T004
@@ -76,7 +76,7 @@ T001 a T004 son secuenciales: comparten `tests/review_trial.py`, `tests/live_rev
 - Validación: comprobaciones de cobertura del propio ensayo y `./custodia test`
 - Evidencias: agregados de cobertura y proporciones en el registro de validación, sin recibos ni sesiones.
 - Commit: 202ba1e7d247
-- QA: pendiente
+- QA: [revisión](reviews/T005-review.md)
 
 ### [ ] T006 — Clasificar y registrar el resultado
 
