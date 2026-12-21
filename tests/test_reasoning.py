@@ -176,6 +176,66 @@ class Policy(Base):
         cost = p["stats"]["evaluation"]
         self.assertEqual((cost["generated"], cost["measured"], cost["approved"], cost["rejections"]), (57, 3, 7, 1))
 
+    def test_cost_by_requested_level(self):
+        pid = self.create()
+        p = self.item(pid)
+
+        def turn(result, level, outputs=()):
+            q = self.claim()
+            self.assertEqual(q["reasoning"]["effort"], level)
+            for output in outputs:
+                self.o.busy[pid]["activity"].count(dict(completion=output))
+            self.done(q, result)
+            return q
+
+        turn("GATE", "low", (10, 0))
+        q = turn("OK", "high", (None,))
+        self.done(q, "OK")
+        turn("FAIL", "high", (5, None))
+        turn("OK", "high")
+        turn("OK", "high")
+        self.restart()
+        p = self.item(pid)
+        data = p["stats"]["adaptive_effort"]
+        row = dict.fromkeys(reasoning.EFFORT_FIELDS, 0)
+        self.assertEqual(data["low"], dict(row, turns=1, generated=10, requests=2, measured=2,
+                                           active_ms=data["low"]["active_ms"]))
+        self.assertEqual(data["high"], dict(row, turns=4, generated=5, requests=3, measured=1, rejections=1, approved=1,
+                                            active_ms=data["high"]["active_ms"]))
+        cost = p["stats"]["evaluation"]
+        for key in ("active_ms", "generated", "requests", "measured", "rejections", "approved"):
+            self.assertEqual(sum(r[key] for r in data.values()), cost[key], key)
+        self.assertEqual(sum(r["turns"] for r in data.values()), p["stats"]["sessions"])
+        self.assertEqual(self.o.snapshot()["projects"][0]["stats"]["adaptive_effort"], data)
+
+        # Manual y documentación no se imputan. La nube carece de decisión.
+        self.o.conf = dict(ADAPTIVE, reasoning_policy="configured", reasoning_effort="high")
+        other = self.create("dos")
+        self.turn("FAIL", "high")
+        self.assertNotIn("adaptive_effort", self.item(other)["stats"])
+        for decision in (None, dict(policy="configured", effort="high", reason="manual"),
+                         dict(policy="adaptive", effort="low", reason="docs"),
+                         dict(policy="adaptive", effort="medium", reason="routine")):
+            self.assertIsNone(reasoning.effort_level(decision))
+
+    def test_invalid_level_costs_are_ignored(self):
+        row = dict.fromkeys(reasoning.EFFORT_FIELDS, 0)
+        for bad in ([], dict(medium=dict(row, turns=1)), dict(low=dict(row)), dict(low=dict(row, turns=1, measured=1)),
+                    dict(low=dict(row, turns=1, rejections=2)), dict(low=dict(row, turns=True)),
+                    dict(low=dict(row, turns=1, generated=-1)), dict(low=dict(row, turns=1, extra=0))):
+            self.assertIsNone(reasoning.effort_stats(bad), bad)
+        self.assertEqual(reasoning.effort_stats({}), {})
+        pid = self.create()
+        p = self.item(pid)
+        p["stats"]["adaptive_effort"] = dict(high=dict(row, turns=1, rejections=2))
+        self.assertNotIn("adaptive_effort", self.o.snapshot()["projects"][0]["stats"])
+        self.assertEqual(p["stats"]["adaptive_effort"]["high"]["rejections"], 2)
+        q = self.turn("GATE", "low")
+        self.done(q, "GATE")
+        self.assertEqual(list(p["stats"]["adaptive_effort"]), ["low"])
+        self.assertEqual(p["stats"]["adaptive_effort"]["low"]["turns"], 1)
+        self.assertEqual(p["stats"]["sessions"], 1)
+
     def test_interrupted_checkpoint_failure_blocks(self):
         pid = self.create()
 

@@ -11,6 +11,9 @@ from test_core import sample
 from core.common import DEFAULT
 from core.httpd import LocalServer
 from core.office import PRODUCTIVITY_PHASES, PRODUCTIVITY_ROW, PRODUCTIVITY_TOTALS, Office
+from core.reasoning import EFFORT_FIELDS
+
+EFFORT_ROW = dict.fromkeys(EFFORT_FIELDS, 0)
 
 
 class PanelOffice(Office):
@@ -59,7 +62,23 @@ def productivity_projects(office):
                        known_in=0, known_out=int(not dev_known), output=0 if dev_known else 20))
         for dev_known in (True, False)
     ]
+    # Un mapa corrupto se omite y el detalle muestra la ausencia de mediciones.
+    next(p for p in office.items if p["id"] == costs)["stats"]["adaptive_effort"] = dict(low=dict(EFFORT_ROW))
     return [timings, costs, *coverage]
+
+
+def effort_project(office):
+    """Medición completa, parcial, sin peticiones con tiempo cero y sin tokens medidos."""
+    p = office.blank({}, "Niveles", office.root / "Niveles", "watch")
+    p["head"] = ""
+    p["stats"]["adaptive_effort"] = dict(
+        low=dict(EFFORT_ROW, turns=2, active_ms=1800000, generated=1500, requests=3, measured=3, approved=1),
+        high=dict(EFFORT_ROW, turns=1, active_ms=600000, generated=40, requests=4, measured=1, rejections=1),
+        xhigh=dict(EFFORT_ROW, turns=1),
+        auto=dict(EFFORT_ROW, turns=1, active_ms=1000, requests=2),
+    )
+    office.items.append(p)
+    return p["id"]
 
 
 def check(width, language):
@@ -77,6 +96,7 @@ def check(width, language):
         pid = office.change(demo)
         office.change(dict(action="resume", id=pid))
         projects = productivity_projects(office) if width in (360, 1280) else []
+        projects.append(effort_project(office))
         trace = office.busy[pid]["activity"].reasoning
         for count in (20, 0, None, 100, 6280):
             trace.event(dict(type="step_finish", reason="stop", reasoning=count))

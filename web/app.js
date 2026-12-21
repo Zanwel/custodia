@@ -187,6 +187,11 @@ const EN = {
   'Agente fuera de petición': 'Agent time outside requests',
   'El coste incluye los intentos fallidos y el trabajo pendiente. La cobertura indica cuántas peticiones tienen recuento de tokens.':
     'Cost includes failed attempts and pending work. Coverage shows how many requests have token counts.',
+  'Coste por nivel solicitado': 'Cost by requested level', 'intento cerrado': 'closed attempt',
+  'intentos cerrados': 'closed attempts', 'Tokens generados': 'Generated tokens', 'peticiones medidas': 'requests measured',
+  'Peso aprobado en QA': 'Weight approved in QA', 'Sin peticiones': 'No requests',
+  'Intentos locales en modo adaptativo, por el nivel que pidió Custodia. El motor puede aplicar otro internamente. La tasa divide el peso aprobado en una QA de ese nivel entre su tiempo activo: no mide el rendimiento completo de la tarea ni prueba que un nivel sea mejor.':
+    'Local attempts in adaptive mode, by the level Custodia requested. The engine may apply another one internally. The rate divides the weight approved in a QA at that level by its active time: it does not measure the whole task\'s throughput or prove that one level is better.',
 };
 const t = (s) => (lang === 'en' && EN[s]) || s;
 function applyTheme() {
@@ -627,6 +632,34 @@ function productivityStats(data, cell) {
     esc(t('El coste incluye los intentos fallidos y el trabajo pendiente. La cobertura indica cuántas peticiones tienen recuento de tokens.')) +
     '</p><dl class="productivity-summary">' + summary.join('') + '</dl>' + byPhase.join('') + '</div>';
 }
+const effortFields = ['turns', 'active_ms', 'generated', 'requests', 'measured', 'rejections', 'approved'];
+const validEffort = (r) => r && typeof r === 'object' && !Array.isArray(r) && Object.keys(r).length === effortFields.length &&
+  effortFields.every((k) => Number.isSafeInteger(r[k]) && r[k] >= 0) &&
+  r.turns > 0 && r.measured <= r.requests && r.rejections <= r.turns;
+function effortStats(data, cell) {
+  const heading = '<h3 class="sub">' + esc(t('Coste por nivel solicitado')) + '</h3>';
+  const levels = ['low', 'high', 'xhigh', 'auto'];
+  const valid = data && typeof data === 'object' && !Array.isArray(data) &&
+    Object.keys(data).every((k) => levels.includes(k) && validEffort(data[k]));
+  const used = valid ? levels.filter((k) => data[k]) : [];
+  if (!used.length) return '<div class="productivity effort-cost">' + heading + '<p class="hint">' + esc(t('Sin mediciones')) + '</p></div>';
+  const fmt = (n, unit = '') => esc(n.toLocaleString(locale(), { maximumFractionDigits: 2 }) + unit);
+  const rows = used.map((key) => {
+    const r = data[key];
+    const tokens = !r.requests ? esc(t('Sin peticiones'))
+      : (r.measured ? esc(num(r.generated)) + ' tokens' : '—') +
+        (r.measured < r.requests ? ' · ' + esc(num(r.measured) + '/' + num(r.requests) + ' ' + t('peticiones medidas')) : '');
+    return '<section class="productivity-phase" data-level="' + key + '"><h4>' + esc(t(efforts[key])) +
+      ' <span>' + esc(num(r.turns) + ' ' + t(r.turns === 1 ? 'intento cerrado' : 'intentos cerrados')) + '</span></h4><dl>' +
+      cell('Tiempo activo', r.active_ms ? span(r.active_ms) : '0 s') + cell('Tokens generados', tokens) +
+      cell('Rechazos de QA', esc(num(r.rejections))) + cell('Peso aprobado en QA', esc(num(r.approved))) +
+      cell('Peso aprobado por hora activa', r.active_ms ? fmt(r.approved * 3600000 / r.active_ms, ' ' + t('unidades/h')) : '—') +
+      '</dl></section>';
+  });
+  return '<div class="productivity effort-cost">' + heading + '<p class="hint">' +
+    esc(t('Intentos locales en modo adaptativo, por el nivel que pidió Custodia. El motor puede aplicar otro internamente. La tasa divide el peso aprobado en una QA de ese nivel entre su tiempo activo: no mide el rendimiento completo de la tarea ni prueba que un nivel sea mejor.')) +
+    '</p>' + rows.join('') + '</div>';
+}
 function statsCard(p) {
   const st = p.stats || {}, g = p.progress || {};
   const cell = (k, v) => '<div><dt>' + esc(t(k)) + '</dt><dd>' + v + '</dd></div>';
@@ -636,7 +669,8 @@ function statsCard(p) {
     cell('Restante estimado', g.eta_ms ? span(g.eta_ms) : '—') + cell('Tiempo activo', span(st.active_ms)) +
     cell('Tiempo en espera', span(st.wait_ms)) + cell('Sesiones', num(st.sessions)) + cell('Errores', num(st.errors)) +
     cell('Tokens de entrada', num(tokenCount(p, 'tokens_in'))) + cell('Tokens de salida', num(tokenCount(p, 'tokens_out'))) + '</dl>' +
-    (['plan', 'spec'].includes(p.mode) ? productivityStats(st.productivity, cell) : '') + '</section>';
+    (['plan', 'spec'].includes(p.mode) ? productivityStats(st.productivity, cell) : '') +
+    effortStats(st.adaptive_effort, cell) + '</section>';
 }
 function detail(p) {
   if (!p) return empty('folder', 'Proyecto no encontrado', 'Vuelve a la lista para seleccionar un proyecto.', btn('folder', 'Volver'));

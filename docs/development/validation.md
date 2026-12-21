@@ -36,6 +36,8 @@ node --check web/app.js
 PYTHONPATH=. python3 tests/panel_reasoning.py
 ```
 
+El repositorio no incluye Playwright. Si está instalado fuera de él, indica su carpeta `node_modules` con `NODE_PATH`, por ejemplo `NODE_PATH=/opt/playwright/node_modules PYTHONPATH=. python3 tests/panel_reasoning.py`. Sin el paquete, Node termina con `Cannot find module 'playwright'`.
+
 **Rendimiento pendiente de medición.** NInfer estaba apagado. Queda por comprobar si el servidor real informa del razonamiento durante la generación y qué ahorro se obtiene frente a Bajo fijo y Predeterminado del motor. El [protocolo de comparación](../../specs/001-razonamiento-adaptativo/spec/testing.md#ensayo-de-rendimiento) usa copias independientes y mide tiempo, tokens, cobertura y calidad por peso aprobado. La suite simulada no mide ese ahorro.
 
 ## Correcciones de la auditoría (13-12-2026)
@@ -219,3 +221,5 @@ La medición real y la clasificación humana siguen pendientes. Los resultados a
 El 2026-12-21 el recorrido de Chromium pasó en español e inglés a 320, 360, 390 y 1280 píxeles. Con un servidor temporal y sesiones sintéticas se comprobó la ayuda del perfil, la conservación del intento activo al configurar, la reanudación con Bajo, Alto o Muy alto según el peso, el motivo en sesión e historial y el retorno a un nivel fijo. El recorrido incluye carga y error controlado, sin errores inesperados de consola ni desbordamiento de la página.
 
 La prueba de transporte comprueba el nivel solicitado. No se midieron la aplicación interna del nivel, el coste real ni la calidad con un servidor de inferencia.
+
+Para T002, `Policy.test_cost_by_requested_level` cierra intentos de Bajo y Alto en desarrollo, corrección y QA, repite un cierre tardío y reinicia la oficina. Los agregados por nivel suman lo mismo que `stats.evaluation` y omiten el trabajo manual. `test_invalid_level_costs_are_ignored` comprueba que un mapa inválido se omite del estado y vuelve a empezar al cerrar el siguiente intento. El recorrido de Chromium muestra en ambos idiomas y en los cuatro anchos un proyecto con medición completa, parcial, sin peticiones con tiempo cero y sin tokens medidos, y la ausencia de datos ante un mapa corrupto. Los datos son sintéticos y no reflejan el coste de un motor real.

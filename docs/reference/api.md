@@ -73,6 +73,8 @@ En proyectos con sesiones medidas, `stats.productivity` incluye el inicio del pe
 
 `stats.productivity.ratios` ofrece peso aprobado por hora activa, minutos y tokens por aprobación, porcentaje aprobado en la primera QA, media de vueltas a corrección y porcentaje de salida QA descartada por cambios en la copia. Una base vacía o con cobertura insuficiente devuelve `null`. El [contrato de lectura](../../specs/007-productividad/contracts/state.md) define los cocientes y su cobertura.
 
+`stats.adaptive_effort` es opcional y agrupa por nivel solicitado (`low`, `high`, `xhigh`, `auto`) los intentos locales cerrados con política adaptativa. Cada nivel usado guarda `turns`, `active_ms`, `generated`, `requests`, `measured`, `rejections` y `approved` (peso aprobado en una QA de ese nivel). Excluye el trabajo manual, la documentación y la nube. Un mapa inválido se omite de la respuesta. El [modelo de agregados](../../specs/017-adaptativo-tres-niveles/data-model.md) define las restricciones y la tasa por hora activa que calcula el panel.
+
 La decisión local incluye política, fase, nivel solicitado y motivo. Consulta los [valores de reason y su ubicación en cada respuesta](../../specs/017-adaptativo-tres-niveles/contracts/lectura.md). Las sesiones de nube pueden carecer de decisión.
 
 ## POST `/api/action`

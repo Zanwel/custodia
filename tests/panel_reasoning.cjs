@@ -2,7 +2,9 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const [url, width, lang, id, projects] = process.argv.slice(2);
 const en = lang === 'en';
-const [timings, costs, withoutQA, withoutDev] = JSON.parse(projects);
+const listed = JSON.parse(projects);
+const levels = listed.pop();
+const [timings, costs, withoutQA, withoutDev] = listed;
 
 async function check(browser) {
   const page = await browser.newPage({ viewport: { width: Number(width), height: 844 } });
@@ -48,7 +50,8 @@ async function check(browser) {
   await page.waitForFunction(() => document.querySelector('#telemetrylive')?.innerText.includes('4/5'));
   await fits();
   await go('detail/' + id);
-  if (timings) assert.equal(await locate('.productivity .hint').innerText(), en ? 'No measurements' : 'Sin mediciones');
+  if (timings) assert.equal(await locate('.productivity:not(.effort-cost) .hint').innerText(), en ? 'No measurements' : 'Sin mediciones');
+  assert.equal(await locate('.effort-cost .hint').innerText(), en ? 'No measurements' : 'Sin mediciones');
   await session();
   assert.ok((await locate('#logeffort').innerText()).includes(en ? 'Disabled' : 'Desactivado'));
   assert.ok((await locate('#logcounts').innerText()).includes(en ? 'partial' : 'parciales'));
@@ -79,11 +82,29 @@ async function check(browser) {
   await page.waitForFunction(() => S.config.reasoning_policy === 'configured' && S.config.reasoning_effort === 'high');
   assert.deepEqual(errors, []);
 
-  if (!timings) return;
-  const metric = async (label, expected, scope = '.productivity') => {
+  const metric = async (label, expected, scope = '.productivity:not(.effort-cost)') => {
     const row = locate(scope + ' dl > div').filter({ has: page.getByText(label, { exact: true }) });
     assert.equal(await row.locator('dd').innerText(), expected, label);
   };
+  await go('detail/' + levels);
+  const level = (key) => '.effort-cost [data-level=' + key + ']';
+  assert.deepEqual(await locate('.effort-cost [data-level]').evaluateAll((nodes) => nodes.map((n) => n.dataset.level)),
+    ['low', 'high', 'xhigh', 'auto']);
+  assert.match(await locate(level('low') + ' h4').innerText(), en ? /Low.*2 closed attempts/s : /Bajo.*2 intentos cerrados/s);
+  assert.match(await locate(level('auto') + ' h4').innerText(), en ? /Engine default.*1 closed attempt$/s : /Predeterminado del motor.*1 intento cerrado$/s);
+  const active = en ? 'Active time' : 'Tiempo activo', tokens = en ? 'Generated tokens' : 'Tokens generados';
+  const rejected = en ? 'QA rejections' : 'Rechazos de QA', approved = en ? 'Weight approved in QA' : 'Peso aprobado en QA';
+  const rate = en ? 'Approved weight per active hour' : 'Peso aprobado por hora activa', units = en ? ' units/h' : ' unidades/h';
+  const measured = en ? ' requests measured' : ' peticiones medidas';
+  for (const [key, values] of [
+    ['low', [['30 min', active], [(en ? '1,500' : '1500') + ' tokens', tokens], ['0', rejected], ['1', approved], ['2' + units, rate]]],
+    ['high', [['10 min', active], ['40 tokens · 1/4' + measured, tokens], ['1', rejected], ['0', approved], ['0' + units, rate]]],
+    ['xhigh', [['0 s', active], [en ? 'No requests' : 'Sin peticiones', tokens], ['—', rate]]],
+    ['auto', [['1 s', active], ['— · 0/2' + measured, tokens], ['0' + units, rate]]],
+  ]) for (const [value, label] of values) await metric(label, value, level(key));
+  await fits();
+
+  if (!timings) return;
   await go('detail/' + timings);
   const qa = '.productivity [data-phase=QA]';
   assert.match(await locate(qa + ' h4').innerText(), en ? /Review.*1 measured turn/s : /Revisión.*1 turno medido/s);
@@ -110,6 +131,7 @@ async function check(browser) {
     dateStyle: 'medium', timeStyle: 'short',
   }), en ? 'en-GB' : 'es-ES');
   await metric(en ? 'Measured since' : 'Medición desde', date);
+  assert.equal(await locate('.effort-cost .hint').innerText(), en ? 'No measurements' : 'Sin mediciones');
   await page.evaluate(() => refresh(true));
   await metric(en ? 'Approvals' : 'Aprobaciones', '2');
 

@@ -20,7 +20,7 @@ Secuenciales por archivos compartidos.
 
 ### [ ] T002 — Medir y publicar el coste por nivel en el panel
 
-- Estado: IN_PROGRESS
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-017-FR-006, SPEC-017-NFR-001
 - Criterios asociados: SPEC-017-AC-004
 - Dependencias: T001

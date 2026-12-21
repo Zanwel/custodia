@@ -108,7 +108,7 @@ Consulta [Entorno de los agentes](docs/reference/agent-environment.md) para cono
 
 ### Razonamiento adaptativo
 
-Para activarlo, elige **Configuración → Inferencia local → Razonamiento → Adaptativo** y guarda. Con un perfil completo, las tareas de peso 1–2 empiezan en **Bajo**. El peso 3–4, el trabajo visual, la QA ordinaria y el primer fallo o rechazo piden al menos **Alto**. El peso 5 o superior, la auditoría final, dos fallos o dos rechazos piden **Muy alto**. En **Ver sesión** puedes consultar el nivel solicitado y el motivo.
+Para activarlo, elige **Configuración → Inferencia local → Razonamiento → Adaptativo** y guarda. Con un perfil completo, las tareas de peso 1–2 empiezan en **Bajo**. El peso 3–4, el trabajo visual, la QA ordinaria y el primer fallo o rechazo piden al menos **Alto**. El peso 5 o superior, la auditoría final, dos fallos o dos rechazos piden **Muy alto**. En **Ver sesión** puedes consultar el nivel solicitado y el motivo. En la página del proyecto, **Seguimiento → Coste por nivel solicitado** muestra los intentos, el tiempo, los tokens, los rechazos y el peso aprobado por hora activa de cada nivel. Son cifras observadas: no prueban que un nivel sea mejor.
 
 Si el servidor mide el razonamiento en directo, Custodia puede detener una generación prolongada sin acciones y guardar el avance una vez por tarea. La [guía de operación](docs/architecture/reasoning.md#razonamiento-del-modelo-local) explica los umbrales y qué ocurre cuando falta la medición. Para salir del modo, guarda un nivel fijo o **Predeterminado del motor**. El cambio se aplica al siguiente intento.
 

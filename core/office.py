@@ -1125,6 +1125,8 @@ class Office:
                 if productivity is not None:
                     productivity["ratios"] = productivity_ratios(productivity)
                 p["progress"] = self.progress(next(q for q in self.items if q["id"] == p["id"]))
+                if "adaptive_effort" in p["stats"] and reasoning.effort_stats(p["stats"]["adaptive_effort"]) is None:
+                    p["stats"].pop("adaptive_effort")
                 if p["status"] == "queued":
                     # Una dependencia pendiente no adelanta el turno de la tarea que la necesita.
                     p["retry"] = min((t["retry"] for t in self.eligible(p)), default=0)
@@ -2212,6 +2214,12 @@ class Office:
             costs["measured"] += activity.measured
             costs["refocus"] += int(trace.interrupted.is_set())
             costs["rejections"] += int(result == "FAIL" and t["phase"] == "QA")
+            # Mismos intervalos, imputados al nivel reservado aunque la política cambie durante la sesión.
+            level = reasoning.effort_level(busy["decision"])
+            if level:
+                reasoning.record_effort(st, level, active_ms=elapsed, generated=activity.tokens_out,
+                                        requests=activity.requests, measured=activity.measured,
+                                        rejected=result == "FAIL" and t["phase"] == "QA")
             st["sessions"] += 1
             st["active_ms"] += elapsed
             st["build_ms"] = st.get("build_ms", 0) + elapsed
@@ -2298,6 +2306,8 @@ class Office:
                     t.pop("growth_warned", None)
                     st["done_weight"] += t.get("weight", 1)
                     costs["approved"] += t.get("weight", 1)
+                    if level:
+                        reasoning.approve_effort(st, level, t.get("weight", 1))
                     st["done_count"] = st.get("done_count", 0) + 1
                     record(p, "done", t["id"] + (" · Auditoría final superada" if t.get("audit") else " · Aprobada en QA independiente"))
                 else:

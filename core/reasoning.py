@@ -144,6 +144,52 @@ def valid_count(value):
     return type(value) is int and 0 <= value <= 2**63 - 1
 
 
+# Coste por nivel solicitado en trabajo adaptativo local. No confirma el nivel interno del motor.
+EFFORT_KEYS = ("low", "high", "xhigh", "auto")
+EFFORT_FIELDS = ("turns", "active_ms", "generated", "requests", "measured", "rejections", "approved")
+
+
+def valid_effort_row(row):
+    return (isinstance(row, dict) and set(row) == set(EFFORT_FIELDS)
+            and all(valid_count(row[k]) for k in EFFORT_FIELDS)
+            and row["turns"] > 0 and row["measured"] <= row["requests"] and row["rejections"] <= row["turns"])
+
+
+def effort_stats(data):
+    """El mapa validado o None. Un mapa corrupto se ignora entero."""
+    if (isinstance(data, dict) and all(k in EFFORT_KEYS for k in data)
+            and all(valid_effort_row(row) for row in data.values())):
+        return data
+    return None
+
+
+def effort_level(decision):
+    """Nivel solicitado que se contabiliza, o None para manual, documentación y nube."""
+    if not isinstance(decision, dict) or decision.get("policy") != "adaptive" or decision.get("reason") == "docs":
+        return None
+    return decision.get("effort") if decision.get("effort") in EFFORT_KEYS else None
+
+
+def record_effort(stats, level, *, active_ms, generated, requests, measured, rejected):
+    """Suma un intento cerrado al nivel solicitado. Un mapa corrupto empieza limpio."""
+    data = dict(effort_stats(stats.get("adaptive_effort")) or {})
+    row = dict(data.get(level) or dict.fromkeys(EFFORT_FIELDS, 0))
+    row.update(turns=row["turns"] + 1, active_ms=row["active_ms"] + active_ms, generated=row["generated"] + generated,
+               requests=row["requests"] + requests, measured=row["measured"] + measured,
+               rejections=row["rejections"] + int(rejected))
+    if valid_effort_row(row):
+        data[level] = row
+    stats["adaptive_effort"] = data
+
+
+def approve_effort(stats, level, weight):
+    data = effort_stats(stats.get("adaptive_effort"))
+    if data and level in data:
+        row = dict(data[level], approved=data[level]["approved"] + weight)
+        if valid_effort_row(row):
+            stats["adaptive_effort"] = dict(data, **{level: row})
+
+
 class Request:
     """Una respuesta SSE. Solo se retienen señales de presencia y contadores acumulados."""
 
