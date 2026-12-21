@@ -225,3 +225,10 @@ La prueba de transporte comprueba el nivel solicitado. No se midieron la aplicac
 Para T002, `Policy.test_cost_by_requested_level` cierra intentos de Bajo y Alto en desarrollo, corrección y QA, repite un cierre tardío y reinicia la oficina. Los agregados por nivel suman lo mismo que `stats.evaluation` y omiten el trabajo manual. `test_invalid_level_costs_are_ignored` comprueba que un mapa inválido se omite del estado y vuelve a empezar al cerrar el siguiente intento. El recorrido de Chromium muestra en ambos idiomas y en los cuatro anchos un proyecto con medición completa, parcial, sin peticiones con tiempo cero y sin tokens medidos, y la ausencia de datos ante un mapa corrupto. Los datos son sintéticos y no reflejan el coste de un motor real.
 
 Para T003, el recorrido comprueba en ambos idiomas y en los cuatro anchos que la tarjeta de la guía del panel describe la escala de tres niveles y no la política de 2.6.0.
+
+## Integración continua (SPEC-019)
+
+El 2026-12-21 el flujo se validó en una [propuesta de prueba](https://github.com/Zanwel/custodia/pull/1) contra `main`. La primera ejecución pasó con Python 3.11 y falló con 3.14.10 en una prueba de `test_review_cost` que dependía de la pila del intérprete. Tras corregirla, la ejecución del commit `7cb3342` pasó en 4 min 15 s: 527 pruebas con Python 3.14.10 y con 3.11.18, una omitida (pantalla virtual), `test_evidence` ejecutada con el historial completo y el recorrido de Chromium en ambos idiomas y los cuatro anchos. Un commit con una prueba que fallaba a propósito y otro sin OpenCode en el `PATH` hicieron fallar los dos trabajos de la suite.
+
+El flujo no mide el rendimiento ni sustituye a las pruebas con inferencia real. Las ejecuciones en `main` empezarán cuando el flujo se integre.
+

@@ -13,6 +13,31 @@ La suite usa repositorios temporales, agentes simulados y servidores en loopback
 
 Si dispones de Ubuntu y quieres incluir la prueba opcional de pantalla virtual, ejecuta `./custodia display` y repite la suite. Esta orden descarga paquetes y extrae Xvfb en `.local/x11`. Para comprobar también la sintaxis de la interfaz, usa `node --check web/app.js` con Node instalado.
 
+## Integración continua
+
+El flujo [Suite](../../.github/workflows/suite.yml) de GitHub Actions se ejecuta en cada envío a `main`, en cada propuesta de cambio contra `main` y a petición manual. Las ramas de trabajo no lo ejecutan por sí solas. Usa permisos de solo lectura, ningún secreto y acciones fijadas por commit.
+
+| Trabajo | Qué comprueba |
+| --- | --- |
+| Suite (Python 3.11 y 3.14) | `./custodia test` con datos y raíz temporales y el historial completo, después de instalar Git, Bubblewrap y OpenCode con su suma. Python 3.11 es la versión mínima admitida y 3.14 la del entorno de desarrollo. Falla si falta una herramienta o si Bubblewrap no puede crear un espacio de nombres. Comprueba también `node --check web/app.js` |
+| Recorrido del panel en Chromium | Solo si pasa la suite. Instala Playwright con `npm ci` desde [.github/ci/package-lock.json](../../.github/ci/package-lock.json) y recorre el panel en español e inglés a 320, 360, 390 y 1280 px |
+
+El flujo omite la prueba de pantalla virtual, las pruebas con inferencia real, los ensayos con el motor y `python3 tests/vigencia.py`. Chromium se descarga con la versión que fija Playwright, sin suma propia: es una desviación aceptada en [SPEC-019](../../specs/019-integracion-continua/spec.md).
+
+Consulta el resultado en la pestaña de comprobaciones de la propuesta de cambio, en la pestaña Actions o con `gh run list --branch RAMA`. `gh run view ID --log-failed` muestra los pasos que fallaron. Para reproducir un fallo en local, ejecuta las mismas órdenes:
+
+```bash
+d=$(mktemp -d)
+CUSTODIA_DATA=$d/data CUSTODIA_ROOT=$d/root ./custodia test
+node --check web/app.js
+mkdir -p "$d/playwright" && cp .github/ci/package.json .github/ci/package-lock.json "$d/playwright/"
+npm ci --prefix "$d/playwright" --ignore-scripts --no-audit --no-fund
+(cd "$d/playwright" && npx --no-install playwright install chromium)
+NODE_PATH=$d/playwright/node_modules PYTHONPATH=. python3 tests/panel_reasoning.py
+```
+
+Repite la suite con la versión de Python del trabajo que falló, por ejemplo con `uv python install 3.11`. El ejecutor tiene más pila que un equipo con `ulimit -s` de 8 MiB: si una prueba solo falla allí, prueba con `ulimit -s unlimited`.
+
 ## Cobertura
 
 | Área | Comprobaciones | Pruebas |

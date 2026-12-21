@@ -34,7 +34,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 
 ### [ ] T003 — Documentar la integración continua
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-019-FR-006
 - Criterios asociados: SPEC-019-AC-005
 - Dependencias: T001, T002
