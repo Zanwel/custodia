@@ -1,7 +1,7 @@
 # SPEC-020 · Detección de aprobaciones invalidadas
 
 - Identificador: SPEC-020
-- Estado: DRAFT
+- Estado: IN_SPEC_REVIEW
 - Tipo: Proceso
 - Creada: 2026-12-21
 - Dependencias: ninguna
@@ -89,7 +89,7 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 2026-12-21. El responsable pidió redactar esta especificación. No requiere autorizaciones adicionales.
 
-Pendiente: si la comprobación debe hacer fallar `./custodia test` en las especificaciones en `IN_FINAL_REVIEW`, o solo informar. Fallar obliga a registrar la decisión sobre cada candidato en un formato nuevo.
+2026-12-21. El responsable delegó en el coordinador las decisiones abiertas. La comprobación solo informa y no hace fallar `./custodia test`: bloquear exigiría un formato nuevo para registrar la decisión sobre cada candidato y frenaría cambios legítimos, como una tarea posterior que amplía un archivo de otra. El coordinador la ejecuta antes de pedir QA y antes de la auditoría final, y registra su decisión sobre cada candidato en el cuerpo del commit que solicita la revisión.
 
 ## Suposiciones
 
