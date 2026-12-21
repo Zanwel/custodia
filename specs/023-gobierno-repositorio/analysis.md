@@ -21,13 +21,15 @@ Las aclaraciones recogen las cinco decisiones y su motivo. El plan aplica cada u
 
 ## Dependencias
 
-Las tres tareas son independientes. SPEC-023 no depende de otras especificaciones; se relaciona con SPEC-005, que abrió las decisiones, y con SPEC-022, por las versiones con soporte.
+Las cuatro tareas son independientes. SPEC-023 no depende de otras especificaciones; se relaciona con SPEC-005, que abrió las decisiones, y con SPEC-022, por las versiones con soporte.
 
 ## Hallazgos
 
 | Id | Severidad | Hallazgo | Resolución |
 | --- | --- | --- | --- |
-| AN-01 | LOW | La licencia detectada por GitHub solo se puede comprobar tras publicar `main` | AC-001 lo comprueba tras la publicación; T001 se acepta por el texto estándar |
+| AN-01 | LOW | La licencia detectada por GitHub solo se puede comprobar tras publicar `main` | AC-001 compara `LICENSE` con la plantilla de GitHub antes de publicar; la detección queda como criterio de éxito |
+
+Ronda 1 de revisión. R1-01: AC-005 fija la búsqueda exacta. R1-02: AC-001 se verifica antes de publicar. R1-03: el procedimiento de conducta declara sus límites. R1-04: AC-004 comprueba el registro de la decisión sobre los perfiles. R1-05: se precisan las versiones con soporte. R1-06: T002 se divide en dos tareas.
 
 ## Resultado
 

@@ -51,16 +51,16 @@ El responsable delegó en el coordinador, el 2026-12-21, las cinco decisiones. C
 
 - HU1. Como persona que quiere reutilizar Custodia, quiero saber bajo qué licencia puedo hacerlo.
 - HU2. Como persona que encuentra una vulnerabilidad, quiero comunicarla en privado sin abrir antes un issue.
-- HU3. Como persona afectada por un incidente de conducta, quiero comunicarlo sin exponerme ni exponer a otros.
+- HU3. Como persona afectada por un incidente de conducta, quiero comunicarlo sin publicar los detalles ni a las personas implicadas.
 - HU4. Como colaborador que usa Claude Code, quiero que mis instrucciones personales no se preparen en Git por descuido.
 
 ## Requisitos funcionales
 
 - **SPEC-023-FR-001** (MUST) Declarar la licencia MIT en un archivo `LICENSE` en la raíz, con el texto estándar, el año 2026 y el titular `Zanwel`, y mencionarla en `README.md`, `README.en.md` y `CONTRIBUTING.md`, donde las contribuciones se aceptan bajo la misma licencia.
-- **SPEC-023-FR-002** (MUST) Activar el aviso privado de vulnerabilidades de GitHub en el repositorio y describir en `SECURITY.md` cómo usarlo, sin datos personales. `SECURITY.md` indica qué versiones tienen soporte según las releases de SPEC-022.
-- **SPEC-023-FR-003** (MUST) Definir en `CODE_OF_CONDUCT.md` un procedimiento privado de incidentes de conducta que no publique detalles ni datos personales: un issue sin detalles y un repositorio privado temporal, creado por el responsable e invitando solo a la persona que informa, para el intercambio, que se elimina al cerrar el incidente.
+- **SPEC-023-FR-002** (MUST) Activar el aviso privado de vulnerabilidades de GitHub en el repositorio y describir en `SECURITY.md` cómo usarlo, sin datos personales. `SECURITY.md` indica qué versiones tienen soporte: las correcciones se publican en `main` y en una release nueva, `custodia update` las distribuye desde `main` y no se corrigen releases anteriores.
+- **SPEC-023-FR-003** (MUST) Definir en `CODE_OF_CONDUCT.md` un procedimiento privado de incidentes de conducta que no publique detalles ni datos personales: un issue sin detalles y un repositorio privado temporal, creado por el responsable e invitando solo a la persona que informa, para el intercambio, que se elimina al cerrar el incidente. El procedimiento declara sus límites: exige una cuenta de GitHub y el issue revela qué cuenta pidió el canal, aunque no el incidente.
 - **SPEC-023-FR-004** (MUST) Excluir `CLAUDE.local.md` en `.gitignore`, en cualquier carpeta, y actualizar la guía de Claude Code.
-- **SPEC-023-FR-005** (MUST) Registrar que los perfiles de agentes no se versionan y mantener sus exclusiones en `.gitignore`.
+- **SPEC-023-FR-005** (MUST) Registrar en las aclaraciones de esta especificación y en el roadmap que los perfiles de agentes no se versionan, y mantener sus exclusiones en `.gitignore`.
 - **SPEC-023-FR-006** (MUST) Retirar del roadmap las cinco decisiones pendientes y actualizar los documentos que remiten a ellas.
 
 ## Requisitos no funcionales
@@ -85,11 +85,11 @@ El responsable delegó en el coordinador, el 2026-12-21, las cinco decisiones. C
 
 ## Criterios de aceptación
 
-- **SPEC-023-AC-001** (SPEC-023-FR-001) Given el repositorio, When se consulta su licencia en la API de GitHub tras publicar, Then es MIT, y `LICENSE`, los dos README y `CONTRIBUTING.md` la mencionan.
-- **SPEC-023-AC-002** (SPEC-023-FR-002) Given el repositorio, When se consulta el aviso privado de vulnerabilidades en la API de GitHub, Then está activado, y `SECURITY.md` explica cómo usarlo y qué versiones tienen soporte, sin remitir a decisiones pendientes.
-- **SPEC-023-AC-003** (SPEC-023-FR-003) Given `CODE_OF_CONDUCT.md`, When se lee su apartado de aplicación, Then describe el issue sin detalles, el repositorio privado temporal, su eliminación y el caso en que el responsable está implicado, sin datos personales.
-- **SPEC-023-AC-004** (SPEC-023-FR-004, SPEC-023-FR-005) Given un `CLAUDE.local.md` en la raíz y en una subcarpeta, When se ejecuta `git check-ignore`, Then ambos se ignoran, y `.gitignore` conserva `.claude/`, `.codex/`, `.opencode/` y `.agents/`.
-- **SPEC-023-AC-005** (SPEC-023-FR-006, SPEC-023-NFR-001) Given el roadmap y los documentos de la comunidad, When se buscan referencias a decisiones pendientes del responsable, Then no queda ninguna fuera de `borradores/` y de las especificaciones anteriores, y `./custodia test` pasa.
+- **SPEC-023-AC-001** (SPEC-023-FR-001) Given `LICENSE`, When se compara con la plantilla de `gh api licenses/mit` sustituyendo `[year]` por 2026 y `[fullname]` por `Zanwel`, Then coinciden, y los dos README y `CONTRIBUTING.md` mencionan la licencia MIT.
+- **SPEC-023-AC-002** (SPEC-023-FR-002) Given el repositorio, When se consulta el aviso privado de vulnerabilidades en la API de GitHub, Then devuelve `{"enabled":true}`, y `SECURITY.md` explica cómo usarlo y qué versiones tienen soporte, sin remitir a decisiones pendientes.
+- **SPEC-023-AC-003** (SPEC-023-FR-003) Given `CODE_OF_CONDUCT.md`, When se lee su apartado de aplicación, Then describe el issue sin detalles, el repositorio privado temporal, su eliminación, los límites del procedimiento y el caso en que el responsable está implicado, sin datos personales.
+- **SPEC-023-AC-004** (SPEC-023-FR-004, SPEC-023-FR-005) Given un `CLAUDE.local.md` en la raíz y en una subcarpeta, When se ejecuta `git check-ignore`, Then ambos se ignoran, `.gitignore` conserva `.claude/`, `.codex/`, `.opencode/` y `.agents/`, y las aclaraciones de esta especificación y el roadmap registran que los perfiles no se versionan.
+- **SPEC-023-AC-005** (SPEC-023-FR-006, SPEC-023-NFR-001) Given el árbol de trabajo, When se ejecuta `grep -rniE "decisi(ón|ones) pendiente" README.md README.en.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md docs/`, Then no hay resultados; la sección «Decisiones pendientes del responsable del proyecto» del roadmap no tiene filas y remite a esta especificación; y `./custodia test` pasa.
 
 ## Compatibilidad
 
@@ -104,6 +104,8 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 - Incidentes de conducta: GitHub no ofrece mensajes privados. El repositorio privado temporal da un espacio privado sin publicar ningún correo.
 - Perfiles de agentes: no se versionan. Contienen configuraciones personales y, a menudo, credenciales o rutas propias; las guías de `docs/development/` ya explican cómo configurar cada herramienta. Reconsiderarlo exige una especificación nueva con su análisis de seguridad.
 - `CLAUDE.local.md` se excluye en `.gitignore`.
+
+2026-12-21. Ronda 1 de revisión. AC-001 compara `LICENSE` con la plantilla de GitHub, verificable antes de publicar; la detección en la página del repositorio queda como criterio de éxito. AC-005 fija la búsqueda exacta. El procedimiento de conducta declara que exige una cuenta de GitHub y que el issue revela la cuenta. Las versiones con soporte se precisan. La activación del aviso y el procedimiento de conducta se separan en dos tareas.
 
 ## Suposiciones
 

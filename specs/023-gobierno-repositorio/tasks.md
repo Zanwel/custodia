@@ -2,7 +2,7 @@
 
 ## Orden y paralelismo
 
-Las tres tareas son independientes y tocan archivos distintos. Se hacen en orden para revisarlas por separado.
+Las cuatro tareas son independientes y tocan archivos distintos. Se hacen en orden para revisarlas por separado. Si la API rechaza la activación de T002, T003 y T004 siguen adelante.
 
 ## Implementación
 
@@ -20,21 +20,35 @@ Las tres tareas son independientes y tocan archivos distintos. Se hacen en orden
 - Commit: pendiente
 - QA: pendiente
 
-### [ ] T002 — Abrir los canales privados de seguridad y conducta
+### [ ] T002 — Activar el aviso privado de vulnerabilidades
 
 - Estado: PENDING
-- Requisitos: SPEC-023-FR-002, SPEC-023-FR-003, SPEC-023-NFR-001
-- Criterios asociados: SPEC-023-AC-002, SPEC-023-AC-003
+- Requisitos: SPEC-023-FR-002, SPEC-023-NFR-001
+- Criterios asociados: SPEC-023-AC-002
 - Dependencias: ninguna
-- Archivos: `SECURITY.md`, `CODE_OF_CONDUCT.md`
-- Implementación: puntos 2 y 3 del diseño. La activación del aviso privado se hace con `gh api` y su resultado se cita en el commit.
-- Aceptación: la API devuelve el aviso activado; `SECURITY.md` explica el aviso y las versiones con soporte; `CODE_OF_CONDUCT.md` describe el procedimiento privado y el caso del responsable implicado; ninguno remite a decisiones pendientes ni contiene datos personales.
+- Archivos: `SECURITY.md`
+- Implementación: punto 2 del diseño. La activación se hace con `gh api` y su resultado se cita en el commit.
+- Aceptación: la API devuelve `{"enabled":true}`; `SECURITY.md` explica el aviso y las versiones con soporte, sin remitir a decisiones pendientes ni contener datos personales.
 - Validación: `./custodia test` y `gh api repos/Zanwel/custodia/private-vulnerability-reporting`
 - Evidencias: respuesta de la API y salida de la suite en el commit.
 - Commit: pendiente
 - QA: pendiente
 
-### [ ] T003 — Excluir CLAUDE.local.md y cerrar las decisiones del roadmap
+### [ ] T003 — Definir el procedimiento privado de conducta
+
+- Estado: PENDING
+- Requisitos: SPEC-023-FR-003, SPEC-023-NFR-001
+- Criterios asociados: SPEC-023-AC-003
+- Dependencias: ninguna
+- Archivos: `CODE_OF_CONDUCT.md`
+- Implementación: punto 3 del diseño.
+- Aceptación: el apartado de aplicación describe el issue sin detalles, el repositorio privado temporal, su eliminación, los límites y el caso del responsable implicado, sin datos personales ni remisiones a decisiones pendientes.
+- Validación: `./custodia test`
+- Evidencias: diff y salida de la suite en el commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T004 — Excluir CLAUDE.local.md y cerrar las decisiones del roadmap
 
 - Estado: PENDING
 - Requisitos: SPEC-023-FR-004, SPEC-023-FR-005, SPEC-023-FR-006, SPEC-023-NFR-001
@@ -42,8 +56,8 @@ Las tres tareas son independientes y tocan archivos distintos. Se hacen en orden
 - Dependencias: ninguna
 - Archivos: `.gitignore`, `docs/development/claude-code.md`, `specs/roadmap.md`
 - Implementación: puntos 4 y 5 del diseño.
-- Aceptación: `git check-ignore` ignora `CLAUDE.local.md` en la raíz y en una subcarpeta; `.gitignore` conserva las exclusiones de perfiles; el roadmap no tiene decisiones pendientes; ningún documento vigente remite a ellas.
-- Validación: `./custodia test`, `git check-ignore` y `grep -rn "decisión pendiente"` fuera de `borradores/` y de `specs/0*`
+- Aceptación: `git check-ignore` ignora `CLAUDE.local.md` en la raíz y en una subcarpeta; `.gitignore` conserva las exclusiones de perfiles; el roadmap no tiene decisiones pendientes y registra la de los perfiles; la búsqueda de SPEC-023-AC-005 no da resultados.
+- Validación: `./custodia test`, `git check-ignore` y la búsqueda de SPEC-023-AC-005
 - Evidencias: salida de las comprobaciones en el commit.
 - Commit: pendiente
 - QA: pendiente

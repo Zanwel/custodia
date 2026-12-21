@@ -12,7 +12,7 @@ Los documentos de la comunidad están en la raíz y `tests/test_docs.py` comprue
 
 | Principio | Cumplimiento |
 | --- | --- |
-| I. Desarrollo dirigido por especificaciones | Tres tareas con QA propia |
+| I. Desarrollo dirigido por especificaciones | Cuatro tareas con QA propia |
 | II. Simplicidad arquitectónica | Solo texto y una opción de GitHub, sin dependencias |
 | III. Seguridad y privacidad | Canales privados sin publicar correos; `CLAUDE.local.md` excluido; perfiles de agentes fuera de Git |
 | IV. Aislamiento de proyectos | No afecta a los proyectos gestionados |
@@ -41,10 +41,10 @@ Los documentos de la comunidad están en la raíz y `tests/test_docs.py` comprue
 ## Diseño propuesto
 
 1. **Licencia.** `LICENSE` con el texto MIT estándar, `Copyright (c) 2026 Zanwel`. Una sección «Licencia» al final de cada README, con el mismo contenido en los dos idiomas. `CONTRIBUTING.md` sustituye la frase de la decisión pendiente por la licencia de las contribuciones.
-2. **Vulnerabilidades.** `gh api -X PUT repos/Zanwel/custodia/private-vulnerability-reporting` y comprobación con `gh api repos/Zanwel/custodia/private-vulnerability-reporting`, que debe devolver `{"enabled":true}`. `SECURITY.md` explica que se informa desde la pestaña «Security» con «Report a vulnerability», que solo el responsable ve el aviso y qué no publicar. Las versiones con soporte son la última release y `main`.
-3. **Conducta.** `CODE_OF_CONDUCT.md`: issue «Solicitud de canal privado de conducta» sin detalles; el responsable crea un repositorio privado temporal e invita solo a quien informa; los detalles se comparten allí; el repositorio se elimina al cerrar el incidente. Si el responsable está implicado, se usa la denuncia de abuso de GitHub.
+2. **Vulnerabilidades.** `gh api -X PUT repos/Zanwel/custodia/private-vulnerability-reporting` y comprobación con `gh api repos/Zanwel/custodia/private-vulnerability-reporting`, que debe devolver `{"enabled":true}`. `SECURITY.md` explica que se informa desde la pestaña «Security» con «Report a vulnerability», que solo el responsable ve el aviso y qué no publicar. Las correcciones se publican en `main` y en una release nueva; `custodia update` las distribuye desde `main` y no se corrigen releases anteriores.
+3. **Conducta.** `CODE_OF_CONDUCT.md`: issue «Solicitud de canal privado de conducta» sin detalles; el responsable crea un repositorio privado temporal e invita solo a quien informa; los detalles se comparten allí; el repositorio se elimina al cerrar el incidente. El apartado declara que el procedimiento exige una cuenta de GitHub y que el issue revela qué cuenta pidió el canal. Si el responsable está implicado, se usa la denuncia de abuso de GitHub.
 4. **Exclusiones.** `CLAUDE.local.md` en la sección de perfiles de `.gitignore`. La guía de Claude Code dice que el archivo ya está excluido.
-5. **Roadmap.** La sección de decisiones pendientes se conserva, porque `borradores/` enlaza su ancla, con la frase «No hay decisiones pendientes» y un enlace a esta especificación.
+5. **Roadmap.** La sección de decisiones pendientes se conserva sin filas, porque `borradores/` enlaza su ancla, con una frase que remite a esta especificación y resume las cinco decisiones, incluida la de no versionar los perfiles.
 
 ## Flujo de datos
 
@@ -74,11 +74,11 @@ La CLI `gh` autenticada con la cuenta del repositorio, solo para activar el avis
 
 ## Estrategia de implementación
 
-T001 declara la licencia. T002 activa el aviso privado y escribe los procedimientos de seguridad y conducta. T003 añade la exclusión y limpia el roadmap.
+T001 declara la licencia. T002 activa el aviso privado y actualiza `SECURITY.md`. T003 escribe el procedimiento de conducta. T004 añade la exclusión y limpia el roadmap.
 
 ## Estrategia de pruebas
 
-`./custodia test` para enlaces, anclas y sincronía de los README. `git check-ignore` con archivos `CLAUDE.local.md` temporales en la raíz y en una subcarpeta. La API de GitHub para el aviso privado y, tras publicar, para la licencia detectada. Una búsqueda de «decisión pendiente» fuera de `borradores/` y de las especificaciones.
+`./custodia test` para enlaces, anclas y sincronía de los README. `LICENSE` frente a la plantilla de `gh api licenses/mit`. `git check-ignore` con archivos `CLAUDE.local.md` temporales en la raíz y en una subcarpeta. La API de GitHub para el aviso privado. La búsqueda exacta de AC-005.
 
 ## Seguridad
 
@@ -102,7 +102,7 @@ El ajuste del aviso privado vive en GitHub.
 
 ## Recuperación
 
-Si la API rechaza la activación, T002 se bloquea y `SECURITY.md` conserva su procedimiento.
+Si la API rechaza la activación, T002 se bloquea y `SECURITY.md` conserva su procedimiento; T003 y T004 no dependen de ella.
 
 ## Compatibilidad
 
