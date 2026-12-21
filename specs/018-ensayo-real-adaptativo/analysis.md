@@ -35,6 +35,8 @@ Ronda 1 de revisión. R1-01: la regla exige mayoría de tríos emparejados adem�
 
 Ronda 2 de revisión. R2-01: FR-004 define las mediciones insuficientes o no válidas, que dan sin veredicto, y la falta de mayoría, que da sin ventaja; la alternativa de cinco repeticiones dice lo mismo. R2-02: la regla decide solo con el tiempo por unidad, define el voto de un trío con peso correcto 0 y AC-002 añade el caso de tokens mayores. R2-03: la huella incluye los módulos del banco. R2-04: el observador cuenta las subidas y el resumen informa el escenario sin subidas.
 
+Ronda 3 de revisión. R3-01: el plan define la ejecución terminada y el plan sin completar; la insuficiencia cuenta ejecuciones terminadas, de modo que un Adaptativo sin peso correcto da veto, y AC-002 lo incluye. R3-02: las subidas cuentan también la primera, por `failure` o `rejection`.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH. Puede pasar a revisión de especificación.

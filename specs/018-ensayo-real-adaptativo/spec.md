@@ -1,7 +1,7 @@
 # SPEC-018 · Ensayo real del razonamiento adaptativo de tres niveles
 
 - Identificador: SPEC-018
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-21
 - Dependencias: SPEC-012, SPEC-013, SPEC-017
@@ -88,7 +88,7 @@ La política de 2.7.0 puede aumentar el coste en tareas complejas. Medirla ahora
 ## Criterios de aceptación
 
 - **SPEC-018-AC-001** (SPEC-018-FR-001, SPEC-018-FR-002, SPEC-018-FR-007) Given el modo simulado, When se ejecuta el ensayo completo, Then cada variante recorre los mismos planes en copias independientes, en orden alterno y con tres repeticiones por escenario.
-- **SPEC-018-AC-002** (SPEC-018-FR-003, SPEC-018-FR-004) Given resultados sintéticos de ventaja consistente, empate, ventaja en la mediana sin mayoría de repeticiones emparejadas, tiempo menor con tokens mayores, regresión, repeticiones insuficientes y nivel degradado, When se aplica la regla, Then se obtienen respectivamente ventaja, sin ventaja, sin ventaja, ventaja, veto, sin veredicto y sin veredicto, con su causa.
+- **SPEC-018-AC-002** (SPEC-018-FR-003, SPEC-018-FR-004) Given resultados sintéticos de ventaja consistente, empate, ventaja en la mediana sin mayoría de repeticiones emparejadas, tiempo menor con tokens mayores, regresión, Adaptativo sin peso correcto en dos de tres ejecuciones terminadas, ejecuciones terminadas insuficientes y nivel degradado, When se aplica la regla, Then se obtienen respectivamente ventaja, sin ventaja, sin ventaja, ventaja, veto, veto, sin veredicto y sin veredicto, con su causa.
 - **SPEC-018-AC-003** (SPEC-018-FR-005, SPEC-018-NFR-001) Given un motor ocupado o un entorno no temporal, When se pide el modo real, Then el ensayo se niega antes de reservar el motor. Given una interrupción, When se reanuda, Then no se repiten las ejecuciones completas.
 - **SPEC-018-AC-004** (SPEC-018-FR-006, SPEC-018-NFR-002) Given la autorización registrada, When termina la ejecución real, Then el registro de validación contiene solo agregados, la recomendación o el cierre y sus límites.
 - **SPEC-018-AC-005** (SPEC-018-FR-006) Given resultados simulados con rutas, identificadores de sesión, recibos y código en los datos de cada plan, When se genera el informe de agregados, Then no contiene ninguno de ellos.
