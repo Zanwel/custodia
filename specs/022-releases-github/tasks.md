@@ -48,9 +48,9 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Commit: 237b2fc5d67c
 - QA: [revisión](reviews/T003-review.md)
 
-### [ ] T004 — Publicar las versiones existentes
+### [x] T004 — Publicar las versiones existentes
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-022-FR-006, SPEC-022-NFR-001
 - Criterios asociados: SPEC-022-AC-005
 - Dependencias: T001, T002, T003
@@ -60,4 +60,4 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Validación: `gh release list` y `git ls-remote --tags origin`
 - Evidencias: tabla y enlaces en `validation.md` y en el commit.
 - Commit: 80af2cc408a3
-- QA: pendiente
+- QA: [revisión](reviews/T004-review.md)
