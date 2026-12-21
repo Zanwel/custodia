@@ -131,3 +131,42 @@ No se ejecutó el ejecutor ni inferencia real, que aún no existe. La duración,
 No se ejecutó el ejecutor ni inferencia real, que aún no existe. La duración, la discriminación de `Exigente` y la ausencia de degradación en el perfil real solo se comprueban al implementar y en T003. No bloquea la revisión de los artefactos. El informe lo escribe el propio revisor.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 4 · 2026-12-21
+
+- Especificación: SPEC-018
+- Alcance: fases 1 a 6 y tratamiento de los hallazgos de las rondas anteriores: `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`
+- Fecha: 2026-12-21
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Sonnet 5.5
+- Documentos evaluados: `specs/018-ensayo-real-adaptativo/{spec,plan,tasks,analysis}.md`, `specs/018-ensayo-real-adaptativo/checklists/requirements.md`
+- Commit revisado: b35feef728a8
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es b35feef728a8 y el árbol está limpio |
+| `./custodia test` | 491 pruebas, OK (1 omitida), incluidas las de `tests/test_docs.py` |
+| Lectura de `core/reasoning.py` (`decide`) | Las decisiones de trabajo con motivo `rejection` o `failure` existen con un solo acumulado, de modo que la primera subida por un rechazo se cuenta con la definición actual (R3-02). Un peso 3 ya resuelve Alto por `intermediate` (ver R4-01) |
+| Contraste de AC-002 con la regla (plan, punto 8) | Los ocho casos de AC-002 dan los resultados listados. El caso de Adaptativo sin peso correcto en dos de tres ejecuciones terminadas pasa la condición de insuficiencia (ejecuciones terminadas) y lo recoge la regresión de peso correcto mediano: veto |
+| Contraste de FR-003, FR-004, plan (puntos 5 a 8), tareas y análisis | Consistentes. «Ejecución terminada» y «plan sin completar» están definidos y se usan igual en la regla, la recuperación y las pruebas de T002 |
+
+### Estado de los hallazgos de la ronda 3
+
+| Id | Estado | Justificación |
+| --- | --- | --- |
+| R3-01 | Corregido | El punto 6 distingue ejecución terminada de plan sin completar. La insuficiencia cuenta ejecuciones terminadas y la regresión se evalúa después. AC-002 y la estrategia de pruebas incluyen el caso |
+| R3-02 | Corregido | El punto 5 cuenta también `failure` y `rejection`, y la estrategia de pruebas cubre la primera subida por un rechazo. Persiste una imprecisión menor (R4-01) |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R4-01 | LOW | `plan.md:47` (punto 5) y `core/reasoning.py:58-70` | SPEC-018-FR-002 | La subida se define como una decisión con motivo `failure` o `rejection`, «que elevan el nivel por encima del que corresponde al peso». En una tarea de peso 3 el nivel por peso ya es Alto, así que `rejection` o `failure` no elevan nada, pero se contarían como subida. El escenario `sencillo` podría informar subidas sin que haya subido ningún nivel. El escenario `exigente` (peso 2) no se ve afectado. | Contar la subida comparando el nivel resuelto con el que daría el peso sin acumulados, o precisar en T002 que el recuento es indicativo, y añadir el caso de peso 3 a la prueba del resumen. No bloquea la aprobación. |
+
+### Limitaciones
+
+No se ejecutó el ejecutor ni inferencia real, que aún no existe. La duración (27 planes con un plazo de dos horas), la discriminación de `Exigente` y la ausencia de degradación en el perfil real solo se comprueban al implementar y en T003, que además exige autorización expresa. No bloquea la aprobación de los artefactos. El informe lo escribe el propio revisor.
+
+- Veredicto: APPROVED
