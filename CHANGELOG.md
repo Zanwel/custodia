@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`.
 
+## 2.7.0 · 2026-12-21
+
+- Incremento: MINOR
+- Especificaciones: SPEC-017
+
+- [SPEC-017](specs/017-adaptativo-tres-niveles/spec.md) amplía el razonamiento adaptativo a tres niveles. `385b906` pide Bajo, Alto o Muy alto por intento según el peso, el trabajo visual, los fallos, los rechazos y el tipo de revisión, explica el motivo en el panel y conserva la referencia histórica del ensayo de QA. `857ad25` mide por nivel solicitado los intentos, el tiempo, los tokens, los rechazos y el peso aprobado, y los muestra en el detalle del proyecto.
+
 ## 2.6.0 · 2026-12-18
 
 - Incremento: MINOR
