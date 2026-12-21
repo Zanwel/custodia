@@ -9,7 +9,7 @@ La versión del producto sigue la [regla de versionado](specs/workflow.md#versio
 - Incremento: PATCH
 - Especificaciones: SPEC-022
 
-- [SPEC-022](specs/022-releases-github/spec.md) publica cada versión del registro como release de GitHub sin cambiar el producto. `17b87ab` añade `tests/release_notes.py`, que extrae las notas de una versión con enlaces absolutos y propone el commit de su etiqueta: el que verificó sus especificaciones o, en las versiones sin `spec.md`, el más reciente que cita su sección. `4efe8ac` añade la orden `publicar` y el flujo `.github/workflows/release.yml`, que crea o edita la release al recibir una etiqueta `vX.Y.Z` y marca la mayor versión como la más reciente. `237b2fc` lo documenta en las guías de publicación y de pruebas. `80af2cc` registra la publicación de las etiquetas y releases de `2.0.0` a `2.8.1`.
+- [SPEC-022](specs/022-releases-github/spec.md) publica cada versión del registro como release de GitHub sin cambiar el producto. `17b87ab` añade `tests/release_notes.py`, que extrae las notas de una versión con enlaces absolutos y propone el commit de su etiqueta: el que verificó sus especificaciones o, en las versiones sin `spec.md`, el más reciente que cita su sección. `4efe8ac` añade la orden `publicar` y el flujo `.github/workflows/release.yml`, que crea o edita la release al recibir una etiqueta `vX.Y.Z` y marca la mayor versión como la más reciente. `237b2fc` lo documenta en las guías de publicación y de pruebas. `80af2cc` registra la publicación de las etiquetas y releases de `2.0.0` a `2.8.1`. `13e4f93` conserva los bloques de código en las notas y exige dígitos ASCII en las etiquetas.
 
 ## 2.8.1 · 2026-12-21
 

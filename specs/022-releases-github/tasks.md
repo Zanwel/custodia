@@ -62,9 +62,9 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Commit: 80af2cc408a3
 - QA: [revisión](reviews/T004-review.md)
 
-### [ ] T005 — Corregir los hallazgos menores de la auditoría final
+### [x] T005 — Corregir los hallazgos menores de la auditoría final
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-022-FR-001, SPEC-022-FR-003
 - Criterios asociados: SPEC-022-AC-001, SPEC-022-AC-003
 - Dependencias: T001, T002
@@ -74,4 +74,4 @@ T002 depende de T001 porque el flujo usa la herramienta. T003 depende de ambas p
 - Validación: `./custodia test` y `notas` de las 18 versiones igual que las releases publicadas.
 - Evidencias: commit y salida de las pruebas.
 - Commit: 13e4f9334fd0
-- QA: pendiente
+- QA: [revisión](reviews/T005-review.md)
