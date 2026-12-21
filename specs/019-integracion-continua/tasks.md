@@ -6,8 +6,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 
 ### [ ] T001 — Ejecutar la suite en GitHub Actions
 
-- Estado: BLOCKED
-- Bloqueo: la validación exige enviar a GitHub una rama de prueba y abrir con ella una propuesta de cambio contra `main`. Falta la autorización expresa del responsable para ese push y esa propuesta, según la regla XI de la constitución. El flujo está escrito y la suite pasa en local sin configuración global de Git.
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-019-FR-001, SPEC-019-FR-002, SPEC-019-FR-003, SPEC-019-FR-004, SPEC-019-NFR-001
 - Criterios asociados: SPEC-019-AC-001, SPEC-019-AC-002, SPEC-019-AC-003
 - Dependencias: ninguna
@@ -21,8 +20,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 
 ### [ ] T002 — Ejecutar el recorrido de navegador en GitHub Actions
 
-- Estado: BLOCKED
-- Bloqueo: la validación exige enviar a GitHub una rama de prueba y abrir con ella una propuesta de cambio contra `main`. Falta la autorización expresa del responsable para ese push y esa propuesta, según la regla XI de la constitución. El flujo está escrito y la suite pasa en local sin configuración global de Git.
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-019-FR-005, SPEC-019-NFR-002
 - Criterios asociados: SPEC-019-AC-004
 - Dependencias: T001
