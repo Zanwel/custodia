@@ -27,7 +27,7 @@ T002 depende de T001, T003 de ambas y T004 de las tres. SPEC-022 depende de SPEC
 
 | Id | Severidad | Hallazgo | Resolución |
 | --- | --- | --- | --- |
-| AN-01 | MEDIUM | La validación real del flujo solo puede hacerse con una etiqueta autorizada | T002 se acepta por lectura y ejecución local de sus pasos. La ejecución real es parte de la aceptación de T004 y de AC-005 |
+| AN-01 | MEDIUM | La validación real del flujo solo puede hacerse con una etiqueta autorizada | T002 se acepta por lectura y ejecución local de sus pasos. T004 y AC-005 validan la publicación real con la orden `publicar`. La primera ejecución real del flujo es la de la etiqueta `v2.8.2`, tras la verificación |
 | AN-02 | LOW | Las versiones retroactivas no tienen commit con su `VERSION` | FR-002 usa el commit de verificación de sus especificaciones o, si la sección no las nombra o alguna no tiene `spec.md`, el commit citado; una especificación con `spec.md` sin verificar da error. AC-002 lo comprueba |
 
 Ronda 1 de revisión. R1-01: la regla de commits usa la verificación de las especificaciones, posterior a la auditoría final. R1-02: la ejecución real pasa a T004 y AC-005; T002 se valida en local. R1-03: las notas salen siempre del registro de `main`. R1-04: la ejecución manual se limita a `main` y la etiqueta se valida y llega por `env`. R1-05: cada ejecución marca al final la mayor versión, y la autorización nombra las ejecuciones manuales.

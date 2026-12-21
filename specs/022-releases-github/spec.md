@@ -108,6 +108,8 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 2026-12-21. Durante la implementación. T004 debe estar verificada antes de la auditoría final, pero el flujo solo existe en `main` después de integrar la especificación. Las versiones existentes se publican con la orden `publicar` desde el equipo del coordinador, que aplica las mismas comprobaciones que el flujo. La primera ejecución del flujo en GitHub será la de la etiqueta de la versión de SPEC-022, tras su verificación, y se anotará en el registro de validación. Ningún requisito ni criterio cambia.
 
+2026-12-21. Tras la auditoría final, ronda 1 (R1-01). FR-002 aplicaba la regla `citada` a cualquier especificación sin commit de verificación, pero la herramienta, la investigación y la guía solo la aplican cuando falta su `spec.md`; si existe y no está verificada, la versión da error. Se mantiene el comportamiento de la herramienta, que no etiqueta una versión cuya especificación aún no está aprobada, y se reformulan FR-002 y el plan. AC-002 ya lo cubre con su caso sin commit determinable. Se añade T005 para los hallazgos menores R1-03 y R1-04.
+
 ## Suposiciones
 
 - El `GITHUB_TOKEN` del flujo puede crear y editar releases con `permissions: contents: write`.
@@ -117,5 +119,3 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 
 - La página de releases del repositorio muestra todas las versiones del registro con sus notas.
 - Publicar una versión nueva añade un solo paso autorizado al procedimiento de publicación.
-
-2026-12-21. Tras la auditoría final, ronda 1 (R1-01). FR-002 aplicaba la regla `citada` a cualquier especificación sin commit de verificación, pero la herramienta, la investigación y la guía solo la aplican cuando falta su `spec.md`; si existe y no está verificada, la versión da error. Se mantiene el comportamiento de la herramienta, que no etiqueta una versión cuya especificación aún no está aprobada, y se reformulan FR-002 y el plan. AC-002 ya lo cubre con su caso sin commit determinable. Se añade T005 para los hallazgos menores R1-03 y R1-04.

@@ -12,7 +12,7 @@ El registro sigue el formato de la regla de [versionado](../workflow.md#versiona
 
 | Principio | Cumplimiento |
 | --- | --- |
-| I. Desarrollo dirigido por especificaciones | Cuatro tareas con QA propia |
+| I. Desarrollo dirigido por especificaciones | Cinco tareas con QA propia |
 | II. Simplicidad arquitectónica | Un script de la biblioteca estándar y un flujo, sin dependencias |
 | III. Seguridad y privacidad | Escritura solo de contenido, sin secretos propios, acciones fijadas, sin ejecución en propuestas |
 | IV. Aislamiento de proyectos | No afecta a los proyectos gestionados |
@@ -76,7 +76,7 @@ Las cuatro órdenes de la herramienta y el formato de etiqueta `vX.Y.Z`. No camb
 
 ## Estrategia de implementación
 
-T001 crea la herramienta y sus pruebas. T002 crea el flujo. T003 documenta. T004 publica las etiquetas y releases existentes, con autorización, y registra el resultado, incluida la primera ejecución real del flujo y su repetición sin duplicar.
+T001 crea la herramienta y sus pruebas. T002 crea el flujo. T003 documenta. T004 publica las etiquetas y releases existentes con la orden `publicar`, con autorización, y registra el resultado, incluida una repetición sin duplicar. T005 corrige los hallazgos menores de la auditoría final. La primera ejecución real del flujo será la de la etiqueta `v2.8.2`, tras la verificación.
 
 ## Estrategia de pruebas
 
