@@ -4,9 +4,9 @@
 
 Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta completa. T003 requiere además la autorización expresa del responsable para usar el motor.
 
-### [ ] T001 — Ejecutar los escenarios con cada variante
+### [x] T001 — Ejecutar los escenarios con cada variante
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-018-FR-001, SPEC-018-FR-002, SPEC-018-FR-007, SPEC-018-NFR-001
 - Criterios asociados: SPEC-018-AC-001
 - Dependencias: ninguna
@@ -16,7 +16,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 - Validación: `python3 -m unittest discover -s tests -p test_adaptive_trial.py`, `python3 -m unittest discover -s tests -p test_review_trial.py`, `PYTHONPATH=. python3 tests/adaptive_trial.py --simulate`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: 81dc9eea8a6c
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Resumir, decidir y reanudar
 
