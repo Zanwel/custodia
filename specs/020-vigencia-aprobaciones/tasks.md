@@ -4,9 +4,9 @@
 
 T002 depende de T001 porque documenta la orden implementada. No hay trabajo en paralelo.
 
-### [ ] T001 — Listar las aprobaciones con cambios posteriores
+### [x] T001 — Listar las aprobaciones con cambios posteriores
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-020-FR-001, SPEC-020-FR-002, SPEC-020-FR-003, SPEC-020-FR-004, SPEC-020-FR-006, SPEC-020-NFR-001
 - Criterios asociados: SPEC-020-AC-001, SPEC-020-AC-002, SPEC-020-AC-003, SPEC-020-AC-004, SPEC-020-AC-006, SPEC-020-AC-007
 - Dependencias: ninguna
@@ -16,7 +16,7 @@ T002 depende de T001 porque documenta la orden implementada. No hay trabajo en p
 - Validación: `python3 -m unittest discover -s tests -p test_vigencia.py`, `python3 tests/vigencia.py`, `./custodia test`
 - Evidencias: salida de las órdenes en el commit.
 - Commit: 762e36de6c97, 2446097c362b
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Integrar la comprobación en el flujo
 
