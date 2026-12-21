@@ -1,0 +1,8 @@
+{
+  "name": "custodia-ci",
+  "private": true,
+  "description": "Dependencias del recorrido de navegador en la integración continua (SPEC-019). No forman parte de Custodia.",
+  "dependencies": {
+    "playwright": "1.65.2"
+  }
+}
