@@ -34,7 +34,7 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 
 ### [ ] T003 — Ejecutar el ensayo real y registrar el resultado
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-018-FR-006, SPEC-018-NFR-002
 - Criterios asociados: SPEC-018-AC-004
 - Dependencias: T002
@@ -43,5 +43,5 @@ Secuenciales: T002 usa el ejecutor de T001 y T003 necesita la herramienta comple
 - Aceptación: el registro contiene solo agregados por escenario y variante, los dos veredictos o la causa del cierre, sin sesiones, código ni rutas.
 - Validación: comprobaciones del propio ensayo y `./custodia test`
 - Evidencias: agregados en el registro de validación.
-- Commit: eccc02191fb1
+- Commit: eccc02191fb1, cc380df3ba7c
 - QA: pendiente
