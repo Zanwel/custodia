@@ -48,7 +48,7 @@ T002 depende de T001 porque comparte el archivo del flujo. T003 depende de ambas
 
 ### [ ] T004 — Hacer portable la prueba de estructuras inesperadas
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-019-FR-007, SPEC-019-NFR-001
 - Criterios asociados: SPEC-019-AC-006
 - Dependencias: ninguna

@@ -802,9 +802,23 @@ class LocalConditions(unittest.TestCase):
         with self.assertRaisesRegex(bench.Interrupted, "a la vez"):
             bench.local_checks(self.home, self.data, self.conf, self.probe())
         self.write(self.profile())
+        # Según el intérprete, el anidamiento extremo lanza RecursionError o se analiza como lista:
+        # los dos cierres están controlados (SPEC-019-AC-006).
         (self.data / "motor.json").write_text(deep)
         out = io.StringIO()
         self.assertEqual(bench.main(["--local"], out=out.write, probe=self.probe()), 1)
+        self.assertRegex(out.getvalue(), r"Falta el motor\.json|motor\.json no es un objeto")
+        # La rama de RecursionError se fuerza solo para el contenido de motor.json, sin tocar otras lecturas.
+        mark, loads = '{"marca": "recursion"}', json.loads
+
+        def recursion(text, *args, **kwargs):
+            if text == mark:
+                raise RecursionError("anidamiento simulado")
+            return loads(text, *args, **kwargs)
+        (self.data / "motor.json").write_text(mark)
+        out = io.StringIO()
+        with patch("json.loads", recursion):
+            self.assertEqual(bench.main(["--local"], out=out.write, probe=self.probe()), 1)
         self.assertIn("Falta el motor.json", out.getvalue())
         for variants in ("texto", 5, ["low"], None):
             with self.subTest(variants=variants), self.assertRaises(bench.Interrupted):
