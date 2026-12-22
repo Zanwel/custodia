@@ -33,7 +33,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-027 | Internet permanente para el modelo local | VERIFIED | Seguridad | ninguna | [spec.md](027-internet-permanente/spec.md) | [revisión final](027-internet-permanente/reviews/final-review.md) |
 | SPEC-028 | Creación guiada y documentación sin decisiones abiertas | VERIFIED | Funcionalidad | SPEC-027 | [spec.md](028-creacion-guiada/spec.md) | [revisión final](028-creacion-guiada/reviews/final-review.md) |
 | SPEC-029 | Panel más claro, velocidades fiables y detección de agentes | VERIFIED | Funcionalidad | SPEC-028 | [spec.md](029-panel-y-telemetria/spec.md) | [revisión final](029-panel-y-telemetria/reviews/final-review.md) |
-| SPEC-030 | Versiones agrupadas e instrucciones históricas | IN_FINAL_REVIEW | Proceso | ninguna | [spec.md](030-versiones-agrupadas/spec.md) | — |
+| SPEC-030 | Versiones agrupadas e instrucciones históricas | VERIFIED | Proceso | ninguna | [spec.md](030-versiones-agrupadas/spec.md) | [revisión final](030-versiones-agrupadas/reviews/final-review.md) |
 
 ## Notas
 
