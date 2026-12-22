@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 2.10.1 · 2026-12-22
+
+- Incremento: PATCH
+- Especificaciones: SPEC-026
+
+- [SPEC-026](specs/026-reloj-reciente/spec.md) corrige una prueba que fallaba en equipos recién arrancados, como los de la integración continua. `e440086` hace que el vigilante distinga la ausencia de esperas en segundo plano de cualquier instante del reloj. Los límites de una sesión en uso no cambian.
+
 ## 2.10.0 · 2026-12-22
 
 - Incremento: MINOR
