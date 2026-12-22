@@ -2,16 +2,18 @@
 
 ## Vigilante de sesión
 
-Custodia estima la actividad de OpenCode a partir del tráfico de su pasarela local y de la CPU de los procesos hijos.
+Custodia estima la actividad de OpenCode a partir del tráfico de su pasarela local y de la CPU de sus herramientas. Omite el consumo del propio proceso `opencode`, que tiene picos aunque no trabaje, y suma el de los procesos hijos ya terminados.
 
 | Estado | Señal | Límite |
 | --- | --- | --- |
 | Generando | La pasarela recibió datos del servidor en los últimos 8 s | Siguen vigentes los límites de progreso y el relevo adaptativo si está activo |
 | Prefill | Petición en curso sin datos recientes, incluso si el servidor ya había empezado a responder | 30 min desde el inicio de la petición |
-| Herramienta | Sin petición en curso y con actividad de CPU reciente, por ejemplo durante una compilación | 60 min sin pedir nada al modelo |
+| Herramienta | Sin petición en curso y con actividad de CPU reciente, por ejemplo durante una compilación | 60 min sin pedir nada al modelo, o 4 h si OpenCode espera un trabajo en segundo plano |
 | Esperando | Sin petición ni actividad reciente | 15 min desde la última señal de actividad |
 
-Además corta la sesión si no hay acciones nuevas en 40 minutos o si se repite la misma llamada de herramienta ocho veces seguidas. Si OpenCode lleva dos horas sin entregar, Custodia abre una sesión nueva con notas al terminar el siguiente paso de trabajo que no cierre la respuesta. Los estados de la tabla son estimaciones. Para interpretar los tokens de razonamiento, consulta [Generación prolongada](reasoning.md#generación-prolongada).
+Además corta la sesión si no hay acciones nuevas en 40 minutos o si se repite la misma llamada de herramienta ocho veces seguidas. El tiempo en estado «herramienta» no cuenta para esos 40 minutos. Si OpenCode lleva dos horas sin entregar, Custodia abre una sesión nueva con notas al terminar el siguiente paso de trabajo que no cierre la respuesta. Las esperas en segundo plano no cuentan en esas dos horas. Los estados de la tabla son estimaciones. Para interpretar los tokens de razonamiento, consulta [Generación prolongada](reasoning.md#generación-prolongada).
+
+OpenCode pasa a segundo plano las órdenes largas y lo anuncia con el evento `background_wait`. Mientras el trabajo consuma CPU, la sesión puede esperarlo hasta 4 horas. Si deja de consumirla, se aplica el límite de 15 minutos. Si lo último que emitió la sesión es un recibo, la espera conserva los límites de 40 y 60 minutos.
 
 ## Recuperación
 

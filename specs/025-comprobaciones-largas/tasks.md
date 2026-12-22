@@ -8,7 +8,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T001 — Vigilar las esperas activas sin cortarlas
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-025-FR-001, SPEC-025-FR-002, SPEC-025-FR-003, SPEC-025-FR-004
 - Criterios asociados: SPEC-025-AC-001, SPEC-025-AC-002, SPEC-025-AC-003, SPEC-025-AC-004, SPEC-025-AC-005, SPEC-025-AC-006
 - Dependencias: ninguna
@@ -36,7 +36,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T003 — Guardar la evidencia de la comprobación superada
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-025-FR-006, SPEC-025-FR-008, SPEC-025-NFR-003
 - Criterios asociados: SPEC-025-AC-008, SPEC-025-AC-011, SPEC-025-AC-016
 - Dependencias: ninguna
@@ -79,7 +79,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T006 — Precisar las herramientas en el encargo
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-025-FR-011, SPEC-025-FR-012
 - Criterios asociados: SPEC-025-AC-013
 - Dependencias: ninguna

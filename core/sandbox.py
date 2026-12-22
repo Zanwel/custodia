@@ -30,6 +30,7 @@ from .telemetry import Stream, valid_metric
 COMPACTIONS = 4
 # Una sesión más larga se releva con notas: evita horas de trabajo estéril dentro de una misma sesión.
 SESSION_CAP = 2 * 3600
+WAIT_CAP = 4 * 3600  # espera máxima de un trabajo en segundo plano de OpenCode
 X11 = BASE / ".local/x11"
 DISPLAY = """
 mkdir -m 1777 /tmp/.X11-unix
@@ -635,11 +636,31 @@ class Reply:
         self.size = 0
         self.compactions = 0
         self.started = time.monotonic()
+        self.waiting = None
+        self.delivered = False
+
+    def wait(self, line):
+        """OpenCode espera trabajos en segundo plano. Con el recibo ya emitido no se amplía ningún límite."""
+        jobs = json.loads(line).get("jobs")
+        if not isinstance(jobs, list) or not jobs:
+            return
+        if self.waiting is None:
+            self.delivered = self.finished and bool(re.search(r"^CUS\|", self.text, re.M))
+            if not self.delivered:
+                self.waiting = time.monotonic()
 
     def feed(self, line):
         row = parse(line)
         if not row:
             return
+        if row["type"] == "background_wait":
+            self.wait(line)
+            return
+        self.delivered = False
+        if self.waiting is not None:
+            # La espera no cuenta como trabajo para el relevo de la sesión.
+            self.started += time.monotonic() - self.waiting
+            self.waiting = None
         self.session = row["session"] or self.session
         kind = row["type"]
         if self.trace:
@@ -724,7 +745,10 @@ class Reply:
 
 
 def cpu_ticks(root):
-    """Tiempo de CPU acumulado por el proceso y sus descendientes, leído de /proc."""
+    """Tiempo de CPU de las herramientas: el proceso, sus descendientes y los hijos ya terminados, según /proc.
+
+    Omite el consumo del propio OpenCode, que tiene picos aunque sus herramientas estén paradas.
+    """
     children, ticks = {}, {}
     for entry in os.scandir("/proc"):
         if not entry.name.isdigit():
@@ -737,7 +761,8 @@ def cpu_ticks(root):
         rest = raw[raw.rfind(")") + 2 :].split()
         pid = int(entry.name)
         children.setdefault(int(rest[1]), []).append(pid)
-        ticks[pid] = int(rest[11]) + int(rest[12])
+        name = raw[raw.find("(") + 1 : raw.rfind(")")]
+        ticks[pid] = 0 if name.startswith("opencode") else sum(map(int, rest[11:15]))
     total, todo = 0, [root]
     while todo:
         pid = todo.pop()
@@ -751,21 +776,33 @@ class Watchdog:
 
     - generando: llegan tokens del servidor de inferencia;
     - prefill: hay una petición en curso que aún no devuelve tokens;
-    - herramienta: no hay petición, pero los procesos del entorno consumen CPU;
+    - herramienta: no hay petición, pero los procesos de las herramientas consumen CPU;
     - sin actividad: nada de lo anterior durante `idle` segundos.
     """
 
-    def __init__(self, pid, activity, idle, tool_cap=3600, prefill_cap=1800):
+    def __init__(self, pid, activity, idle, tool_cap=3600, prefill_cap=1800, wait_cap=WAIT_CAP):
         self.pid = pid
         self.activity = activity
         self.idle = idle
         self.tool_cap = tool_cap
         self.prefill_cap = prefill_cap
+        self.wait_cap = wait_cap
+        self.waiting = self.delivered = False
+        self.resumed = 0
         self.cpu = 0
         self.cpu_mark = time.monotonic()
         self.next_cpu = 0
 
+    def follow(self, reply):
+        """Copia del lector si la sesión espera un trabajo. Los agentes de nube no lo indican."""
+        waiting = getattr(reply, "waiting", None) is not None
+        if self.waiting and not waiting:
+            self.resumed = time.monotonic()
+        self.waiting = waiting
+        self.delivered = getattr(reply, "delivered", False)
+
     def check(self, last_event):
+        """Corta la sesión parada. Devuelve True si el tiempo es de una herramienta que trabaja."""
         now = time.monotonic()
         if now >= self.next_cpu:
             ticks = cpu_ticks(self.pid)
@@ -777,20 +814,25 @@ class Watchdog:
         if a is not None:
             if now - a.last_byte < 8:
                 a.state = "generando"
-                return
+                return False
             if a.flight:
                 a.state = "prefill"
                 if now - a.since > self.prefill_cap:
                     raise Fault("El servidor de inferencia no devuelve tokens desde hace 30 min.")
-                return
+                return False
             if now - self.cpu_mark < 30:
                 a.state = "herramienta"
-                if now - a.last_request > self.tool_cap:
+                # Tras una espera larga, la siguiente petición puede tardar un instante.
+                quiet = now - max(a.last_request, self.resumed)
+                if self.waiting and quiet > self.wait_cap:
+                    raise Fault("Un trabajo en segundo plano lleva más de 4 h sin terminar.")
+                if not self.waiting and quiet > self.tool_cap:
                     raise Fault("Una herramienta lleva más de 60 min sin devolver el control.")
-                return
+                return not self.delivered
             a.state = "esperando"
         if now - max(last_event, self.cpu_mark, a.last_byte if a else 0) > self.idle:
             raise Fault("Sin actividad: ni el modelo ni las herramientas avanzan.")
+        return False
 
 
 def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, failure=None):
@@ -810,7 +852,7 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
         dog = Watchdog(p.pid, activity, idle)
         try:
             selector.register(p.stdout, selectors.EVENT_READ)
-            mark = last = time.monotonic()
+            mark = last = tick = time.monotonic()
             buf = b""
             while True:
                 if stop.is_set():
@@ -818,7 +860,11 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
                 trace = activity.reasoning if activity else None
                 if trace and (trace.interrupted.is_set() or trace.output_interrupted.is_set()):
                     raise Stop()
-                dog.check(last)
+                working = dog.check(last)
+                before, tick = tick, time.monotonic()
+                if working:
+                    # El trabajo de una herramienta no gasta el margen sin acciones nuevas.
+                    mark = min(tick, mark + tick - before)
                 if time.monotonic() - mark > stagnant:
                     raise Fault("No hay progreso verificable: ninguna acción nueva en 40 min.")
                 if not selector.select(0.15):
@@ -838,6 +884,7 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
                         reply.feed(row)
                         if reply.progress():
                             mark = last
+                    dog.follow(reply)
             if buf and reply:
                 reply.feed(buf)
             code = p.wait(timeout=10)

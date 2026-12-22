@@ -2,6 +2,7 @@ import http.client
 import json
 import os
 import shlex
+import subprocess
 import tempfile
 import threading
 import time
@@ -707,6 +708,142 @@ class Cases(Base):
         flag.set()
         with self.assertRaises(sandbox.Stop):
             sandbox.run(["sleep", "8"], self.state / "stop.log", flag)
+
+
+class LongWaits(unittest.TestCase):
+    """Esperas largas de una sesión (SPEC-025 T001). El reloj es simulado salvo en las pruebas con procesos."""
+
+    JOB = dict(type="background_wait", jobs=[dict(id="sh_1", kind="shell")])
+
+    def setUp(self):
+        self.clock = 100_000.0
+        self.busy = True
+        self.ticks = 0
+        self.enterContext(patch("core.sandbox.time.monotonic", lambda: self.clock))
+        self.enterContext(patch("core.sandbox.cpu_ticks", self.cpu))
+        self.activity = sandbox.Activity()
+        self.reply = sandbox.Reply(10 ** 9)
+        self.dog = sandbox.Watchdog(1, self.activity, 900)
+        self.last = self.clock
+
+    def cpu(self, pid):
+        self.ticks += 500 if self.busy else 0
+        return self.ticks
+
+    def feed(self, **event):
+        self.reply.feed(json.dumps(event).encode())
+        self.dog.follow(self.reply)
+        self.last = self.clock
+
+    def wait(self, minutes):
+        """Avanza el reloj y cuenta los segundos que el vigilante atribuye a una herramienta."""
+        worked = 0
+        for _ in range(int(minutes * 6)):
+            self.clock += 10
+            worked += 10 if self.dog.check(self.last) else 0
+        return worked
+
+    def receipt(self):
+        self.feed(type="step_start", part={})
+        self.feed(type="text", part=dict(text="Resumen.\nCUS|T001|OK|Verificado"))
+        self.feed(type="step_finish", part=dict(reason="stop"))
+
+    def test_a_working_tool_does_not_spend_the_margin_without_actions(self):
+        self.assertEqual(self.wait(50), 3000)
+        self.assertEqual(self.activity.state, "herramienta")
+        self.activity.last_byte = self.clock + 10 ** 6
+        self.assertEqual(self.wait(5), 0)
+        self.assertEqual(self.activity.state, "generando")
+
+    def test_a_background_wait_lasts_four_hours(self):
+        self.feed(**self.JOB)
+        self.assertEqual(self.wait(200), 12000)
+        # Al acabar la espera, el límite normal cuenta desde ese momento y no desde la última petición.
+        self.feed(type="step_start", part={})
+        self.wait(59)
+        with self.assertRaisesRegex(Fault, "60 min"):
+            self.wait(3)
+        self.activity.last_request = self.clock
+        self.feed(**self.JOB)
+        with self.assertRaisesRegex(Fault, "más de 4 h"):
+            self.wait(241)
+
+    def test_other_events_keep_the_limit_of_a_tool(self):
+        for event in (dict(type="background_wait", jobs=[]), dict(type="background_wait"),
+                      dict(type="background_wait", jobs="sh_1")):
+            with self.subTest(event=event):
+                self.activity.last_request = self.clock
+                self.feed(**event)
+                self.assertIsNone(self.reply.waiting)
+                with self.assertRaisesRegex(Fault, "60 min"):
+                    self.wait(61)
+
+    def test_a_receipt_keeps_the_current_limits(self):
+        self.receipt()
+        self.feed(**self.JOB)
+        self.assertIsNone(self.reply.waiting)
+        self.assertEqual(self.wait(39), 0)
+        # El trabajo termina y el modelo abre otro paso: el recibo deja de ser lo último.
+        self.feed(type="step_start", part={})
+        self.assertEqual(self.wait(1), 60)
+        self.feed(**self.JOB)
+        self.assertIsNotNone(self.reply.waiting)
+
+    def test_the_wait_does_not_count_for_the_session_relay(self):
+        step = dict(type="step_finish", part=dict(reason="tool-calls"))
+        self.clock += 30 * 60
+        self.feed(**self.JOB)
+        self.wait(120)
+        self.feed(**step)
+        self.clock += 89 * 60
+        self.feed(**step)
+        self.clock += 2 * 60
+        with self.assertRaises(sandbox.Rotate):
+            self.feed(**step)
+
+    def test_a_sleeping_job_is_cut_after_fifteen_minutes(self):
+        self.feed(**self.JOB)
+        self.wait(1)
+        self.busy = False
+        self.wait(14)
+        with self.assertRaisesRegex(Fault, "Sin actividad"):
+            self.wait(2)
+
+
+class ToolWork(unittest.TestCase):
+    """Medida de CPU y margen sin acciones con procesos reales (SPEC-025 T001)."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def spend(self, name, script):
+        """Tics medidos en un proceso con ese nombre tras ejecutar el guion."""
+        shell = self.root / name
+        shell.symlink_to("/bin/bash")
+        with subprocess.Popen([shell, "-c", script + "; echo listo; read -r _"], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE) as process:
+            self.assertEqual(process.stdout.readline(), b"listo\n")
+            ticks = sandbox.cpu_ticks(process.pid)
+            process.stdin.close()
+        return ticks
+
+    def test_only_the_tools_count(self):
+        loop = "for ((i = 0; i < 300000; i++)); do :; done"
+        self.assertGreater(self.spend("herramienta", loop), 5)
+        self.assertEqual(self.spend("opencode", loop), 0)
+        self.assertGreater(self.spend("breves", "for i in {1..20}; do python3 -c pass; done"), 5)
+
+    def test_run_discounts_the_work_of_a_tool(self):
+        command = ["sleep", "2"]
+        activity = sandbox.Activity()
+        self.assertEqual(sandbox.run(command, self.root / "a.log", threading.Event(), sandbox.Reply(10 ** 9),
+                                     stagnant=0.5, activity=activity), 0)
+        activity.last_byte = time.monotonic() + 100
+        with self.assertRaisesRegex(Fault, "ninguna acción nueva"):
+            sandbox.run(command, self.root / "b.log", threading.Event(), sandbox.Reply(10 ** 9),
+                        stagnant=0.5, activity=activity)
 
 
 class SpecContract(Base):

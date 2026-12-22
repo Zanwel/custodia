@@ -257,7 +257,67 @@ class Docs(BaseHTTPRequestHandler):
         self.reply(200, dict(jsonrpc="2.0", id=req["id"], result=result))
 
 
+class BackgroundModel(Model):
+    """Lanza una orden en segundo plano y cierra el paso. OpenCode espera y después abre otro."""
+
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        messages = data["messages"]
+        if not any(message["role"] == "tool" for message in messages):
+            script = call("shell", command="for i in $(seq 40); do python3 -c pass; sleep 0.05; done", background=True)
+        elif sum(message["role"] == "user" for message in messages) == 1:
+            script = say("Espero el trabajo.")
+        else:
+            script = say("CUS|T001|OK|Trabajo terminado y verificado")
+        self.respond(data["model"], script)
+
+
 class Transport(unittest.TestCase):
+    def test_background_job_is_a_wait_without_the_cpu_of_opencode(self):
+        """SPEC-025 T001: evento, final de la espera y nombre del proceso con la versión instalada."""
+        seen = []
+        follow = sandbox.Watchdog.follow
+
+        def spy(dog, reply):
+            follow(dog, reply)
+            row = dict(waiting=dog.waiting, own=0)
+            if dog.waiting:
+                todo = [dog.pid]
+                while todo:
+                    pid = todo.pop()
+                    try:
+                        raw = Path(f"/proc/{pid}/stat").read_text()
+                        todo += map(int, Path(f"/proc/{pid}/task/{pid}/children").read_text().split())
+                    except OSError:
+                        continue
+                    name, rest = raw[raw.find("(") + 1 : raw.rfind(")")], raw[raw.rfind(")") + 2 :].split()
+                    if name.startswith("opencode"):
+                        row["own"] += int(rest[11]) + int(rest[12])
+                row["measured"] = sandbox.cpu_ticks(dog.pid)
+            seen.append(row)
+
+        with tempfile.TemporaryDirectory() as name, ThreadingHTTPServer(("127.0.0.1", 0), BackgroundModel) as local:
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            try:
+                work = Path(name) / "demo"
+                work.mkdir()
+                git(work, "init", "-q")
+                (work / "archivo").write_text("demo")
+                checkpoint(work, "base")
+                conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False)
+                log = Path(name) / "sesion.jsonl"
+                with patch.object(sandbox.Watchdog, "follow", spy):
+                    out = sandbox.invoke(work, log, conf, "Custodia · DEV · T001", "T001", threading.Event())
+                self.assertEqual(out["result"], "OK", log.read_text())
+                waits = [row for row in seen if row["waiting"]]
+                self.assertTrue(waits, log.read_text())
+                self.assertFalse(seen[-1]["waiting"])
+                # Arrancar OpenCode cuesta más de un segundo de CPU: no debe aparecer en la medida.
+                self.assertGreater(waits[0]["own"], 50)
+                self.assertLess(waits[0]["measured"], waits[0]["own"])
+            finally:
+                local.shutdown()
+
     def test_capture_is_private_and_reaches_the_visual_review(self):
         with tempfile.TemporaryDirectory() as name, ThreadingHTTPServer(("127.0.0.1", 0), CaptureModel) as local:
             local.captures = []

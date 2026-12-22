@@ -32,7 +32,7 @@ Custodia procesa el flujo línea a línea. Un evento mayor de 48 MiB se trata co
 
 | Agente | Lector | Eventos que usa |
 | --- | --- | --- |
-| OpenCode | `sandbox.Reply.feed` con `stream.parse` | `text`, `tool_use`, `step_start`, `step_finish` y `error`. De ellos salen el recibo, los comandos ejecutados, las ediciones, el tamaño del contexto y el identificador de sesión |
+| OpenCode | `sandbox.Reply.feed` con `stream.parse` | `text`, `tool_use`, `step_start`, `step_finish`, `background_wait` y `error`. De ellos salen el recibo, los comandos ejecutados, las ediciones, el tamaño del contexto, el identificador de sesión y las esperas en segundo plano |
 | Claude Code | `agents.CloudReply.feed` | `assistant` (herramientas y texto), `result` (éxito, texto y uso de tokens), `rate_limit_event` y `session_id` |
 | Codex | `agents.CloudReply.feed` | `thread.started`, `item.started`, `item.completed` (`agent_message` e `image_generation`), `turn.completed`, `turn.failed` y `error` |
 
@@ -48,7 +48,7 @@ La sesión termina con una línea `CUS|<tarea>|<resultado>|<evidencia>`. `Reply.
 
 | Agente | Sin eventos | Sin acción nueva |
 | --- | --- | --- |
-| OpenCode | 15 min (`idle=900`), con las excepciones del vigilante | 40 min (`stagnant=2400`) |
+| OpenCode | 15 min (`idle=900`), con las excepciones del vigilante | 40 min (`stagnant=2400`), sin contar el trabajo de las herramientas |
 | Claude Code y Codex | 25 min (`idle=1500`) | 60 min (`stagnant=3600`) |
 
 El supervisor puede parar cualquier sesión. `sandbox.Stop` convierte una pausa en el resultado `STOP`, que no cuenta como fallo.
