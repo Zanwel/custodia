@@ -50,3 +50,59 @@ No se ejecutó `./custodia test` como orden única, sino todos sus módulos en p
 El archivo original de esta ronda se perdió antes de tener commit, por un reinicio del equipo que vació el directorio temporal. El revisor lo ha vuelto a escribir a partir del texto que conservaba de la redacción original, sobre el mismo commit, sin repetir la revisión ni la suite.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-028
+- Alcance: spec.md, plan.md, data-model.md, tasks.md, analysis.md y checklists/
+- Fecha: 2026-12-22
+- Revisor: Claude Code, subagente con contexto nuevo (el mismo de la ronda 1)
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: specs/028-creacion-guiada/ (spec, plan, data-model, tasks, analysis, checklists/requirements)
+- Commit revisado: e34f6d5175e8
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | Commit correcto y árbol limpio antes de añadir esta ronda |
+| `git diff --stat 60bf9a54 e34f6d51` | Solo cambian artefactos y el informe de SPEC-028. Código, pruebas y panel sin cambios, así que no se repite la suite |
+| `python3 -m unittest tests.test_docs` | 56 pruebas correctas |
+| `git read-tree -m -u HEAD <commit inicial>` seguido de un commit, en un repositorio temporal | Devuelve los archivos al contenido inicial sin reescribir el historial |
+| `IGNORE` de `core/office.py` | Incluye `.custodia/`, donde `deliver` deja el encargo largo |
+
+### Estado de los hallazgos de la ronda 1
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | `Sustituye a:` retira el requisito de `AUDIT` al importar y releer, sin tocar huellas ni contrato (FR-021, AC-027) |
+| R1-02 | Corregido | Historial y reserva de identificadores para planes manuales; `extend` rechaza un manifiesto SDD no válido (FR-005, FR-020, AC-005, AC-026) |
+| R1-03 | Corregido | `extend` exige que las huellas del repositorio coincidan con las guardadas |
+| R1-04 | Corregido | `discard` deshace con un commit nuevo la documentación ya confirmada. Queda un caso de corte: R2-02 |
+| R1-05 | Pendiente en parte | La intención queda fijada, pero la regla y su comprobación son ambiguas: R2-01 |
+| R1-06 | Corregido | Errores documentales separados de fallos de sesión, con tablas de mensaje y efecto (AC-014) |
+| R1-07 | Corregido | Solo archivos nuevos con extensión de recurso (FR-013, AC-013) |
+| R1-08 | Corregido | `inspect` resume también sin Git y los archivos sin confirmar (AC-018) |
+| R1-09 | Corregido | `deliver` y FR-022, AC-028 |
+| R1-10 | Corregido | Caso límite y apartado del encargo |
+| R1-11 | Corregido | La clasificación usa todas las rutas |
+| R1-12 | Corregido | La sección debe ser distinta de la anterior |
+| R1-13 | Corregido | AC-016 comprueba la agrupación |
+
+### Hallazgos
+
+Las ubicaciones son de `specs/028-creacion-guiada/`.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `spec.md:106`, `spec.md:116`, `spec.md:172`; `plan.md:130`; `data-model.md:16` | SPEC-028-FR-012, principio VI.4 | La fila «Trabajo dado por hecho» dice «ninguna tarea», pero la tabla se declara aplicable solo a lo que no es del plan previo, FR-012 habla de tareas nuevas y AC-012 exige que el plan previo no produzca esos problemas. Las tareas previas pendientes son justo las que el agente podría marcar, y las huellas no incluyen `done`. El plan importa con `adopt` confiando en `problems`, mientras el modelo de datos dice que solo se adoptan las de `base.done`. Ningún criterio prueba que se rechace una marca nueva. Además, «de una carpeta adoptada» haría fallar la ampliación posterior de un proyecto adoptado, cuyo manifiesto conserva sus marcas | Enunciar la regla aparte de la tabla: se rechaza toda marca que no estuviera en el manifiesto antes de la sesión, también en tareas previas, y las que ya estaban se conservan sin error. Fijar que la importación solo adopta `base.done` y añadir el criterio |
+| R2-02 | MEDIUM | `plan.md:135`, `plan.md:235` | SPEC-028-FR-006, principio V.2 | Si Custodia se corta después del commit «ampliación cancelada» y antes de guardar el estado, al repetir `discard` ese commit no tiene asunto de documentación y la acción se rechaza. El proyecto queda en fase de documentación, con `head` atrasado y sin poder cancelar, aunque el plan afirma que la acción puede repetirse | Admitir el commit de cancelación propio entre los intermedios (o reconocer que el árbol ya coincide con `previous.head` y completar solo el estado) y probar ese corte |
+| R2-03 | LOW | `data-model.md:37`; `spec.md:161` | SPEC-028-FR-003 | El modelo de datos rechaza `extend` con un escalado pendiente, condición que FR-003 y AC-003 no recogen: un proyecto en pausa puede tenerlo | Recogerlo en el requisito y su criterio, o retirar la restricción |
+
+Sin hallazgos CRITICAL ni HIGH. R2-01 afecta a una garantía de verificación independiente y conviene cerrarlo antes de `READY`, porque corregirlo después obligaría a otra ronda.
+
+### Limitaciones
+
+El diseño no está implementado: los hallazgos se basan en los artefactos y en el código actual, igual que en la ronda 1. No se midió la eficacia del encargo con agentes reales ni se consumieron cuotas. No bloquea.
+
+- Veredicto: CHANGES_REQUESTED
