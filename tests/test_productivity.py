@@ -71,7 +71,7 @@ class InferenceIntervals(unittest.TestCase):
         with (patch("core.sandbox.gateway"), patch("core.sandbox.isolated"),
               patch("core.sandbox.run", side_effect=run)):
             activity = sandbox.Activity(turn=telemetry.Turn(True))
-            conf = dict(model="sintetico/prueba", rotate=40000)
+            conf = dict(model="sintetico/prueba", rotate=40000, internet=False)
             with activity.measure_agent():
                 outcome = sandbox.invoke(None, None, conf, "Revisión", "T001", threading.Event(), activity=activity)
         row = activity.measurement(telemetry.time.monotonic_ns())

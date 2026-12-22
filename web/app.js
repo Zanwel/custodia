@@ -77,7 +77,7 @@ const EN = {
   'El perfil no indica niveles. Elige solo los que admita tu servidor.':
     'The profile lists no levels. Only select values supported by your server.',
   'Servidor compatible con OpenAI': 'OpenAI-compatible server', 'Ventana de contexto en tokens': 'Context window (tokens)',
-  'Salida máxima en tokens': 'Max output (tokens)', 'Internet y Context7 para OpenCode': 'Internet and Context7 for OpenCode',
+  'Salida máxima en tokens': 'Max output (tokens)',
   'El modelo acepta imágenes': 'The model accepts images', 'Guardar configuración': 'Save settings',
   'Diagnóstico': 'Diagnostics', 'Detectado': 'Detected', 'Ausente': 'Missing', 'Con clave': 'With key',
   'Anónimo': 'Anonymous', 'Desactivado': 'Disabled', 'Pantalla virtual': 'Virtual display', 'Preparada': 'Ready',
@@ -159,8 +159,8 @@ const EN = {
   'Modelos': 'Models', 'La detección automática usa el perfil de OpenCode. Pulsa Detectar modelos para buscar otros servidores locales.':
     'Automatic detection uses the OpenCode profile. Click Detect models to look for other local servers.',
   'Personalizado': 'Custom', 'Origen': 'Source', 'Recursos con imágenes generadas': 'Generated image assets',
-  'Claude Code y Codex conservan el acceso a la nube aunque desactives esta opción.':
-    'Claude Code and Codex retain cloud access even when you turn this option off.',
+  'El modelo local siempre dispone de Internet y Context7 mediante un proxy que solo alcanza sitios públicos.':
+    'The local model always has Internet access and Context7 through a proxy that only reaches public sites.',
   'Si una tarea se atasca, el supervisor elegido puede consultar el proyecto y recomendar una solución. Esta consulta consume cuota de tu cuenta.':
     'If a task stalls, the selected supervisor can inspect the project and suggest a solution. This uses your account quota.',
   'Usa la nube y puede generar imágenes.': 'Uses the cloud and can generate images.',
@@ -1042,15 +1042,15 @@ function settings() {
     reasoningOptions(c.reasoning_levels, selectedEffort(c)) + '</select></label>' +
     '<p class="hint" id="effort-hint" aria-live="polite">' + effortHint(selectedEffort(c), c) + '</p>' +
     btn('discover', 'Detectar modelos', 'refresh') + (models ? '<div class="subtitle">' + esc(t('Modelos locales encontrados')) + '</div>' + models : '') +
-    '<h3 class="sub">' + esc(t('Cola y autonomía')) + '</h3>' + toggle('Internet y Context7 para OpenCode', 'internet', c.internet) +
-    '<p class="hint">' + esc(t('Claude Code y Codex conservan el acceso a la nube aunque desactives esta opción.')) + '</p>' +
+    '<h3 class="sub">' + esc(t('Cola y autonomía')) + '</h3>' +
+    '<p class="hint">' + esc(t('El modelo local siempre dispone de Internet y Context7 mediante un proxy que solo alcanza sitios públicos.')) + '</p>' +
     '<div class="formrow">' + select('Proyectos locales simultáneos', 'parallel', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], c.parallel) +
     select('Si un proyecto se bloquea', 'after_block', [['next', 'Seguir con el siguiente de la cola'], ['stop', 'Detener la cola']], c.after_block) + '</div>' +
     select('Supervisor de escalado', 'escalate', [['', 'Desactivado (sin escalado)'], ['claude', 'Claude Code'], ['codex', 'Codex']], c.escalate) +
     '<p class="hint">' + esc(t('Si una tarea se atasca, el supervisor elegido puede consultar el proyecto y recomendar una solución. Esta consulta consume cuota de tu cuenta.')) +
     '</p><button class="primary">' + esc(t('Guardar configuración')) + '</button><div class="err"></div></form><section class="card">' + heading('Diagnóstico') + '<dl>' +
     Object.entries(S.deps).map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd class="' + (v ? 'green' : 'amber') + '">' + esc(t(v ? 'Detectado' : 'Ausente')) + '</dd></div>').join('') +
-    '<div><dt>Context7</dt><dd class="' + (c.internet ? 'green' : 'amber') + '">' + esc(t(!c.internet ? 'Desactivado' : S.context7 ? 'Con clave' : 'Anónimo')) +
+    '<div><dt>Context7</dt><dd class="green">' + esc(t(S.context7 ? 'Con clave' : 'Anónimo')) +
     '</dd></div><div><dt>' + esc(t('Pantalla virtual')) + '</dt><dd class="' + (S.display ? 'green' : 'amber') + '">' + esc(t(S.display ? 'Preparada' : 'Ejecuta ./custodia display')) +
     '</dd></div></dl><div class="subtitle">' + esc(t('Agentes de documentación')) + '</div><dl>' +
     ['claude', 'codex'].map((a) => '<div><dt>' + agentName[a] + '</dt><dd class="' + (S.agents[a] ? 'green' : 'amber') + '">' + esc(t(S.agents[a] ? 'Disponible' : 'No instalado')) + '</dd></div>').join('') +
@@ -1066,7 +1066,7 @@ function help() {
         ['shield', 'Check progress', 'For manual and SDD plans, Custodia runs checks offline on temporary copies. A separate session reviews each delivery. Progress counts the weight of approved tasks, including the final audit in SDD.'],
         ['gear', 'Adjust local reasoning', 'Choose Adaptive in Settings → Local inference → Reasoning to request Low, High or Extra high for each attempt by weight, visual work, failures, rejections and review type. The help below the selector shows the scale your profile supports. The next attempt uses the new setting. View session shows the requested level and why.'],
         ['refresh', 'Investigate a delay', 'Open Activity → Errors and check the project history for retries or QA rejections. Custodia can resume a saved session or open a new one. Independent SDD tasks can proceed while another task waits.'],
-        ['lock', 'Control network access', 'Agents run in Bubblewrap. The Internet setting applies to OpenCode. Claude Code and Codex can send project content to cloud services and renew account credentials. For local inference only, choose OpenCode and keep escalation off.'],
+        ['lock', 'Understand network access', 'Agents run in Bubblewrap and reach the Internet through a proxy limited to public sites. The local model can send project content to those sites, so keep secrets out of the project. Claude Code and Codex also send content to their provider and renew account credentials. To run inference only on your machine, choose OpenCode and keep escalation off. Independent checks have no network.'],
       ]
     : [
         ['pen', 'Elegir un plan', 'En Nuevo proyecto, elige Documentar con un agente para crear una especificación o Plan manual para escribir las tareas. La documentación puede arrancar al crear el proyecto. La implementación empieza en pausa.'],
@@ -1075,7 +1075,7 @@ function help() {
         ['shield', 'Comprobar el avance', 'En planes manuales y SDD, Custodia ejecuta las pruebas sin red en copias temporales. Otra sesión revisa cada entrega. El porcentaje cuenta el peso de las tareas aprobadas, incluida la auditoría final de SDD.'],
         ['gear', 'Ajustar el razonamiento local', 'Elige Adaptativo en Configuración → Inferencia local → Razonamiento para pedir Bajo, Alto o Muy alto en cada intento según el peso, el trabajo visual, los fallos, los rechazos y el tipo de revisión. La ayuda bajo el selector muestra la escala que admite tu perfil. El cambio se aplica al siguiente intento. En Ver sesión encontrarás el nivel solicitado y el motivo.'],
         ['refresh', 'Investigar una demora', 'Abre Actividad → Errores y busca reintentos o rechazos de QA en el historial del proyecto. Custodia puede retomar una sesión guardada o abrir otra. En SDD, las tareas independientes pueden avanzar mientras otra espera.'],
-        ['lock', 'Controlar el acceso a la red', 'Los agentes trabajan en Bubblewrap. La opción de Internet se aplica a OpenCode. Claude Code y Codex pueden enviar contenido a la nube y renovar credenciales. Para usar solo el modelo local, elige OpenCode y deja desactivado el escalado.'],
+        ['lock', 'Conocer el acceso a la red', 'Los agentes trabajan en Bubblewrap y salen a Internet por un proxy que solo alcanza sitios públicos. El modelo local puede enviar contenido del proyecto a esos sitios: mantén los secretos fuera del proyecto. Claude Code y Codex envían además contenido a su proveedor y renuevan credenciales. Para que la inferencia sea solo local, elige OpenCode y deja desactivado el escalado. Las comprobaciones independientes no tienen red.'],
       ];
   return '<section class="card guide">' + items.map(([i, title, v]) =>
     '<article><span class="ico">' + icon(i, 20) + '</span><div><h3>' + esc(title) + '</h3><p>' + esc(v) + '</p></div></article>').join('') + '</section>';

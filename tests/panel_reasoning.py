@@ -84,7 +84,7 @@ def effort_project(office):
 def check(width, language):
     with tempfile.TemporaryDirectory() as name:
         root = Path(name)
-        conf = dict(DEFAULT, internet=False, reasoning_effort="off", reasoning_levels=["off", "low", "high", "xhigh"])
+        conf = dict(DEFAULT, reasoning_effort="off", reasoning_levels=["off", "low", "high", "xhigh"])
         office = PanelOffice(root, root / ".state", conf)
         office.models = [
             dict(model="local/" + level, endpoint=conf["endpoint"], reasoning_levels=[level], source="Demo")

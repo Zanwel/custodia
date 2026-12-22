@@ -1,5 +1,6 @@
 """Salida a Internet de los agentes: destinos permitidos, proxy y pasarela de Context7."""
 
+import contextlib
 import json
 import socket
 import tempfile
@@ -10,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from core import net, sandbox
-from core.common import DEFAULT, Fault, context7_secret
+from core.common import DEFAULT, Fault, context7_secret, validate
 
 
 class Upstream(BaseHTTPRequestHandler):
@@ -121,7 +122,7 @@ class Services(unittest.TestCase):
 
 class Profile(unittest.TestCase):
     def test_online_profile(self):
-        conf = dict(DEFAULT, internet=True, vision=True)
+        conf = dict(DEFAULT, vision=True)
         prof = sandbox.profile(conf)
         rules = {(r["action"], r["effect"]) for r in prof["permissions"]}
         self.assertIn(("context7_*", "allow"), rules)
@@ -133,6 +134,18 @@ class Profile(unittest.TestCase):
         self.assertEqual(prof["compaction"], dict(auto=True))
         model = next(iter(prof["providers"]["ninfer"]["models"].values()))
         self.assertEqual(model["capabilities"]["input"], ["text", "image"])
+
+    def test_sessions_always_get_the_proxy(self):
+        """SPEC-027: una sesión validada arranca el proxy. Solo una prueba puede quitarlo en memoria."""
+        for conf, expected in ((validate(DEFAULT), 1), (dict(DEFAULT, internet=False), 0)):
+            with (self.subTest(expected=expected), tempfile.TemporaryDirectory() as d,
+                  patch("core.sandbox.gateway", return_value=contextlib.nullcontext(Path(d))),
+                  patch("core.sandbox.net.services", return_value=contextlib.nullcontext()) as services,
+                  patch("core.sandbox.isolated", return_value=["true"]), patch("core.sandbox.run"),
+                  patch("core.sandbox.context7_secret", return_value={})):
+                conf = dict(conf, rotate=1000)
+                sandbox.invoke(Path(d), Path(d) / "x.jsonl", conf, "Encargo", "T001", threading.Event())
+                self.assertEqual(services.call_count, expected)
 
     def test_offline_profile(self):
         prof = sandbox.profile(dict(DEFAULT, internet=False))

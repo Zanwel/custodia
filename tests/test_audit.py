@@ -13,7 +13,7 @@ from test_core import Base, repo, sample, write_spec
 
 from core import agents, sandbox, spec
 from core.common import BASE, DEFAULT, Fault, Occupied, git, lock, now
-from core.office import Office, checkpoint
+from core.office import Office, checkpoint, nudge, receipt_prompt
 
 
 class CloudLimits(Base):
@@ -36,6 +36,63 @@ class CloudLimits(Base):
                 self.assertEqual(out["result"], "RETRY")
                 self.assertIn("ninguna acción nueva", out["note"])
         self.assertEqual(limits, [(1500, 3600, None)] * 2)
+
+
+class Network(Base):
+    """SPEC-027 FR-001: cada encargo del modelo local indica que tiene Internet."""
+
+    def prompts(self, results):
+        seen = []
+        results = iter(results)
+
+        def invoke(work, log, conf, prompt, key, *args, **kwargs):
+            seen.append(prompt)
+            step = next(results)
+            return step(work) if callable(step) else step
+
+        return seen, patch("core.office.sandbox.invoke", side_effect=invoke)
+
+    def test_development_and_saved_session(self):
+        pid = self.create()
+        silent = dict(result="SILENT", session="ses_prueba", note="Sin recibo")
+        seen, fake = self.prompts([silent, silent])
+        with fake:
+            self.assertTrue(self.o.cycle())
+            task = self.item(pid)["tasks"][0]
+            self.assertEqual((task["session"], bool(task["resume"])), ("ses_prueba", True))
+            task["retry"] = 0
+            self.assertTrue(self.o.cycle())
+        self.assertIn("Desarrollador.", seen[0])
+        self.assertNotIn("Desarrollador.", seen[1])
+        for prompt in seen:
+            self.assertIn("Tienes Internet", prompt)
+            self.assertNotIn("No hay acceso a Internet", prompt)
+
+    def test_local_documentation(self):
+        self.o.change(dict(action="create", name="Plan", folder="plan", mode="spec",
+                           agent="opencode", prompt="crear", start=True))
+
+        def broken(work):
+            return dict(result="OK", session="ses_doc")
+
+        seen, fake = self.prompts([broken, broken])
+        with fake:
+            self.assertTrue(self.o.cycle())
+            self.assertTrue(self.o.cycle())
+        self.assertIn("PETICIÓN DEL USUARIO", seen[0])
+        self.assertNotIn("PETICIÓN DEL USUARIO", seen[1])
+        for prompt in seen:
+            self.assertIn("Tienes Internet", prompt)
+            self.assertNotIn("deja en /work las dependencias", prompt)
+
+    def test_continuation_and_receipt(self):
+        project = dict(name="Uno", mode="plan", goal="g", check="true", head="abc")
+        for phase in ("DEV", "FIX", "QA"):
+            task = dict(id="T001", title="t", accept="a", phase=phase, note="", check="true")
+            with self.subTest(phase=phase):
+                self.assertIn("Tienes Internet", nudge(project, task, "SILENT", ""))
+                self.assertNotIn("Tienes Internet", nudge(project, task, "SILENT", "", False))
+                self.assertNotIn("Internet", receipt_prompt(task, "OK"))
 
 
 class Review(Base):

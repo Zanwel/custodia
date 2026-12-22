@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 3.0.0 · 2026-12-22
+
+- Incremento: MAJOR
+- Especificaciones: SPEC-027
+
+- [SPEC-027](specs/027-internet-permanente/spec.md) mantiene siempre el acceso a Internet del modelo local. `a6eeffe` retira la opción **Internet y Context7 para OpenCode** del panel, de `motor.json` y de la acción `configure`, e indica la red en el encargo de documentación con OpenCode y al continuar una sesión. Es incompatible para quien la tuviera desactivada: sus sesiones locales vuelven a salir por el proxy, que solo alcanza sitios públicos. Las comprobaciones independientes siguen sin red.
+
 ## 2.10.1 · 2026-12-22
 
 - Incremento: PATCH

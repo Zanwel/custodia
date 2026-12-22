@@ -35,6 +35,10 @@ async function check(browser) {
   };
   await go('gear');
   assert.equal(await select.inputValue(), 'off');
+  assert.equal(await locate('[name=internet]').count(), 0);
+  assert.ok((await locate('#settings').innerText()).includes(en ? 'always has Internet access' : 'siempre dispone de Internet'));
+  const context7 = locate('#page dl > div').filter({ has: page.getByText('Context7', { exact: true }) }).locator('dd');
+  assert.match(await context7.innerText(), en ? /^(With key|Anonymous)$/ : /^(Con clave|Anónimo)$/);
   await select.press('ArrowUp');
   assert.equal(await select.inputValue(), 'adaptive');
   assert.ok((await hint.innerText()).includes(en ? 'Local documentation · Disabled' : 'Documentación local · Desactivado'));
@@ -45,6 +49,7 @@ async function check(browser) {
   await page.waitForFunction(() => S.config.reasoning_policy === 'adaptive' && S.config.reasoning_effort === 'off');
   await go('help');
   const guide = await locate('.guide').innerText();
+  assert.ok(guide.includes(en ? 'The local model can send project content' : 'El modelo local puede enviar contenido del proyecto'));
   assert.ok(guide.includes(en ? 'Low, High or Extra high for each attempt' : 'Bajo, Alto o Muy alto en cada intento'));
   assert.ok(!guide.includes(en ? 'start on Low' : 'empezar en Bajo'));
   await go('home');
