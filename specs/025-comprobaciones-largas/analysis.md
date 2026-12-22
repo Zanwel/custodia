@@ -56,6 +56,14 @@ Ronda 2 de revisión:
 | R2-02 | FR-002 y FR-003 incluyen la excepción del recibo emitido |
 | R2-03 | «Fuera de alcance» aclara que la documentación con OpenCode comparte el vigilante |
 
+Ronda 3 de revisión, aprobada con tres hallazgos que no bloquean:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| R3-01 | T003 guarda las medidas junto al primer checkpoint. El plan registra la pérdida de los avisos tras un corte abrupto |
+| R3-02 | FR-001 y FR-002 aclaran que la excepción dura mientras el recibo sea lo último emitido |
+| R3-03 | Los dos archivos figuran en la tabla de componentes del plan |
+
 En la ronda 1 se corrigieron además las órdenes de validación de `tasks.md`, que no encontraban los módulos de apoyo de las pruebas.
 
 ## Resultado

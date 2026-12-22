@@ -47,8 +47,8 @@ Un prototipo del apartado 1 del diseño repitió las sondas. Los dos trabajos do
 | --- | --- |
 | `core/sandbox.py` | `Reply`, `Watchdog`, `run` y `check`. Constantes `WAIT_CAP`, `CHECK_SILENCE` y `CHECK_CAP` |
 | `core/office.py` | `valid_checked`, `reusable_check`, `check_delivery`, `execute`, `finish`, la acción `edit`, `brief`, `nudge`, `QA_ORDER` y `TOOLS_ORDER` |
-| `tests/test_core.py`, `tests/test_transport.py`, `tests/test_audit.py`, `tests/test_qa_recovery.py`, `tests/test_long_checks.py` (nuevo) | Pruebas de cada criterio |
-| `docs/architecture/recovery.md`, `docs/architecture/orchestration.md`, `docs/integrations/coding-agents.md`, `docs/reference/agent-environment.md`, `docs/development/testing.md`, `docs/development/validation.md` | Límites, reutilización, herramientas y registro de la validación |
+| `tests/test_core.py`, `tests/test_transport.py`, `tests/test_audit.py`, `tests/test_qa_recovery.py`, `tests/test_qa_copies.py`, `tests/test_long_checks.py` (nuevo) | Pruebas de cada criterio |
+| `docs/architecture/recovery.md`, `docs/architecture/orchestration.md`, `docs/integrations/coding-agents.md`, `docs/reference/agent-environment.md`, `docs/reference/glossary.md`, `docs/development/testing.md`, `docs/development/validation.md` | Límites, reutilización, herramientas y registro de la validación |
 
 ## Diseño propuesto
 
@@ -178,6 +178,7 @@ El turno conserva el bloqueo del repositorio durante la comprobación y el check
 ## Recuperación
 
 - Un corte durante la comprobación deja el checkpoint guardado. `recover` lo adopta por su etiqueta y su padre, y la entrega vuelve a verificarse. Si el usuario cambió archivos a la vez y ya había un segundo checkpoint, el HEAD no se adopta y se aplica el bloqueo actual por cambios externos.
+- Las medidas de crecimiento y de imágenes se guardan en el registro del turno junto al primer checkpoint, y `finish` las usa si falla un paso posterior. Un corte abrupto durante la comprobación pierde esos avisos, que son informativos, pero no el trabajo.
 - Un reinicio durante QA conserva la evidencia y la revisión se repite.
 - Evaluar `reusable_check` varias veces no tiene efectos. Si caduca durante la revisión, la comprobación se ejecuta.
 - Un fallo del primer checkpoint tiene el mismo tratamiento que hoy el del único.

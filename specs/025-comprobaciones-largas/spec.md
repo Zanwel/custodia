@@ -66,8 +66,8 @@ El problema 1 ya cuesta una suite completa por corte. El 2 bloquearía el proyec
 
 ## Requisitos funcionales
 
-- **SPEC-025-FR-001** (MUST) El tiempo en que una sesión de OpenCode está en estado «herramienta» no cuenta para el límite de 40 minutos sin acciones nuevas, salvo que la sesión ya haya emitido un recibo.
-- **SPEC-025-FR-002** (MUST) Mientras OpenCode espera trabajos en segundo plano anunciados con `background_wait`, salvo que la sesión ya haya emitido un recibo, el límite sin pedir nada al modelo es de 4 horas en lugar de 60 minutos. Al terminar la espera, el límite de 60 minutos se cuenta desde ese momento.
+- **SPEC-025-FR-001** (MUST) El tiempo en que una sesión de OpenCode está en estado «herramienta» no cuenta para el límite de 40 minutos sin acciones nuevas, salvo mientras lo último que emitió la sesión sea un recibo.
+- **SPEC-025-FR-002** (MUST) Mientras OpenCode espera trabajos en segundo plano anunciados con `background_wait`, salvo que lo último que emitió la sesión sea un recibo, el límite sin pedir nada al modelo es de 4 horas en lugar de 60 minutos. Al terminar la espera, el límite de 60 minutos se cuenta desde ese momento.
 - **SPEC-025-FR-003** (MUST) El tiempo de la espera definida en FR-002, con la misma excepción, no cuenta para el relevo de la sesión a las dos horas.
 - **SPEC-025-FR-004** (MUST) Una sesión sin peticiones, eventos ni CPU de sus herramientas se corta a los 15 minutos, también durante una espera en segundo plano. La CPU del propio OpenCode no cuenta como actividad. La de los procesos hijos ya terminados de una herramienta sí.
 - **SPEC-025-FR-005** (MUST) Una comprobación se corta tras 60 minutos sin salida nueva o tras 4 horas en total, con un motivo distinto para cada caso. Se conserva el corte a los 15 minutos sin salida ni CPU.
