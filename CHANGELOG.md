@@ -9,7 +9,7 @@ La versión del producto sigue la [regla de versionado](specs/workflow.md#versio
 - Incremento: MINOR
 - Especificaciones: SPEC-028
 
-- [SPEC-028](specs/028-creacion-guiada/spec.md) rediseña el alta de proyectos y la documentación que generan los agentes. `577e4d8` da al agente los límites del modelo local que implementará, un mapa del repositorio y el plan previo, y rechaza la documentación con huecos de decisión. `8241e31` permite ampliar un proyecto que ya existe sin perder las tareas aprobadas, cancelar la ampliación, repasar la documentación antes de importarla y medir el avance por hitos. `b288fdc` cambia el alta por un asistente con dos puntos de partida, **Proyecto nuevo** y **Ampliar un proyecto**, y muestra en la ficha lo que el agente ha supuesto. El repaso añade una sesión del agente por documentación, que con Claude Code o Codex consume cuota.
+- [SPEC-028](specs/028-creacion-guiada/spec.md) rediseña el alta de proyectos y la documentación que generan los agentes. `577e4d8` da al agente los límites del modelo local que implementará, un mapa del repositorio y el plan previo, y rechaza la documentación con huecos de decisión. `8241e31` permite ampliar un proyecto que ya existe sin perder las tareas aprobadas, cancelar la ampliación, repasar la documentación antes de importarla y medir el avance por hitos. `b288fdc` cambia el alta por un asistente con dos puntos de partida, **Proyecto nuevo** y **Ampliar un proyecto**, y muestra en la ficha lo que el agente ha supuesto. `16753f1` retira para siempre los identificadores de un plan manual sustituido y evita que un archivo especial del proyecto detenga el examen. El repaso añade una sesión del agente por documentación, que con Claude Code o Codex consume cuota.
 
 ## 3.0.0 · 2026-12-22
 
