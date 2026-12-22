@@ -13,7 +13,7 @@ El asistente **Nuevo proyecto** tiene tres pasos: **Punto de partida**, **Encarg
 
 En **Indicaciones opcionales** puedes fijar tecnologías, lo imprescindible, los límites y el estilo. Lo que no indiques lo decide el agente y lo deja escrito en los supuestos.
 
-Al ampliar una carpeta, Custodia la examina y muestra cuántos archivos tiene y en qué lenguajes. Solo te pide inicializar Git o guardar los cambios pendientes en un commit si hace falta.
+Al ampliar una carpeta, Custodia la examina y muestra cuántos archivos tiene y en qué lenguajes. Solo te pide inicializar Git o guardar los cambios pendientes en un commit si hace falta. Si la carpeta no tiene código, la documenta como un proyecto nuevo.
 
 ## Documentación con agentes
 
@@ -23,12 +23,12 @@ Quien implementa es un modelo local que no debería tener que decidir nada. Por 
 
 **Qué rechaza Custodia.** Devuelve al agente la lista de problemas si una tarea nueva:
 
-- No tiene en `spec/tasks.md` los apartados Objetivo, Leer antes, Pasos, Interfaces, Casos límite, Pruebas y Fuera de la tarea.
+- No tiene en `spec/tasks.md` los apartados Objetivo, Leer antes, Pasos, Interfaces, Casos límite, Pruebas y Fuera de la tarea, o Pasos no es una lista numerada.
 - No declara sus archivos, su comando de prueba y su hito, o pesa más de 5.
 - Contiene expresiones abiertas como «por decidir», «o similar» o «a criterio del implementador».
 - No cabe en el texto que recibirá el modelo local.
 
-También la rechaza si faltan los supuestos, si cambia algo ya aprobado, si da trabajo por hecho o si modifica archivos ajenos a la documentación. Estas reglas se aplican solo a lo que genera un agente. Una especificación importada se valida con el [contrato](../reference/managed-sdd-contract.md#validación).
+También la rechaza si faltan los supuestos, si cambia algo ya aprobado, si da trabajo por hecho, si modifica archivos ajenos a la documentación o si [sustituye un requisito](#ampliar-un-proyecto-gestionado) que no existía, por otro de menor prioridad o que todavía cita una tarea pendiente. Estas reglas se aplican solo a lo que genera un agente. Una especificación importada se valida con el [contrato](../reference/managed-sdd-contract.md#validación).
 
 **El repaso.** Cuando la documentación es válida por primera vez, la ficha muestra **Repasando**: otra sesión del mismo agente la relee como si fuera el modelo local y cierra los huecos que encuentre. Con Claude Code o Codex, el repaso también consume cuota. Hasta que termina no se importa el plan ni se guarda el commit.
 
@@ -60,7 +60,7 @@ Si Custodia pide **Releer especificación**, los documentos cambiaron después d
 2. Indica la carpeta que contiene `spec/custodia.json` y completa el alta. También puedes usar `custodia add RUTA --mode spec` sin indicar agente.
 3. Revisa las tareas importadas. La implementación queda en pausa hasta que pulses **Poner en cola**.
 
-Se acepta `"done": true` en una tarea como trabajo previo al importar y al documentar una carpeta que Custodia no gestionaba, solo si la marca ya estaba en el manifiesto. Revisa esas marcas antes del alta. La ficha distingue el trabajo adoptado del aprobado por QA. En un plan generado por un agente, en una relectura o tras una intervención del supervisor, esa marca se ignora. La auditoría final siempre requiere una comprobación propia.
+Se acepta `"done": true` en una tarea como trabajo previo en tres casos: al importar, al documentar una carpeta que Custodia no gestionaba y al ampliar un proyecto de vigilancia. En los dos últimos, solo si la marca ya estaba en el manifiesto. Revisa esas marcas antes del alta. La ficha distingue el trabajo adoptado del aprobado por QA. Si el agente que documenta añade la marca, Custodia rechaza la documentación. En una relectura o tras una intervención del supervisor, la marca se ignora. La auditoría final siempre requiere una comprobación propia.
 
 ## Releer una especificación
 

@@ -173,7 +173,7 @@ Añade un proyecto en pausa. Si el nombre ya existe (sin distinguir mayúsculas)
 | `init` | Inicializa Git si la carpeta existente no lo tiene. Mismos valores que `display` | `Office.prepare` |
 | `baseline` | Guarda los cambios pendientes en un commit de partida. Mismos valores que `display` | `Office.prepare` |
 
-Sin agente, `spec` exige que la carpeta contenga una especificación válida. Consulta el [contrato `custodia-sdd/1`](managed-sdd-contract.md) y la [guía SDD](../guides/spec-driven-development.md).
+Con agente, una carpeta existente que contiene código se documenta como ampliación, y las demás, como proyecto nuevo. Sin agente, `spec` exige que la carpeta contenga una especificación válida. Consulta el [contrato `custodia-sdd/1`](managed-sdd-contract.md) y la [guía SDD](../guides/spec-driven-development.md).
 
 ### Campos de tarea
 
