@@ -83,6 +83,8 @@ Tras un dictamen favorable, `reusable_check` evita repetir el comando si la evid
 
 El historial lo indica con «Comprobación reutilizada», el nombre del registro original y su duración. Si falta una condición, el comando se ejecuta como siempre. Las comprobaciones cortas se repiten porque la segunda ejecución ayuda a detectar pruebas inestables.
 
+El encargo y las continuaciones de esa revisión avisan de que el comando completo ya pasó y piden pruebas focalizadas en lugar de repetirlo. El revisor sigue obligado a ejecutar comandos: un `OK` sin ellos se rechaza.
+
 La evidencia no identifica los archivos que Git ignora, como las dependencias instaladas. La caducidad y la auditoría final acotan ese riesgo.
 
 ## Aviso de crecimiento del repositorio

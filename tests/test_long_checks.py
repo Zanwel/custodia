@@ -10,6 +10,7 @@ from test_core import Base, job
 
 from core import office, sandbox
 from core.common import VERSION, Fault, git, now
+from core.office import brief, nudge
 
 FIELDS = {"head", "command", "display", "version", "at", "ms", "log"}
 
@@ -279,7 +280,39 @@ class Reuse(Turns):
         with patch("core.office.sandbox.invoke", side_effect=lambda *args, **kwargs: (
                 (self.work / "ajeno.txt").write_text("usuario"), dict(result="OK", session="s", note="Listo"))[1]):
             self.o.cycle()
-        self.assertNotEqual(self.task["status"], "done")
+        self.assertEqual(self.task["status"], "blocked")
+        self.assertFalse(any("reutilizada" in text for text in self.events()))
+
+
+class Notice(Turns):
+    """T005: aviso al revisor en el encargo y en la continuación."""
+
+    def prompts(self):
+        return (brief(self.project, self.task, False), nudge(self.project, self.task, "SILENT", "Sin recibo"),
+                nudge(self.project, self.task, "RETRY", "Corte"))
+
+    def test_the_notice_follows_the_evidence(self):
+        self.turn()
+        notice = "Custodia ya superó el comando de comprobación completo sobre este mismo commit"
+        for prompt in self.prompts():
+            self.assertNotIn(notice, prompt)
+        self.task["checked"]["ms"] = 43 * 60_000
+        for prompt in self.prompts():
+            for phrase in (notice + " (43 min)", "No lo repitas entero", "pruebas focalizadas del criterio"):
+                self.assertIn(phrase, prompt)
+        self.task["audit"] = True
+        for prompt in self.prompts():
+            self.assertNotIn(notice, prompt)
+
+    def test_the_session_receives_it(self):
+        self.turn()
+        self.task["checked"]["ms"] = 43 * 60_000
+        prompts = []
+        with patch("core.office.sandbox.invoke", side_effect=lambda work, log, conf, prompt, *args, **kwargs: (
+                prompts.append(prompt), dict(result="OK", session="s", note="Listo"))[1]):
+            self.o.cycle()
+        self.assertIn("Custodia ya superó", prompts[0])
+        self.assertEqual(self.task["status"], "done")
 
 
 class Validation(unittest.TestCase):

@@ -64,7 +64,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T005 — Avisar al revisor de la comprobación ya superada
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-025-FR-010
 - Criterios asociados: SPEC-025-AC-012
 - Dependencias: T004
@@ -93,7 +93,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T007 — Validar el conjunto y registrar los límites
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-025-FR-005, SPEC-025-FR-007, SPEC-025-FR-009, SPEC-025-NFR-001
 - Criterios asociados: SPEC-025-AC-007, SPEC-025-AC-009, SPEC-025-AC-014
 - Dependencias: T001, T002, T003, T004, T006

@@ -796,6 +796,19 @@ def reusable_check(p, t):
     return value if same and value["ms"] >= REUSE_MIN and 0 <= now() - value["at"] <= REUSE_AGE else None
 
 
+def reuse_order(p, t):
+    """Aviso al revisor de que el comando completo ya pasó sobre este commit, o una cadena vacía."""
+    value = reusable_check(p, t)
+    if not value:
+        return ""
+    return (
+        f"Custodia ya superó el comando de comprobación completo sobre este mismo commit "
+        f"({value['ms'] // 60000} min). No lo repitas entero, salvo que el criterio exija una evidencia que esa "
+        "ejecución no cubre. Donde se te pida ejecutar la comprobación, usa pruebas focalizadas del criterio y de "
+        "las regresiones probables.\n"
+    )
+
+
 def brief(p, t, online, memory="", context="", display=False, vision=False):
     phase = t["phase"]
     watch = p.get("mode") == "watch"
@@ -887,7 +900,7 @@ Comando de comprobación: {check}
 Base Git: {p["head"]}. Fase: {phase}.
 Continuidad o defecto anterior: {note}.
 {specs}{network}
-{QA_ORDER if phase == "QA" else ""}{TOOLS_ORDER}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
+{QA_ORDER if phase == "QA" else ""}{reuse_order(p, t)}{TOOLS_ORDER}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
 No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
 grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.
@@ -930,7 +943,7 @@ def nudge(p, t, kind, note):
         verdict = QA_TASK_VERDICT + " " + QA_METHOD + "\n"
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {instruction.format(note=stream.clean(note, 1800))}{repeat}
-{verdict}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
+{verdict}{reuse_order(p, t)}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
 
 
 def receipt_prompt(t, outcome):
