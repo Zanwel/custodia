@@ -88,22 +88,60 @@ const EN = {
   'Seguir con el siguiente de la cola': 'Continue with the next one', 'Detener la cola': 'Stop the queue',
   'Supervisor de escalado': 'Escalation supervisor', 'Desactivado (sin escalado)': 'Off (no escalation)',
   'Agentes de documentación': 'Documentation agents', 'Disponible': 'Available', 'No instalado': 'Not installed',
+  'Proyecto nuevo': 'New project', 'Ampliar un proyecto': 'Extend a project', 'Importar una especificación': 'Import a specification',
+  'Describe una idea. Un agente la documenta al detalle y el modelo local la implementa.':
+    'Describe an idea. An agent documents it in detail and the local model implements it.',
+  'Añade una funcionalidad a un proyecto que ya existe, lo gestione Custodia o no.':
+    'Add a feature to an existing project, whether or not Custodia manages it.',
+  'La carpeta ya contiene un spec/custodia.json válido.': 'The folder already contains a valid spec/custodia.json.',
+  'Punto de partida': 'Starting point', 'Encargo': 'Request', 'Otras formas de empezar': 'Other ways to start', 'Proyecto': 'Project',
+  'Elige un proyecto': 'Choose a project', 'Otra carpeta…': 'Another folder…',
+  'Para ampliar un proyecto en marcha, páusalo antes.': 'To extend a running project, pause it first.',
+  'Carpeta del proyecto': 'Project folder', 'Inicializar Git en la carpeta': 'Initialise Git in the folder',
+  '¿Qué quieres construir?': 'What do you want to build?', '¿Qué quieres añadir?': 'What do you want to add?',
+  'Qué hace, para quién es y cómo se usa. Cuanto más concretes, menos tendrá que suponer el agente.':
+    'What it does, who it is for and how it is used. The more specific you are, the less the agent has to assume.',
+  'Qué debe hacer la funcionalidad, dónde aparece y qué debe seguir igual.':
+    'What the feature must do, where it appears and what must stay the same.',
+  'Indicaciones opcionales': 'Optional guidance', 'Tecnologías': 'Technologies', 'Imprescindible': 'Must have', 'Límites': 'Limits', 'Estilo': 'Style',
+  'Motor, lenguaje o bibliotecas que debe usar': 'Engine, language or libraries to use',
+  'Lo que no puede faltar en el resultado': 'What the result cannot do without',
+  'Lo que no quieres o no se puede tocar': 'What you do not want or must not be touched',
+  'Aspecto, tono, referencias, idiomas': 'Look, tone, references, languages',
+  'Sigue AGENTS.md y la documentación del proyecto. Completa el siguiente trabajo pendiente de su plan.':
+    'Follow AGENTS.md and the project documentation. Complete the next pending work in its plan.',
+  'El agente deja por escrito cada decisión. Custodia rechaza la documentación con huecos y pide al agente un repaso en otra sesión, que con Claude Code o Codex también consume cuota. La implementación no empieza hasta que pulses Poner en cola.':
+    'The agent writes down every decision. Custodia rejects documentation with gaps and asks the agent for a review in another session, which also uses quota with Claude Code or Codex. Implementation does not start until you click Add to queue.',
+  'Empezar a documentar ahora': 'Start documenting now', 'Atrás': 'Back', 'Siguiente': 'Next', 'Documentar la ampliación': 'Document the extension',
+  'Guardar como borrador': 'Save as draft', 'El agente recibirá': 'The agent will receive',
+  'Tu petición, tus indicaciones y la lista de decisiones que debe cerrar': 'Your request, your guidance and the list of decisions it must settle',
+  'Un mapa del repositorio': 'A map of the repository', 'El plan actual': 'The current plan', 'tareas completadas': 'tasks completed',
+  'Los límites del modelo local que implementará': 'The limits of the local model that will implement it',
+  'archivo': 'file', 'archivos': 'files', 'tarea': 'task', 'con pruebas': 'with tests', 'sin pruebas': 'no tests', 'sin Git': 'no Git', 'con cambios sin confirmar': 'uncommitted changes',
+  'La carpeta no existe.': 'The folder does not exist.', 'La carpeta no contiene spec/custodia.json.': 'The folder does not contain spec/custodia.json.',
+  'Ampliación guardada como borrador': 'Extension saved as a draft', 'Añadir funcionalidad': 'Add feature',
+  'Cancelar ampliación': 'Cancel extension', 'Ampliación cancelada': 'Extension cancelled', 'Ampliación': 'Extension',
+  'El proyecto volverá al plan que tenía. El borrador se conserva en Git, en un stash o en un commit anterior.':
+    'The project will go back to its previous plan. The draft is kept in Git, in a stash or in an earlier commit.',
+  'Cierre': 'Closing', 'Tareas completadas del plan anterior': 'Completed tasks from the previous plan',
+  'Lo que el agente ha supuesto': 'What the agent assumed', 'requisito': 'requirement', 'requisitos': 'requirements',
+  'decisión': 'decision', 'decisiones': 'decisions', 'hito': 'milestone', 'hitos': 'milestones',
+  'avisos': 'warnings', 'Petición': 'Request', 'Qué debe implementar el agente': 'What the agent must implement',
+  'Qué resultado concreto debe comprobar el revisor': 'Which concrete result the reviewer must check', 'Mi proyecto': 'My project',
+  'Opcional · sustituye al comando general': 'Optional · replaces the general command',
+  'Qué quieres construir y con qué tecnologías': 'What you want to build and with which technologies',
+  'Editar próxima tarea': 'Edit next task', 'Ampliar el plan': 'Extend the plan',
+  'Las tareas aparecerán al validar la documentación.': 'Tasks will appear once the documentation is valid.',
   'Cancelar': 'Cancel', 'Cerrar': 'Close', 'Guardar cambios': 'Save changes', 'Añadir al plan': 'Add to plan',
-  '¿Cómo quieres trabajar?': 'How do you want to work?', 'Documentar con un agente': 'Document with an agent',
-  'Un agente escribe la especificación SDD completa y Custodia crea las tareas.':
-    'An agent writes the full SDD specification and Custodia creates the tasks.',
   'Vigilar un proyecto': 'Watch a project', 'El agente sigue el plan existente y puede actualizar el seguimiento.':
     'The agent follows the existing plan and may update tracking documents.', 'Plan manual': 'Manual plan',
   'Escribes tú las tareas y sus criterios.': 'You write the tasks and their criteria.', 'Ubicación': 'Location',
   'Carpeta nueva': 'New folder', 'Carpeta existente': 'Existing folder', 'Carpeta superior': 'Parent folder',
-  'Nombre de la carpeta': 'Folder name', 'Ruta absoluta': 'Absolute path', 'Examinar': 'Inspect', 'Nombre': 'Name',
-  '¿Quién documenta?': 'Who documents it?', 'Describe el proyecto': 'Describe the project',
-  'Qué quieres construir: juego, aplicación, público, estilo, plataformas, tecnologías preferidas…':
-    'What you want to build: game, app, audience, style, platforms, preferred technologies…',
-  'Empezar a documentar al crear': 'Start documenting on create', 'Instrucciones para el agente': 'Instructions for the agent',
+  'Nombre de la carpeta': 'Folder name', 'Examinar': 'Inspect', 'Nombre': 'Name',
+  '¿Quién documenta?': 'Who documents it?',
+  'Instrucciones para el agente': 'Instructions for the agent',
   'Archivo de progreso (opcional)': 'Progress file (optional)', 'Comando de validación (opcional)': 'Validation command (optional)',
   'Objetivo del proyecto': 'Project goal', 'Pantalla virtual y GPU para navegadores con WebGL': 'Virtual display and GPU for WebGL browsers',
-  'Inicializar Git si la carpeta no lo tiene': 'Initialise Git if the folder has none',
   'Guardar los cambios actuales en un commit de partida': 'Save current changes in a starting commit',
   'Crear en pausa': 'Create paused', 'Crear y documentar': 'Create and document', 'Tarea': 'Task', 'Entrega': 'Deliverable',
   'Criterio de aceptación': 'Acceptance criteria', 'Prueba específica de esta tarea': 'Task-specific test',
@@ -114,7 +152,7 @@ const EN = {
   'Al cambiar de agente se abre una sesión nueva con el encargo y las instrucciones anteriores.':
     'Changing agents starts a new session with the original request and previous instructions.',
   'Detener': 'Stop', 'Instrucciones adicionales (opcional)': 'Extra instructions (optional)', 'Borrador': 'Draft',
-  'Documentando': 'Documenting', 'En corrección': 'Fixing', 'Validada': 'Validated', 'Fallida': 'Failed',
+  'Documentando': 'Documenting', 'Repasando': 'Reviewing', 'En corrección': 'Fixing', 'Validada': 'Validated', 'Fallida': 'Failed',
   'Límite de uso': 'Usage limit', 'Releer especificación': 'Reload specification', 'Tiempo activo': 'Active time',
   'Tiempo en espera': 'Waiting time', 'Sesiones': 'Sessions', 'Tokens de entrada': 'Input tokens',
   'Tokens de salida': 'Output tokens', 'Errores': 'Errors', 'Restante estimado': 'Estimated remaining',
@@ -168,8 +206,6 @@ const EN = {
   'Usa el modelo local para documentar.': 'Uses the local model for documentation.',
   'Usa una ruta sin enlaces simbólicos ni carpetas ocultas.': 'Use a path without symlinks or hidden folders.',
   'Se crea un repositorio Git con un README.': 'Creates a Git repository with a README.',
-  'Para importar un spec/custodia.json válido, elige Carpeta existente y OpenCode y deja vacía la descripción.':
-    'To import a valid spec/custodia.json, choose Existing folder and OpenCode and leave the description blank.',
   'Pasos': 'Steps', 'Tiempo': 'Time', 'Estado del agente': 'Agent state',
   'Productividad': 'Productivity', 'Sin mediciones': 'No measurements', 'Medición desde': 'Measured since',
   'Aprobaciones': 'Approvals', 'Peso aprobado por hora activa': 'Approved weight per active hour',
@@ -272,13 +308,15 @@ const docStatus = {
   draft: 'Borrador', queued: 'En cola', running: 'Documentando', invalid: 'En corrección', valid: 'Validada',
   failed: 'Fallida', stopping: 'Deteniendo…',
 };
+const docLabel = (d) => (d.status === 'running' && reviewing(d) ? 'Repasando' : docStatus[d.status] || d.status);
 const phase = { DEV: 'Desarrollo', QA: 'Revisión', FIX: 'Corrección', DOCS: 'Documentación', ESCALADO: 'Escalado' };
+const reviewing = (d) => d.review === 'pending' && !d.errors?.length;
 function shown(p) {
   if (p.pause) return ['paused', 'Pausando…'];
   const d = p.doc || {};
   if (p.stage === 'docs' && d.agent) {
     if (d.status === 'stopping') return ['paused', docStatus.stopping];
-    if (d.status === 'running') return ['running', 'Documentando'];
+    if (d.status === 'running') return ['running', reviewing(d) ? 'Repasando' : 'Documentando'];
     if (['queued', 'invalid'].includes(d.status)) return ['queued', d.retry > Date.now() ? t('Reintento a las') + ' ' + hhmm(d.retry) : 'Documentación'];
     if (d.status === 'failed') return ['blocked', 'Fallida'];
     if (d.status === 'draft') return ['paused', 'Borrador'];
@@ -409,9 +447,9 @@ function liveChip(p) {
   return '<span class="chip live">' + icon('pulse', 14) + esc(t(phase[p.live.phase] || p.live.phase)) + (p.live.task && p.live.task !== p.live.phase ? ' · ' + esc(p.live.task) : '') +
     ' · ' + esc(t(p.live.state)) + '</span>';
 }
-function bar(pc) {
+function bar(pc, label = t('Progreso')) {
   if (!Number.isFinite(pc)) return '';
-  return `<div class="track" role="progressbar" aria-label="${esc(t('Progreso'))}" aria-valuenow="${pc}"><div style="width:${pc}%"></div></div>`;
+  return `<div class="track" role="progressbar" aria-label="${esc(label)}" aria-valuenow="${pc}"><div style="width:${pc}%"></div></div>`;
 }
 function hero(p) {
   if (!p)
@@ -433,7 +471,7 @@ function hero(p) {
     esc(t(p.external ? 'Supervisor externo' : docs ? 'Fase de documentación' : 'Proyecto gestionado')) + '</span>' + liveChip(p) +
     pause + '</header><div class="project-summary"><div class="project-heading"><h2>' + esc(p.name) +
     '</h2><p class="taskline" title="' + esc(title || '') + '">' +
-    (docs ? esc(agentName[p.doc.agent]) + ' · ' + esc(t(docStatus[p.doc.status] || p.doc.status))
+    (docs ? esc(agentName[p.doc.agent]) + ' · ' + esc(t(docLabel(p.doc)))
       : task ? '<b>' + esc(task.id) + '</b> ' + esc(title) : esc(t('Plan completado'))) +
     '</p></div><div class="project-progress"><div class="progresstext"><strong>' + percentage(pc) +
     '</strong><span>' + progress + '</span></div>' + bar(pc) +
@@ -526,6 +564,27 @@ function taskRows(p, tasks, mini = false) {
       '</strong></span>' + (mini ? '' : pill(x.status)) + icon('right', 16) + '</button>')
     .join('');
 }
+// Agrupa las tareas por hito. Sin hitos, la lista queda como siempre.
+function taskGroups(p, tasks) {
+  const stones = p.progress?.milestones || [];
+  if (!stones.length) return taskRows(p, tasks);
+  const known = new Set(stones.map((m) => m.id));
+  const groups = stones.map((m) => {
+    const rows = taskRows(p, tasks.filter((x) => x.milestone === m.id));
+    const title = m.id + ' · ' + m.title;
+    return rows && '<section class="milestone" data-milestone="' + esc(m.id) + '"><header><h3>' + esc(title) + '</h3><b>' + num(m.done) + ' / ' +
+      num(m.total) + ' · ' + percentage(m.percent) + '</b></header>' + bar(m.percent, title) + rows + '</section>';
+  });
+  const rest = taskRows(p, tasks.filter((x) => !known.has(x.milestone)));
+  return groups.join('') + (rest && '<section class="milestone"><header><h3>' + esc(t('Cierre')) + '</h3></header>' + rest + '</section>');
+}
+function historyList(p) {
+  if (!p.history?.length) return '';
+  return '<details class="previous"><summary>' + esc(t('Tareas completadas del plan anterior')) + ' · ' + num(p.history.length) + '</summary><ul>' +
+    p.history.map((x) => '<li>' + esc(x.id) + ' · ' + esc(x.title) + '</li>').join('') + '</ul></details>';
+}
+const extendable = (p) => !p.external && p.stage !== 'docs' && !p.live && !p.pause && ['paused', 'blocked', 'done'].includes(p.status) &&
+  !['queued', 'running'].includes(p.assist?.status);
 const heading = (title, a = '') => '<div class="heading"><h2>' + esc(t(title)) + '</h2>' + a + '</div>';
 function home() {
   const list = S.projects;
@@ -546,11 +605,12 @@ function controls(p) {
   if (p.stage === 'docs') {
     const d = p.doc;
     if (d.status === 'stopping') return '';
+    const discard = d.previous && !p.live && d.status !== 'running' ? btn('discard', 'Cancelar ampliación', '', 'muted', p.id) : '';
     const waiting = ['queued', 'invalid'].includes(d.status) && d.retry > Date.now();
     return (['queued', 'running', 'invalid'].includes(d.status)
       ? btn('stopdocs', 'Detener', 'stop', '', p.id)
       : btn('document', d.status === 'draft' ? 'Documentar' : 'Volver a documentar', 'pen', 'primary', p.id)) +
-      (waiting ? btn('document', 'Cambiar de agente', 'pen', '', p.id) + btn('now', 'Reintentar ahora', 'refresh', '', p.id) : '');
+      (waiting ? btn('document', 'Cambiar de agente', 'pen', '', p.id) + btn('now', 'Reintentar ahora', 'refresh', '', p.id) : '') + discard;
   }
   const running = p.status === 'running' || p.status === 'queued';
   let html = p.pause || (p.status === 'done' && !p.tasks.some((x) => x.status !== 'done'))
@@ -558,25 +618,35 @@ function controls(p) {
       : btn(running ? 'pause' : 'resume', running ? 'Pausar' : p.status === 'blocked' ? 'Reintentar' : 'Poner en cola',
           running ? 'pause' : 'play', running ? '' : 'primary', p.id);
   if (later(p)) html += pill('paused', t('Reintento a las') + ' ' + hhmm(later(p))) + btn('now', 'Reintentar ahora', 'refresh', '', p.id);
+  if (extendable(p)) html += btn('extend', 'Añadir funcionalidad', 'layers', '', p.id);
   if (p.mode === 'plan') html += btn('append', 'Añadir tarea', 'plus', '', p.id);
   if (p.mode === 'spec' && !p.live && p.status !== 'running') html += btn('reload', 'Releer especificación', 'book', '', p.id);
   if (!p.live && p.status !== 'running')
     html += btn('display', p.display ? 'Pantalla virtual activada' : 'Sin pantalla virtual', 'machine', '', p.id);
   return html;
 }
+const amount = (n, one, many) => num(n) + ' ' + t(n === 1 ? one : many);
+const summaryName = {
+  requirements: ['requisito', 'requisitos'], decisions: ['decisión', 'decisiones'], milestones: ['hito', 'hitos'], tasks: ['tarea', 'tareas'],
+};
 function docCard(p) {
   const d = p.doc || {};
   if (!d.agent) return '';
   const badge = { valid: 'done', failed: 'blocked', running: 'running', stopping: 'paused', draft: 'paused' };
-  return '<section class="card">' + heading('Fase de documentación', pill(badge[d.status] || 'queued', docStatus[d.status] || d.status)) +
-    '<dl><div><dt>' + esc(t('Agente')) + '</dt><dd>' + esc(agentName[d.agent]) + '</dd></div><div><dt>' + esc(t('Intentos')) + '</dt><dd>' +
+  return '<section class="card">' + heading('Fase de documentación', pill(badge[d.status] || 'queued', docLabel(d))) +
+    '<dl><div><dt>' + esc(t('Encargo')) + '</dt><dd>' + esc(t(d.kind === 'feature' ? 'Ampliación' : 'Proyecto nuevo')) + '</dd></div>' + '<div><dt>' + esc(t('Agente')) + '</dt><dd>' + esc(agentName[d.agent]) + '</dd></div><div><dt>' + esc(t('Intentos')) + '</dt><dd>' +
     num(d.attempts) + '</dd></div><div><dt>' + esc(t('Tokens de entrada')) + '</dt><dd>' + num(d.tokens_in) + '</dd></div><div><dt>' +
     esc(t('Tokens de salida')) + '</dt><dd>' + num(d.tokens_out) + '</dd></div></dl>' +
+    (d.summary ? '<p class="hint" id="docsummary">' + ['requirements', 'decisions', 'milestones', 'tasks'].map((k) =>
+      esc(amount(d.summary[k], ...summaryName[k]))).join(' · ') + '</p>' : '') +
+    (d.assumptions ? '<details class="assumptions" open><summary>' + esc(t('Lo que el agente ha supuesto')) + '</summary><pre class="soft">' +
+      esc(d.assumptions) + '</pre></details>' : '') +
     (d.errors?.length ? '<div class="subtitle">' + esc(t('Problemas de validación')) + '</div><ul class="issues">' +
       d.errors.slice(0, 12).map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul>' : '') +
-    (d.warnings?.length ? '<details><summary>' + d.warnings.length + ' avisos</summary><ul class="issues soft">' +
+    (d.warnings?.length ? '<details><summary>' + d.warnings.length + ' ' + esc(t('avisos')) + '</summary><ul class="issues soft">' +
       d.warnings.map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul></details>' : '') +
-    '<details><summary>' + esc(t('Describe el proyecto')) + '</summary><pre>' + esc(d.prompt) + (d.extra ? '\n\n' + esc(d.extra) : '') + '</pre></details>' +
+    '<details><summary>' + esc(t('Petición')) + '</summary><pre>' + [d.prompt, ...Object.keys(indications).filter((k) => d.details?.[k])
+      .map((k) => t(indications[k][0]) + ': ' + d.details[k]), d.extra].filter(Boolean).map(esc).join('\n\n') + '</pre></details>' +
     (d.note ? '<details><summary>' + esc(t('Último resultado')) + '</summary><pre>' + esc(d.note) + '</pre></details>' : '') + '</section>';
 }
 function productivityStats(data, cell) {
@@ -688,7 +758,7 @@ function detail(p) {
     esc(t('Plan de trabajo')) + '</h2><b>' + n + ' / ' + total + (pc != null ? ' · ' + percentage(pc) : '') + '</b></div>' + bar(pc) + projectRates(p) +
     '<div class="tabs">' + ['', 'pending', 'done', 'blocked'].map((k, i) =>
       btn('filter', ['Todas', 'Pendientes', 'Aprobadas', 'Bloqueadas'][i], '', filter === k ? 'isactive' : '', k)).join('') + '</div>' +
-    (taskRows(p, tasks) || empty('check', 'Sin tareas', p.stage === 'docs' ? 'Las tareas aparecerán al validar la documentación.' : 'No hay resultados para este filtro.')) +
+    (taskGroups(p, tasks) || empty('check', 'Sin tareas', p.stage === 'docs' ? 'Las tareas aparecerán al validar la documentación.' : 'No hay resultados para este filtro.')) + historyList(p) +
     '</section></div><div>' + (p.external ? '' : statsCard(p)) + (p.stage !== 'docs' && p.doc?.agent ? docCard(p) : '') +
     '<section class="card">' + heading('Último checkpoint') + '<p class="mono">' + icon('git') + ' ' + esc(p.head?.slice(0, 12) || t('Sin guardar')) + '</p>' +
     (p.check ? '<details><summary>' + esc(t('Comando de validación')) + '</summary><pre>' + esc(p.check) + '</pre></details>' : '') +
@@ -1060,7 +1130,9 @@ function settings() {
 function help() {
   const items = lang === 'en'
     ? [
-        ['pen', 'Choose a plan', 'In New project, choose Document with an agent to create a specification or Manual plan to enter tasks yourself. Documentation can start when you create the project. Implementation starts paused.'],
+        ['pen', 'Choose a starting point', 'In New project, choose New project to turn an idea into a plan, or Extend a project to add a feature to something that already exists. Other ways to start lets you import a specification, watch a project or write the plan yourself. Implementation always starts paused.'],
+        ['book', 'Get complete documentation', 'The agent receives your request, a map of the repository, the current plan and the limits of your local model. Custodia rejects tasks without steps, files, edge cases or tests, and asks for a review before importing the plan. Read What the agent assumed on the project page before you click Add to queue.'],
+        ['layers', 'Extend a project', 'Pause the project and click Add feature. Approved tasks are kept and only the new work goes into the queue. A manual plan becomes a specification and its completed tasks move to the history. Cancel extension brings back the previous plan and keeps the draft in Git.'],
         ['eye', 'Follow an existing plan', 'Watch a project follows the instructions in the repository. OpenCode can update tracking documents. Select a Markdown checklist to show progress and supply a command for independent checks.'],
         ['queue', 'Start and pause', 'Use Add to queue to start implementation. Before shutting down the local engine, click Pause and wait for Paused. Queued work can resume automatically when the engine reconnects. Use Stop for documentation.'],
         ['shield', 'Check progress', 'For manual and SDD plans, Custodia runs checks offline on temporary copies. A separate session reviews each delivery. Progress counts the weight of approved tasks, including the final audit in SDD.'],
@@ -1069,7 +1141,9 @@ function help() {
         ['lock', 'Understand network access', 'Agents run in Bubblewrap and reach the Internet through a proxy limited to public sites. The local model can send project content to those sites, so keep secrets out of the project. Claude Code and Codex also send content to their provider and renew account credentials. To run inference only on your machine, choose OpenCode and keep escalation off. Independent checks have no network.'],
       ]
     : [
-        ['pen', 'Elegir un plan', 'En Nuevo proyecto, elige Documentar con un agente para crear una especificación o Plan manual para escribir las tareas. La documentación puede arrancar al crear el proyecto. La implementación empieza en pausa.'],
+        ['pen', 'Elegir un punto de partida', 'En Nuevo proyecto, elige Proyecto nuevo para convertir una idea en un plan o Ampliar un proyecto para añadir una funcionalidad a algo que ya existe. En Otras formas de empezar puedes importar una especificación, vigilar un proyecto o escribir tú el plan. La implementación siempre empieza en pausa.'],
+        ['book', 'Conseguir una documentación completa', 'El agente recibe tu petición, un mapa del repositorio, el plan actual y los límites de tu modelo local. Custodia rechaza las tareas sin pasos, archivos, casos límite o pruebas, y pide un repaso antes de importar el plan. Lee Lo que el agente ha supuesto en la ficha antes de pulsar Poner en cola.'],
+        ['layers', 'Ampliar un proyecto', 'Pausa el proyecto y pulsa Añadir funcionalidad. Las tareas aprobadas se conservan y solo entra en la cola el trabajo nuevo. Un plan manual pasa a ser una especificación y sus tareas completadas quedan en el historial. Cancelar ampliación recupera el plan anterior y guarda el borrador en Git.'],
         ['eye', 'Seguir un plan existente', 'Vigilar un proyecto sigue las instrucciones del repositorio. OpenCode puede actualizar los documentos de seguimiento. Indica un Markdown con casillas para medir el avance y un comando para las comprobaciones independientes.'],
         ['queue', 'Iniciar y pausar', 'Pulsa Poner en cola para iniciar la implementación. Antes de apagar el motor local, pulsa Pausar y espera a que aparezca En pausa. El trabajo en cola puede reanudarse solo cuando vuelva el motor. Para la documentación usa Detener.'],
         ['shield', 'Comprobar el avance', 'En planes manuales y SDD, Custodia ejecuta las pruebas sin red en copias temporales. Otra sesión revisa cada entrega. El porcentaje cuenta el peso de las tareas aprobadas, incluida la auditoría final de SDD.'],
@@ -1149,8 +1223,15 @@ function entry(x = {}) {
   return '<fieldset><legend>' + esc(t('Tarea')) + '</legend>' + field('Entrega', 'title', x.title, 'text', 'Qué debe implementar el agente') +
     field('Criterio de aceptación', 'accept', x.accept, 'area', 'Qué resultado concreto debe comprobar el revisor') +
     '<details' + (x.check ? ' open' : '') + '><summary>' + esc(t('Prueba específica de esta tarea')) +
-    '</summary><input name="checkTask" placeholder="Opcional · sustituye al comando general" value="' + esc(x.check || '') + '"></details>' +
+    '</summary><input name="checkTask" placeholder="' + esc(t('Opcional · sustituye al comando general')) + '" value="' + esc(x.check || '') + '"></details>' +
     btn('remove', 'Quitar tarea', '', 'muted') + '</fieldset>';
+}
+function planEntries() {
+  return $$('#entries fieldset').map((s) => ({
+    title: s.querySelector('input').value,
+    accept: s.querySelector('textarea').value,
+    check: s.querySelector('[name=checkTask]').value,
+  }));
 }
 function plan() {
   return '<div id="entries">' + entry() + '</div><div class="buttons">' + btn('more', 'Otra tarea', 'plus') +
@@ -1159,66 +1240,190 @@ function plan() {
 }
 function choice(name, value, title, hint, ic, checked, disabled = false) {
   return '<label class="choice' + (disabled ? ' off' : '') + '"><input type="radio" name="' + name + '" value="' + esc(value) + '"' +
-    (checked ? ' checked' : '') + (disabled ? ' disabled' : '') + '><span class="ico">' + icon(ic, 19) + '</span><span><strong>' +
+    (checked ? ' checked' : '') + (disabled ? ' disabled data-off' : '') + '><span class="ico">' + icon(ic, 19) + '</span><span><strong>' +
     esc(t(title)) + '</strong><small>' + esc(t(hint)) + '</small></span></label>';
 }
-function wizard() {
+/* Asistente de alta ------------------------------------------------------- */
+const origins = {
+  new: ['Proyecto nuevo', 'Describe una idea. Un agente la documenta al detalle y el modelo local la implementa.', 'plus'],
+  extend: ['Ampliar un proyecto', 'Añade una funcionalidad a un proyecto que ya existe, lo gestione Custodia o no.', 'layers'],
+  import: ['Importar una especificación', 'La carpeta ya contiene un spec/custodia.json válido.', 'book'],
+  watch: ['Vigilar un proyecto', 'El agente sigue el plan existente y puede actualizar el seguimiento.', 'eye'],
+  plan: ['Plan manual', 'Escribes tú las tareas y sus criterios.', 'queue'],
+};
+const steps = ['Punto de partida', 'Encargo', 'Documentación'];
+const lastStep = (origin) => (['new', 'extend'].includes(origin) ? 3 : 2);
+const indications = {
+  stack: ['Tecnologías', 'Motor, lenguaje o bibliotecas que debe usar'],
+  must: ['Imprescindible', 'Lo que no puede faltar en el resultado'],
+  avoid: ['Límites', 'Lo que no quieres o no se puede tocar'],
+  style: ['Estilo', 'Aspecto, tono, referencias, idiomas'],
+};
+// Cada bloque declara cuándo se ve: «clave:valor valor;clave:valor». Lo oculto no se envía ni se valida.
+const when = (rule, html) => '<div data-when="' + rule + '">' + html + '</div>';
+function wizard(p) {
   const agents = [
-    ['codex', 'Codex', S.agents.codex ? 'Usa la nube y puede generar imágenes.' : 'No instalado', 'globe', !S.agents.codex],
     ['claude', 'Claude Code', S.agents.claude ? 'Usa la nube y puede crear recursos SVG.' : 'No instalado', 'globe', !S.agents.claude],
+    ['codex', 'Codex', S.agents.codex ? 'Usa la nube y puede generar imágenes.' : 'No instalado', 'globe', !S.agents.codex],
     ['opencode', 'OpenCode', 'Usa el modelo local para documentar.', 'chip', false],
   ];
-  const first = agents.find((a) => !a[4])?.[0] || 'opencode';
-  return '<div class="subtitle">' + esc(t('¿Cómo quieres trabajar?')) + '</div><div class="choices">' +
-    choice('mode', 'spec', 'Documentar con un agente', 'Un agente escribe la especificación SDD completa y Custodia crea las tareas.', 'pen', true) +
-    choice('mode', 'watch', 'Vigilar un proyecto', 'El agente sigue el plan existente y puede actualizar el seguimiento.', 'eye', false) +
-    choice('mode', 'plan', 'Plan manual', 'Escribes tú las tareas y sus criterios.', 'queue', false) + '</div>' +
-    '<div class="subtitle">' + esc(t('Ubicación')) + '</div><div class="choices two">' +
-    choice('location', 'new', 'Carpeta nueva', 'Se crea un repositorio Git con un README.', 'plus', true) +
-    choice('location', 'existing', 'Carpeta existente', 'Usa una ruta sin enlaces simbólicos ni carpetas ocultas.', 'folder', false) + '</div>' +
-    '<div class="formrow" data-when="location=new">' + field('Carpeta superior', 'parent', S.root, 'text', S.root) +
-    field('Nombre de la carpeta', 'folder', '', 'text', 'mi-proyecto') + '</div>' +
-    '<div data-when="location=existing"><div class="inline">' + field('Ruta absoluta', 'path', '', 'text', S.home + '/proyectos/mi-juego') +
-    btn('inspect', 'Examinar', 'eye') + '</div>' + (S.sources.length ? '<datalist id="siblings">' + S.sources.map((s) => '<option value="' + esc(S.root + '/' + s) + '">').join('') + '</datalist>' : '') +
-    '<div id="inspection" class="hint"></div>' + toggle('Inicializar Git si la carpeta no lo tiene', 'init', false) +
-    toggle('Guardar los cambios actuales en un commit de partida', 'baseline', false) + '</div>' +
-    field('Nombre', 'name', '', 'text', 'Mi proyecto') +
-    '<div data-when="mode=spec"><div class="subtitle">' + esc(t('¿Quién documenta?')) + '</div><div class="choices">' +
-    agents.map(([v, title, hint, ic, off]) => choice('agent', v, title, hint, ic, v === first, off)).join('') + '</div>' +
-    field('Describe el proyecto', 'prompt', '', 'area', 'Qué quieres construir: juego, aplicación, público, estilo, plataformas, tecnologías preferidas…', false) +
-    toggle('Empezar a documentar al crear', 'start', true) +
-    '<p class="hint">' + esc(t('Para importar un spec/custodia.json válido, elige Carpeta existente y OpenCode y deja vacía la descripción.')) + '</p></div>' +
-    '<div data-when="mode=watch">' + field('Instrucciones para el agente', 'goal', 'Sigue AGENTS.md y la documentación del proyecto. Completa el siguiente trabajo pendiente de su plan.', 'area', '', false) +
-    '<div class="formrow">' + field('Archivo de progreso (opcional)', 'progress', '', 'text', 'docs/TODO.md', false) +
-    field('Comando de validación (opcional)', 'check', '', 'text', 'npm test', false) + '</div></div>' +
-    '<div data-when="mode=plan">' + field('Objetivo del proyecto', 'goal', '', 'area', 'Qué quieres construir y con qué tecnologías', false) +
-    field('Comando de validación', 'check', '', 'text', 'python3 -m unittest discover -v', false) + plan() + '</div>' +
-    toggle('Pantalla virtual y GPU para navegadores con WebGL', 'display', false);
+  const first = agents.find((a) => !a[4])[0];
+  const managed = S.projects.filter((x) => !x.external);
+  const option = ([k, [title, hint, ic]]) => choice('origin', k, title, hint, ic, k === (p ? 'extend' : 'new'));
+  const all = Object.entries(origins);
+  const display = toggle('Pantalla virtual y GPU para navegadores con WebGL', 'display', false);
+  return '<ol class="steps">' + steps.map((x, i) => '<li data-mark="' + (i + 1) + '"><b>' + (i + 1) + '</b> <span>' + esc(t(x)) + '</span></li>').join('') + '</ol>' +
+    '<section data-step="1"><div class="choices two">' + all.slice(0, 2).map(option).join('') + '</div><details><summary>' +
+    esc(t('Otras formas de empezar')) + '</summary><div class="choices">' + all.slice(2).map(option).join('') + '</div></details></section>' +
+    '<section data-step="2">' +
+    when('origin:extend', '<label>' + esc(t('Proyecto')) + '<select required name="target">' +
+      (managed.length ? '<option value="">' + esc(t('Elige un proyecto')) + '</option>' : '') +
+      managed.map((x) => '<option value="' + esc(x.id) + '"' + (extendable(x) ? '' : ' disabled') + (x.id === p?.id ? ' selected' : '') + '>' +
+        esc(x.name) + ' · ' + esc(t(shown(x)[1] || status[shown(x)[0]])) + '</option>').join('') +
+      '<option value="other">' + esc(t('Otra carpeta…')) + '</option></select></label>' +
+      (managed.some((x) => !extendable(x)) ? '<p class="hint">' + esc(t('Para ampliar un proyecto en marcha, páusalo antes.')) + '</p>' : '')) +
+    when('origin:plan', '<div class="choices two">' + choice('location', 'new', 'Carpeta nueva', 'Se crea un repositorio Git con un README.', 'plus', true) +
+      choice('location', 'existing', 'Carpeta existente', 'Usa una ruta sin enlaces simbólicos ni carpetas ocultas.', 'folder', false) + '</div>') +
+    when('place:existing', '<div class="inline">' + field('Carpeta del proyecto', 'path', '', 'text', S.home + '/proyectos/mi-juego') +
+      btn('inspect', 'Examinar', 'eye') + '</div><datalist id="siblings">' +
+      S.sources.map((x) => '<option value="' + esc(S.root + '/' + x) + '">').join('') + '</datalist>') +
+    when('place:existing managed', '<div id="inspection" class="hint" role="status"></div>') +
+    when('init:yes', toggle('Inicializar Git en la carpeta', 'init', false)) +
+    when('baseline:yes', toggle('Guardar los cambios actuales en un commit de partida', 'baseline', false)) +
+    when('place:new existing', field('Nombre', 'name', '', 'text', 'Mi proyecto')) +
+    when('origin:new', field('¿Qué quieres construir?', 'prompt', '', 'area', 'Qué hace, para quién es y cómo se usa. Cuanto más concretes, menos tendrá que suponer el agente.')) +
+    when('origin:extend', field('¿Qué quieres añadir?', 'prompt', '', 'area', 'Qué debe hacer la funcionalidad, dónde aparece y qué debe seguir igual.')) +
+    when('origin:new extend', '<details><summary>' + esc(t('Indicaciones opcionales')) + '</summary>' +
+      Object.entries(indications).map(([k, [label, ph]]) => field(label, k, '', 'area', ph, false).replace('rows="4"', 'rows="2"')).join('') + '</details>') +
+    when('origin:watch', field('Instrucciones para el agente', 'goal', t('Sigue AGENTS.md y la documentación del proyecto. Completa el siguiente trabajo pendiente de su plan.'), 'area') +
+      '<div class="formrow">' + field('Archivo de progreso (opcional)', 'progress', '', 'text', 'docs/TODO.md', false) +
+      field('Comando de validación (opcional)', 'check', '', 'text', 'npm test', false) + '</div>') +
+    when('origin:plan', field('Objetivo del proyecto', 'goal', '', 'area', 'Qué quieres construir y con qué tecnologías') +
+      field('Comando de validación', 'check', '', 'text', 'python3 -m unittest discover -v') + plan()) +
+    when('place:new', '<details><summary>' + esc(t('Ubicación')) + '</summary><div class="formrow">' + field('Carpeta superior', 'parent', S.root, 'text', S.root) +
+      field('Nombre de la carpeta', 'folder', '', 'text', 'mi-proyecto') + '</div></details>') +
+    when('origin:import watch plan', display) + '</section>' +
+    '<section data-step="3">' + when('origin:new extend', '<div class="subtitle">' + esc(t('¿Quién documenta?')) + '</div><div class="choices">' +
+      agents.map(([v, title, hint, ic, off]) => choice('agent', v, title, hint, ic, v === first, off)).join('') + '</div>' +
+      '<div class="note" id="briefing"></div><p class="hint">' +
+      esc(t('El agente deja por escrito cada decisión. Custodia rechaza la documentación con huecos y pide al agente un repaso en otra sesión, que con Claude Code o Codex también consume cuota. La implementación no empieza hasta que pulses Poner en cola.')) + '</p>' +
+      toggle('Empezar a documentar ahora', 'start', true)) +
+    when('origin:new extend;place:new existing', display) + '</section>';
+}
+function openWizard(p) {
+  openModal(p ? 'Añadir funcionalidad' : 'Nuevo proyecto', '<form id="editor" novalidate data-action="new" data-step="1">' + wizard(p) +
+    '<div class="err" role="alert"></div><footer>' + btn('close', 'Cancelar') + btn('back', 'Atrás') + '<button class="primary"></button></footer></form>', true);
+  showStep($('#editor'), p ? 2 : 1);
+}
+function wizardState(f) {
+  const value = (name) => f.querySelector('[name=' + name + ']:checked')?.value;
+  const origin = value('origin'), target = f.elements.target.value;
+  const place = origin === 'extend' ? (target === 'other' ? 'existing' : target && 'managed')
+    : origin === 'new' || (origin === 'plan' && value('location') === 'new') ? 'new' : 'existing';
+  const key = place === 'managed' ? 'id ' + target : place === 'existing' ? 'path ' + f.elements.path.value.trim() : '';
+  const seen = key && f._seen?.key === key ? f._seen.found : null;
+  return { origin, place, target, key, seen, init: seen?.exists && !seen.git ? 'yes' : '', baseline: seen?.dirty ? 'yes' : '' };
 }
 function syncWizard() {
   const f = $('#editor');
-  if (!f || f.dataset.action !== 'new') return;
-  const mode = f.querySelector('[name=mode]:checked')?.value, loc = f.querySelector('[name=location]:checked')?.value;
-  for (const el of f.querySelectorAll('[data-when]')) {
-    const [k, v] = el.dataset.when.split('=');
-    const show = (k === 'mode' ? mode : loc) === v;
-    el.hidden = !show;
-    el.querySelectorAll('input,textarea,select').forEach((i) => (i.disabled = !show));
+  if (f?.dataset.action !== 'new') return;
+  const state = wizardState(f), step = +f.dataset.step, last = lastStep(state.origin);
+  for (const el of f.querySelectorAll('[data-when]'))
+    el.hidden = !el.dataset.when.split(';').every((rule) => {
+      const [k, values] = rule.split(':');
+      return values.split(' ').includes(state[k]);
+    });
+  for (const i of f.querySelectorAll('input,textarea,select')) i.disabled = 'off' in i.dataset || !!i.closest('[data-when][hidden]');
+  for (const name of ['init', 'baseline']) f.querySelector('[name=' + name + '][type=checkbox]').required = true;
+  f.elements.path.setAttribute('list', 'siblings');
+  for (const el of f.querySelectorAll('section[data-step]')) el.hidden = +el.dataset.step !== step;
+  for (const el of f.querySelectorAll('[data-mark]')) {
+    el.hidden = +el.dataset.mark > last;
+    el.classList.toggle('past', +el.dataset.mark < step);
+    if (+el.dataset.mark === step) el.setAttribute('aria-current', 'step');
+    else el.removeAttribute('aria-current');
   }
-  const pathInput = f.querySelector('[name=path]');
-  if (pathInput) pathInput.setAttribute('list', 'siblings');
-  const agent = f.querySelector('[name=agent]:checked')?.value;
-  const prompt = f.querySelector('[name=prompt]');
-  if (prompt) prompt.required = mode === 'spec' && !(agent === 'opencode' && loc === 'existing');
-  f.querySelector('button.primary').textContent = t(mode === 'spec' && f.querySelector('[name=start][type=checkbox]')?.checked ? 'Crear y documentar' : 'Crear en pausa');
+  $('#inspection').textContent = state.seen ? inspectionText(state.seen) : '';
+  f.querySelector('[data-do=back]').hidden = step === 1;
+  const start = f.querySelector('[name=start][type=checkbox]').checked;
+  f.querySelector('button.primary').textContent = t(step < last ? 'Siguiente' : last === 2 ? 'Crear en pausa'
+    : state.origin === 'new' ? (start ? 'Crear y documentar' : 'Crear en pausa') : start ? 'Documentar la ampliación' : 'Guardar como borrador');
+  if (step === 3) $('#briefing').innerHTML = icon('book') + '<div><strong>' + esc(t('El agente recibirá')) + '</strong><ul>' +
+    briefing(state).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+}
+function briefing({ origin, target, seen }) {
+  const p = project(target), out = [t('Tu petición, tus indicaciones y la lista de decisiones que debe cerrar')];
+  if (seen?.survey?.files) out.push(t('Un mapa del repositorio') + ': ' + surveyText(seen.survey));
+  if (origin === 'extend' && p?.tasks.length) out.push(t('El plan actual') + ': ' + stats(p)[0] + ' ' + t('de') + ' ' + p.tasks.length + ' ' + t('tareas completadas'));
+  else if (seen?.spec?.valid) out.push(t('El plan actual') + ': ' + amount(seen.spec.tasks, 'tarea', 'tareas'));
+  out.push(t('Los límites del modelo local que implementará') + ': ' + S.config.model + ' · ' + num(S.config.window) + ' tokens');
+  return out;
+}
+const surveyText = (x) => amount(x.files, 'archivo', 'archivos') + (x.languages.length ? ' · ' + x.languages.slice(0, 4).map(([name, n]) => name + ' ' + num(n)).join(', ') : '') +
+  ' · ' + (x.tests ? t('con pruebas') : t('sin pruebas'));
+function inspectionText(r) {
+  if (!r.exists) return t('La carpeta no existe.');
+  return [surveyText(r.survey), r.git ? 'Git' : t('sin Git'), r.dirty ? t('con cambios sin confirmar') : '',
+    r.spec ? 'spec/custodia.json ' + (r.spec.valid ? '✓ ' + amount(r.spec.tasks, 'tarea', 'tareas') : '✗ ' + (r.spec.errors[0] || '')) : ''].filter(Boolean).join(' · ');
+}
+function forgetInspection(f) {
+  f._seen = null;
+  syncWizard();
+}
+async function examine(f) {
+  const { key, place, target } = wizardState(f);
+  const found = await request('action', place === 'managed' ? { action: 'inspect', id: target } : { action: 'inspect', path: f.elements.path.value.trim() });
+  if (!f.isConnected || wizardState(f).key !== key) return null;
+  f._seen = { key, found: found.result };
+  if (place === 'existing' && found.result.exists && !f.elements.name.value) f.elements.name.value = found.result.path.split('/').pop();
+  syncWizard();
+  return found.result;
+}
+// Solo valida lo visible y abre el desplegable que oculte un campo incorrecto.
+function validStep(f) {
+  const bad = [...f.querySelector('section[data-step="' + f.dataset.step + '"]').querySelectorAll('input,textarea,select')]
+    .find((i) => !i.disabled && !i.checkValidity());
+  if (!bad) return true;
+  if (bad.closest('details')) bad.closest('details').open = true;
+  bad.reportValidity();
+  return false;
+}
+function showStep(f, step) {
+  f.dataset.step = step;
+  f.querySelector('.err').textContent = '';
+  syncWizard();
+  dialog.scrollTop = 0;
+  const section = f.querySelector('section[data-step="' + step + '"]');
+  const usable = (i) => !i.disabled && i.type !== 'hidden' && i.offsetParent;
+  (section.querySelector('input[type=radio]:checked:not(:disabled)') || [...section.querySelectorAll('input,textarea,select')].find(usable))?.focus();
+}
+async function submitWizard(f) {
+  f.querySelector('.err').textContent = '';
+  if (!validStep(f)) return;
+  const step = +f.dataset.step;
+  if (step === 2 && wizardState(f).key) {
+    const found = await examine(f);
+    if (!found) return;
+    if (!found.exists) throw Error(t('La carpeta no existe.'));
+    if (wizardState(f).origin === 'import' && !found.spec?.valid)
+      throw Error(found.spec?.errors[0] || t('La carpeta no contiene spec/custodia.json.'));
+    if (!validStep(f)) return;
+  }
+  const { origin, place, target } = wizardState(f);
+  if (step < lastStep(origin)) return showStep(f, step + 1);
+  const { origin: _, target: __, title: ___, accept: ____, checkTask: _____, ...data } = Object.fromEntries(new FormData(f));
+  const managed = place === 'managed';
+  const mode = ['watch', 'plan'].includes(origin) ? origin : 'spec';
+  const pid = await action(managed ? { ...data, action: 'extend', id: target }
+    : { agent: '', ...data, action: 'create', mode, location: place, ...(origin === 'plan' && { tasks: planEntries() }) });
+  dialog.close();
+  nav('detail', pid);
+  toast(lastStep(origin) === 3 && data.start === '1' ? 'Documentación en cola' : managed ? 'Ampliación guardada como borrador' : 'Proyecto creado en pausa');
 }
 function editor(action, p) {
   let title, body, save;
-  if (action === 'new') {
-    title = 'Nuevo proyecto';
-    save = 'Crear y documentar';
-    body = wizard();
-  } else if (action === 'edit') {
+  if (action === 'new') return openWizard(p);
+  if (action === 'edit') {
     title = 'Editar próxima tarea';
     save = 'Guardar cambios';
     const task = next(p);
@@ -1244,8 +1449,7 @@ function editor(action, p) {
     body = plan();
   }
   openModal(title, '<form id="editor" data-action="' + action + '" data-id="' + esc(p?.id) + '">' + body + '<div class="err"></div><footer>' +
-    btn('close', 'Cancelar') + '<button class="primary">' + esc(t(save)) + '</button></footer></form>', action === 'new');
-  syncWizard();
+    btn('close', 'Cancelar') + '<button class="primary">' + esc(t(save)) + '</button></footer></form>');
   dialog.querySelector('input:not([type=file]):not([type=radio]):not([type=hidden]):not([disabled]),textarea')?.focus();
 }
 function inspect(p, id) {
@@ -1325,6 +1529,7 @@ document.addEventListener('click', async (e) => {
       render();
     } else if (a in pages || a === 'detail') nav(a, id);
     else if (['new', 'append', 'edit'].includes(a)) editor(a, p);
+    else if (a === 'extend') openWizard(p);
     else if (a === 'document') editor('document', p);
     else if (a === 'task') inspect(p, task);
     else if (a === 'more') {
@@ -1337,18 +1542,13 @@ document.addEventListener('click', async (e) => {
       pin = !pin;
       b.innerHTML = icon(pin ? 'pause' : 'play', 16) + esc(t(pin ? 'Pausar seguimiento' : 'Seguir sesión'));
       if (pin) $('#stream').scrollTop = $('#stream').scrollHeight;
-    } else if (a === 'inspect') {
-      const out = $('#inspection');
+    } else if (a === 'back') showStep($('#editor'), +$('#editor').dataset.step - 1);
+    else if (a === 'inspect') {
+      b.disabled = true;
       try {
-        const r = await request('action', { action: 'inspect', path: $('[name=path]').value });
-        const parts = [r.exists ? (r.git ? 'Git ✓' + (r.head ? ' · ' + r.head : ' · sin commits') : 'Sin Git') : 'No existe: se creará'];
-        if (r.dirty) parts.push('cambios sin confirmar');
-        if (r.docs?.length) parts.push('docs: ' + r.docs.join(', '));
-        if (r.spec) parts.push('spec/custodia.json ' + (r.spec.valid ? '✓ ' + r.spec.tasks + ' tareas' : '✗ ' + r.spec.errors[0]));
-        out.textContent = parts.join(' · ');
-        if (!$('[name=name]').value) $('[name=name]').value = r.path.split('/').pop();
-      } catch (err) {
-        out.textContent = err.message;
+        await examine($('#editor'));
+      } finally {
+        b.disabled = false;
       }
     } else if (a === 'usemodel') {
       const m = S.models[id];
@@ -1376,6 +1576,19 @@ document.addEventListener('click', async (e) => {
     } else if (a === 'halt') {
       openModal('Detener supervisor', '<p><strong>' + esc(p.name) + '</strong></p><footer>' + btn('close', 'Cancelar') +
         btn('haltProject', 'Detener', 'stop', 'danger', p.id) + '</footer>');
+    } else if (a === 'discard') {
+      openModal('Cancelar ampliación', '<p><strong>' + esc(p.name) + '</strong></p><p>' +
+        esc(t('El proyecto volverá al plan que tenía. El borrador se conserva en Git, en un stash o en un commit anterior.')) + '</p><footer>' +
+        btn('close', 'Volver') + btn('discardFeature', 'Cancelar ampliación', '', 'danger', p.id) + '</footer>');
+    } else if (a === 'discardFeature') {
+      b.disabled = true;
+      try {
+        await action({ action: 'discard', id });
+        dialog.close();
+        toast('Ampliación cancelada');
+      } finally {
+        b.disabled = false;
+      }
     } else if (a === 'haltProject' || a === 'launch') {
       b.disabled = true;
       try {
@@ -1414,6 +1627,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('input', (e) => {
+  if (e.target.closest('#editor') && ['path', 'target'].includes(e.target.name)) forgetInspection(e.target.form);
   if (e.target.name === 'folder') e.target.dataset.manual = '1';
   if (e.target.name === 'name' && $('#editor')?.dataset.action === 'new') {
     const dest = $('[name=folder]');
@@ -1457,6 +1671,10 @@ document.addEventListener('submit', async (e) => {
   const change = f.dataset.action;
   submit.disabled = true;
   try {
+    if (change === 'new') {
+      await submitWizard(f);
+      return;
+    }
     if (f.id === 'settings') {
       data.reasoning_policy = data.reasoning_effort === 'adaptive' ? 'adaptive' : 'configured';
       if (data.reasoning_policy === 'adaptive') data.reasoning_effort = S.config.reasoning_effort || 'auto';
@@ -1471,17 +1689,11 @@ document.addEventListener('submit', async (e) => {
       toast('Documentación en cola');
       return;
     }
-    const tasks = $$('#entries fieldset').filter((s) => !s.closest('[hidden]')).map((s) => ({
-      title: s.querySelector('input').value,
-      accept: s.querySelector('textarea').value,
-      check: s.querySelector('[name=checkTask]').value,
-    }));
-    if (change === 'new' && data.mode === 'spec' && data.agent === 'opencode' && data.location === 'existing' && !data.prompt) data.agent = '';
-    const pid = await action({ ...data, action: change === 'new' ? 'create' : change, id: f.dataset.id, tasks });
+    const tasks = planEntries();
+    const pid = await action({ ...data, action: change, id: f.dataset.id, tasks });
     dialog.close();
     nav('detail', pid);
-    const queued = change === 'new' && data.mode === 'spec' && data.agent && data.start === '1';
-    toast(change !== 'new' ? 'Plan actualizado' : queued ? 'Documentación en cola' : 'Proyecto creado en pausa');
+    toast('Plan actualizado');
   } catch (err) {
     f.querySelector('.err').textContent = err.message;
   } finally {

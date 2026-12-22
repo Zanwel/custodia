@@ -1285,6 +1285,22 @@ label.check input[type='checkbox'] {
 }
 
 
+/* Asistente de alta e hitos ----------------------------------------------- */
+.steps { display: flex; gap: 8px; list-style: none; margin: 0 0 16px; padding: 0; color: var(--sub); font-size: 13px; }
+.steps li { flex: 1; min-width: 0; border-top: 3px solid var(--line); padding-top: 8px; overflow-wrap: anywhere; }
+.steps .past, .steps [aria-current] { border-color: var(--teal); }
+.steps [aria-current] { color: var(--ink); font-weight: 600; }
+#editor summary { cursor: pointer; margin: 12px 0 6px; }
+#inspection { overflow-wrap: anywhere; }
+#briefing { align-items: flex-start; }
+#briefing ul { margin: 6px 0 0; padding-left: 18px; }
+#briefing div { min-width: 0; overflow-wrap: anywhere; }
+.milestone { margin-top: 20px; }
+.milestone header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.milestone h3 { margin: 0; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.milestone header b { flex: none; color: var(--sub); font-size: 13px; }
+.previous { margin-top: 18px; color: var(--sub); font-size: 13px; overflow-wrap: anywhere; }
+
 /* Tema oscuro ------------------------------------------------------------ */
 [data-theme='dark'] {
   color-scheme: dark;
