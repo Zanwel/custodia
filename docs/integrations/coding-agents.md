@@ -12,7 +12,17 @@ Los agentes de nube (`agents.CLOUD`) no implementan tareas. El código del proye
 
 ## Disponibilidad
 
-`agents.available` marca como disponible a Claude Code o Codex si su ejecutable está en `PATH` y existe su carpeta de sesión (`~/.claude` o `~/.codex`). OpenCode se detecta con `common.dependencies`. Custodia guarda ambos resultados al arrancar y al pulsar **Comprobar**. Una sesión caducada no se detecta hasta que el agente falla.
+`agents.available` marca como disponible a Claude Code o Codex si encuentra su ejecutable y existe su carpeta de sesión (`~/.claude` o `~/.codex`). OpenCode se detecta con `common.dependencies`. Custodia guarda ambos resultados al arrancar y al pulsar **Comprobar**.
+
+`common.tool` busca cada ejecutable en este orden:
+
+1. El `PATH` del proceso.
+2. Para Claude Code, Codex y OpenCode, `~/.local/bin`, `~/.opencode/bin` y `~/.npm-global/bin`.
+3. Para los tres agentes y Node, las versiones de `~/.nvm`, de la más reciente a la más antigua.
+
+Fuera del `PATH` solo se acepta un ejecutable si él y sus carpetas pertenecen al usuario o a `root` y nadie más puede modificarlos. La escritura del grupo se admite solo para el grupo principal del usuario. El `PATH` del proceso no cambia y el resto de ejecutables se busca únicamente en él. No se buscan lanzadores como los de Volta, asdf, mise o Bun, porque apuntan a rutas que no existen en el aislamiento.
+
+El panel muestra **Disponible**, **Sin sesión iniciada** si falta la carpeta de sesión o **No instalado**. Una sesión caducada no se detecta hasta que el agente falla.
 
 ## Órdenes
 

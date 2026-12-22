@@ -35,6 +35,7 @@ npm ci --prefix "$d/playwright" --ignore-scripts --no-audit --no-fund
 (cd "$d/playwright" && npx --no-install playwright install chromium)
 NODE_PATH=$d/playwright/node_modules PYTHONPATH=. python3 tests/panel_reasoning.py
 NODE_PATH=$d/playwright/node_modules PYTHONPATH=. python3 tests/panel_creation.py
+NODE_PATH=$d/playwright/node_modules PYTHONPATH=. python3 tests/panel_overview.py
 ```
 
 Repite la suite con la versión de Python del trabajo que falló, por ejemplo con `uv python install 3.11`. El ejecutor tiene más pila que un equipo con `ulimit -s` de 8 MiB: si una prueba solo falla allí, prueba con `ulimit -s unlimited`.
@@ -52,7 +53,7 @@ Repite la suite con la versión de Python del trabajo que falló, por ejemplo co
 | Actualización | Avance directo, cambios locales, ramas divergentes, datos privados, sesiones activas y reinicio del servicio | [Actualización entre clones temporales](../../tests/test_update.py) |
 | Panel | Restricciones de la API local, edición de tareas, orden visible y cierre de documentación | [Acciones y concurrencia](../../tests/test_audit.py) |
 | Documentación y ampliaciones | Encargo, huecos de decisión, repaso, conservación del plan, cancelación e hitos | [Encargo y comprobación](../../tests/test_authoring.py), [ciclo](../../tests/test_extend.py) y [recorrido del asistente](../../tests/panel_creation.cjs) |
-| Agentes | Perfiles de prueba, cambios de proveedor, instrucciones de corrección, cuotas y bloqueos | [Regresiones de agentes](../../tests/test_audit.py) |
+| Agentes | Búsqueda fuera del `PATH`, permisos y montajes resultantes. Perfiles de prueba, cambios de proveedor, instrucciones de corrección, cuotas y bloqueos | [Búsqueda](../../tests/test_tools.py) y [regresiones de agentes](../../tests/test_audit.py) |
 | Red | Filtros de destino, proxy, acceso permanente del modelo local, perfil sin red de las pruebas y pasarela de Context7 | [Red](../../tests/test_net.py) |
 | Inferencia | Cancelación antes y durante la respuesta, descarte de peticiones pendientes, razonamiento y separación de motores | [Transporte](../../tests/test_transport.py) |
 | Razonamiento adaptativo | Esfuerzo por intento, compatibilidad, relevo, persistencia y cobertura | [Política y medición](../../tests/test_reasoning.py) y [panel](../../tests/panel_reasoning.cjs) |

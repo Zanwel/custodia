@@ -7,12 +7,11 @@ proxy de Custodia. No ven el resto del HOME ni otros proyectos.
 
 import contextlib
 import json
-import shutil
 import tempfile
 from pathlib import Path
 
 from . import net, sandbox
-from .common import Fault
+from .common import Fault, tool
 from .stream import clean
 
 CLOUD = ("claude", "codex")
@@ -20,7 +19,7 @@ LABEL = dict(claude="Claude Code", codex="Codex", opencode="OpenCode (modelo loc
 
 
 def available():
-    return {a: bool(shutil.which(a)) and (Path.home() / (".claude" if a == "claude" else ".codex")).is_dir() for a in CLOUD}
+    return {a: bool(tool(a)) and (Path.home() / (".claude" if a == "claude" else ".codex")).is_dir() for a in CLOUD}
 
 
 class CloudReply:

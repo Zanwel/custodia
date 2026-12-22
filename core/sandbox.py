@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from . import net, reasoning
-from .common import BASE, Fault, context7_secret, save
+from .common import BASE, Fault, context7_secret, save, tool
 from .stream import check_diagnostic, clean, command_exit, parse, review_evidence
 from .telemetry import Stream, valid_metric
 
@@ -415,7 +415,7 @@ def agent_mounts(agent, home):
     con las credenciales, la configuración y las herramientas montadas una a una.
     """
     command, env = [], dict(DISABLE_AUTOUPDATER="1", CLAUDE_CODE_DISABLE_TERMINAL_TITLE="1")
-    binary = shutil.which(agent)
+    binary = tool(agent)
     if not binary:
         raise Fault(f"{agent} no está instalado.")
     real = Path(binary).resolve()
@@ -476,7 +476,7 @@ def agent_mounts(agent, home):
             if plain(folder / name):
                 command += ["--ro-bind", str(folder / name), f"{target}/{name}"]
         env["CODEX_HOME"] = target
-        node = Path(shutil.which("node") or "/usr/bin/node").resolve().parents[1]
+        node = Path(tool("node") or "/usr/bin/node").resolve().parents[1]
         if node not in real.parents:
             package = next((q for q in real.parents if q.name == "codex" and q.parent.name == "@openai"), None)
             if not package:
@@ -539,8 +539,8 @@ def isolated(
         path = Path("/etc") / name
         if path.exists():
             command += ["--ro-bind", str(path.resolve()), str(path)]
-    if shutil.which("node"):
-        node = Path(shutil.which("node")).resolve().parents[1]
+    if tool("node"):
+        node = Path(tool("node")).resolve().parents[1]
         if node != Path("/usr") and (node / "bin/node").exists() and node != Path("/"):
             command += ["--ro-bind", str(node), "/node"]
     env = dict(
@@ -560,10 +560,10 @@ def isolated(
             env[k] = "127.0.0.1,localhost,::1"
         env["NODE_USE_ENV_PROXY"] = "1"
     if agent == "opencode":
-        if not shutil.which("opencode"):
+        if not tool("opencode"):
             raise Fault("OpenCode no está instalado.")
         save(home / ".config/opencode/opencode.json", profile(conf))
-        command += ["--ro-bind", shutil.which("opencode"), "/tools/opencode"]
+        command += ["--ro-bind", tool("opencode"), "/tools/opencode"]
     elif agent in ("claude", "codex"):
         extra, more = agent_mounts(agent, home)
         command += extra

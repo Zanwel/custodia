@@ -2,7 +2,7 @@
 
 ## Instalación y servicio
 
-Ejecuta las órdenes desde el directorio de Custodia. `./custodia doctor` busca los ejecutables en el `PATH` de la terminal y comprueba que el servidor anuncia el modelo y una ventana suficiente cuando publica ese dato. Comprueba por separado que Bubblewrap funciona en tu equipo y que tienes una sesión iniciada en los agentes de nube que quieras usar. Puedes ejecutar `./custodia test` con el motor apagado.
+Ejecuta las órdenes desde el directorio de Custodia. `./custodia doctor` busca los ejecutables en el `PATH` de la terminal y en las [ubicaciones habituales de los agentes](../integrations/coding-agents.md#disponibilidad), y comprueba que el servidor anuncia el modelo y una ventana suficiente cuando publica ese dato. Comprueba por separado que Bubblewrap funciona en tu equipo y que tienes una sesión iniciada en los agentes de nube que quieras usar. Puedes ejecutar `./custodia test` con el motor apagado.
 
 | Si necesitas… | Usa… |
 | --- | --- |
@@ -13,7 +13,7 @@ Ejecuta las órdenes desde el directorio de Custodia. `./custodia doctor` busca 
 | Instalar la pantalla virtual opcional | `./custodia display` descarga paquetes con `apt-get` y los extrae con `dpkg-deb` |
 | Retirar el servicio permanente | `./custodia uninstall` detiene la unidad, retira su archivo y el enlace de esta instalación y conserva los datos |
 
-La instalación escribe `~/.config/systemd/user/custodia-local.service` con las rutas de Custodia, Python, la raíz de proyectos y los directorios detectados de OpenCode y Node. Si alguno cambia, comprueba los ejecutables en **Configuración → Diagnóstico** y reinstala el servicio desde la nueva ubicación. Si la orden `custodia` no se encuentra, revisa `~/.local/bin` en tu `PATH` o usa `./custodia`.
+La instalación escribe `~/.config/systemd/user/custodia-local.service` con las rutas de Custodia, Python, la raíz de proyectos y los directorios detectados de OpenCode y Node. El servicio también encuentra los agentes instalados después en sus [ubicaciones habituales](../integrations/coding-agents.md#disponibilidad): pulsa **Comprobar** en Configuración. Si alguno está en otra carpeta, comprueba los ejecutables en **Configuración → Diagnóstico** y reinstala el servicio desde la nueva ubicación. Si la orden `custodia` no se encuentra, revisa `~/.local/bin` en tu `PATH` o usa `./custodia`.
 
 Para cambiar de puerto en primer plano, usa por ejemplo `./custodia serve --port 4400`. La instalación permanente guarda el puerto en la unidad. Para cambiarlo, pausa el trabajo y ejecuta `./custodia install --port 4400`. Usa el mismo puerto en las órdenes que contacten con el panel, como `./custodia status --port 4400`. Se admiten puertos del 1024 al 65535.
 

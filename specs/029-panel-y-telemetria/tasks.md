@@ -8,11 +8,11 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 
 ### [ ] T001 — Encontrar los agentes instalados
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-029-FR-001, SPEC-029-FR-002, SPEC-029-FR-003, SPEC-029-NFR-003
 - Criterios asociados: SPEC-029-AC-001, SPEC-029-AC-002, SPEC-029-AC-003, SPEC-029-AC-021
 - Dependencias: ninguna
-- Archivos: `core/common.py`, `core/agents.py`, `core/sandbox.py`, `web/app.js`, `tests/test_tools.py`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `.github/workflows/suite.yml`, `docs/integrations/coding-agents.md`, `docs/operations/service-management.md`, `docs/reference/configuration.md`, `docs/reference/cli.md`, `docs/guides/troubleshooting.md`, `docs/development/testing.md`
+- Archivos: `core/common.py`, `core/agents.py`, `core/sandbox.py`, `web/app.js`, `tests/test_tools.py`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `.github/workflows/suite.yml`, `docs/integrations/coding-agents.md`, `docs/operations/service-management.md`, `docs/reference/configuration.md`, `docs/reference/cli.md`, `docs/development/testing.md`
 - Implementación: [Detección](plan.md#1-detección).
 - Aceptación: con el `PATH` de la unidad antigua, Claude Code instalado en `~/.local/bin` aparece disponible.
 - Validación: `./custodia test`, `node --check web/app.js` y `PYTHONPATH=. python3 tests/panel_overview.py` con Playwright en `NODE_PATH`.

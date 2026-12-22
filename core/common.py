@@ -340,7 +340,47 @@ def git_read_limited(folder, *args, deadline, limit, stop, stdin=subprocess.DEVN
                 process.kill()
 
 
+AGENTS = ("claude", "codex", "opencode")
+
+
+def places(name, home):
+    """Carpetas de usuario donde buscar un agente o Node cuando no están en el PATH del servicio."""
+    nvm = [p for p in (home / ".nvm/versions/node").glob("v*") if re.fullmatch(r"v\d+(\.\d+)*", p.name)]
+    nvm.sort(key=lambda p: [int(n) for n in p.name[1:].split(".")], reverse=True)
+    own = [home / ".local/bin", home / ".opencode/bin", home / ".npm-global/bin"] if name in AGENTS else []
+    return own + [p / "bin" for p in nvm]
+
+
+def trusted(path):
+    """Solo el usuario, su grupo principal o root pueden modificar el ejecutable y sus carpetas."""
+    try:
+        real = path.resolve(strict=True)
+        if not real.is_file() or not os.access(real, os.X_OK):
+            return False
+        for item in (real, real.parent, path.parent):
+            info = item.stat()
+            if info.st_uid not in (0, os.getuid()) or info.st_mode & 0o002:
+                return False
+            if info.st_mode & 0o020 and info.st_gid not in (0, os.getgid()):
+                return False
+    except (OSError, RuntimeError):
+        return False
+    return True
+
+
+def tool(name, home=None):
+    """Ruta de un ejecutable. El servicio puede tener un PATH más corto que la terminal del usuario."""
+    if found := shutil.which(name):
+        return found
+    if name != "node" and name not in AGENTS:
+        return None
+    for folder in places(name, home or Path.home()):
+        path = folder / name
+        # El aislamiento monta la carpeta que contiene bin/node: debe ser la de esa versión y ninguna más amplia.
+        if trusted(path) and (name != "node" or path.resolve().parents[1] == folder.parent.resolve()):
+            return str(path)
+    return None
+
+
 def dependencies():
-    return {
-        name: bool(shutil.which(name)) for name in ("opencode", "bwrap", "git", "python3", "node", "claude", "codex")
-    }
+    return {name: bool(tool(name)) for name in ("opencode", "bwrap", "git", "python3", "node", "claude", "codex")}

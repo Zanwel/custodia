@@ -87,7 +87,7 @@ const EN = {
   'Proyectos locales simultáneos': 'Concurrent local projects', 'Si un proyecto se bloquea': 'When a project gets blocked',
   'Seguir con el siguiente de la cola': 'Continue with the next one', 'Detener la cola': 'Stop the queue',
   'Supervisor de escalado': 'Escalation supervisor', 'Desactivado (sin escalado)': 'Off (no escalation)',
-  'Agentes de documentación': 'Documentation agents', 'Disponible': 'Available', 'No instalado': 'Not installed',
+  'Agentes de documentación': 'Documentation agents', 'Disponible': 'Available', 'No instalado': 'Not installed', 'Sin sesión iniciada': 'Not signed in', ejecuta: 'run',
   'Proyecto nuevo': 'New project', 'Ampliar un proyecto': 'Extend a project', 'Importar una especificación': 'Import a specification',
   'Describe una idea. Un agente la documenta al detalle y el modelo local la implementa.':
     'Describe an idea. An agent documents it in detail and the local model implements it.',
@@ -327,6 +327,11 @@ function shown(p) {
 }
 const ppill = (p) => pill(...shown(p));
 const pill = (s, label) => '<span class="pill ' + esc(s) + '"><i></i>' + esc(t(label || status[s] || s)) + '</span>';
+// El ejecutable y la sesión se comprueban aparte: cada ausencia se resuelve de otra forma.
+function agentState(id) {
+  if (id === 'opencode' ? S.deps.opencode : S.agents[id]) return ['green', t('Disponible')];
+  return id !== 'opencode' && S.deps[id] ? ['amber', t('Sin sesión iniciada') + ' · ' + t('ejecuta') + ' ' + id] : ['amber', t('No instalado')];
+}
 const agentName = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 let S = null, T = null, focusId = '', view = 'home', filter = '', lastToast = 0, reqId = 0, pulseId = 0, sessionId = '', pin = true;
 const pages = {
@@ -1144,7 +1149,7 @@ function settings() {
     '<div><dt>Context7</dt><dd class="green">' + esc(t(S.context7 ? 'Con clave' : 'Anónimo')) +
     '</dd></div><div><dt>' + esc(t('Pantalla virtual')) + '</dt><dd class="' + (S.display ? 'green' : 'amber') + '">' + esc(t(S.display ? 'Preparada' : 'Ejecuta ./custodia display')) +
     '</dd></div></dl><div class="subtitle">' + esc(t('Agentes de documentación')) + '</div><dl>' +
-    ['claude', 'codex'].map((a) => '<div><dt>' + agentName[a] + '</dt><dd class="' + (S.agents[a] ? 'green' : 'amber') + '">' + esc(t(S.agents[a] ? 'Disponible' : 'No instalado')) + '</dd></div>').join('') +
+    ['claude', 'codex'].map((a) => '<div><dt>' + agentName[a] + '</dt><dd class="' + agentState(a)[0] + '">' + esc(agentState(a)[1]) + '</dd></div>').join('') +
     '</dl><p class="hint">' + esc(S.engine.detail) + ' · ' + time(S.engine.checked) + '</p>' + btn('refresh', 'Comprobar', 'refresh') +
     '</section></div><section class="card">' + heading('Directorio de proyectos') + '<code>' + esc(S.root) + '</code></section>';
 }
@@ -1259,10 +1264,11 @@ function plan() {
     '<label class="file">' + esc(t('Importar JSON')) + '<input type="file" id="import" accept=".json,application/json"></label></div><details><summary>' +
     esc(t('Formato del plan')) + '</summary><pre>[{"title":"Entrega","accept":"Criterio verificable"}]</pre></details>';
 }
+// Una opción deshabilitada recibe el motivo ya traducido.
 function choice(name, value, title, hint, ic, checked, disabled = false) {
   return '<label class="choice' + (disabled ? ' off' : '') + '"><input type="radio" name="' + name + '" value="' + esc(value) + '"' +
     (checked ? ' checked' : '') + (disabled ? ' disabled data-off' : '') + '><span class="ico">' + icon(ic, 19) + '</span><span><strong>' +
-    esc(t(title)) + '</strong><small>' + esc(t(hint)) + '</small></span></label>';
+    esc(t(title)) + '</strong><small>' + esc(disabled ? hint : t(hint)) + '</small></span></label>';
 }
 /* Asistente de alta ------------------------------------------------------- */
 const origins = {
@@ -1284,8 +1290,8 @@ const indications = {
 const when = (rule, html) => '<div data-when="' + rule + '">' + html + '</div>';
 function wizard(p) {
   const agents = [
-    ['claude', 'Claude Code', S.agents.claude ? 'Usa la nube y puede crear recursos SVG.' : 'No instalado', 'globe', !S.agents.claude],
-    ['codex', 'Codex', S.agents.codex ? 'Usa la nube y puede generar imágenes.' : 'No instalado', 'globe', !S.agents.codex],
+    ['claude', 'Claude Code', S.agents.claude ? 'Usa la nube y puede crear recursos SVG.' : agentState('claude')[1], 'globe', !S.agents.claude],
+    ['codex', 'Codex', S.agents.codex ? 'Usa la nube y puede generar imágenes.' : agentState('codex')[1], 'globe', !S.agents.codex],
     ['opencode', 'OpenCode', 'Usa el modelo local para documentar.', 'chip', false],
   ];
   const first = agents.find((a) => !a[4])[0];
@@ -1463,7 +1469,7 @@ function editor(action, p) {
       (available[current] ? '' : '<option value="" selected disabled>' + esc(t('Elige un agente')) + '</option>') +
       Object.entries(agentName).map(([id, name]) => '<option value="' + esc(id) + '"' +
         (!available[id] ? ' disabled' : current === id ? ' selected' : '') + '>' + esc(name) +
-        (available[id] ? '' : ' · ' + esc(t('No instalado'))) + '</option>').join('') + '</select></label>' +
+        (available[id] ? '' : ' · ' + esc(agentState(id)[1])) + '</option>').join('') + '</select></label>' +
       '<p class="hint">' + esc(t('Al cambiar de agente se abre una sesión nueva con el encargo y las instrucciones anteriores.')) + '</p>' +
       field('Instrucciones adicionales (opcional)', 'extra', '', 'area', '', false);
   } else {

@@ -18,8 +18,8 @@ Otras variables que Custodia lee de su propio entorno:
 
 | Variable | Uso | Fuente |
 | --- | --- | --- |
-| `PATH` | Búsqueda de `opencode`, `node`, `bwrap`, `git`, `python3`, `claude`, `codex` y `systemd-run` | `custodia`, `environment`; `core/common.py`, `dependencies` |
-| `HOME` | Ubicación de `~/.config/opencode`, `~/.claude`, `~/.codex`, `~/.config/systemd/user` y `~/.local/bin`, mediante `Path.home()` | `core/common.py`; `core/providers.py`; `custodia` |
+| `PATH` | Búsqueda de `opencode`, `node`, `bwrap`, `git`, `python3`, `claude`, `codex` y `systemd-run`. Los agentes y Node se buscan además en [otras ubicaciones](../integrations/coding-agents.md#disponibilidad) | `custodia`, `environment`; `core/common.py`, `tool` |
+| `HOME` | Ubicación de `~/.config/opencode`, `~/.claude`, `~/.codex`, `~/.config/systemd/user`, `~/.local/bin` y las demás [ubicaciones de los agentes](../integrations/coding-agents.md#disponibilidad), mediante `Path.home()` | `core/common.py`; `core/providers.py`; `custodia` |
 | `PATH`, `HOME`, `LANG`, `USER`, `XDG_RUNTIME_DIR`, `DBUS_SESSION_BUS_ADDRESS` | Variables que Custodia pasa al lanzar un supervisor externo heredado. El resto no se hereda | `core/legacy.py`, `launch` |
 | `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` | Se eliminan del entorno de Git durante `custodia update`. Se añaden `GIT_TERMINAL_PROMPT=0` y `GIT_NO_REPLACE_OBJECTS=1` | `core/update.py`, `_git` |
 
@@ -55,7 +55,7 @@ Custodia los lee o escribe, pero pertenecen a otras herramientas o al sistema.
 | --- | --- | --- |
 | `~/.config/opencode/opencode.json` | Perfil de OpenCode. Se lee para detectar modelos, niveles de razonamiento, ventana y cabeceras de Context7. No se modifica | `core/common.py`, `PROFILE`; `core/providers.py`, `OPENCODE` |
 | `~/.codex/config.toml` | Perfil de Codex. Se lee para detectar modelos locales | `core/providers.py`, `CODEX` |
-| `~/.claude` y `~/.codex` | Su existencia, con el ejecutable en el `PATH`, indica que Claude Code o Codex están disponibles | `core/agents.py`, `available` |
+| `~/.claude` y `~/.codex` | Su existencia, junto con el ejecutable, indica que Claude Code o Codex están disponibles | `core/agents.py`, `available` |
 | `~/.config/systemd/user/custodia-local.service` | Unidad del servicio. La crea `custodia install` y la retira `custodia uninstall` | `custodia`, `UNIT_FILE` |
 | `~/.local/bin/custodia` | Enlace a `custodia`. Lo crea `install` y lo retira `uninstall` si apunta a esta instalación | `custodia`, `LINK` |
 

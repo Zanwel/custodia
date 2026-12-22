@@ -135,3 +135,4 @@ jobs:
           set -euo pipefail
           PYTHONPATH=. python3 tests/panel_reasoning.py
           PYTHONPATH=. python3 tests/panel_creation.py
+          PYTHONPATH=. python3 tests/panel_overview.py

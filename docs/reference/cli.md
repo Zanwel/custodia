@@ -28,7 +28,7 @@ Las órdenes que contactan con el panel usan `--port`. Todas las que muestran un
 | `stop` | Detiene la unidad con `systemctl --user stop` | `custodia`, `main` |
 | `restart` | Detiene la unidad y ejecuta `start` | `custodia`, `main` |
 | `status` | Indica si el panel responde. Sin respuesta, escribe «Sin respuesta» y termina con el código 1. No arranca nada | `custodia`, `main` |
-| `doctor` | Muestra la raíz de proyectos, qué ejecutables se encuentran en el `PATH` (`opencode`, `bwrap`, `git`, `python3`, `node`, `claude`, `codex`), el modelo configurado y la comprobación del motor | `custodia`, `main`; `core/common.py`, `dependencies`, `health` |
+| `doctor` | Muestra la raíz de proyectos, qué ejecutables encuentra (`opencode`, `bwrap`, `git`, `python3`, `node`, `claude`, `codex`), el modelo configurado y la comprobación del motor | `custodia`, `main`; `core/common.py`, `dependencies`, `health` |
 | `test` | Ejecuta `python -m unittest discover -s tests -v` en la carpeta de Custodia. Consulta [Pruebas](../development/testing.md) | `custodia`, `main` |
 | `live` | Ejecuta `tests/live.py`, la prueba con inferencia real. Consulta [Pruebas con inferencia real](../development/testing.md#pruebas-con-inferencia-real) | `custodia`, `main` |
 | `live-queue` | Ejecuta `tests/live_queue.py`, la prueba con inferencia real de la cola | `custodia`, `main` |

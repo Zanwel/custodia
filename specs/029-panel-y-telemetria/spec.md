@@ -1,7 +1,7 @@
 # SPEC-029 · Panel más claro, velocidades fiables y detección de agentes
 
 - Identificador: SPEC-029
-- Estado: READY
+- Estado: IN_PROGRESS
 - Tipo: Funcionalidad
 - Creada: 2026-12-22
 - Dependencias: SPEC-028
@@ -161,6 +161,7 @@ Son los fallos que el responsable encuentra al usar el panel a diario.
 - 2026-12-22. **Poner en cola** sigue siendo la autorización inicial. **Reanudar** solo sustituye a esa etiqueta cuando el usuario ya autorizó el proyecto antes, y ejecuta la misma acción.
 - 2026-12-22. No se necesita ninguna autorización de las que la constitución reserva al responsable: no cambian los permisos de los agentes, la red, las reglas de montaje ni el turno de inferencia. La búsqueda ampliada solo decide qué ejecutable del propio usuario se usa. Un servicio que no encontraba Node montará en solo lectura la versión de `~/.nvm`, como ya hace cuando está en el `PATH`.
 - 2026-12-22. Tras la primera revisión, se descarta ampliar el `PATH` del proceso: alcanzaba los montajes y anteponía carpetas del usuario al sistema.
+- 2026-12-22. Al implementar, según la segunda revisión: los requisitos de propietario y permisos se aplican solo fuera del `PATH`, que ya decide el usuario (R2-02). Una petición de otra aplicación medida con `/metrics` es una lectura viva durante los 2,5 s siguientes al movimiento del contador y entra en la gráfica (R2-01). Un proyecto sin `begun` viene de una ampliación si su documentación es de tipo `feature` y está validada (R2-03). AC-021 prohíbe los montajes generales en la orden que produce la búsqueda ampliada (R2-04).
 
 ## Suposiciones
 
