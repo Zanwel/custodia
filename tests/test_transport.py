@@ -516,7 +516,8 @@ class Transport(unittest.TestCase):
                             with c.makefile("rb") as response:
                                 self.assertIn(b"422", response.read())
                     self.assertEqual(activity.rejected_effort, "low" in levels)
-                self.assertEqual(local.requests, ["high", "low", None, None])
+                # Cada rechazo se repite una vez sin los campos opcionales, con el mismo esfuerzo.
+                self.assertEqual(local.requests, [x for x in ("high", "low", None, None) for _ in range(2)])
             finally:
                 local.shutdown()
 

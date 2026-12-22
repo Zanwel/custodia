@@ -89,7 +89,7 @@ class InferenceIntervals(unittest.TestCase):
                 clock.seconds = 6
                 probe.feed(delta(role="assistant", content="", reasoning_metadata="info"))
                 probe.feed(delta(tool_calls=[dict(id="meta", function=dict(name="", arguments=""))]))
-                self.assertIsNotNone(probe.first)
+                self.assertIsNone(probe.first)
                 self.assertIsNone(probe.first_useful)
                 clock.seconds = 17
                 probe.feed(b'data: {"choices":[\r\n')

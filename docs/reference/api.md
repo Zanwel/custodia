@@ -12,7 +12,7 @@ Fuente de todo el documento: `core/httpd.py`, salvo que se indique otro archivo.
 | GET | `/app.js`, `/style.css`, `/logo.svg`, `/costa.svg` | No | El archivo de `web/` con su tipo de contenido | `Handler.do_GET` |
 | GET | `/api/state` | No | Estado completo, con el token de la sesión. Consulta [Estado](#get-apistate) | `Handler.do_GET`; `core/office.py`, `Office.snapshot` |
 | GET | `/api/session?id=ID` | No | Objeto con `lines`, `session`, `context`, `updated`, `reasoning` y `reasoning_stats` de la última sesión del proyecto `ID`. Un `ID` desconocido responde 400 con «Proyecto desconocido» | `Handler.do_GET`; `core/office.py`, `Office.feed`; `core/stream.py` |
-| GET | `/api/telemetry` | No | Medidores del motor y sesiones activas. Consulta [Telemetría](../architecture/telemetry.md) | `Handler.do_GET`; `core/office.py`, `Office.telemetry`; `core/telemetry.py`, `Meter.snapshot` |
+| GET | `/api/telemetry` | No | Medidores del motor y sesiones activas. Consulta [Velocidad del momento](../architecture/telemetry.md#velocidad-del-momento) | `Handler.do_GET`; `core/office.py`, `Office.telemetry`; `core/telemetry.py`, `Meter.snapshot` |
 | GET | `/api/ping` | No | `{"app": "custodia", "version", "pid", "update_lock": true}`. Lo usan `custodia start`, `status` y `update` para comprobar el panel | `Handler.do_GET` |
 | POST | `/api/action` | Sí | Ejecuta una [acción](#acciones) | `Handler.do_POST`; `core/office.py`, `Office.change` |
 

@@ -1019,7 +1019,7 @@ function projectReport(p) {
   const st = p.stats || {}, g = p.progress || {}, speeds = st.inference || {};
   const pair = (kind, label) => {
     const s = speeds[kind];
-    const avg = s?.count ? s.total / s.count : null;
+    const avg = s?.ms ? s.tokens / s.ms * 1000 : s?.count ? s.total / s.count : null;
     return `<span class="summary-pair ${kind}"><b>${label}</b>
       <span>${esc(t('Media'))} <strong>${reading(avg)}</strong> tok/s</span>
       <span>${esc(t('Pico'))} <strong>${reading(s?.peak)}</strong> tok/s</span>

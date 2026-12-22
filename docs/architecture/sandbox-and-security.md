@@ -86,7 +86,7 @@ Se usa la copia completa si el repositorio tiene submódulos, objetos alternos, 
 - Solo admite `GET /v1/models` y `POST /v1/chat/completions`. Cualquier otra ruta recibe 403.
 - Rechaza cuerpos con `Transfer-Encoding`, mayores de 64 MiB o con un `model` distinto del configurado.
 - Un cerrojo (`Tunnel.one`) deja pasar una petición a la vez. La compactación en segundo plano espera a la petición en curso.
-- Fuerza `reasoning_effort` cuando el ajuste no es automático y añade `timings_per_token` para NInfer.
+- Fuerza `reasoning_effort` cuando el ajuste no es automático y pide los [tiempos y el progreso](../integrations/inference-engines.md#pasarela) de cada petición con flujo.
 - `Tunnel.interrupt` corta los sockets al pausar, aunque el motor aún esté en prefill.
 
 ## Proxy y red

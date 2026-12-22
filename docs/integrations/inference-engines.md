@@ -37,7 +37,7 @@ OpenCode no habla con el motor. Habla con la pasarela de Custodia, que atraviesa
 | Modelo | Solo el configurado. Otro `model` recibe 403 | `Gateway.do_POST` |
 | Turno | Una petición a la vez por pasarela | `Tunnel.one` |
 | Esfuerzo | Sustituye `reasoning_effort` si no es automático | `Gateway.do_POST` |
-| Tiempos | Añade `timings_per_token` para modelos `ninfer/` en peticiones con flujo | `gateway`, `Gateway.do_POST` |
+| Tiempos y progreso | Añade `timings_per_token` y `return_progress` a las peticiones con flujo. Si el servidor responde 400 o 422, repite la petición una vez sin ellos. Si así la acepta, no vuelve a pedirlos hasta que cambie el puerto o el modelo | `Gateway.do_POST`, `Gateway.answer`, `Tunnel.plain` |
 | Interrupción | Cierra los sockets al pausar, incluso en prefill | `Tunnel.interrupt` |
 | Destino | Solo `127.0.0.1` y el puerto del endpoint configurado | `gateway`, `Gateway.forward` |
 
@@ -45,16 +45,18 @@ Cada sesión usa su propia pasarela. Dos proyectos locales a la vez significan d
 
 ## Telemetría
 
-`core/telemetry.py` mide dos velocidades: Prefill (entrada) y Decode (salida). Tiene dos fuentes. Cuando la primera no existe, usa la segunda. Si ninguna da datos, el panel lo indica y no estima.
+`core/telemetry.py` mide dos velocidades: Prefill (entrada) y Decode (salida). Tiene dos fuentes. La pasarela da la velocidad del momento de las sesiones de Custodia. Los contadores dan los totales del motor y la actividad de otras aplicaciones. Si ninguna da datos, el panel lo indica y no estima.
 
 | Fuente | Cómo funciona | Código |
 | --- | --- | --- |
-| `/metrics` del motor | `Meter.sample` lee los contadores Prometheus `llamacpp:prompt_tokens_total`, `llamacpp:prompt_seconds_total`, `llamacpp:tokens_predicted_total` y `llamacpp:tokens_predicted_seconds_total`. Calcula velocidades en ventanas de 2,5 s. Guarda hasta 900 muestras | `telemetry.scrape`, `Meter` |
-| Peticiones que atraviesan la pasarela | `Stream` analiza el flujo SSE. Usa `timings` del servidor y, si faltan, el tiempo hasta el primer token. Conserva las últimas 50 peticiones | `telemetry.Stream.stats` |
+| `/metrics` del motor | `Meter.sample` lee los contadores Prometheus `llamacpp:prompt_tokens_total`, `llamacpp:prompt_seconds_total`, `llamacpp:tokens_predicted_total` y `llamacpp:tokens_predicted_seconds_total`. Calcula velocidades en ventanas de 2,5 s. Solo decide la velocidad del momento si Custodia no tiene peticiones abiertas ni recién terminadas, porque llama.cpp suma los tokens generados al terminar cada petición. Guarda hasta 900 muestras | `telemetry.scrape`, `Meter` |
+| Peticiones que atraviesan la pasarela | `Stream` analiza el flujo SSE y `Speed` calcula la velocidad con los recuentos y tiempos acumulados de `prompt_progress` y `timings`. Si faltan, usa los instantes del primer y del último fragmento útil. Conserva las últimas 50 peticiones | `telemetry.Speed`, `telemetry.Stream.stats` |
+
+Una petición con menos de 256 tokens nuevos de entrada no da lectura de Prefill, y con menos de 16 de salida no la da de Decode: la cifra mediría el coste fijo de la petición.
 
 `Meter.target` reinicia las lecturas cuando cambia el puerto o el modelo. `valid_metric` descarta valores negativos o no finitos. `Office.telemetry` añade las sesiones en curso, y `GET /api/telemetry` lo entrega al panel.
 
-Para medir el tiempo de una tarea ordinaria, la pasarela reúne las líneas `data:` de cada evento SSE y toma el primer fragmento con texto, razonamiento o contenido de una llamada a herramienta. Los metadatos de rol y los fragmentos vacíos no terminan la espera. El intervalo desde ese fragmento hasta el cierre incluye el transporte de la respuesta. El tiempo del agente fuera de petición incluye las herramientas y la orquestación. Los usos de herramienta observados se cuentan aparte. Si falta el primer fragmento útil, una petición queda abierta o los intervalos se solapan o salen del tiempo del agente, el desglose interior del turno queda incompleto. También queda incompleto si el búfer temporal de la medición supera 1 MiB antes del primer fragmento. El flujo sigue hacia el agente y la medición de velocidades conserva su propio reloj.
+Para medir el tiempo de una tarea ordinaria, la pasarela reúne las líneas `data:` de cada evento SSE y toma el primer fragmento con texto, razonamiento o contenido de una llamada a herramienta. Los metadatos de rol y los fragmentos vacíos no terminan la espera. El intervalo desde ese fragmento hasta el cierre incluye el transporte de la respuesta. El tiempo del agente fuera de petición incluye las herramientas y la orquestación. Los usos de herramienta observados se cuentan aparte. Si falta el primer fragmento útil, una petición queda abierta o los intervalos se solapan o salen del tiempo del agente, el desglose interior del turno queda incompleto. También queda incompleto si el búfer temporal de la medición supera 1 MiB antes del primer fragmento. El flujo sigue hacia el agente y la medición de velocidades sigue.
 
 ## Límites
 

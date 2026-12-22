@@ -25,9 +25,11 @@ from urllib.parse import urlparse
 from . import net, reasoning
 from .common import BASE, Fault, context7_secret, save, tool
 from .stream import check_diagnostic, clean, command_exit, parse, review_evidence
-from .telemetry import Stream, valid_metric
+from .telemetry import KINDS, Speed, Stream, valid_metric
 
 COMPACTIONS = 4
+# Campos opcionales de llama.cpp y NInfer. Un servidor que no los admita recibe la petición sin ellos.
+PROGRESS_FIELDS = ("timings_per_token", "return_progress")
 # Una sesión más larga se releva con notas: evita horas de trabajo estéril dentro de una misma sesión.
 SESSION_CAP = 2 * 3600
 WAIT_CAP = 4 * 3600  # espera máxima de un trabajo en segundo plano de OpenCode
@@ -63,6 +65,7 @@ class Tunnel(socketserver.ThreadingUnixStreamServer):
         self.one = threading.Lock()
         self.mu = threading.Lock()
         self.closing = False
+        self.rejects = False
         self.peers = set()
         super().__init__(*args)
 
@@ -77,6 +80,14 @@ class Tunnel(socketserver.ThreadingUnixStreamServer):
         finally:
             with self.mu:
                 self.peers.discard(peer)
+
+    def plain(self, found=None):
+        """Recuerda si el servidor rechaza los campos opcionales, hasta que cambie el motor."""
+        if found:
+            self.rejects = True
+            if self.meter:
+                self.meter.plain = self.period
+        return self.rejects or bool(self.meter and self.meter.plain == self.period)
 
     def interrupt(self):
         # Cerrar el cliente de OpenCode no interrumpe por sí solo un prefill sin respuesta.
@@ -124,32 +135,22 @@ class Gateway(http.server.BaseHTTPRequestHandler):
             body = json.loads(data)
             if body.get("model") != self.server.model:
                 return self.send_error(403)
-            # NInfer puede adjuntar los tiempos de esta petición durante la generación.
-            timings = self.server.stream_timings and body.get("stream") is True and "timings_per_token" not in body
-            if timings:
-                body["timings_per_token"] = True
             if self.server.effort != "auto":
                 body["reasoning_effort"] = self.server.effort
-            if timings or self.server.effort != "auto":
                 data = json.dumps(body, ensure_ascii=False).encode()
+            # El servidor puede adjuntar los tiempos y el progreso de esta petición mientras trabaja.
+            extra = {k: True for k in PROGRESS_FIELDS if k not in body}
+            richer = None
+            if extra and body.get("stream") is True and self.server.plain() is not True:
+                richer = json.dumps(dict(body, **extra), ensure_ascii=False).encode()
         except (ValueError, TypeError, AttributeError):
             return self.send_error(400)
-        self.forward(data, reasoning.agent_request(body))
+        self.forward(data, reasoning.agent_request(body), richer)
 
-    def forward(self, data, interactive=False):
+    @contextlib.contextmanager
+    def reply(self, data):
+        """Una petición al motor. El socket queda registrado para poder interrumpirla."""
         conn = http.client.HTTPConnection("127.0.0.1", self.server.port, timeout=3)
-        meter = self.server.meter
-        activity = self.server.activity
-        trace = activity.reasoning
-        if trace and data is not None and not interactive:
-            trace.auxiliary = True
-        reading = reasoning.Request(trace) if interactive and trace else None
-        measure = bool(data is not None and activity.turn and activity.turn.enabled)
-        probe = (Stream(meter, activity.observe, self.server.period, reading, measure=measure)
-                 if data is not None else None)
-        if probe and meter:
-            meter.begin(probe.period)
-        activity.request(measure)
         try:
             conn.connect()
             conn.sock.settimeout(890)
@@ -157,39 +158,71 @@ class Gateway(http.server.BaseHTTPRequestHandler):
             with self.server.track(conn.sock):
                 conn.request(self.command, self.path, body=data, headers={"Content-Type": "application/json"})
                 with conn.getresponse() as response:
-                    error_body = bytearray()
-                    check_error = self.server.check_effort and data is not None and response.status in (400, 422)
-                    if reading and (response.status != 200 or response.headers.get_content_type() != "text/event-stream"):
-                        reading.invalid = True
-                    self.send_response(response.status)
-                    self.send_header("Content-Type", response.getheader("Content-Type", "application/json"))
-                    self.send_header("Connection", "close")
-                    self.end_headers()
-                    while buf := response.read1(65536):
-                        self.server.activity.byte()
-                        if check_error and len(error_body) < 65536:
-                            error_body.extend(buf[:65536 - len(error_body)])
-                        if probe and (probe.feed(buf) or probe.output_limit()):
-                            self.server.interrupt()
-                            return
-                        self.wfile.write(buf)
-                    if probe and response.length in (None, 0) and probe.output_limit(end=True):
+                    yield response
+        finally:
+            conn.close()
+
+    @contextlib.contextmanager
+    def answer(self, data, richer):
+        """Prueba con los campos opcionales y repite sin ellos si el servidor rechaza la petición."""
+        if richer:
+            with self.reply(richer) as response:
+                if response.status not in (400, 422):
+                    yield response
+                    return
+                response.read(65536)
+        with self.reply(data) as response:
+            if richer and response.status == 200:
+                self.server.plain(True)
+            yield response
+
+    def forward(self, data, interactive=False, richer=None):
+        meter = self.server.meter
+        activity = self.server.activity
+        trace = activity.reasoning
+        if trace and data is not None and not interactive:
+            trace.auxiliary = True
+        reading = reasoning.Request(trace) if interactive and trace else None
+        measure = bool(data is not None and activity.turn and activity.turn.enabled)
+        probe = (Stream(meter, activity.observe, self.server.period, reading, measure=measure, progress=activity.progress)
+                 if data is not None else None)
+        if probe and meter:
+            meter.begin(probe.period, probe)
+        activity.request(measure)
+        try:
+            with self.answer(data, richer) as response:
+                error_body = bytearray()
+                check_error = self.server.check_effort and data is not None and response.status in (400, 422)
+                if reading and (response.status != 200 or response.headers.get_content_type() != "text/event-stream"):
+                    reading.invalid = True
+                self.send_response(response.status)
+                self.send_header("Content-Type", response.getheader("Content-Type", "application/json"))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                while buf := response.read1(65536):
+                    self.server.activity.byte()
+                    if check_error and len(error_body) < 65536:
+                        error_body.extend(buf[:65536 - len(error_body)])
+                    if probe and (probe.feed(buf) or probe.output_limit()):
                         self.server.interrupt()
                         return
-                    if check_error and reasoning.rejected_parameter(response.status, error_body):
-                        self.server.activity.rejected_effort = True
+                    self.wfile.write(buf)
+                if probe and response.length in (None, 0) and probe.output_limit(end=True):
+                    self.server.interrupt()
+                    return
+                if check_error and reasoning.rejected_parameter(response.status, error_body):
+                    self.server.activity.rejected_effort = True
         except (OSError, http.client.HTTPException):
             self.close_connection = True
         finally:
             interval = probe.measured_interval() if measure else None
-            conn.close()
             activity.done()
             if reading:
                 reading.close()
             if probe:
                 stats = probe.stats()
                 if meter:
-                    meter.end(stats, probe.period)
+                    meter.end(stats, probe.period, probe)
                 activity.count(stats, interval)
 
 
@@ -211,8 +244,8 @@ class Activity:
         self.requests = 0
         self.measured = 0
         self.state = "arrancando"
-        self.rates = None
-        self.measured_at = 0.0
+        self.speed = Speed()
+        self.reported = False  # la petición abierta ya dio una medición
         self.generating = 0
         self.processing = 0
         self.cached = 0
@@ -223,6 +256,8 @@ class Activity:
             self.flight += 1
             self.since = time.monotonic()
             self.last_request = self.since
+            self.reported = False
+            self.speed.begin()
             if measure and not self.turn.sealed:
                 self.turn.pending += 1
 
@@ -233,28 +268,30 @@ class Activity:
         with self.mu:
             self.flight = max(0, self.flight - 1)
             self.last_request = time.monotonic()
+            self.speed.finish({})
+
+    def progress(self, data):
+        with self.mu:
+            self.speed.progress(data)
+            self.reported = True
 
     def observe(self, timings):
         """Solo datos de la petición de esta sesión, nunca los contadores globales del motor."""
         with self.mu:
+            self.speed.observe(timings)
+            self.reported = True
             if valid_metric(timings.get("predicted_n")):
                 self.generating = timings["predicted_n"]
             if valid_metric(timings.get("prompt_n")):
                 self.processing = timings["prompt_n"]
-            self._rates(timings.get("prompt_per_second"), timings.get("predicted_per_second"))
-
-    def _rates(self, prefill, decode):
-        self.rates = dict(
-            prefill=prefill if valid_metric(prefill) else None,
-            decode=decode if valid_metric(decode) else None,
-        )
-        self.measured_at = time.monotonic()
 
     def telemetry(self):
         with self.mu:
-            speed = None
-            if self.rates and time.monotonic() - self.measured_at <= 5:
-                speed = dict(self.rates, streaming=bool(self.flight and self.measured_at >= self.since))
+            speed = self.speed.read()
+            if speed["phase"] or any(speed[k] is not None for k in KINDS):
+                speed["streaming"] = bool(self.flight and self.reported)
+            else:
+                speed = None
             return dict(speed=speed, reasoning_stats=self.reasoning.summary() if self.reasoning else None,
                         tokens_out=self.tokens_out + self.generating,
                         tokens_in=self.tokens_in + self.processing, requests=self.requests)
@@ -276,6 +313,9 @@ class Activity:
                 saved["count"] += rates["count"]
                 saved["total"] += rates["total"]
                 saved["peak"] = max(saved["peak"], rates["peak"])
+                if rates["ms"]:
+                    saved["tokens"] = saved.get("tokens", 0) + rates["tokens"]
+                    saved["ms"] = saved.get("ms", 0) + round(rates["ms"])
 
     @contextlib.contextmanager
     def measure_agent(self):
@@ -294,7 +334,7 @@ class Activity:
         with self.mu:
             if interval is not None and not self.turn.sealed:
                 self.turn.complete_request(stats, interval)
-            self._rates(stats.get("prefill"), stats.get("decode"))
+            self.speed.finish(stats)
             self.generating = self.processing = 0
             self.requests += 1
             self.measured += int(stats.get("completion") is not None)
@@ -303,12 +343,15 @@ class Activity:
             self.tokens_in += max(0, (stats.get("prompt") or 0) - cached)
             self.tokens_out += stats.get("completion") or 0
             # Los fragmentos SSE repiten los datos de la misma petición. Solo cuenta el final.
-            for kind, rate in self.rates.items():
-                if rate is not None:
-                    summary = self.speeds.setdefault(kind, dict(count=0, total=0, peak=0))
+            for kind in KINDS:
+                value = stats.get(kind)
+                if valid_metric(value):
+                    summary = self.speeds.setdefault(kind, dict(count=0, total=0, peak=0, tokens=0, ms=0))
                     summary["count"] += 1
-                    summary["total"] += rate
-                    summary["peak"] = max(summary["peak"], rate)
+                    summary["total"] += value
+                    summary["peak"] = max(summary["peak"], value)
+                    summary["tokens"] += stats.get(kind + "_tokens") or 0
+                    summary["ms"] += stats.get(kind + "_ms") or 0
 
 
 @contextlib.contextmanager
@@ -318,7 +361,6 @@ def gateway(temp, conf, meter=None, activity=None, stop=None):
     with Tunnel(str(folder / "local"), Gateway) as api:
         api.port = urlparse(conf["endpoint"]).port
         api.model = conf["model"].split("/", 1)[1]
-        api.stream_timings = conf["model"].lower().startswith("ninfer/")
         api.effort = conf.get("reasoning_effort", "auto")
         api.check_effort = conf.get("reasoning_policy") == "adaptive" and api.effort != "auto"
         api.stop = stop

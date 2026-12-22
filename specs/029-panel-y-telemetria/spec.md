@@ -164,6 +164,7 @@ Son los fallos que el responsable encuentra al usar el panel a diario.
 - 2026-12-22. Al implementar, según la segunda revisión: los requisitos de propietario y permisos se aplican solo fuera del `PATH`, que ya decide el usuario (R2-02). Una petición de otra aplicación medida con `/metrics` es una lectura viva durante los 2,5 s siguientes al movimiento del contador y entra en la gráfica (R2-01). Un proyecto sin `begun` viene de una ampliación si su documentación es de tipo `feature` y está validada (R2-03). AC-021 prohíbe los montajes generales en la orden que produce la búsqueda ampliada (R2-04).
 - 2026-12-22. «Otros pueden modificarlos», en FR-001, se refiere a los tramos que llevan al ejecutable. Una carpeta con el bit adhesivo, como `/tmp`, impide que otros cambien o sustituyan lo que es del usuario, así que se admite por encima de la carpeta que contiene el ejecutable o un enlace hacia él, donde no se admite.
 - 2026-12-22. Vigencia de la aprobación de la especificación: se conserva. «Fuera del `PATH`» en FR-001 incorpora la aclaración que pidió la propia revisión aprobada (R2-02), y las demás aclaraciones precisan cómo se comprueban el requisito y sus criterios sin cambiar qué se acepta, el alcance ni las tareas.
+- 2026-12-22. Para cumplir FR-009 con `/metrics`, la media del motor resta las peticiones de Custodia que no llegan a los mínimos: el contador las suma, pero su cómputo no representa la velocidad. Los totales de tokens y tiempo no cambian. Es un detalle de implementación y no afecta a la aprobación.
 
 ## Suposiciones
 

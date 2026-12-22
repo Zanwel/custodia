@@ -22,11 +22,11 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 
 ### [ ] T002 — Medir la velocidad del momento
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-029-FR-007, SPEC-029-FR-008, SPEC-029-FR-009, SPEC-029-FR-010, SPEC-029-FR-011, SPEC-029-FR-012, SPEC-029-FR-013, SPEC-029-NFR-003, SPEC-029-NFR-004
 - Criterios asociados: SPEC-029-AC-007, SPEC-029-AC-008, SPEC-029-AC-009, SPEC-029-AC-010, SPEC-029-AC-011, SPEC-029-AC-012, SPEC-029-AC-013, SPEC-029-AC-021
 - Dependencias: T001
-- Archivos: `core/telemetry.py`, `core/sandbox.py`, `core/office.py`, `tests/test_speed.py`, `tests/test_core.py`, `tests/test_audit.py`, `tests/test_transport.py`, `docs/architecture/telemetry.md`, `docs/integrations/inference-engines.md`, `docs/reference/api.md`, `docs/development/validation.md`
+- Archivos: `core/telemetry.py`, `core/sandbox.py`, `web/app.js`, `tests/test_speed.py`, `tests/test_core.py`, `tests/test_productivity.py`, `tests/test_transport.py`, `docs/architecture/telemetry.md`, `docs/architecture/sandbox-and-security.md`, `docs/integrations/inference-engines.md`, `docs/reference/api.md`, `docs/development/testing.md`
 - Implementación: [Velocidades](plan.md#2-velocidades). La parte visible de AC-012 y AC-013 se comprueba en T003.
 - Aceptación: con un servidor que solo actualiza `/metrics` al terminar, la API da la velocidad viva durante la generación.
 - Validación: `./custodia test`.

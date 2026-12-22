@@ -1,9 +1,10 @@
-"""Velocidad real de inferencia: prefill y decode, instantánea, media y máxima.
+"""Velocidad real de inferencia: prefill y decode, del momento, media y máxima.
 
-Fuente preferida: los contadores Prometheus de /metrics que publican llama.cpp y NInfer
-(tokens y segundos de prefill y de decode). Alternativa: el uso y los tiempos de cada
-petición que atraviesa la pasarela de Custodia. Si un servidor no expone ninguna de las
-dos cosas, la telemetría lo indica en lugar de estimar.
+La velocidad del momento sale de los tiempos y recuentos acumulados que el servidor adjunta a cada
+fragmento de las peticiones de Custodia. Los contadores Prometheus de /metrics dan los totales del motor
+y la actividad de otras aplicaciones: llama.cpp solo suma los tokens generados al terminar cada petición,
+así que no sirven para saber qué ocurre ahora. Si un servidor no expone ninguna de las dos cosas, la
+telemetría lo indica en lugar de estimar.
 """
 
 import collections
@@ -156,10 +157,145 @@ def scrape(port, timeout=0.8):
     return out
 
 
+KINDS = ("prefill", "decode")
+# Con menos tokens, la cifra mide el coste fijo de la petición y no la velocidad.
+MIN = dict(prefill=256, decode=16)
+WINDOW_MS = 2000  # cómputo que cubre la velocidad del momento
+WINDOW_TOKENS = 8
+STALE = 3.0  # segundos sin datos para dejar de considerar viva una lectura
+STALE_CAP = 60.0
+SETTLE = 2.5  # segundos en los que un movimiento de /metrics se atribuye a la última petición
+
+
+def rate(kind, tokens, ms):
+    """Tokens por segundo de cómputo, o None si la muestra es demasiado pequeña."""
+    if valid_metric(tokens) and valid_metric(ms) and ms > 0 and tokens >= MIN[kind]:
+        return tokens / ms * 1000
+    return None
+
+
+class Speed:
+    """Velocidad del momento de una sesión o de una petición. Seguro entre hilos."""
+
+    def __init__(self):
+        self.mu = threading.Lock()
+        self.phase = None
+        self.points = {k: collections.deque() for k in KINDS}
+        self.gap = dict.fromkeys(KINDS, 0.0)
+        self.moved = dict.fromkeys(KINDS)
+        self.last = dict.fromkeys(KINDS)
+        self.solid = False
+        self.started = 0.0
+
+    def begin(self):
+        with self.mu:
+            self.started = time.monotonic()
+            self.phase = "prefill"
+            self.solid = False
+            for k in KINDS:
+                self.points[k].clear()
+                self.moved[k] = None
+                self.gap[k] = 0.0
+
+    def generating(self):
+        """El primer fragmento útil cierra la lectura de la entrada."""
+        with self.mu:
+            if self.phase:
+                self.phase = "decode"
+
+    def progress(self, data):
+        if not isinstance(data, dict):
+            return
+        done, cached, ms = data.get("processed"), data.get("cache") or 0, data.get("time_ms")
+        if all(valid_metric(x) for x in (done, cached, ms)):
+            with self.mu:
+                if self.phase == "prefill":
+                    self._add("prefill", max(0, done - cached), ms)
+
+    def observe(self, timings):
+        """Tiempos acumulados de la petición. Los de un evento de progreso no llegan aquí."""
+        with self.mu:
+            tokens, ms, value = _sample(timings, "predicted")
+            if tokens != 0 and (tokens is not None or value is not None):
+                if self.phase:
+                    self.phase = "decode"
+                if tokens is None:
+                    self.moved["decode"] = time.monotonic()
+                    self._set("decode", value)
+                else:
+                    self._add("decode", tokens, ms)
+            if self.phase != "prefill":
+                tokens, ms, value = _sample(timings, "prompt")
+                self._set("prefill", value if tokens is None else rate("prefill", tokens, ms), refresh=False)
+
+    def finish(self, stats):
+        """La media de la petición queda como última lectura si es representativa."""
+        with self.mu:
+            self.phase = None
+            for k in KINDS:
+                self._set(k, stats.get(k), refresh=False)
+
+    def _add(self, kind, tokens, ms):
+        if ms is None:
+            return
+        points, now = self.points[kind], time.monotonic()
+        if points and (tokens < points[-1][1] or ms < points[-1][0]):
+            points.clear()
+        if points and tokens == points[-1][1]:
+            return
+        if not points:
+            points.append((0.0, 0))
+        points.append((ms, tokens))
+        if self.moved[kind] is not None:
+            self.gap[kind] = now - self.moved[kind]
+        self.moved[kind] = now
+        # Basta conservar un punto anterior a la ventana.
+        while len(points) > 2 and ms - points[1][0] >= WINDOW_MS and (
+            kind == "prefill" or tokens - points[1][1] >= WINDOW_TOKENS
+        ):
+            points.popleft()
+        if tokens < MIN[kind]:
+            return
+        span = ms - points[0][0]
+        if span > 0:
+            self.solid = kind == "decode" and span >= 1000
+            self._set(kind, (tokens - points[0][1]) / span * 1000)
+
+    def _set(self, kind, value, refresh=True):
+        # Sin refresh, repetir la misma cifra de esta petición no la rejuvenece.
+        last = self.last[kind]
+        if valid_metric(value) and (refresh or not last or last[0] != value or last[1] < self.started):
+            self.last[kind] = (value, time.monotonic())
+
+    def read(self, now=None):
+        with self.mu:
+            now = time.monotonic() if now is None else now
+            fresh = {
+                k: self.phase == k and self.moved[k] is not None and self.last[k] is not None
+                and self.last[k][1] >= self.moved[k]
+                and now - self.moved[k] <= min(STALE_CAP, max(STALE, 2 * self.gap[k]))
+                for k in KINDS
+            }
+            return dict(
+                {k: self.last[k][0] if self.last[k] else None for k in KINDS},
+                fresh=fresh,
+                age={k: round(max(0.0, now - self.last[k][1]), 1) if self.last[k] else None for k in KINDS},
+                phase=self.phase,
+            )
+
+
+def _sample(timings, prefix):
+    """Recuento, milisegundos y velocidad de una fase. Deduce el tiempo si el servidor solo da la velocidad."""
+    tokens, ms, value = (timings.get(prefix + x) for x in ("_n", "_ms", "_per_second"))
+    tokens = tokens if valid_metric(tokens) else None
+    value = value if valid_metric(value) else None
+    if not valid_metric(ms):
+        ms = tokens / value * 1000 if tokens is not None and value else None
+    return tokens, ms, value
+
+
 class Meter:
     """Muestrea el servidor y agrega velocidades. Seguro entre hilos."""
-
-    WINDOW = 2.5
 
     def __init__(self):
         self.mu = threading.Lock()
@@ -169,28 +305,47 @@ class Meter:
         self.model = None
         self.period = 0
         self.source = None
-        self.peak = dict(prefill=0.0, decode=0.0)
+        self.plain = None  # período cuyo servidor rechaza los campos opcionales
+        self.peak = dict.fromkeys(KINDS)
+        self.last = dict.fromkeys(KINDS)
+        # Peticiones demasiado pequeñas: el contador las suma, pero no entran en la media.
+        self.skipped = {k: [0, 0.0] for k in KINDS}
         self.requests = collections.deque(maxlen=50)
+        self.streams = []
         self.flight = 0
+        self.closed = None
+        self.owned = False  # el contador aún puede incluir peticiones de Custodia
         self.last_byte = 0.0
         self.history = collections.deque(maxlen=900)
 
     # Pasarela: actividad y estadísticas por petición
-    def begin(self, period=None):
+    def begin(self, period=None, stream=None):
         with self.mu:
             if period is None:
                 period = self.period
             if period == self.period:
                 self.flight += 1
+                if stream:
+                    self.streams.append(stream)
             return period
 
-    def end(self, stats, period=None):
+    def end(self, stats, period=None, stream=None):
         with self.mu:
             if period is not None and period != self.period:
                 return
             self.flight = max(0, self.flight - 1)
+            if stream in self.streams:
+                self.streams.remove(stream)
+            self.closed = time.monotonic()
+            self.owned = True
             if stats:
-                self.requests.append(dict(stats, at=time.monotonic()))
+                self.requests.append(dict(stats, at=self.closed))
+                for k in KINDS:
+                    if valid_metric(stats.get(k)):
+                        self._note(k, stats[k])
+                    elif stats.get(k + "_tokens"):
+                        self.skipped[k][0] += stats[k + "_tokens"]
+                        self.skipped[k][1] += stats[k + "_ms"]
 
     def byte(self, period):
         with self.mu:
@@ -204,13 +359,38 @@ class Meter:
                 self.port, self.model = port, model
                 self.period += 1
                 self.flight = 0
+                self.streams.clear()
+                self.closed = None
                 self.last_byte = 0.0
                 self.source = None
                 self.samples.clear()
                 self.history.clear()
                 self.requests.clear()
                 self.base = None
-                self.peak = dict(prefill=0.0, decode=0.0)
+                self.skipped = {k: [0, 0.0] for k in KINDS}
+                self.peak = dict.fromkeys(KINDS)
+                self.last = dict.fromkeys(KINDS)
+
+    def _note(self, kind, value, peak=True):
+        self.last[kind] = (value, time.monotonic())
+        if peak:
+            self.peak[kind] = max(self.peak[kind] or 0.0, value)
+
+    def _live(self):
+        """Suma de las lecturas vivas de Custodia, la fase en curso y si Decode cubre ya un segundo."""
+        rows = [(s.speed, s.speed.read()) for s in self.streams]
+        for s, r in rows:
+            for k in KINDS:
+                # Una lectura de la entrada puede empezar y terminar entre dos muestras.
+                if s.last[k] and not r["fresh"][k] and (not self.last[k] or s.last[k][1] > self.last[k][1]):
+                    self.last[k] = s.last[k]
+        out = {}
+        for k in KINDS:
+            values = [r[k] for _, r in rows if r["fresh"][k]]
+            out[k] = sum(values) if values else None
+        phases = {r["phase"] for _, r in rows}
+        solid = all(s.solid for s, r in rows if r["fresh"]["decode"])
+        return out, next((k for k in reversed(KINDS) if k in phases), None), solid
 
     def sample(self):
         with self.mu:
@@ -218,55 +398,82 @@ class Meter:
         if not port:
             return
         row = scrape(port)
-        now = time.monotonic()
         with self.mu:
             if period != self.period:
                 return
-            if row is None:
-                self.source = None
-                return
-            self.source = "metrics"
-            row["t"] = now
-            if not self.samples or any(row[k] < self.samples[-1][k] for k in COUNTERS):
-                self.base = dict(row)
-                self.samples.clear()
-                self.history.clear()
-                self.peak = dict(prefill=0.0, decode=0.0)
-            self.samples.append(row)
-            rates = self._rates()
-            for k in ("prefill", "decode"):
-                self.peak[k] = max(self.peak[k], rates[k])
-            self.history.append((time.time(), round(rates["prefill"], 1), round(rates["decode"], 1)))
+            now = time.monotonic()
+            live, _, solid = self._live()
+            for k in KINDS:
+                if live[k] is not None:
+                    # El arranque de una ventana es ruidoso: no cuenta como pico.
+                    self._note(k, live[k], k == "decode" and solid)
+            self.source = "metrics" if row else None
+            if row:
+                row["t"] = now
+                if not self.base or any(row[k] < self.samples[-1][k] for k in COUNTERS):
+                    self.base = dict(row)
+                    self.samples.clear()
+                    self.history.clear()
+                    self.peak = dict.fromkeys(KINDS)
+                    self.skipped = {k: [0, 0.0] for k in KINDS}
+                if self.streams or self.owned:
+                    # Este tramo pertenece a peticiones que ya se miden en la pasarela.
+                    self.samples.clear()
+                    self.owned = bool(self.streams) or now - self.closed <= SETTLE
+                self.samples.append(row)
+                for k, value in self._counters().items():
+                    if value is not None:
+                        live[k] = value
+                        self._note(k, value)
+            if row or self.streams or self.requests or self.history:
+                self.history.append((time.time(), *(None if live[k] is None else round(live[k], 1) for k in KINDS)))
 
-    def _rates(self):
-        """Velocidad en la última ventana: tokens procesados entre segundos de cómputo."""
+    def _counters(self):
+        """Velocidad de lo que se movió el contador desde la muestra anterior, si es representativa."""
+        out = dict.fromkeys(KINDS)
         if len(self.samples) < 2:
-            return dict(prefill=0.0, decode=0.0)
+            return out
         last = self.samples[-1]
-        first = next((s for s in self.samples if last["t"] - s["t"] <= self.WINDOW), self.samples[-2])
-        if first is last:
-            first = self.samples[-2]
-        out = {}
         for k, tok, sec in (("prefill", "prompt", "prompt_s"), ("decode", "decode", "decode_s")):
-            dt = last[sec] - first[sec]
-            out[k] = (last[tok] - first[tok]) / dt if dt > 0.02 else 0.0
+            if last[tok] == self.samples[-2][tok]:
+                continue
+            first = next(s for s in self.samples if last["t"] - s["t"] <= SETTLE)
+            first = self.samples[-2] if first is last else first
+            out[k] = rate(k, last[tok] - first[tok], (last[sec] - first[sec]) * 1000)
+            if out[k] is not None:
+                last.setdefault("moved", {})[k] = True
         return out
 
     def snapshot(self):
         with self.mu:
             now = time.monotonic()
-            data = dict(source=self.source, flight=self.flight, streaming=now - self.last_byte < 3)
-            if self.source == "metrics" and self.samples:
+            live, phase, _ = self._live()
+            data = dict(source=self.source, flight=self.flight, streaming=now - self.last_byte < 3, phase=phase)
+            fresh = {k: live[k] is not None for k in KINDS}
+            if not self.streams:
+                # Actividad de otra aplicación: el contador se movió hace un momento.
+                for k in KINDS:
+                    fresh[k] = any(now - s["t"] <= SETTLE and s.get("moved", {}).get(k) for s in self.samples)
+            measured = any(self.last.values()) or any(v is not None for v in live.values())
+            if measured or self.source:
+                past = {k: self.last[k] or (None, None) for k in KINDS}
+                data.update(
+                    now={k: past[k][0] if live[k] is None else live[k] for k in KINDS},
+                    fresh=fresh,
+                    age={k: 0.0 if live[k] is not None else None if past[k][1] is None
+                         else round(max(0.0, now - past[k][1]), 1) for k in KINDS},
+                )
+            if self.requests:
+                data["request_count"] = len(self.requests)
+            if self.source == "metrics":
                 last, base = self.samples[-1], self.base
-                rates = self._rates()
                 avg = {}
                 for k, tok, sec in (("prefill", "prompt", "prompt_s"), ("decode", "decode", "decode_s")):
-                    dt = last[sec] - base[sec]
-                    avg[k] = (last[tok] - base[tok]) / dt if dt > 0.5 else None
+                    tokens, ms = self.skipped[k]
+                    avg[k] = rate(k, last[tok] - base[tok] - tokens, (last[sec] - base[sec]) * 1000 - ms)
                 data.update(
                     elapsed_s=round(last["t"] - base["t"], 1),
                     busy=last.get("busy") if valid_metric(last.get("busy")) else None,
-                    now=rates,
                     avg=avg,
                     peak=dict(self.peak),
                     tokens=dict(input=round(last["prompt"] - base["prompt"]), output=round(last["decode"] - base["decode"])),
@@ -275,40 +482,43 @@ class Meter:
                         decode=round(last["decode_s"] - base["decode_s"], 1),
                     ),
                 )
-            elif self.requests:
-                last = self.requests[-1]
-                data["request_count"] = len(self.requests)
-                # El uso puede venir sin tiempos o con una sola de las dos velocidades.
-                rates = {
-                    k: [r[k] for r in self.requests if valid_metric(r.get(k))]
-                    for k in ("prefill", "decode")
-                }
-                if any(rates.values()):
+            else:
+                if measured:
                     data.update(
                         source="requests",
-                        recent=now - last["at"] <= 5,
-                        now={k: last[k] if valid_metric(last.get(k)) else None for k in rates},
-                        avg={k: sum(v) / len(v) if v else None for k, v in rates.items()},
-                        peak={k: max(v, default=None) for k, v in rates.items()},
+                        recent=any(x is not None and x <= 5 for x in data["age"].values()),
+                        avg={k: self._average(k) for k in KINDS},
+                        peak=dict(self.peak),
                     )
-                data["tokens"] = {}
-                for key, field in (("input", "prompt"), ("output", "completion")):
-                    counts = [r[field] for r in self.requests if valid_metric(r.get(field))]
-                    data["tokens"][key] = sum(counts) if counts else None
-            data["history"] = list(self.history)[-120:] if self.source == "metrics" else []
+                if self.requests:
+                    data["tokens"] = {}
+                    for key, field in (("input", "prompt"), ("output", "completion")):
+                        counts = [r[field] for r in self.requests if valid_metric(r.get(field))]
+                        data["tokens"][key] = sum(counts) if counts else None
+            data["history"] = list(self.history)[-120:]
             return data
+
+    def _average(self, kind):
+        rows = [r for r in self.requests if valid_metric(r.get(kind))]
+        timed = [r for r in rows if r.get(kind + "_ms")]
+        if timed:
+            return sum(r[kind + "_tokens"] for r in timed) / sum(r[kind + "_ms"] for r in timed) * 1000
+        return sum(r[kind] for r in rows) / len(rows) if rows else None
 
 
 class Stream:
     """Analiza al vuelo la respuesta SSE de chat/completions: primer token, uso y tiempos."""
 
-    def __init__(self, meter, observe=None, period=None, reasoning=None, *, measure=False):
+    def __init__(self, meter, observe=None, period=None, reasoning=None, *, measure=False, progress=None):
         self.meter = meter
         self.period = meter.period if meter and period is None else period
         self.observe = observe
+        self.progress = progress
+        self.speed = Speed()
+        self.speed.begin()
         self.reasoning = reasoning
         self.start = time.monotonic()
-        self.first = None
+        self.first = self.latest = None
         self.measured_start = time.monotonic_ns() if measure else None
         self.first_useful = None
         self.measure_event = bytearray() if measure else None
@@ -342,29 +552,38 @@ class Stream:
                     self.reasoning.finished = True
                     self.done_pending = True
                 continue
-            if self.first is None and (b'"content"' in payload or b'"reasoning' in payload or b'"tool_calls"' in payload):
-                self.first = time.monotonic()
-            if self.reasoning or b'"usage"' in payload or b'"timings"' in payload:
-                try:
-                    event = json.loads(payload)
-                except (ValueError, RecursionError):
-                    if self.reasoning:
-                        self.reasoning.invalid = True
-                    continue
+            try:
+                event = json.loads(payload)
+            except (ValueError, RecursionError):
                 if self.reasoning:
-                    self.reasoning.observe(event)
-                if not isinstance(event, dict):
-                    continue
-                self.usage = event.get("usage") or self.usage
-                timings = event.get("timings")
-                if isinstance(timings, dict) and timings:
-                    self.timings = timings
-                    if self.observe:
-                        self.observe(timings)
+                    self.reasoning.invalid = True
+                continue
+            if self.reasoning:
+                self.reasoning.observe(event)
+            if not isinstance(event, dict):
+                continue
+            if useful_delta(event):
+                self.latest = time.monotonic()
+                if self.first is None:
+                    self.first = self.latest
+                    self.speed.generating()
+            self.usage = event.get("usage") or self.usage
+            if event.get("prompt_progress"):
+                # llama.cpp repite aquí los tiempos de una lectura sin terminar.
+                self.speed.progress(event["prompt_progress"])
+                if self.progress:
+                    self.progress(event["prompt_progress"])
+                continue
+            timings = event.get("timings")
+            if isinstance(timings, dict) and timings:
+                self.timings = timings
+                self.speed.observe(timings)
+                if self.observe:
+                    self.observe(timings)
         return bool(self.reasoning and self.event_complete and not self.buf and self.reasoning.check())
 
     def measure_fragments(self, block):
-        # La lectura de velocidades conserva su tratamiento anterior de las líneas.
+        # La medición de productividad admite eventos partidos en varias líneas y limita su memoria.
         start = int(self.measure_skip_lf and block.startswith(b"\n"))
         self.measure_skip_lf = block.endswith(b"\r")
         for separator in SSE_LINE_END.finditer(block, start):
@@ -426,12 +645,15 @@ class Stream:
             completion = None
         out = dict(prompt=prompt, completion=completion, cached=cached, duration=round(end - self.start, 3))
         # Primero los tiempos que mide el propio servidor; si no los da, los de la pasarela.
-        if valid_metric(t.get("prompt_per_second")) or valid_metric(t.get("predicted_per_second")):
-            out["prefill"] = t.get("prompt_per_second")
-            out["decode"] = t.get("predicted_per_second")
-        elif self.first and prompt and completion:
-            ttft = self.first - self.start
-            out["prefill"] = (prompt - cached) / ttft if ttft > 0.05 and prompt > cached else None
-            gen = end - self.first
-            out["decode"] = completion / gen if gen > 0.05 else None
+        measured = dict(prefill=_sample(t, "prompt"), decode=_sample(t, "predicted"))
+        if all(tokens is None and value is None for tokens, _, value in measured.values()) and self.first:
+            if prompt is not None:
+                measured["prefill"] = prompt - cached, (self.first - self.start) * 1000, None
+            if completion:
+                # El primer token marca el comienzo del intervalo.
+                measured["decode"] = completion - 1, (self.latest - self.first) * 1000, None
+        for kind, (tokens, ms, value) in measured.items():
+            out[kind] = value if tokens is None else rate(kind, tokens, ms)
+            if tokens is not None and ms is not None:
+                out[kind + "_tokens"], out[kind + "_ms"] = tokens, ms
         return out

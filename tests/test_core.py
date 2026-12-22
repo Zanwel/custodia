@@ -448,19 +448,22 @@ class Cases(Base):
         b.request()
         stream.feed(b'data: {"timings":{"prompt_per_second":8450,"predicted_per_second":490,')
         stream.feed(b'"predicted_n":35,"prompt_n":20,"cache_n":5}}\n')
-        b.observe(dict(predicted_per_second=42, predicted_n=8))
+        b.observe(dict(predicted_per_second=42, predicted_n=18))
         live = {item["project"]: item for item in self.o.telemetry()["live"]}
-        self.assertEqual(live[first]["speed"], dict(prefill=8450, decode=490, streaming=True))
+        speeds = {pid: {k: live[pid]["speed"][k] for k in ("prefill", "decode", "streaming")} for pid in live}
+        # Veinte tokens de entrada no bastan para medir Prefill.
+        self.assertEqual(speeds[first], dict(prefill=None, decode=490, streaming=True))
         self.assertEqual(live[first]["tokens_in"], 20)
         self.assertEqual(live[first]["tokens_out"], 35)
-        self.assertEqual(live[second]["speed"], dict(prefill=None, decode=42, streaming=True))
-        self.assertEqual(live[second]["tokens_out"], 8)
+        self.assertEqual(speeds[second], dict(prefill=None, decode=42, streaming=True))
+        self.assertEqual(live[second]["tokens_out"], 18)
         a.done()
         a.count(stream.stats())
         self.assertEqual((a.tokens_in, a.telemetry()["tokens_out"]), (20, 35))
         self.assertFalse(a.telemetry()["speed"]["streaming"])
-        with patch("core.sandbox.time.monotonic", return_value=time.monotonic() + 6):
-            self.assertIsNone(a.telemetry()["speed"])
+        with patch("core.telemetry.time.monotonic", return_value=time.monotonic() + 40):
+            speed = a.telemetry()["speed"]
+        self.assertEqual((speed["decode"], speed["fresh"]["decode"], round(speed["age"]["decode"])), (490, False, 40))
         self.done(p, "STOP")
         self.done(q, "STOP")
         self.assertEqual(self.o.telemetry()["live"], [])
