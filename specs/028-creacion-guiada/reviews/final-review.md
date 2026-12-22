@@ -48,3 +48,55 @@ Sin hallazgos CRITICAL. R1-01 impide aprobar porque incumple un requisito MUST.
 - No existe `quickstart.md`. No bloquea.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-028
+- Alcance: auditoría final de la especificación completa, incluida T005
+- Fecha: 2026-12-22
+- Revisor: Claude Code, subagente con contexto nuevo, el mismo de la ronda 1
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `specs/028-creacion-guiada/` (spec, tasks, data-model y revisión de T005), el diff `5c676262ef0a..ee870e337675` de `core/`, `web/`, `tests/`, `docs/` y `CHANGELOG.md`, además de lo evaluado en la ronda 1
+- Commit revisado: ee870e337675
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | HEAD es el commit revisado y el árbol estaba limpio antes de esta ronda |
+| `./custodia test` en secuencia, con datos temporales | 690 pruebas, 1 omitida y 0 fallos |
+| `node --check web/app.js` | Correcto |
+| `panel_creation.check` en Chromium, `es` y `en` a 320, 360, 390 y 1280 px | Las ocho combinaciones pasan, con la carpeta vacía |
+| `PYTHONPATH=. python3 tests/panel_reasoning.py` | Pasa |
+| `python3 tests/vigencia.py` | Candidatos en T001 a T005 y en la revisión de especificación. El mensaje de `ee870e3` los explica y las explicaciones concuerdan con los diffs de `16753f1` y `c03d869`. No cambian requisitos ni criterios |
+| Lectura de `c03d869`, posterior a la aprobación de T005 | Corrige las dos observaciones LOW de esa revisión y añade la prueba de la carpeta llamada `package.json`. Sin defectos |
+| Sonda de la ronda 1: dos ampliaciones seguidas de un plan manual | La segunda rechaza `T001` porque pertenece al plan anterior |
+| Sonda de la ronda 1: `inspect` con un FIFO llamado `package.json` | La acción vuelve y el bloqueo global queda libre |
+| Sonda: releer una especificación editada a mano que añade `T001` después de sustituir el plan, y ampliar | La ampliación se rechaza. Ver R2-01 |
+
+Requisitos y criterios: todos los requisitos MUST y los criterios AC-001 a AC-028 quedan satisfechos en lo comprobado. Las garantías de los principios III y IV se conservan.
+
+Definition of Done: tareas T001 a T005 verificadas, pruebas en verde, sin hallazgos CRITICAL ni HIGH abiertos, contratos compatibles, documentación y registro actualizados y versión 3.1.0 coherente. El criterio 9 se cumple con el veredicto de esta ronda.
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | Los identificadores del plan manual quedan en `retired`, se reservan en cada ampliación posterior, figuran en el encargo y cuentan para el primer libre. Sonda y prueba nueva |
+| R1-02 | Corregido | `safe_read` abre con `O_NONBLOCK` y comprueba el tipo antes de leer. Sonda y prueba nueva |
+| R1-03 | Corregido | `inspect` devuelve `empty` y el asistente solo pide inicializar Git en carpetas con contenido. Recorrido del panel |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `core/authoring.py:376-379` | SPEC-028-FR-020 | `kept` rechaza un identificador retirado aunque ya figure en el plan previo. Solo puede ocurrir si alguien edita a mano la especificación, reutiliza el identificador y la relee. Desde entonces cada ampliación lo rechaza, y si la tarea está completada tampoco se puede quitar en la documentación. Se sale cancelando la ampliación y corrigiendo la especificación a mano | Aceptable como deuda: exige una edición manual contraria al requisito. Si se corrige, excluir de la reserva los identificadores que ya estén en `base.ids` |
+
+Sin hallazgos CRITICAL, HIGH ni MEDIUM. R2-01 no incumple ningún requisito ni criterio y se acepta como deuda.
+
+### Limitaciones
+
+- Se mantienen las de la ronda 1: sin agentes reales ni inferencia, solo Chromium, sin ejecutar el trabajo de CI y sin `quickstart.md`. No bloquean.
+- Un FIFO llamado `.gitignore` puede retener las órdenes de Git hasta su plazo, como recoge la revisión de T005. `inspect` ya ejecutaba `git status` antes de esta especificación. Solo se ha contrastado con esa revisión. No bloquea.
+
+- Veredicto: APPROVED
