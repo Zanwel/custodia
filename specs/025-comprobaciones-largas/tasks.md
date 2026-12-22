@@ -20,9 +20,9 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Commit: ca13674
 - QA: [reviews/T001-review.md](reviews/T001-review.md)
 
-### [ ] T002 — Separar los límites de silencio y duración de una comprobación
+### [x] T002 — Separar los límites de silencio y duración de una comprobación
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-025-FR-005
 - Criterios asociados: SPEC-025-AC-007
 - Dependencias: T001
@@ -32,7 +32,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Validación: `PYTHONPATH=tests python3 -m unittest test_core test_audit` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: bcb14c0
-- QA: pendiente
+- QA: [reviews/T002-review.md](reviews/T002-review.md)
 
 ### [x] T003 — Guardar la evidencia de la comprobación superada
 
@@ -48,9 +48,9 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Commit: e6db69b
 - QA: [reviews/T003-review.md](reviews/T003-review.md)
 
-### [ ] T004 — Reutilizar la comprobación en la revisión ordinaria
+### [x] T004 — Reutilizar la comprobación en la revisión ordinaria
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-025-FR-007, SPEC-025-FR-008, SPEC-025-FR-009, SPEC-025-NFR-002
 - Criterios asociados: SPEC-025-AC-009, SPEC-025-AC-010, SPEC-025-AC-015
 - Dependencias: T003
@@ -59,8 +59,8 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Aceptación: con evidencia válida la tarea se aprueba sin llamar a `sandbox.check` y el historial cita el registro y la duración. En los demás casos la comprobación se ejecuta y decide.
 - Validación: `PYTHONPATH=tests python3 -m unittest test_long_checks test_qa_recovery` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: ffd499b
-- QA: pendiente
+- Commit: ffd499b, bac9f62
+- QA: [reviews/T004-review.md](reviews/T004-review.md)
 
 ### [ ] T005 — Avisar al revisor de la comprobación ya superada
 
