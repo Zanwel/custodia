@@ -46,3 +46,58 @@ No se han encontrado otras regresiones ni cambios fuera de alcance. Los textos n
 - No se ha ejecutado `./custodia test` como una sola orden, sino todos sus módulos en paralelo.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-029
+- Alcance: T001, tras las correcciones de la ronda 1
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code con contexto nuevo, el mismo de la ronda 1
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `specs/029-panel-y-telemetria/` y los diffs de 005a4aab3a43 y del commit revisado
+- Commit revisado: 988810e932c9
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD solo registra la solicitud, posterior al revisado. Árbol limpio antes de escribir esta ronda |
+| `git diff 005a4aab 988810e` y lectura de la gestión de cambios | Base del estado de cada hallazgo |
+| Los 25 módulos `tests/test_*.py`, en procesos simultáneos con datos y raíz temporales | 699 pruebas, 1 omitida, 0 fallos |
+| `tests/test_tools.py` actual frente a `core/common.py` de 005a4aab3a43, en una copia temporal | Fallan la prueba de versión enlazada y la de permisos: detectan los defectos corregidos |
+| `node --check web/app.js` | Correcto |
+| `panel_overview`, `panel_reasoning` y `panel_creation`, en los cuatro anchos y los dos idiomas | 24 ejecuciones correctas |
+| Los tres recorridos a 390 px sin OpenCode ni otros agentes en el `PATH` ni en el hogar | Correctos |
+| Sondas propias con hogares temporales sobre `common.tool` | Reproducen R2-01 y R2-02. La carpeta superior en modo 0777 de R1-04 ya se rechaza |
+| `PATH` de la unidad antigua sobre el equipo, solo lectura | Encuentra `claude`, `node`, `codex` y `opencode`; Claude Code y Codex disponibles |
+| `python3 tests/vigencia.py` | Señala `spec.md`, `plan.md` y `tasks.md` como candidatos frente a la revisión de especificación. Ver R2-03 |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | `places` descarta las versiones enlazadas. La prueba cubre los enlaces a `~/.local` y al hogar |
+| R1-02 | Corregido | La escritura de grupo exige `st_gid == os.getgid()`, con prueba para el grupo 0 |
+| R1-03 | Corregido | `private` usa `lstat` en cada enlace de la cadena, con prueba de enlace ajeno |
+| R1-04 | Corregido | Se revisan las carpetas superiores. La excepción que se añade para el bit adhesivo origina R2-01 |
+| R1-05 | Corregido | La tarjeta de OpenCode se deshabilita y dice «No instalado»; el recorrido lo comprueba |
+| R1-06 | Corregido | Las pruebas nuevas fallan con el código anterior |
+| R1-07 | Corregido | FR-001 dice «Fuera del `PATH`». El procedimiento seguido se trata en R2-03 |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `core/common.py:366` | SPEC-029-AC-001, FR-001 | La excepción del bit adhesivo vale para cualquier carpeta de la ruta, también la que contiene el enlace o el ejecutable. `~/.local/bin` en modo 1777, o 1775 con un grupo ajeno, se acepta, y lo mismo la carpeta del destino. AC-001 no admite una carpeta que otros o un grupo ajeno puedan modificar. El código de 005a4aab3a43 sí la rechazaba. El riesgo práctico es bajo, porque el bit adhesivo impide sustituir lo ajeno | Aplicar la excepción solo a las carpetas situadas por encima de la que contiene cada enlace o el ejecutable, y probar ambos modos en la carpeta inmediata |
+| R2-02 | LOW | `core/common.py:382` | SPEC-029-FR-001 | Si una carpeta de la ruta es un enlace, no se revisan las carpetas físicas superiores a su destino. Con `~/.local/bin` enlazado a `abierta/bin`, `abierta` en modo 0777 y un enlace al ejecutable dentro, el agente se acepta, aunque la documentación dice «todas sus carpetas» | Comprobar también la carpeta resuelta de cada enlace, con su prueba |
+| R2-03 | MEDIUM | `specs/029-panel-y-telemetria/plan.md:47`, `docs/integrations/coding-agents.md:23` | SPEC-029-FR-001 | La excepción del bit adhesivo relaja la regla de FR-001 y solo consta en `plan.md`: no está en las aclaraciones de `spec.md` y la documentación afirma que nadie más puede modificar las carpetas. El plan y FR-001 han cambiado sin que la especificación vuelva a `IN_SPEC_REVIEW` ni conste una decisión sobre la vigencia de su aprobación, como pide la gestión de cambios | Registrar la excepción con su motivo en las aclaraciones, reflejarla en FR-001 y en la documentación, y aplicar la gestión de cambios o registrar por qué no invalida la aprobación |
+
+No se han encontrado otras regresiones. El ajuste de `panel_creation.py` fija OpenCode como instalado en los datos de prueba y no rebaja ninguna comprobación.
+
+### Limitaciones
+
+- No se ha ejecutado `claude --version` dentro del aislamiento ni ninguna sesión de agente. No bloquea.
+- Los propietarios y grupos ajenos se han simulado: no se crearon usuarios ni grupos.
+- No se ha ejecutado `./custodia test` como una sola orden, sino todos sus módulos en paralelo.
+
+- Veredicto: CHANGES_REQUESTED
