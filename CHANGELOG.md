@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 2.10.0 · 2026-12-22
+
+- Incremento: MINOR
+- Especificaciones: SPEC-025
+
+- [SPEC-025](specs/025-comprobaciones-largas/spec.md) adapta Custodia a los proyectos con comprobaciones largas. `ca13674` deja de cortar una sesión mientras espera una herramienta que trabaja, con un máximo de 4 horas en segundo plano, y corta a los 15 minutos las que no consumen CPU. `bcb14c0` permite comprobaciones de hasta 4 horas si no pasan 60 minutos sin salida. `e6db69b` guarda el checkpoint antes de comprobar y conserva la evidencia de la comprobación superada. `ffd499b` evita repetir en una revisión ordinaria una comprobación de 10 minutos o más ya superada sobre el mismo commit en las últimas 24 horas, y `09f265f` avisa de ello al revisor. `9059053` precisa en el encargo qué herramientas alcanzan `/tmp` y pide usar sus nombres exactos.
+
 ## 2.9.3 · 2026-12-21
 
 - Incremento: PATCH

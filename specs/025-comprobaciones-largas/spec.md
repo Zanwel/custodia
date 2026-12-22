@@ -1,13 +1,13 @@
 # SPEC-025 · Comprobaciones largas sin cortes ni repeticiones
 
 - Identificador: SPEC-025
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-22
 - Dependencias: ninguna
 - Relacionadas: SPEC-002, SPEC-003, SPEC-006, SPEC-008, SPEC-009
 - Incremento: MINOR
-- Versión: pendiente
+- Versión: 2.10.0
 
 ## Contexto
 

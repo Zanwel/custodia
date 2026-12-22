@@ -352,8 +352,8 @@ Validación del 2026-12-22 con OpenCode 2.6.6 y un modelo simulado, sin inferenc
 | Comprobación | Resultado |
 | --- | --- |
 | CPU durante un trabajo dormido en segundo plano, con el código anterior: dos ejecuciones de 18 min | 14 y 13 muestras de 102 por encima del umbral, todas por el propio `opencode`. El corte de 15 min no llegaba |
-| El mismo trabajo con la medida nueva, en un prototipo | Dos cortes a los 901 s por falta de actividad |
-| Trabajo de 280 procesos cortos durante 5 min | Con el código anterior, 1 muestra de 23 por encima del umbral. Con la medida nueva, activo en todas y terminado con un recibo `OK` |
+| El mismo trabajo con la medida nueva | Dos cortes a los 901 s por falta de actividad en un prototipo. La revisión de T007 obtuvo otro corte a los 901 s con el código definitivo |
+| Trabajo de 280 procesos cortos durante 5 min | Con el código anterior, 1 muestra de 23 por encima del umbral. Con la medida nueva, activo en todas y terminado con un recibo `OK`, primero en un prototipo y después con el código definitivo, en la revisión de T007 |
 | Trabajo breve en segundo plano con el código definitivo | OpenCode emite `background_wait`, abre otro paso al terminar y la sesión acaba con `OK` |
 | Recorrido de desarrollo, QA y aprobación con `sandbox.check` real | El comando completo se ejecuta una vez con evidencia reutilizable y dos sin ella |
 | Fallos posteriores al checkpoint: segundo checkpoint, excepción e interrupción | El HEAD registrado sigue al día y el turno siguiente llega a QA |

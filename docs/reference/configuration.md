@@ -77,7 +77,7 @@ Además, Custodia bloquea la carpeta de cada proyecto durante las operaciones y 
 | --- | --- | --- |
 | Puerto del panel | `4317`. Admitido de 1024 a 65535 | `custodia`, `main` |
 | Interfaz del panel | `127.0.0.1`. No es configurable | `core/httpd.py`, `LocalServer` |
-| Versión | `2.9.3` | `core/common.py`, `VERSION` |
+| Versión | `2.10.0` | `core/common.py`, `VERSION` |
 | Unidad de systemd | `custodia-local.service` | `custodia`, `UNIT` |
 | Tamaño máximo de una acción | 1.800.000 bytes | `core/httpd.py`, `Handler.do_POST` |
 | Tiempo de espera de una conexión | 30 s | `core/httpd.py`, `LocalServer.get_request` |
@@ -85,6 +85,9 @@ Además, Custodia bloquea la carpeta de cada proyecto durante las operaciones y 
 | Tareas por plan | De 1 a 400 | `core/spec.py`, `LIMIT`; `core/office.py`, `make_tasks` |
 | Límites de recuperación por tarea | 3 relevos sin cambios, 4 fallos, 4 rechazos de QA, 10 reintentos técnicos y 4 errores repetidos | `core/office.py`, `LIMITS` |
 | Esperas de las rondas de recuperación | 600 s, 1800 s y 7200 s. Después, bloqueo | `core/office.py`, `ROUNDS` |
+| Espera de un trabajo en segundo plano de OpenCode | 4 h | `core/sandbox.py`, `WAIT_CAP` |
+| Comprobación independiente | 60 min sin salida nueva y 4 h en total | `core/sandbox.py`, `CHECK_SILENCE` y `CHECK_CAP` |
+| Reutilización de una comprobación en QA | Duración mínima de 10 min y antigüedad máxima de 24 h | `core/office.py`, `REUSE_MIN` y `REUSE_AGE` |
 | Intentos de documentación | 8 | `core/office.py`, `DOC_ATTEMPTS` |
 | Eventos del historial de un proyecto | Los últimos 200 | `core/office.py`, `record` |
 | Nombres de archivo rechazados al guardar un checkpoint | `.env` y `.env.*`, `id_rsa`, `id_ed25519`, `credentials.json`, `.npmrc`, `*.key` y `*.pem` | `core/office.py`, `RISK` |
