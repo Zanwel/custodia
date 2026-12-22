@@ -57,3 +57,57 @@
 - El fallo de `test_docs.test_specs` procede del informe de T002 y es ajeno a los archivos de T003. Debe resolverse antes de cerrar la tarea (VIII.2).
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-029
+- Alcance: T003, controlar el proyecto y leer los medidores
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code, el mismo de la ronda 1
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `specs/029-panel-y-telemetria/` (spec, plan, tasks), diff de la corrección, `web/app.js`, `web/style.css`, `core/telemetry.py`, pruebas y documentación afectada, junto con 8c26cb425516
+- Commit revisado: 05ebb11db59ded8f2e77c57d1c74c00ca47e4016
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | e2ab45d, que solo registra la solicitud; árbol limpio antes de añadir esta ronda |
+| Suite completa, todos los `tests/test_*.py` en procesos simultáneos con datos temporales (equivale a `./custodia test`) | 718 pruebas, 1 omitida, 0 fallos, incluida `test_docs` |
+| `node --check web/app.js` | Correcto |
+| `panel_overview`, `panel_reasoning` y `panel_creation`, 320, 360, 390 y 1280 px en `es` y `en` | Las 24 combinaciones terminan con código 0 |
+| Sondas de la ronda 1 en navegador, repetidas | El foco vuelve al botón rechazado; el tope de Decode vuelve a 600 al cambiar de modelo; la medida anterior muestra fase y antigüedad; la lectura de otra aplicación figura como «Midiendo ahora»; el proyecto bloqueado en ampliación tiene aviso |
+| Sonda de solapes en los medidores con antigüedad de 23 h 59 min y topes de cinco cifras, a 1280 y 320 px | Solape leve en los medidores pequeños (R2-01); ninguno en los grandes |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Evidencia |
+| --- | --- | --- |
+| R1-01 | Corregido | La fase y la antigüedad se muestran aparte en el medidor, la fila y el nombre accesible; cubierto por el recorrido |
+| R1-02 | Corregido | La escala se asocia a `target` de la telemetría; comprobado con la acción `configure` real y con el recorrido |
+| R1-03 | Corregido | Las tres ramas usan `release(b)`; prueba con una acción rechazada |
+| R1-04 | Corregido | `alerts()` ya no excluye la fase de documentación; cubierto por el recorrido |
+| R1-05 | Corregido | Resumen no ofrece acción a un externo terminado; la ficha permite relanzarlo |
+| R1-06 | Corregido | Etiqueta «Midiendo ahora» para una lectura viva sin fase |
+| R1-07 | Corregido | `frontend.md` y `reasoning.md` describen el comportamiento |
+
+### Criterios
+
+| Criterio | Resultado |
+| --- | --- |
+| AC-004, AC-005, AC-006, AC-010, AC-012, AC-013 (parte visible), AC-014 | Cumplidos |
+| AC-020 (NFR-001) | Cumplido. La comprobación de contraste, foco y nombres (NFR-002) corresponde a T004 |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `web/app.js:944`; `web/style.css:1673` | SPEC-029-FR-012 | En los medidores pequeños, una antigüedad larga («hace 23 h 59 min», «23 h 59 min ago») se solapa unos píxeles con un tope de cinco cifras. Caso extremo, aceptable como deuda o a resolver en T004. | Acortar la antigüedad en el medidor pequeño o dejarle más espacio. |
+| R2-02 | LOW | `core/telemetry.py:458`; `specs/029-panel-y-telemetria/plan.md:87` | Convenciones de código, trazabilidad | La línea nueva mide 148 caracteres, por encima de los 108 de las convenciones. El campo `target` está documentado en `telemetry.md`, pero no en las interfaces del plan. | Partir la línea y anotar el campo, sin que bloquee la aprobación. |
+
+### Limitaciones
+
+- No se ha probado con un motor real: la telemetría del panel se simula. No bloquea.
+- Los módulos de la suite se ejecutaron por separado y en paralelo, no con la orden `./custodia test`.
+
+- Veredicto: APPROVED

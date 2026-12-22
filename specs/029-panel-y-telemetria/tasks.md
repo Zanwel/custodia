@@ -34,9 +34,9 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 - Commit: a2bd077, ea12378
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Controlar el proyecto y leer los medidores
+### [x] T003 — Controlar el proyecto y leer los medidores
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-029-FR-004, SPEC-029-FR-005, SPEC-029-FR-006, SPEC-029-FR-010, SPEC-029-FR-012, SPEC-029-FR-013, SPEC-029-FR-014, SPEC-029-NFR-001
 - Criterios asociados: SPEC-029-AC-004, SPEC-029-AC-005, SPEC-029-AC-006, SPEC-029-AC-010, SPEC-029-AC-012, SPEC-029-AC-013, SPEC-029-AC-014, SPEC-029-AC-020
 - Dependencias: T002
@@ -46,7 +46,7 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 - Validación: `./custodia test`, `node --check web/app.js` y los tres recorridos `tests/panel_*.py` con Playwright en `NODE_PATH`.
 - Evidencias: resultados en el mensaje del commit.
 - Commit: 8c26cb4, 05ebb11
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
 
 ### [ ] T004 — Rediseñar las vistas
 
