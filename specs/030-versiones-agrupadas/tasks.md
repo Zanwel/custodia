@@ -9,8 +9,8 @@ T001 y T002 son independientes y no comparten archivos.
 ### [ ] T001 — Agrupar en una versión las especificaciones sin publicar
 
 - Estado: PENDING
-- Requisitos: SPEC-030-FR-001, SPEC-030-FR-002, SPEC-030-FR-003, SPEC-030-FR-004, SPEC-030-FR-005, SPEC-030-FR-006, SPEC-030-FR-007, SPEC-030-NFR-001
-- Criterios asociados: SPEC-030-AC-001, SPEC-030-AC-002, SPEC-030-AC-003, SPEC-030-AC-004, SPEC-030-AC-005, SPEC-030-AC-006, SPEC-030-AC-009
+- Requisitos: SPEC-030-FR-001, SPEC-030-FR-002, SPEC-030-FR-003, SPEC-030-FR-004, SPEC-030-FR-005, SPEC-030-FR-006, SPEC-030-FR-007, SPEC-030-FR-010, SPEC-030-FR-011, SPEC-030-NFR-001
+- Criterios asociados: SPEC-030-AC-001, SPEC-030-AC-002, SPEC-030-AC-003, SPEC-030-AC-004, SPEC-030-AC-005, SPEC-030-AC-006, SPEC-030-AC-009, SPEC-030-AC-010, SPEC-030-AC-011
 - Dependencias: ninguna
 - Archivos: `specs/workflow.md`, `specs/qa-policy.md`, `AGENTS.md`, `docs/development/release-process.md`, `tests/test_docs.py`
 - Implementación: puntos 1 a 7 del diseño de `plan.md`.

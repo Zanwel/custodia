@@ -2,7 +2,7 @@
 
 ## Claridad
 
-- [x] CHK-001 Cada requisito expresa su prioridad y un resultado: nueve funcionales y uno no funcional. Solo FR-004 es SHOULD, porque recomienda.
+- [x] CHK-001 Cada requisito expresa su prioridad y un resultado: once funcionales y uno no funcional. Solo FR-004 es SHOULD, porque recomienda.
 - [x] CHK-002 Los términos propios están definidos: FR-001 define versión «publicada» y FR-002 el incremento de una sección.
 
 ## Consistencia
@@ -11,7 +11,7 @@
 
 ## Completitud
 
-- [x] CHK-004 Se cubren la incorporación que eleva el incremento, la cancelación, las especificaciones legadas, el clon sin actualizar y la compatibilidad.
+- [x] CHK-004 Se cubren la incorporación que eleva el incremento, la cancelación, la integración de ramas, la reapertura, las especificaciones legadas, el clon sin actualizar y la compatibilidad.
 
 ## Viabilidad
 
