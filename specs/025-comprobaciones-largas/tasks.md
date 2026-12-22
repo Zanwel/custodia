@@ -41,8 +41,8 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Criterios asociados: SPEC-025-AC-008, SPEC-025-AC-011, SPEC-025-AC-016
 - Dependencias: ninguna
 - Archivos: `core/office.py`, `tests/test_long_checks.py`, `tests/test_audit.py`, `tests/test_qa_copies.py`, `docs/architecture/orchestration.md`, `docs/reference/glossary.md`
-- Implementación: aplicar el apartado 3 del diseño y las transiciones de `data-model.md`, con `valid_checked`. Actualizar el orden que fija `test_lock_during_independent_check_qa_and_checkpoint`. Añadir a `Growth` un caso con una entrega `OK` con comando. Documentar el nuevo orden de los pasos 3 y 4 y el significado de la etiqueta.
-- Aceptación: DEV y FIX comprueban una copia limpia del checkpoint y guardan los siete campos. Un cambio durante la comprobación, la acción `edit` y una entrega posterior fallida dejan la tarea sin evidencia. Los avisos de crecimiento y de imágenes se conservan, y un corte durante la comprobación adopta el checkpoint.
+- Implementación: aplicar el apartado 3 del diseño y las transiciones de `data-model.md`, con `valid_checked`. Actualizar el orden que fija `test_lock_during_independent_check_qa_and_checkpoint`. Añadir a `Growth` un caso con una entrega `OK` con comando. Añadir una prueba del fallo del segundo checkpoint, otra de una excepción no prevista en `sandbox.check` y otra de una interrupción, todas con el turno siguiente. Documentar el nuevo orden de los pasos 3 y 4 y el significado de la etiqueta.
+- Aceptación: DEV y FIX comprueban una copia limpia del checkpoint y guardan los siete campos. Un cambio durante la comprobación, la acción `edit` y una entrega posterior fallida dejan la tarea sin evidencia. Los avisos de crecimiento y de imágenes se conservan, y un corte durante la comprobación adopta el checkpoint. Tras un fallo posterior al primer checkpoint, el HEAD registrado coincide con el del repositorio y el turno siguiente llega a QA.
 - Validación: `PYTHONPATH=tests python3 -m unittest test_long_checks test_audit test_qa_copies` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: pendiente

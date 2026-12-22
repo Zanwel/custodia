@@ -71,12 +71,13 @@ Un prototipo del apartado 1 del diseño repitió las sondas. Los dos trabajos do
 
 ### 3. Evidencia (FR-006, NFR-002, NFR-003)
 
-- En `execute`, una entrega DEV o FIX con recibo `OK` o `DONE` y comando mide `before = store_bytes(work)` y guarda el `checkpoint` antes de llamar a `check_delivery`, con la etiqueta actual y el resultado del recibo. El identificador queda en `delivered`.
+- En `execute`, una entrega DEV o FIX con recibo `OK` o `DONE` y comando mide `before = store_bytes(work)` y guarda el `checkpoint` antes de llamar a `check_delivery`, con la etiqueta actual y el resultado del recibo. El identificador queda en `self.busy[p["id"]]["delivered"]`, el registro en memoria del turno.
+- `finish` toma el HEAD de `out["head"]`, después de `delivered` y, por último, de `p["head"]`. Así, cualquier excepción posterior al primer checkpoint, que `cycle` convierte en `RETRY`, `STOP` o `HALT` sin `head`, conserva el commit. La tarea queda con `wip` verdadero y el turno siguiente puede entregar sin cambios nuevos.
 - El `checkpoint` del final de `execute` se conserva. Si nadie cambió nada durante la comprobación, no crea otro commit y devuelve el mismo HEAD. Si hubo cambios, los guarda como hoy. La medida `before` no se repite, de modo que el aviso de crecimiento incluye todo lo que añadió la entrega. El aviso de imágenes compara `p["head"]` con el HEAD final y no cambia.
-- `check_delivery` mide `sandbox.check` con `time.monotonic()`. Si se supera en DEV o FIX en modo `plan` o `spec`, asigna `out["checked"]` con los campos de [data-model.md](data-model.md), salvo `head`. `execute` añade `head` si `delivered == out["head"]`. En otro caso elimina `out["checked"]`.
+- `check_delivery` mide `sandbox.check` con `time.monotonic()`. Si se supera en DEV o FIX en modo `plan` o `spec`, asigna `out["checked"]` con los campos de [data-model.md](data-model.md), salvo `head`. `execute` añade `head` si `delivered` es igual a `out["head"]`. En otro caso elimina `out["checked"]`.
 - En `finish`, todo turno DEV o FIX elimina primero `t["checked"]`. Si el resultado final es `OK` y `out["checked"]` es válido, lo guarda. Al aprobar la tarea se elimina. La acción `edit` también lo elimina.
 
-Un prototipo de este orden superó las pruebas del ciclo de trabajo, de las copias y de transporte. Solo falló `test_lock_during_independent_check_qa_and_checkpoint`, de `tests/test_audit.py`, que fija el orden anterior. T003 la actualiza.
+Un prototipo de este orden superó las pruebas del ciclo de trabajo, de las copias y de transporte. Solo falló `test_lock_during_independent_check_qa_and_checkpoint`, de `tests/test_audit.py`, que fija el orden anterior. T003 la actualiza. Con el prototipo, un fallo del segundo checkpoint, una excepción y una interrupción durante la comprobación dejaron el HEAD registrado al día, y el turno siguiente llevó la tarea a QA.
 
 ### 4. Reutilización (FR-007 a FR-009)
 
@@ -180,6 +181,7 @@ El turno conserva el bloqueo del repositorio durante la comprobación y el check
 - Un reinicio durante QA conserva la evidencia y la revisión se repite.
 - Evaluar `reusable_check` varias veces no tiene efectos. Si caduca durante la revisión, la comprobación se ejecuta.
 - Un fallo del primer checkpoint tiene el mismo tratamiento que hoy el del único.
+- Un fallo posterior dentro del mismo proceso, como el del segundo checkpoint o una excepción durante la comprobación, conserva `delivered` como HEAD del proyecto y la tarea se reintenta. Sin esa regla, el turno siguiente se bloquearía por un cambio externo del HEAD.
 
 ## Compatibilidad
 

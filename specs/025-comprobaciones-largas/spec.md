@@ -44,7 +44,7 @@ El problema 1 ya cuesta una suite completa por corte. El 2 bloquearía el proyec
 
 - Ampliar los permisos de los agentes. Permitir `external_directory` exige una especificación de Seguridad según el principio III.7.
 - Traducir o corregir las llamadas con nombres inexistentes en la pasarela.
-- Los límites de Claude Code y Codex, y las sesiones de documentación y de escalado.
+- Los límites de Claude Code y Codex, y el encargo de las sesiones de documentación y de escalado. Las sesiones de documentación con OpenCode comparten el vigilante, así que reciben los límites nuevos de FR-001 a FR-004.
 - El umbral de CPU y los 15 minutos de inactividad, aunque cambia qué procesos se miden.
 - La configuración de estos límites en el panel, la CLI o la API.
 - El tamaño de las suites de los proyectos gestionados, el orden y el peso de sus tareas.
@@ -67,8 +67,8 @@ El problema 1 ya cuesta una suite completa por corte. El 2 bloquearía el proyec
 ## Requisitos funcionales
 
 - **SPEC-025-FR-001** (MUST) El tiempo en que una sesión de OpenCode está en estado «herramienta» no cuenta para el límite de 40 minutos sin acciones nuevas, salvo que la sesión ya haya emitido un recibo.
-- **SPEC-025-FR-002** (MUST) Mientras OpenCode espera trabajos en segundo plano anunciados con `background_wait`, el límite sin pedir nada al modelo es de 4 horas en lugar de 60 minutos. Al terminar la espera, el límite de 60 minutos se cuenta desde ese momento.
-- **SPEC-025-FR-003** (MUST) El tiempo de esa espera no cuenta para el relevo de la sesión a las dos horas.
+- **SPEC-025-FR-002** (MUST) Mientras OpenCode espera trabajos en segundo plano anunciados con `background_wait`, salvo que la sesión ya haya emitido un recibo, el límite sin pedir nada al modelo es de 4 horas en lugar de 60 minutos. Al terminar la espera, el límite de 60 minutos se cuenta desde ese momento.
+- **SPEC-025-FR-003** (MUST) El tiempo de la espera definida en FR-002, con la misma excepción, no cuenta para el relevo de la sesión a las dos horas.
 - **SPEC-025-FR-004** (MUST) Una sesión sin peticiones, eventos ni CPU de sus herramientas se corta a los 15 minutos, también durante una espera en segundo plano. La CPU del propio OpenCode no cuenta como actividad. La de los procesos hijos ya terminados de una herramienta sí.
 - **SPEC-025-FR-005** (MUST) Una comprobación se corta tras 60 minutos sin salida nueva o tras 4 horas en total, con un motivo distinto para cada caso. Se conserva el corte a los 15 minutos sin salida ni CPU.
 - **SPEC-025-FR-006** (MUST) Custodia guarda el checkpoint de una entrega de desarrollo o corrección antes de comprobarla. Al superar la comprobación, conserva en la tarea su evidencia solo si no hubo cambios versionables desde ese checkpoint.
@@ -93,7 +93,7 @@ Una evidencia es reutilizable si se cumplen todas estas condiciones:
 
 - **SPEC-025-NFR-001** (MUST) No cambian los permisos, los montajes, la red ni las credenciales de los agentes y de las comprobaciones.
 - **SPEC-025-NFR-002** (MUST) Un estado sin la evidencia o con una evidencia mal formada se carga sin error y se comporta como si no existiera.
-- **SPEC-025-NFR-003** (MUST) Adelantar el checkpoint conserva los avisos de crecimiento y de imágenes de SPEC-006 y SPEC-009 y la recuperación tras un corte.
+- **SPEC-025-NFR-003** (MUST) Adelantar el checkpoint conserva los avisos de crecimiento y de imágenes de SPEC-006 y SPEC-009 y la recuperación tras un corte. Si algo falla después de guardarlo, Custodia lo conserva como base del proyecto y la tarea se puede reintentar.
 
 ## Invariantes
 
@@ -119,6 +119,7 @@ Una evidencia es reutilizable si se cumplen todas estas condiciones:
 - La comprobación falla: el checkpoint ya está guardado, como ocurre hoy con las entregas fallidas, y la tarea no conserva evidencia.
 - El servicio se reinicia entre el desarrollo y la revisión: la evidencia persiste con la tarea.
 - El servicio se reinicia durante la comprobación de desarrollo: la recuperación existente adopta el checkpoint y vuelve a verificar la entrega.
+- Falla el checkpoint final, por ejemplo por un `index.lock` ajeno: el turno termina con un fallo técnico y el siguiente parte del primer checkpoint.
 - Una comprobación supera un límite: el resultado es un fallo técnico con reintento, como ahora.
 
 ## Criterios de aceptación
@@ -138,7 +139,7 @@ Una evidencia es reutilizable si se cumplen todas estas condiciones:
 - **SPEC-025-AC-013** (SPEC-025-FR-011, SPEC-025-FR-012) Given una sesión local de desarrollo, corrección, revisión o auditoría, When se compone su encargo, Then indica el alcance de las herramientas de archivos, el uso de `shell` para `/tmp` y la petición de usar los nombres anunciados. Los nombres citados existen en OpenCode instalado.
 - **SPEC-025-AC-014** (SPEC-025-NFR-001) Given el cambio completo, When se compara con la base, Then no hay diferencias en `sandbox.profile`, `sandbox.isolated` ni `core/net.py`.
 - **SPEC-025-AC-015** (SPEC-025-NFR-002) Given un estado sin evidencia y otros con valores de tipo incorrecto, When se cargan y QA da un dictamen `OK`, Then no hay error y la comprobación se ejecuta.
-- **SPEC-025-AC-016** (SPEC-025-NFR-003) Given una entrega `OK` con comando que añade más de 128 MiB o imágenes, When se guarda, Then el historial muestra los avisos de crecimiento y de imágenes. Given un corte durante la comprobación, When Custodia arranca de nuevo, Then adopta el checkpoint y la tarea sigue en su fase.
+- **SPEC-025-AC-016** (SPEC-025-NFR-003) Given una entrega `OK` con comando que añade más de 128 MiB o imágenes, When se guarda, Then el historial muestra los avisos de crecimiento y de imágenes. Given un corte durante la comprobación, When Custodia arranca de nuevo, Then adopta el checkpoint y la tarea sigue en su fase. Given un fallo del segundo checkpoint, una excepción no prevista o una interrupción durante la comprobación, When termina el turno, Then el HEAD registrado es el del primer checkpoint, la tarea no se bloquea y el turno siguiente puede llevarla a QA.
 
 ## Compatibilidad
 

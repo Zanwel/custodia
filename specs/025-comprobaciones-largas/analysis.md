@@ -48,7 +48,15 @@ Ronda 1 de revisión:
 | R1-07 | `/api/state` declarado en la compatibilidad, el plan y el modelo de datos |
 | R1-08 | AC-007 incluye el corte a los 15 minutos. T002 añade la prueba de los agentes de nube en `tests/test_audit.py` |
 
-Al repetir el análisis se corrigieron además las órdenes de validación de `tasks.md`, que no encontraban los módulos de apoyo de las pruebas.
+Ronda 2 de revisión:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| R2-01 | El turno anota el primer checkpoint y `finish` lo usa si falta `out["head"]`. Lo recogen NFR-003, AC-016, los escenarios de error, el plan y T003. Se comprobó con un prototipo y tres fallos distintos |
+| R2-02 | FR-002 y FR-003 incluyen la excepción del recibo emitido |
+| R2-03 | «Fuera de alcance» aclara que la documentación con OpenCode comparte el vigilante |
+
+En la ronda 1 se corrigieron además las órdenes de validación de `tasks.md`, que no encontraban los módulos de apoyo de las pruebas.
 
 ## Resultado
 
