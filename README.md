@@ -100,11 +100,11 @@ Consulta [Entorno de los agentes](docs/reference/agent-environment.md) para cono
 ## Panel
 
 - **Resumen** reúne el avance verificado, los tokens y los medidores de Prefill y Decode del proyecto en pantalla, y permite pausarlo o reanudarlo. **En pantalla** elige el proyecto. Los avisos llevan a lo que está bloqueado. Pulsa los medidores para abrir **Telemetría**.
-- **Motor local** muestra el modelo, el razonamiento configurado, el proveedor, el contexto, la salida máxima, el soporte de imágenes y las sesiones en curso.
-- **Proyectos** muestra el progreso y las velocidades. La ficha incluye el plan, la sesión en vivo, los tiempos, los tokens, el último checkpoint y el historial. En planes manuales y SDD, **Seguimiento** añade la productividad, el coste por aprobación y la cobertura de las mediciones.
+- **Motor local** muestra el modelo, el proveedor, el razonamiento configurado, el contexto, la salida máxima y las sesiones en curso.
+- **Proyectos** muestra el progreso y las velocidades. La ficha empieza por las tareas en curso y bloqueadas, pliega las aprobadas y tiene un buscador. También incluye la sesión en vivo, los tiempos, los tokens, el último checkpoint y el historial. En planes manuales y SDD, **Seguimiento** añade la productividad, el coste por aprobación y la cobertura de las mediciones.
 - **Cola de trabajo** permite cambiar el orden y la prioridad, consultar reintentos y pausar proyectos.
 - **Telemetría** muestra el historial del motor, las sesiones activas, el consumo y las medias y picos por proyecto. Un guion indica que falta la medición.
-- **Actividad → Errores** permite localizar un fallo por proyecto y hora. Consulta los [registros locales](docs/guides/troubleshooting.md#diagnóstico) para más detalles.
+- **Actividad** agrupa los eventos por día. El filtro **Errores** y el de proyecto permiten localizar un fallo. Consulta los [registros locales](docs/guides/troubleshooting.md#diagnóstico) para más detalles.
 - **Configuración → Inferencia local → Razonamiento** se aplica al iniciar o retomar una sesión local. Con **Predeterminado del motor**, Custodia deja intacto el razonamiento de la petición. Los niveles compatibles dependen del modelo y del servidor.
 - En **Configuración** también puedes ajustar los proyectos simultáneos, la política ante bloqueos y el supervisor de escalado.
 

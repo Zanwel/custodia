@@ -205,7 +205,7 @@ class Small(Timed):
 
     def shown(self, stats):
         """La media que calcula el panel a partir de lo guardado."""
-        line = re.search(r"const avg = (.+);", (BASE / "web/app.js").read_text())[1]
+        line = re.search(r"const mean = \(s\) => (.+);", (BASE / "web/app.js").read_text())[1]
         code = f"const o={{}};for(const [k,s] of Object.entries({json.dumps(stats['inference'])}))o[k]={line};console.log(JSON.stringify(o))"
         return json.loads(subprocess.run(["node", "-e", code], check=True, capture_output=True, text=True).stdout)
 
@@ -316,7 +316,7 @@ class Strict(BaseHTTPRequestHandler):
         extra = [k for k in sandbox.PROGRESS_FIELDS if k in data]
         self.server.seen.append((bool(extra), data.get("reasoning_effort")))
         code = 200 if self.server.rule == "all" or (self.server.rule == "plain" and not extra) else self.server.code
-        body = b"data: [DONE]\n\n" if code == 200 else b'{"error":"con campos"}' if extra else b'{"error":"sin campos"}'
+        body = self.server.text + b"data: [DONE]\n\n" if code == 200 else b'{"error":"con campos"}' if extra else b'{"error":"sin campos"}'
         self.send_response(code)
         self.send_header("Content-Type", "text/event-stream" if code == 200 else "application/json")
         self.end_headers()
@@ -327,17 +327,17 @@ class Fields(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.server = self.enterContext(ThreadingHTTPServer(("127.0.0.1", 0), Strict))
-        self.server.seen, self.server.rule, self.server.code = [], "all", 400
+        self.server.seen, self.server.rule, self.server.code, self.server.text = [], "all", 400, b""
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.shutdown)
         self.conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{self.server.server_port}/v1", model="otro/modelo", reasoning_effort="low")
         self.meter = telemetry.Meter()
         self.meter.target(self.conf["endpoint"], self.conf["model"])
 
-    def ask(self, count, conf=None, **extra):
+    def ask(self, count, conf=None, activity=None, **extra):
         conf, out = conf or self.conf, []
         body = json.dumps(dict(dict(model=conf["model"].split("/", 1)[1], stream=True, messages=[]), **extra)).encode()
-        with tempfile.TemporaryDirectory(dir=self.root) as tmp, sandbox.gateway(Path(tmp), conf, self.meter) as relay:
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp, sandbox.gateway(Path(tmp), conf, self.meter, activity) as relay:
             for _ in range(count):
                 with socket.socket(socket.AF_UNIX) as c:
                     c.settimeout(5)
@@ -351,6 +351,14 @@ class Fields(unittest.TestCase):
     def test_any_server_receives_the_fields(self):
         self.assertEqual(self.ask(2)[1], [(True, "low")] * 2)
         self.assertEqual(self.ask(1, stream=False)[1], [(False, "low")])
+
+    def test_the_first_text_ends_the_reading(self):
+        # Sin tiempos del servidor, solo el texto indica que la sesión ha empezado a escribir.
+        for text, calls in ((b"", 0), (b'data: {"choices":[{"delta":{"content":"hola"}}]}\n\n', 1)):
+            self.server.text, activity = text, sandbox.Activity()
+            with patch.object(activity.speed, "generating") as generating:
+                self.ask(1, activity=activity)
+            self.assertEqual(generating.call_count, calls)
 
     def test_listing_models_is_not_reading(self):
         activity = sandbox.Activity()

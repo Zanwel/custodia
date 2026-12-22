@@ -389,6 +389,7 @@ Validación del 2026-12-22 sin inferencia real ni cuota externa.
 | [Velocidades](../../tests/test_speed.py) | Un servidor simulado envía los eventos que produce el código público de llama.cpp: recuentos y tiempos acumulados, progreso de la entrada con `timings` sin tokens generados y contadores que solo suman la salida al terminar. Se cubren los cambios de ritmo, las peticiones diminutas, los cambios de motor y los servidores que rechazan los campos opcionales |
 | Coste del análisis | Unos 8,5 µs por fragmento, frente a los 2 ms que separan dos tokens a 500 tok/s |
 | [Búsqueda de agentes](../../tests/test_tools.py) | Con el `PATH` de una unidad de systemd antigua, Claude Code 2.1.355 y Codex 0.179.0 responden a `--version` dentro del aislamiento, con un perfil vacío y sin iniciar sesión |
+| [Recorrido de las vistas](../../tests/panel_overview.py) | En Chromium, a 320, 360, 390 y 1280 px y en los dos idiomas: el control en cada estado, los avisos, los medidores, un plan de 225 tareas, el refresco con un texto a medio escribir, los filtros de Actividad y la barra de guardado. En los dos temas mide el contraste de los textos y del foco sobre los píxeles de ocho vistas y del asistente |
 
 Límites de lo verificado:
 

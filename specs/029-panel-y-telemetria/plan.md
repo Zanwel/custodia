@@ -84,7 +84,7 @@ Servidor → SSE con tiempos y progreso → `Stream` → `Speed` de la sesión y
 
 ## Interfaces y contratos
 
-`/api/telemetry`: `fresh` y `age` son objetos con `prefill` y `decode`; `phase` es `prefill`, `decode` o nulo. Existen en la raíz y en cada `live[].speed`. `history` admite nulos.
+`/api/telemetry`: `fresh` y `age` son objetos con `prefill` y `decode`; `phase` es `prefill`, `decode` o nulo. Existen en la raíz y en cada `live[].speed`. `target`, en la raíz, identifica el motor medido. `history` admite nulos.
 
 ## Archivos relevantes
 

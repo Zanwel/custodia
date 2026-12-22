@@ -14,7 +14,7 @@ let theme = localStorage.getItem('custodia.theme') || 'auto';
 const EN = {
   'Resumen': 'Overview', 'Proyectos': 'Projects', 'Cola de trabajo': 'Work queue', 'Telemetría': 'Telemetry',
   'Actividad': 'Activity', 'Configuración': 'Settings', 'Guía de uso': 'User guide', 'Espacio de trabajo': 'Workspace',
-  'Sistema': 'System', 'Entorno local': 'Local environment', 'En ejecución': 'Running', 'En pausa': 'Paused',
+  'Sistema': 'System', 'En ejecución': 'Running', 'En pausa': 'Paused',
   'En cola': 'Queued', 'Bloqueado': 'Blocked', 'Bloqueada': 'Blocked', 'Completado': 'Completed', 'Pendiente': 'Pending',
   'Desarrollo': 'Development', 'Revisión': 'Review', 'Corrección': 'Fix', 'Documentación': 'Documentation',
   'Nuevo proyecto': 'New project', 'Crear proyecto': 'Create project', 'Ver proyecto': 'Open project',
@@ -23,18 +23,26 @@ const EN = {
   'La cola está libre.': 'The queue is free.', 'No hay proyectos': 'No projects yet',
   'El primer proyecto aparecerá aquí.': 'Your first project will show up here.', 'Sin actividad': 'No activity',
   'Aquí quedarán los eventos de ejecución.': 'Execution events will appear here.', 'Motor local': 'Local engine',
-  'Conectado': 'Connected', 'Sin conexión': 'Offline', 'Proveedor': 'Provider', 'Contexto total': 'Total context',
+  'Menú': 'Menu', 'Saltar al contenido': 'Skip to content', 'Hoy': 'Today', 'Ayer': 'Yesterday',
+  'En curso': 'In progress', 'En curso y bloqueadas': 'In progress and blocked', 'Tareas aprobadas': 'Approved tasks',
+  'Buscar tarea': 'Find a task', 'Buscar tarea por identificador o título': 'Find a task by ID or title', 'No hay tareas que coincidan.': 'No matching tasks.',
+  'Mostrar las pendientes que faltan': 'Show the remaining pending tasks', 'Añade tareas al plan para empezar.': 'Add tasks to the plan to get started.',
+  'Cambios sin guardar': 'Unsaved changes', 'Descartar': 'Discard', 'Agentes': 'Agents', 'Herramientas': 'Tools',
+  'Instálalo y pulsa Comprobar.': 'Install it and click Check.', 'Instala el paquete': 'Install the package',
+  'Pico de Prefill': 'Peak Prefill', 'Pico de Decode': 'Peak Decode',
+  'Velocidad media por petición local': 'Average speed per local request',
+  'Conectado': 'Connected', 'Sin conexión': 'Offline', 'Contexto total': 'Total context',
   'Salida máxima': 'Max output', 'Sesiones en curso': 'Running sessions', 'tokens': 'tokens',
   'Aislamiento de proyectos': 'Project isolation', 'Tu primer proyecto': 'Your first project',
   'Describe lo que quieres construir, elige quién lo documenta y deja que el modelo local lo implemente.':
-    'Describe what you want to build, pick who documents it and let the local model implement it.',
+  'Describe what you want to build, pick who documents it and let the local model implement it.',
   'Estudio local': 'Local studio', 'Proyecto gestionado': 'Managed project', 'Supervisor externo': 'External supervisor',
   'Plan completado': 'Plan completed', 'de': 'of', 'tareas': 'tasks', 'Pausar': 'Pause', 'Poner en cola': 'Add to queue',
   'Reintentar': 'Retry', 'Pausando…': 'Pausing…', 'Reintentar ahora': 'Retry now', 'Añadir tarea': 'Add task',
   'Pantalla virtual activada': 'Virtual display on', 'Sin pantalla virtual': 'No virtual display',
   'Editar criterio': 'Edit criteria', 'Retirar': 'Remove', 'Volver': 'Back', 'Plan de trabajo': 'Work plan',
   'Todas': 'All', 'Pendientes': 'Pending', 'Aprobadas': 'Approved', 'Bloqueadas': 'Blocked', 'Sin tareas': 'No tasks',
-  'No hay resultados para este filtro.': 'Nothing matches this filter.', 'Último checkpoint': 'Last checkpoint',
+  'Último checkpoint': 'Last checkpoint',
   'Sin guardar': 'Not saved', 'Comando de validación': 'Validation command', 'Historial': 'History',
   'En espera': 'Waiting', 'Cola vacía': 'Queue empty', 'Abre un proyecto para ponerlo en cola.': 'Open a project to queue it.',
   'Dar prioridad': 'Move to top', 'Subir': 'Move up', 'Bajar': 'Move down', 'Motor disponible': 'Engine available',
@@ -51,19 +59,19 @@ const EN = {
   'Bajo sin confirmar. Decide el motor.': 'Low is unconfirmed. The engine decides.',
   'El motor rechazó el nivel solicitado': 'The engine rejected the requested effort',
   'Decide el motor hasta que guardes la configuración o detectes modelos de nuevo.':
-    'The engine decides until you save the settings or detect models again.',
+  'The engine decides until you save the settings or detect models again.',
   'Peso de 3 a 4': 'Weight 3–4', 'Peso de 5 o más': 'Weight 5 or more', 'Tarea visual': 'Visual task',
   'Primer fallo de entrega': 'First delivery failure', 'Primer rechazo de QA': 'First QA rejection',
   'Nivel reducido por el perfil': 'Lower effort due to profile limits',
   'Peso 1–2': 'Weight 1–2',
   'Peso 3–4, tareas visuales, QA ordinaria y primer fallo o rechazo':
-    'Weight 3–4, visual tasks, regular QA and first failure or rejection',
+  'Weight 3–4, visual tasks, regular QA and first failure or rejection',
   'Peso 5 o más, auditoría final, dos fallos o dos rechazos':
-    'Weight 5 or more, final audits, two failures or two rejections',
+  'Weight 5 or more, final audits, two failures or two rejections',
   'Se aplica el mayor nivel que corresponda. El relevo guiado usa Bajo.':
-    'The highest applicable level wins. Guided recovery uses Low.',
+  'The highest applicable level wins. Guided recovery uses Low.',
   'Con un contador en directo fiable, puede detener una generación sin acciones una vez por tarea.':
-    'With a reliable live counter, it can stop generation without actions once per task.',
+  'With a reliable live counter, it can stop generation without actions once per task.',
   'Relevo por generación prolongada': 'Session stopped after prolonged generation',
   'Umbral observado al finalizar el paso': 'Threshold reached at the end of the step',
   'Umbral observado sin interrupción': 'Threshold reached without stopping',
@@ -73,9 +81,9 @@ const EN = {
   'Solo lectura': 'Read only', 'Herramienta': 'Tool',
   'Mínimo': 'Minimal', 'Bajo': 'Low', 'Medio': 'Medium', 'Alto': 'High', 'Muy alto': 'Extra high',
   'Se aplica al iniciar o retomar una sesión local. Un nivel bajo puede reducir el tiempo de generación.':
-    'Applies when starting or resuming a local session. A low setting can reduce generation time.',
+  'Applies when starting or resuming a local session. A low setting can reduce generation time.',
   'El perfil no indica niveles. Elige solo los que admita tu servidor.':
-    'The profile lists no levels. Only select values supported by your server.',
+  'The profile lists no levels. Only select values supported by your server.',
   'Servidor compatible con OpenAI': 'OpenAI-compatible server', 'Ventana de contexto en tokens': 'Context window (tokens)',
   'Salida máxima en tokens': 'Max output (tokens)',
   'El modelo acepta imágenes': 'The model accepts images', 'Guardar configuración': 'Save settings',
@@ -88,19 +96,19 @@ const EN = {
   'Seguir con el siguiente de la cola': 'Continue with the next one', 'Detener la cola': 'Stop the queue',
   'Supervisor de escalado': 'Escalation supervisor', 'Desactivado (sin escalado)': 'Off (no escalation)',
   'El supervisor propio del repositorio decide tareas, revisiones y commits. Custodia lo lanza y lo detiene, y muestra su estado en solo lectura.':
-    'The repository has its own supervisor, which decides tasks, reviews and commits. Custodia starts and stops it and shows its status read-only.',
+  'The repository has its own supervisor, which decides tasks, reviews and commits. Custodia starts and stops it and shows its status read-only.',
   Reanudar: 'Resume', 'Sesión': 'Session', 'Midiendo ahora': 'Measuring now', 'En pantalla': 'On screen', Avisos: 'Alerts', 'Documentación fallida': 'Documentation failed',
   'Abre el proyecto para volver a documentar.': 'Open the project to document it again.', 'Abre el proyecto para ver el motivo.': 'Open the project to see why.',
   'Motor local sin conexión': 'Local engine offline',
   'Hay trabajo en cola que lo necesita. Arráncalo o revisa Configuración.': 'Queued work needs it. Start it or check Settings.',
   Leyendo: 'Reading', Escribiendo: 'Writing', 'Leyendo la entrada': 'Reading the input', 'Escribiendo la respuesta': 'Writing the response',
   'Última medición': 'Last measurement',
-  'Agentes de documentación': 'Documentation agents', 'Disponible': 'Available', 'No instalado': 'Not installed', 'Sin sesión iniciada': 'Not signed in', ejecuta: 'run',
+  'Disponible': 'Available', 'No instalado': 'Not installed', 'Sin sesión iniciada': 'Not signed in', ejecuta: 'run',
   'Proyecto nuevo': 'New project', 'Ampliar un proyecto': 'Extend a project', 'Importar una especificación': 'Import a specification',
   'Describe una idea. Un agente la documenta al detalle y el modelo local la implementa.':
-    'Describe an idea. An agent documents it in detail and the local model implements it.',
+  'Describe an idea. An agent documents it in detail and the local model implements it.',
   'Añade una funcionalidad a un proyecto que ya existe, lo gestione Custodia o no.':
-    'Add a feature to an existing project, whether or not Custodia manages it.',
+  'Add a feature to an existing project, whether or not Custodia manages it.',
   'La carpeta ya contiene un spec/custodia.json válido.': 'The folder already contains a valid spec/custodia.json.',
   'Punto de partida': 'Starting point', 'Encargo': 'Request', 'Otras formas de empezar': 'Other ways to start', 'Proyecto': 'Project',
   'Elige un proyecto': 'Choose a project', 'Otra carpeta…': 'Another folder…',
@@ -108,18 +116,18 @@ const EN = {
   'Carpeta del proyecto': 'Project folder', 'Inicializar Git en la carpeta': 'Initialise Git in the folder',
   '¿Qué quieres construir?': 'What do you want to build?', '¿Qué quieres añadir?': 'What do you want to add?',
   'Qué hace, para quién es y cómo se usa. Cuanto más concretes, menos tendrá que suponer el agente.':
-    'What it does, who it is for and how it is used. The more specific you are, the less the agent has to assume.',
+  'What it does, who it is for and how it is used. The more specific you are, the less the agent has to assume.',
   'Qué debe hacer la funcionalidad, dónde aparece y qué debe seguir igual.':
-    'What the feature must do, where it appears and what must stay the same.',
+  'What the feature must do, where it appears and what must stay the same.',
   'Indicaciones opcionales': 'Optional guidance', 'Tecnologías': 'Technologies', 'Imprescindible': 'Must have', 'Límites': 'Limits', 'Estilo': 'Style',
   'Motor, lenguaje o bibliotecas que debe usar': 'Engine, language or libraries to use',
   'Lo que no puede faltar en el resultado': 'What the result cannot do without',
   'Lo que no quieres o no se puede tocar': 'What you do not want or must not be touched',
   'Aspecto, tono, referencias, idiomas': 'Look, tone, references, languages',
   'Sigue AGENTS.md y la documentación del proyecto. Completa el siguiente trabajo pendiente de su plan.':
-    'Follow AGENTS.md and the project documentation. Complete the next pending work in its plan.',
+  'Follow AGENTS.md and the project documentation. Complete the next pending work in its plan.',
   'El agente deja por escrito cada decisión. Custodia rechaza la documentación con huecos y pide al agente un repaso en otra sesión, que con Claude Code o Codex también consume cuota. La implementación no empieza hasta que pulses Poner en cola.':
-    'The agent writes down every decision. Custodia rejects documentation with gaps and asks the agent for a review in another session, which also uses quota with Claude Code or Codex. Implementation does not start until you click Add to queue.',
+  'The agent writes down every decision. Custodia rejects documentation with gaps and asks the agent for a review in another session, which also uses quota with Claude Code or Codex. Implementation does not start until you click Add to queue.',
   'Empezar a documentar ahora': 'Start documenting now', 'Atrás': 'Back', 'Siguiente': 'Next', 'Documentar la ampliación': 'Document the extension',
   'Guardar como borrador': 'Save as draft', 'El agente recibirá': 'The agent will receive',
   'Tu petición, tus indicaciones y la lista de decisiones que debe cerrar': 'Your request, your guidance and the list of decisions it must settle',
@@ -130,7 +138,7 @@ const EN = {
   'Ampliación guardada como borrador': 'Extension saved as a draft', 'Añadir funcionalidad': 'Add feature',
   'Cancelar ampliación': 'Cancel extension', 'Ampliación cancelada': 'Extension cancelled', 'Ampliación': 'Extension',
   'El proyecto volverá al plan que tenía. El borrador se conserva en Git, en un stash o en un commit anterior.':
-    'The project will go back to its previous plan. The draft is kept in Git, in a stash or in an earlier commit.',
+  'The project will go back to its previous plan. The draft is kept in Git, in a stash or in an earlier commit.',
   'Cierre': 'Closing', 'Sin hito': 'No milestone', 'sin código: se documentará como proyecto nuevo': 'no code: it will be documented as a new project', 'Tareas completadas del plan anterior': 'Completed tasks from the previous plan',
   'Lo que el agente ha supuesto': 'What the agent assumed', 'requisito': 'requirement', 'requisitos': 'requirements',
   'decisión': 'decision', 'decisiones': 'decisions', 'hito': 'milestone', 'hitos': 'milestones',
@@ -142,7 +150,7 @@ const EN = {
   'Las tareas aparecerán al validar la documentación.': 'Tasks will appear once the documentation is valid.',
   'Cancelar': 'Cancel', 'Cerrar': 'Close', 'Guardar cambios': 'Save changes', 'Añadir al plan': 'Add to plan',
   'Vigilar un proyecto': 'Watch a project', 'El agente sigue el plan existente y puede actualizar el seguimiento.':
-    'The agent follows the existing plan and may update tracking documents.', 'Plan manual': 'Manual plan',
+  'The agent follows the existing plan and may update tracking documents.', 'Plan manual': 'Manual plan',
   'Escribes tú las tareas y sus criterios.': 'You write the tasks and their criteria.', 'Ubicación': 'Location',
   'Carpeta nueva': 'New folder', 'Carpeta existente': 'Existing folder', 'Carpeta superior': 'Parent folder',
   'Nombre de la carpeta': 'Folder name', 'Examinar': 'Inspect', 'Nombre': 'Name',
@@ -158,29 +166,26 @@ const EN = {
   'Problemas de validación': 'Validation issues', 'Documentar': 'Document', 'Volver a documentar': 'Document again',
   'Deteniendo…': 'Stopping…', 'Cambiar de agente': 'Change agent', 'Elige un agente': 'Choose an agent',
   'Al cambiar de agente se abre una sesión nueva con el encargo y las instrucciones anteriores.':
-    'Changing agents starts a new session with the original request and previous instructions.',
+  'Changing agents starts a new session with the original request and previous instructions.',
   'Detener': 'Stop', 'Instrucciones adicionales (opcional)': 'Extra instructions (optional)', 'Borrador': 'Draft',
   'Documentando': 'Documenting', 'Repasando': 'Reviewing', 'En corrección': 'Fixing', 'Validada': 'Validated', 'Fallida': 'Failed',
   'Límite de uso': 'Usage limit', 'Releer especificación': 'Reload specification', 'Tiempo activo': 'Active time',
   'Tiempo en espera': 'Waiting time', 'Sesiones': 'Sessions', 'Tokens de entrada': 'Input tokens',
   'Tokens de salida': 'Output tokens', 'Errores': 'Errors', 'Restante estimado': 'Estimated remaining',
-  'Progreso ponderado': 'Weighted progress', 'Prefill': 'Prefill', 'Decode': 'Decode', 'Tiempo real': 'Live',
+  'Progreso ponderado': 'Weighted progress', 'Prefill': 'Prefill', 'Decode': 'Decode',
   'Progreso': 'Progress', 'casillas': 'checkboxes', 'Casillas marcadas': 'Checked items',
   'Sin porcentaje disponible': 'Progress unavailable', 'tokens generados': 'tokens generated',
-  'Entrada de imágenes': 'Image input', 'Sí': 'Yes', 'No': 'No',
   'Media': 'Average', 'Pico': 'Peak', 'tok/s': 'tok/s', 'Velocidad del motor': 'Engine speed',
   'Tokens totales': 'Total tokens', 'Tiempo de Prefill': 'Prefill time', 'Tiempo de Decode': 'Decode time',
   'Tiempo de medición': 'Measurement time', 'En curso en el motor': 'In flight on the engine',
   'En curso en Custodia': 'In flight in Custodia', 'Peticiones recientes': 'Recent requests',
   'Peticiones completadas': 'Completed requests', 'Peticiones locales': 'Local requests',
   'Tokens en caché': 'Cached tokens',
-  'Media y pico por petición local': 'Average and peak per local request',
   'Sin lecturas recientes': 'No recent readings', 'Todos': 'All', 'Sin errores recientes': 'No recent errors',
   'No hay fallos en los eventos conservados.': 'The retained events contain no errors.',
-  'Sin métricas del servidor': 'No server metrics',
   'El servidor no publica /metrics ni tiempos por petición: no se muestran cifras estimadas.':
-    'The server exposes neither /metrics nor per-request timings: no estimated figures are shown.',
-  'Última petición': 'Last request', 'Sesiones activas': 'Active sessions',
+  'The server exposes neither /metrics nor per-request timings: no estimated figures are shown.',
+  'Sesiones activas': 'Active sessions',
   'generando': 'generating', 'prefill': 'prefill', 'herramienta': 'running a tool', 'esperando': 'waiting',
   'pausando': 'pausing', 'comprobando': 'checking', 'guardando': 'saving',
   'arrancando': 'starting', 'trabajando': 'working', 'Por proyecto': 'Per project', 'Desbloquear': 'Unblock',
@@ -201,14 +206,14 @@ const EN = {
   'Continuará la sesión': 'Will continue session', 'rondas de recuperación': 'recovery rounds', 'compactaciones': 'compactions',
   'reintentos técnicos': 'technical retries', 'fallos de comprobación': 'check failures', 'Escalado': 'Escalation',
   'Por defecto hay una sesión local. Cada turno se asigna al primer proyecto de la cola que tenga trabajo disponible.':
-    'One local session by default. Each turn goes to the first queued project with work ready to run.',
+  'One local session by default. Each turn goes to the first queued project with work ready to run.',
   'Modelos': 'Models', 'La detección automática usa el perfil de OpenCode. Pulsa Detectar modelos para buscar otros servidores locales.':
-    'Automatic detection uses the OpenCode profile. Click Detect models to look for other local servers.',
+  'Automatic detection uses the OpenCode profile. Click Detect models to look for other local servers.',
   'Personalizado': 'Custom', 'Origen': 'Source', 'Recursos con imágenes generadas': 'Generated image assets',
   'El modelo local siempre dispone de Internet y Context7 mediante un proxy que solo alcanza sitios públicos.':
-    'The local model always has Internet access and Context7 through a proxy that only reaches public sites.',
+  'The local model always has Internet access and Context7 through a proxy that only reaches public sites.',
   'Si una tarea se atasca, el supervisor elegido puede consultar el proyecto y recomendar una solución. Esta consulta consume cuota de tu cuenta.':
-    'If a task stalls, the selected supervisor can inspect the project and suggest a solution. This uses your account quota.',
+  'If a task stalls, the selected supervisor can inspect the project and suggest a solution. This uses your account quota.',
   'Usa la nube y puede generar imágenes.': 'Uses the cloud and can generate images.',
   'Usa la nube y puede crear recursos SVG.': 'Uses the cloud and can create SVG assets.',
   'Usa el modelo local para documentar.': 'Uses the local model for documentation.',
@@ -230,12 +235,12 @@ const EN = {
   'Espera del primer fragmento': 'Wait for first fragment', 'Generación posterior': 'Subsequent generation',
   'Agente fuera de petición': 'Agent time outside requests',
   'El coste incluye los intentos fallidos y el trabajo pendiente. La cobertura indica cuántas peticiones tienen recuento de tokens.':
-    'Cost includes failed attempts and pending work. Coverage shows how many requests have token counts.',
+  'Cost includes failed attempts and pending work. Coverage shows how many requests have token counts.',
   'Coste por nivel solicitado': 'Cost by requested level', 'intento cerrado': 'closed attempt',
   'intentos cerrados': 'closed attempts', 'Tokens generados': 'Generated tokens', 'peticiones medidas': 'requests measured',
   'Peso aprobado en QA': 'Weight approved in QA', 'Sin peticiones': 'No requests',
   'Intentos locales en modo adaptativo, por el nivel que pidió Custodia. El motor puede aplicar otro internamente. La tasa divide el peso aprobado en una QA de ese nivel entre su tiempo activo: no mide el rendimiento completo de la tarea ni prueba que un nivel sea mejor.':
-    'Local attempts in adaptive mode, by the level Custodia requested. The engine may apply another one internally. The rate divides the weight approved in a QA at that level by its active time: it does not measure the whole task\'s throughput or prove that one level is better.',
+  'Local attempts in adaptive mode, by the level Custodia requested. The engine may apply another one internally. The rate divides the weight approved in a QA at that level by its active time: it does not measure the whole task\'s throughput or prove that one level is better.',
 };
 const t = (s) => (lang === 'en' && EN[s]) || s;
 function applyTheme() {
@@ -256,6 +261,8 @@ const paths = {
   pulse: 'M2 12h5l3-9 4 18 3-9h5',
   gauge: 'M3 16a9 9 0 1 1 18 0M12 16l4-6M7 16h.01M17 16h.01',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
+  left: 'M20 12H4m6-6-6 6 6 6',
+  chevron: 'm6 9 6 6 6-6',
   up: 'M12 19V5m-6 6 6-6 6 6',
   down: 'M12 5v14m6-6-6 6-6-6',
   right: 'm9 6 6 6-6 6',
@@ -295,7 +302,9 @@ const btn = (a, label, ic = '', style = '', id = '', extra = '') =>
 const link = (a, label, id = '') =>
   '<button class="link" data-do="' + a + '" data-id="' + esc(id) + '">' + esc(t(label)) + icon('arrow', 15) + '</button>';
 const locale = () => (lang === 'en' ? 'en-GB' : 'es-ES');
-const num = (n) => (+n || 0).toLocaleString(locale(), { maximumFractionDigits: 0 }),
+// En español las cifras de cuatro dígitos no llevan separador si no se pide.
+const decimal = (n, digits) => n.toLocaleString(locale(), { maximumFractionDigits: digits, useGrouping: 'always' });
+const num = (n) => decimal(+n || 0, 0),
   time = (x) =>
     x ? new Date(x).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
 const date = (x) => new Date(x).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
@@ -343,7 +352,7 @@ function agentState(id) {
   return id !== 'opencode' && S.deps[id] ? ['amber', t('Sin sesión iniciada') + ' · ' + t('ejecuta') + ' ' + id] : ['amber', t('No instalado')];
 }
 const agentName = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
-let S = null, T = null, focusId = '', view = 'home', filter = '', lastToast = 0, reqId = 0, pulseId = 0, sessionId = '', pin = true;
+let S = null, T = null, focusId = '', view = 'home', filter = '', query = '', only = '', showAll = false, dirty = false, composing = false, lastToast = 0, reqId = 0, pulseId = 0, sessionId = '', pin = true;
 const pages = {
   home: 'Resumen', folder: 'Proyectos', queue: 'Cola de trabajo', gauge: 'Telemetría', pulse: 'Actividad',
   gear: 'Configuración', help: 'Guía de uso',
@@ -359,7 +368,8 @@ function stats(p) {
   if (g.file) return [g.file.done, g.file.total, g.percent];
   return [g.done || 0, g.total || 0, g.percent];
 }
-const percentage = (pc) => Number.isFinite(pc) ? pc.toLocaleString(locale(), { maximumFractionDigits: 2 }) + ' %' : '—';
+// Se trunca para no mostrar un 100 % con trabajo pendiente.
+const percentage = (pc) => Number.isFinite(pc) ? decimal(Math.floor(pc * 10 + 1e-6) / 10, 1) + ' %' : '—';
 const later = (p) => {
   const retry = p.stage === 'docs' ? p.doc?.retry : p.status === 'queued' ? p.retry ?? next(p)?.retry : 0;
   return retry > Date.now() ? retry : 0;
@@ -384,10 +394,69 @@ function fail(err) {
   box.textContent = err.message;
   box.scrollIntoView({ block: 'nearest' });
 }
-// Deshabilitar un botón le quita el foco. Al terminar lo recupera si nadie más lo ha tomado.
+// Deshabilitar un botón le quita el foco. Al terminar lo recupera, o lo recibe el que ocupa su lugar.
 function release(button) {
   button.disabled = false;
-  if (button.isConnected && document.activeElement === document.body) button.focus();
+  if (document.activeElement !== document.body) return;
+  const selector = !button.isConnected && mark(button);
+  (selector ? $(selector) : button)?.focus({ preventScroll: true });
+}
+// Identifica un control para encontrarlo después de volver a componer la vista.
+function mark(el) {
+  if (el.id) return '#' + CSS.escape(el.id);
+  const fold = el.matches('summary') && el.parentElement.dataset.key;
+  if (fold) return '[data-key="' + CSS.escape(fold) + '"] > summary';
+  return (el.hasAttribute('data-main') ? ['data-main', 'data-id'] : ['data-do', 'data-id', 'data-task', 'name', 'href'])
+    .filter((name) => el.hasAttribute(name)).map((name) => '[' + name + '="' + CSS.escape(el.getAttribute(name)) + '"]').join('');
+}
+// Sustituye el contenido solo si cambia y conserva el foco, el texto y el cursor.
+function swap(box, html) {
+  if (box._html === html) return false;
+  const active = box.contains(document.activeElement) ? document.activeElement : null;
+  const selector = active && mark(active);
+  const place = selector ? [...box.querySelectorAll(selector)].indexOf(active) : 0;
+  const cursor = active?.matches('input[type=search]') ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null;
+  box.innerHTML = html;
+  box._html = html;
+  $$('#page details[data-key]').forEach((d) => {
+    d.open = folds.get(foldKey(d)) ?? d.open;
+  });
+  sift();
+  if (selector) {
+    const found = box.querySelectorAll(selector);
+    const el = found[place] || found[0];
+    el?.focus({ preventScroll: true });
+    if (el && cursor) el.setSelectionRange(...cursor);
+  }
+  return true;
+}
+// Desplegables que el usuario ha abierto o cerrado. Una búsqueda tiene los suyos.
+const folds = new Map();
+const foldKey = (d) => [view, focusId, d.matches('[data-group]') ? filter + '/' + query : '', d.dataset.key].join('|');
+const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+// Aplica al plan la búsqueda, el filtro y el límite de pendientes sin volver a componerlo.
+function sift() {
+  const plan = $('#plan');
+  if (!plan || !$('#rest')) return;
+  const text = plain(query);
+  if ($('#search') && $('#search').value !== query) $('#search').value = query;
+  let room = text || showAll ? Infinity : 40, extra = 0, seen = 0;
+  for (const el of plan.querySelectorAll('.job')) {
+    let ok = (!filter || el.dataset.state === filter) && (!text || plain(el.dataset.find).includes(text));
+    if (ok && el.closest('[data-group=pending]') && room-- <= 0) {
+      ok = false;
+      extra += 1;
+    }
+    el.hidden = !ok;
+    seen += ok;
+  }
+  for (const group of plan.querySelectorAll('[data-group]')) {
+    group.hidden = !group.querySelector('.job:not([hidden])');
+    if (group.matches('details')) group.open = folds.get(foldKey(group)) ?? (!!text || filter === 'done');
+  }
+  $('#rest').hidden = !extra;
+  $('#rest').textContent = t('Mostrar las pendientes que faltan') + ' (' + num(extra) + ')';
+  $('#nohits').hidden = seen > 0;
 }
 function empty(ic, title, hint, extra = '') {
   return '<div class="empty"><span class="ico">' + icon(ic, 25) + '</span><h3>' + esc(t(title)) + '</h3><p>' +
@@ -411,13 +480,10 @@ async function refresh(force = false) {
     if (id !== reqId) return;
     $('#offline').hidden = true;
     S = fresh;
-    if (
-      !force &&
-      ((view === 'gear' && $('#settings')) ||
-        ($('#page').contains(document.activeElement) && document.activeElement?.matches('input,textarea,select')))
-    )
-      return;
-    render();
+    // Solo un formulario a medio editar o una composición de texto aplazan la vista.
+    const editing = view === 'gear' && $('#settings') && (dirty || document.activeElement?.closest('#settings :is(input, select)'));
+    if (!force && (editing || composing)) side();
+    else render();
   } catch (e) {
     if (id === reqId) $('#offline').hidden = false;
     console.error(e);
@@ -444,7 +510,8 @@ function route() {
   } catch {
     focusId = '';
   }
-  filter = '';
+  filter = query = only = '';
+  showAll = false;
   if (dialog.open) dialog.close();
   if (S) render();
   document.body.classList.remove('navopen');
@@ -458,7 +525,7 @@ function nav(k, id = '') {
 function side() {
   const active = view === 'detail' ? 'folder' : view;
   const navlink = (k) =>
-    '<a class="' + (k === active ? 'selected' : '') + '" href="#' + k + '">' + icon(k, 19) + esc(t(pages[k])) +
+    '<a class="' + (k === active ? 'selected" aria-current="page' : '') + '" href="#' + k + '">' + icon(k, 19) + esc(t(pages[k])) +
     (k === 'queue' ? '<b>' + S.projects.filter((p) => p.status === 'queued' || p.status === 'running').length + '</b>' : '') +
     '</a>';
   const sidebar =
@@ -468,12 +535,10 @@ function side() {
     '<div class="prefs"><button class="pref" data-do="theme" title="' + esc(t('Tema')) + '" aria-label="' + esc(t('Tema')) + '">' +
     icon(theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'eye', 16) + esc(t({ auto: 'Automático', light: 'Claro', dark: 'Oscuro' }[theme])) + '</button><button class="pref lang" data-do="lang" title="' +
     esc(t('Idioma')) + '" aria-label="' + esc(t('Idioma')) + '">' + icon('globe', 16) + (lang === 'en' ? 'English' : 'Español') + '</button></div>' +
-    '<div class="local"><span class="ico">' + icon('machine', 20) + '</span><div><strong>' + esc(t('Entorno local')) +
-    '</strong><small>Custodia v' + esc(S.version) + '</small></div><i class="lamp ' + (S.engine.ok ? '' : 'off') + '"></i></div>';
-  if ($('#side')._html !== sidebar) {
-    $('#side').innerHTML = sidebar;
-    $('#side')._html = sidebar;
-  }
+    '<div class="local"><span class="ico">' + icon('machine', 20) + '</span><div><strong>' + esc(t('Motor local')) + '</strong><small class="' + (S.engine.ok ? 'green' : 'amber') + '">' +
+    esc(t(S.engine.ok ? 'Conectado' : 'Sin conexión')) + '</small><small>Custodia v' + esc(S.version) + '</small></div></div>';
+  $('#skip').textContent = t('Saltar al contenido');
+  swap($('#side'), sidebar);
 }
 function liveChip(p) {
   if (!p.live || p.pause) return '';
@@ -502,7 +567,7 @@ function mainButton(p, cls) {
   const found = mainAction(p);
   if (!found) return '';
   const [a, label, ic] = found;
-  return btn(a, label, ic, cls ?? (['pause', 'halt', 'stopdocs'].includes(a) ? '' : 'primary'), p.id);
+  return btn(a, label, ic, cls ?? (['pause', 'halt', 'stopdocs'].includes(a) ? '' : 'primary'), p.id, ' data-main');
 }
 // El proyecto en pantalla: el elegido, el último sobre el que se actuó o el que tiene actividad.
 let homeId = localStorage.getItem('custodia.home') || '', kept = '';
@@ -514,6 +579,10 @@ function onScreen() {
   }
   return project(homeId || kept) || list.find((p) => p.live?.lane === 'local') || list.find((p) => p.status === 'running') ||
     list.find((p) => p.live) || list.find((p) => p.status === 'queued') || [...list].sort((a, b) => b.updated - a.updated)[0];
+}
+function projectPicker() {
+  return '<label class="pick"><span>' + esc(t('Proyecto')) + '</span><select id="only"><option value="">' + esc(t('Todos los proyectos')) + '</option>' +
+    S.projects.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('') + '</select></label>';
 }
 function screenPicker() {
   if (S.projects.length < 2) return '';
@@ -596,18 +665,15 @@ function engine() {
   const [prov, ...parts] = S.config.model.split('/');
   const model = parts.join('/');
   const on = S.engine.ok;
+  const row = (k, v) => '<div><dt>' + esc(t(k)) + '</dt><dd>' + esc(v) + '</dd></div>';
   return '<section class="card engine"><div class="heading"><h2>' + esc(t('Motor local')) +
     '</h2><button class="round" title="' + esc(t('Comprobar')) + '" aria-label="' + esc(t('Comprobar')) + '" data-do="refresh">' +
     icon('refresh', 16) + '</button></div><div class="model"><span class="ico">' + icon('chip', 24) + '</span><div><strong>' +
     esc(model) + '</strong><small class="' + (on ? 'green' : 'amber') + '"><i></i>' + esc(t(on ? 'Conectado' : 'Sin conexión')) +
-    '</small></div></div><dl><div><dt>' + esc(t('Proveedor')) +
-    '</dt><dd>' + esc(prov) + '</dd></div><div><dt>' + esc(t('Razonamiento')) + '</dt><dd>' +
-    esc(t(efforts[selectedEffort(S.config)])) + '</dd></div><div><dt>' + esc(t('Contexto total')) + '</dt><dd>' + num(S.config.window) + ' ' +
-    esc(t('tokens')) + '</dd></div><div><dt>' + esc(t('Salida máxima')) + '</dt><dd>' + num(S.config.output) + ' ' +
-    esc(t('tokens')) + '</dd></div><div><dt>' + esc(t('Entrada de imágenes')) + '</dt><dd>' +
-    esc(t(S.config.vision ? 'Sí' : 'No')) + '</dd></div><div><dt>' + esc(t('Sesiones en curso')) + '</dt><dd>' +
-    S.projects.filter((p) => p.live && p.live.lane === 'local').length + ' / ' + S.config.parallel + '</dd></div></dl>' +
-    (on ? '' : '<div class="warn">' + esc(S.engine.detail) + '</div>') + '</section>';
+    ' · ' + esc(prov) + '</small></div></div><dl>' + row('Razonamiento', t(efforts[selectedEffort(S.config)])) +
+    row('Contexto total', num(S.config.window) + ' ' + t('tokens')) + row('Salida máxima', num(S.config.output) + ' ' + t('tokens')) +
+    row('Sesiones en curso', S.projects.filter((p) => p.live && p.live.lane === 'local').length + ' / ' + S.config.parallel) + '</dl>' +
+    (on ? '' : '<div class="warn">' + esc(S.engine.detail) + '</div>') + link('gear', 'Configuración') + '</section>';
 }
 function rows(items) {
   return items
@@ -624,50 +690,78 @@ function rows(items) {
     })
     .join('');
 }
-function timeline(projects, n, kind = '') {
+const eventIcon = { run: 'play', rotate: 'refresh', git: 'git', qa: 'shield', done: 'check', error: 'error', pause: 'pause', queue: 'queue', create: 'folder' };
+function dayName(at) {
+  const from = (x) => new Date(x).setHours(0, 0, 0, 0);
+  const days = Math.round((from(Date.now()) - from(at)) / 86400000);
+  if (days === 0) return t('Hoy');
+  if (days === 1) return t('Ayer');
+  const name = new Date(at).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return name[0].toUpperCase() + name.slice(1);
+}
+function timeline(projects, n, kind = '', byDay = false) {
   const entries = projects
     .flatMap((p) => (p.events || []).filter((e) => !kind || e.kind === kind).map((e) => ({ ...e, p })))
     .sort((a, b) => b.at - a.at)
     .slice(0, n);
-  const ic = { run: 'play', rotate: 'refresh', git: 'git', qa: 'shield', done: 'check', error: 'error', pause: 'pause', queue: 'queue', create: 'folder' };
-  return entries.length
-    ? '<div class="timeline">' + entries.map((e) =>
-        '<button class="event" data-do="detail" data-id="' + esc(e.p.id) + '"><span class="ico ' + esc(e.kind) + '">' +
-        icon(ic[e.kind] || 'pulse', 15) + '</span><span><strong>' + esc(eventText(e)) + '</strong><small>' + esc(e.p.name) + ' · ' +
-        date(e.at) + (kind === 'error' ? ' · #' + esc(e.p.id) : '') + '</small></span><time>' + time(e.at) + '</time></button>').join('') + '</div>'
-    : kind === 'error' ? empty('check', 'Sin errores recientes', 'No hay fallos en los eventos conservados.')
+  if (!entries.length)
+    return kind === 'error' ? empty('check', 'Sin errores recientes', 'No hay fallos en los eventos conservados.')
       : empty('pulse', 'Sin actividad', 'Aquí quedarán los eventos de ejecución.');
+  const row = (e) => '<button class="event" data-do="detail" data-id="' + esc(e.p.id) + '"><span class="ico ' + esc(e.kind) + '">' +
+    icon(eventIcon[e.kind] || 'pulse', 15) + '</span><span><strong>' + esc(eventText(e)) + '</strong><small>' + esc(e.p.name) +
+    (byDay ? '' : ' · ' + date(e.at)) + (kind === 'error' ? ' · #' + esc(e.p.id) : '') + '</small></span><time>' + time(e.at) + '</time></button>';
+  if (!byDay) return '<div class="timeline">' + entries.map(row).join('') + '</div>';
+  const days = new Map();
+  for (const e of entries) days.set(dayName(e.at), (days.get(dayName(e.at)) || '') + row(e));
+  return [...days].map(([name, list]) => '<section class="day"><h3>' + esc(name) + '</h3><div class="timeline">' + list + '</div></section>').join('');
 }
+const taskState = (x) => (x.status === 'done' || x.status === 'blocked' ? x.status : 'pending');
 function taskRows(p, tasks, mini = false) {
   return tasks
     .map((x) =>
-      '<button class="job" data-do="task" data-id="' + esc(p.id) + '" data-task="' + esc(x.id) + '"><span class="dot ' + esc(x.status) +
+      '<button class="job" data-do="task" data-id="' + esc(p.id) + '" data-task="' + esc(x.id) + '" data-state="' + taskState(x) + '" data-find="' +
+      esc(x.id + ' ' + x.title) + '"><span class="dot ' + esc(x.status) +
       '">' + icon(x.status === 'done' ? 'check' : x.status === 'running' ? 'play' : x.status === 'blocked' ? 'error' : 'clock', 16) +
       '</span><span><small>' + esc(x.id) + ' · ' + esc(t(phase[x.phase] || x.phase)) + (x.weight > 1 ? ' · ' + esc(t('Peso')) + ' ' + x.weight : '') +
       (x.retry > Date.now() ? ' · ' + esc(t('Reintento a las')) + ' ' + hhmm(x.retry) : '') + '</small><strong>' + esc(x.title) +
-      '</strong></span>' + (mini ? '' : pill(x.status)) + icon('right', 16) + '</button>')
+      '</strong></span>' + (mini ? '<span class="sr">' + esc(t(status[x.status] || x.status)) + '</span>' : pill(x.status)) + icon('right', 16) + '</button>')
     .join('');
 }
-// Agrupa las tareas por hito. Sin hitos, la lista queda como siempre.
-function taskGroups(p, tasks) {
+// Primero lo que está en marcha o bloqueado, después lo pendiente por hitos y al final lo aprobado, plegado.
+function taskGroups(p) {
   const stones = p.progress?.milestones || [];
-  if (!stones.length) return taskRows(p, tasks);
   const known = new Set(stones.map((m) => m.id));
-  const groups = stones.map((m) => {
-    const rows = taskRows(p, tasks.filter((x) => x.milestone === m.id));
-    const title = m.id + ' · ' + m.title;
-    return rows && '<section class="milestone" data-milestone="' + esc(m.id) + '"><header><h3>' + esc(title) + '</h3><b>' + num(m.done) + ' / ' +
-      num(m.total) + ' · ' + percentage(m.percent) + '</b></header>' + bar(m.percent, title) + rows + '</section>';
-  });
-  const loose = (title, rule) => {
-    const rows = taskRows(p, tasks.filter((x) => !known.has(x.milestone) && rule(x)));
-    return rows && '<section class="milestone"><header><h3>' + esc(t(title)) + '</h3></header>' + rows + '</section>';
-  };
-  return groups.join('') + loose('Sin hito', (x) => !x.audit) + loose('Cierre', (x) => x.audit);
+  const current = p.tasks.filter((x) => x.status !== 'done' && (x.id === p.active || ['running', 'blocked'].includes(x.status)));
+  const pending = p.tasks.filter((x) => x.status !== 'done' && !current.includes(x));
+  const done = p.tasks.filter((x) => x.status === 'done');
+  const blocked = current.filter((x) => x.status === 'blocked').length;
+  const parts = [
+    ...stones.map((m) => ({ id: m.id, title: m.id + ' · ' + m.title, m, has: (x) => x.milestone === m.id })),
+    { id: 'none', title: t('Sin hito'), has: (x) => !known.has(x.milestone) && !x.audit },
+    { id: 'audit', title: t('Cierre'), has: (x) => !known.has(x.milestone) && x.audit },
+  ];
+  const group = (kind, head, rows, attrs = '') => rows && '<section class="milestone" data-group="' + kind + '"' + attrs + '>' + head + rows + '</section>';
+  const header = (title, extra = '') => '<header><h3>' + esc(title) + '</h3>' + extra + '</header>';
+  const fold = (id, title, tasks) => tasks.length ? '<details class="approved" data-group="done" data-key="done-' + esc(id) + '"><summary>' + esc(title) + ' · ' +
+    num(tasks.length) + '</summary>' + taskRows(p, tasks) + '</details>' : '';
+  return group('current', header(t(!blocked ? 'En curso' : blocked === current.length ? 'Bloqueadas' : 'En curso y bloqueadas')), taskRows(p, current)) +
+    (stones.length
+      ? parts.map(({ id, title, m, has }) => group('pending', header(title, m && '<b>' + num(m.done) + ' / ' + num(m.total) + ' · ' + percentage(m.percent) + '</b>') +
+          (m ? bar(m.percent, title) : ''), taskRows(p, pending.filter(has)), ' data-milestone="' + esc(id) + '"')).join('')
+      : group('pending', current.length || done.length ? header(t('Pendientes')) : '', taskRows(p, pending))) +
+    '<button type="button" id="rest" data-do="rest" hidden></button>' +
+    (stones.length ? parts.map(({ id, title, has }) => fold(id, t('Aprobadas') + ' · ' + title, done.filter(has))).join('') : fold('all', t('Tareas aprobadas'), done));
+}
+function planTools(p) {
+  const count = (k) => p.tasks.filter((x) => !k || taskState(x) === k).length;
+  return '<div class="plantools"><div class="tabs">' + [['', 'Todas'], ['pending', 'Pendientes'], ['done', 'Aprobadas'], ['blocked', 'Bloqueadas']].map(([k, label]) =>
+    '<button type="button" class="' + (filter === k ? 'isactive' : '') + '" data-do="filter" data-id="' + k + '" aria-pressed="' + (filter === k) + '">' +
+    esc(t(label)) + ' <b>' + num(count(k)) + '</b></button>').join('') + '</div><input type="search" id="search" autocomplete="off" placeholder="' +
+    esc(t('Buscar tarea')) + '" aria-label="' + esc(t('Buscar tarea por identificador o título')) + '"></div>';
 }
 function historyList(p) {
   if (!p.history?.length) return '';
-  return '<details class="previous"><summary>' + esc(t('Tareas completadas del plan anterior')) + ' · ' + num(p.history.length) + '</summary><ul>' +
+  return '<details class="previous" data-key="history"><summary>' + esc(t('Tareas completadas del plan anterior')) + ' · ' + num(p.history.length) + '</summary><ul>' +
     p.history.map((x) => '<li>' + esc(x.id) + ' · ' + esc(x.title) + '</li>').join('') + '</ul></details>';
 }
 const extendable = (p) => !p.external && p.stage !== 'docs' && !p.live && !p.pause && ['paused', 'blocked', 'done'].includes(p.status) &&
@@ -719,21 +813,21 @@ function docCard(p) {
     esc(t('Tokens de salida')) + '</dt><dd>' + num(d.tokens_out) + '</dd></div></dl>' +
     (d.summary ? '<p class="hint" id="docsummary">' + ['requirements', 'decisions', 'milestones', 'tasks'].map((k) =>
       esc(amount(d.summary[k], ...summaryName[k]))).join(' · ') + '</p>' : '') +
-    (d.assumptions ? '<details class="assumptions" open><summary>' + esc(t('Lo que el agente ha supuesto')) + '</summary><pre class="soft">' +
+    (d.assumptions ? '<details class="assumptions" data-key="assumptions" open><summary>' + esc(t('Lo que el agente ha supuesto')) + '</summary><pre class="soft">' +
       esc(d.assumptions) + '</pre></details>' : '') +
     (d.errors?.length ? '<div class="subtitle">' + esc(t('Problemas de validación')) + '</div><ul class="issues">' +
       d.errors.slice(0, 12).map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul>' : '') +
-    (d.warnings?.length ? '<details><summary>' + d.warnings.length + ' ' + esc(t('avisos')) + '</summary><ul class="issues soft">' +
+    (d.warnings?.length ? '<details data-key="warnings"><summary>' + d.warnings.length + ' ' + esc(t('avisos')) + '</summary><ul class="issues soft">' +
       d.warnings.map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul></details>' : '') +
-    '<details><summary>' + esc(t('Petición')) + '</summary><pre>' + [d.prompt, ...Object.keys(indications).filter((k) => d.details?.[k])
+    '<details data-key="request"><summary>' + esc(t('Petición')) + '</summary><pre>' + [d.prompt, ...Object.keys(indications).filter((k) => d.details?.[k])
       .map((k) => t(indications[k][0]) + ': ' + d.details[k]), d.extra].filter(Boolean).map(esc).join('\n\n') + '</pre></details>' +
-    (d.note ? '<details><summary>' + esc(t('Último resultado')) + '</summary><pre>' + esc(d.note) + '</pre></details>' : '') + '</section>';
+    (d.note ? '<details data-key="result"><summary>' + esc(t('Último resultado')) + '</summary><pre>' + esc(d.note) + '</pre></details>' : '') + '</section>';
 }
 function productivityStats(data, cell) {
   const heading = '<h3 class="sub">' + esc(t('Productividad')) + '</h3>';
   if (!data) return '<div class="productivity">' + heading + '<p class="hint">' + esc(t('Sin mediciones')) + '</p></div>';
   const fmt = (n, unit = '') =>
-    Number.isFinite(n) ? esc(n.toLocaleString(locale(), { maximumFractionDigits: 2 }) + unit) : '—';
+    Number.isFinite(n) ? esc(decimal(n, 2) + unit) : '—';
   const fraction = (known, total) => esc(num(known) + '/' + num(total));
   const phases = ['DEV', 'FIX', 'QA'];
   const total = (key) => phases.reduce((sum, keyPhase) => sum + data[keyPhase][key], 0);
@@ -793,7 +887,7 @@ function effortStats(data, cell) {
     Object.keys(data).every((k) => levels.includes(k) && validEffort(data[k]));
   const used = valid ? levels.filter((k) => data[k]) : [];
   if (!used.length) return '<div class="productivity effort-cost">' + heading + '<p class="hint">' + esc(t('Sin mediciones')) + '</p></div>';
-  const fmt = (n, unit = '') => esc(n.toLocaleString(locale(), { maximumFractionDigits: 2 }) + unit);
+  const fmt = (n, unit = '') => esc(decimal(n, 2) + unit);
   const rows = used.map((key) => {
     const r = data[key];
     const tokens = !r.requests ? esc(t('Sin peticiones'))
@@ -826,7 +920,6 @@ function detail(p) {
   if (!p) return empty('folder', 'Proyecto no encontrado', 'Vuelve a la lista para seleccionar un proyecto.', btn('folder', 'Volver'));
   const [n, total, pc] = stats(p);
   const modeLabel = { spec: 'Especificación SDD', watch: 'Vigilancia', plan: 'Plan manual' }[p.mode] || '';
-  const tasks = p.tasks.filter((x) => !filter || x.status === filter || (filter === 'pending' && x.status === 'running'));
   return '<div class="detailhead">' + ppill(p) + (modeLabel ? '<span class="chip">' + esc(t(modeLabel)) + '</span>' : '') + liveChip(p) +
     '<code>' + esc(p.path) + '</code></div><div class="buttons">' + controls(p) + btn('session', 'Ver sesión', 'terminal', '', p.id) +
     (!p.external && p.mode === 'plan' && next(p) && ['paused', 'blocked'].includes(p.status) ? btn('edit', 'Editar criterio', 'gear', '', p.id) : '') +
@@ -834,14 +927,13 @@ function detail(p) {
     '</div>' + (p.external
       ? '<div class="note">' + icon('lock') + esc(t('El supervisor propio del repositorio decide tareas, revisiones y commits. Custodia lo lanza y lo detiene, y muestra su estado en solo lectura.')) + '</div>'
       : '<p class="goal">' + esc(p.goal) + '</p>') +
-    '<div class="twocol detail"><div>' + (p.stage === 'docs' ? docCard(p) : '') + '<section class="card"><div class="heading"><h2>' +
+    '<div class="twocol detail"><div>' + (p.stage === 'docs' ? docCard(p) : '') + '<section class="card" id="plan"><div class="heading"><h2>' +
     esc(t('Plan de trabajo')) + '</h2><b>' + n + ' / ' + total + (pc != null ? ' · ' + percentage(pc) : '') + '</b></div>' + bar(pc) + projectRates(p) +
-    '<div class="tabs">' + ['', 'pending', 'done', 'blocked'].map((k, i) =>
-      btn('filter', ['Todas', 'Pendientes', 'Aprobadas', 'Bloqueadas'][i], '', filter === k ? 'isactive' : '', k)).join('') + '</div>' +
-    (taskGroups(p, tasks) || empty('check', 'Sin tareas', p.stage === 'docs' ? 'Las tareas aparecerán al validar la documentación.' : 'No hay resultados para este filtro.')) + historyList(p) +
+    (p.tasks.length ? planTools(p) + '<p class="hint" id="nohits" role="status" hidden>' + esc(t('No hay tareas que coincidan.')) + '</p>' + taskGroups(p)
+      : empty('check', 'Sin tareas', p.stage === 'docs' ? 'Las tareas aparecerán al validar la documentación.' : 'Añade tareas al plan para empezar.')) + historyList(p) +
     '</section></div><div>' + (p.external ? '' : statsCard(p)) + (p.stage !== 'docs' && p.doc?.agent ? docCard(p) : '') +
     '<section class="card">' + heading('Último checkpoint') + '<p class="mono">' + icon('git') + ' ' + esc(p.head?.slice(0, 12) || t('Sin guardar')) + '</p>' +
-    (p.check ? '<details><summary>' + esc(t('Comando de validación')) + '</summary><pre>' + esc(p.check) + '</pre></details>' : '') +
+    (p.check ? '<details data-key="check"><summary>' + esc(t('Comando de validación')) + '</summary><pre>' + esc(p.check) + '</pre></details>' : '') +
     '</section><section class="card">' + heading('Historial') + timeline([p], 12) + '</section></div></div>';
 }
 
@@ -851,7 +943,7 @@ function queue() {
     waiting = S.projects.filter((p) => !p.live && (p.status === 'queued' || ['queued', 'invalid'].includes(p.doc?.status)));
   return '<div class="note">' + icon('layers') + esc(S.waiting || t('Por defecto hay una sesión local. Cada turno se asigna al primer proyecto de la cola que tenga trabajo disponible.')) +
     '</div><section class="card">' + heading('En ejecución') +
-    (rows(active) || empty('chip', S.engine.ok ? 'Motor disponible' : 'Motor desconectado', 'No hay sesiones en ejecución.')) +
+    (active.map((p) => '<div class="turn">' + rows([p]) + mainButton(p, '') + '</div>').join('') || empty('chip', S.engine.ok ? 'Motor disponible' : 'Motor desconectado', 'No hay sesiones en ejecución.')) +
     '</section><section class="card">' + heading('En espera') +
     (waiting.map((p, i) => {
       const r = later(p);
@@ -882,7 +974,11 @@ function fitScales() {
     limits[kind] = peaks[kind] ? scales[kind].find((x) => peaks[kind] <= 0.9 * x) || scales[kind].at(-1) : scales[kind][3];
   }
 }
-const ago = (s) => (lang === 'en' ? span(Math.max(1, s) * 1000) + ' ago' : 'hace ' + span(Math.max(1, s) * 1000));
+function ago(s) {
+  const [size, unit] = s < 60 ? [1, 's'] : s < 3600 ? [60, 'min'] : s < 86400 ? [3600, 'h'] : [86400, 'd'];
+  const value = Math.max(1, Math.floor(s / size)) + ' ' + unit;
+  return lang === 'en' ? value + ' ago' : 'hace ' + value;
+}
 const stale = (speed, kind) => measured(speed?.[kind]) && !speed.fresh?.[kind];
 // La fase en curso y la antigüedad se muestran aparte: al empezar una fase, la cifra aún es la anterior.
 const activity = (speed, kind) => (speed?.phase === kind ? t(kind === 'prefill' ? 'Leyendo' : 'Escribiendo') : '');
@@ -1037,7 +1133,7 @@ function paintGauges() {
   $('#meter-source').textContent = speedLabel(rates, 'Sin lecturas recientes');
   $('#no-metrics').hidden = !T || !!source;
   $('#meter-summary').innerHTML = engineStats();
-  $('#telemetrylive').innerHTML = liveTable();
+  swap($('#telemetrylive'), liveTable());
   $('#spark').innerHTML = sparkline(T?.history || []);
 }
 function sparkline(h) {
@@ -1067,7 +1163,7 @@ function sparkline(h) {
 function engineStats() {
   const tokens = T?.tokens || {}, metrics = T?.source === 'metrics';
   const total = measured(tokens.input) && measured(tokens.output) ? tokens.input + tokens.output : null;
-  const seconds = (s) => !measured(s) ? '—' : s < 60 ? s.toLocaleString(locale()) + ' s' : span(s * 1000);
+  const seconds = (s) => !measured(s) ? '—' : s < 60 ? decimal(s, 3) + ' s' : span(s * 1000);
   const fields = [
     ['Tokens de entrada', reading(tokens.input)], ['Tokens de salida', reading(tokens.output)],
     ['Tokens totales', reading(total)], ['En curso en Custodia', reading(T?.flight)],
@@ -1104,20 +1200,19 @@ function liveTable() {
 }
 function projectReport(p) {
   const st = p.stats || {}, g = p.progress || {}, speeds = st.inference || {};
-  const pair = (kind, label) => {
-    const s = speeds[kind];
-    const avg = s?.ms ? s.tokens / s.ms * 1000 : s?.count ? s.total / s.count : null;
-    return `<span class="summary-pair ${kind}"><b>${label}</b>
-      <span>${esc(t('Media'))} <strong>${reading(avg)}</strong> tok/s</span>
-      <span>${esc(t('Pico'))} <strong>${reading(s?.peak)}</strong> tok/s</span>
-    </span>`;
-  };
+  const tokens = [tokenCount(p, 'tokens_in'), tokenCount(p, 'tokens_out')];
+  const name = '<span class="report-name"><strong>' + esc(p.name) + '</strong>' + ppill(p) + '</span>';
+  if (!kinds.some((k) => speeds[k]?.count) && !tokens.some(Boolean) && !st.active_ms && !st.sessions && !st.reasoning && !st.evaluation)
+    return '<div class="report bare">' + name + '<span class="hint">' + esc(t('Sin mediciones')) + '</span></div>';
+  const mean = (s) => s?.ms ? s.tokens / s.ms * 1000 : s?.count ? s.total / s.count : null;
+  const rate = (k) => '<span class="' + k + '">' + (k === 'prefill' ? 'Prefill' : 'Decode') + ' <b>' + reading(mean(speeds[k])) + '</b>' + (speeds[k]?.count ? ' tok/s' : '') + '</span>';
   const fields = [
-    ['Tokens de entrada', num(tokenCount(p, 'tokens_in'))], ['Tokens de salida', num(tokenCount(p, 'tokens_out'))],
+    ['Pico de Prefill', reading(speeds.prefill?.peak) + ' tok/s'], ['Pico de Decode', reading(speeds.decode?.peak) + ' tok/s'],
+    ['Tokens de entrada', num(tokens[0])], ['Tokens de salida', num(tokens[1])],
     ['Tokens en caché', reading(speeds.cached)], ['Peticiones locales', reading(speeds.requests)],
-    ['Tiempo activo', span(st.active_ms)], ['Tiempo en espera', span(st.wait_ms)],
-    ['Sesiones', num(st.sessions)], ['Errores', num(st.errors)],
+    ['Tiempo en espera', span(st.wait_ms)], ['Sesiones', num(st.sessions)], ['Errores', num(st.errors)],
   ];
+  if (g.eta_ms) fields.push(['Restante estimado', span(g.eta_ms)]);
   const cost = st.evaluation;
   if (cost) fields.push(
     ['Peso aprobado', num(cost.approved)],
@@ -1126,14 +1221,13 @@ function projectReport(p) {
       ? num(cost.generated / cost.approved) : '—'],
     ['Relevos', num(cost.refocus) + ' · ' + esc(t('Rechazos de QA')) + ' ' + num(cost.rejections)],
   );
-  return `<button class="project-report" data-do="detail" data-id="${esc(p.id)}">
-    <span class="report-head"><strong>${esc(p.name)}</strong>${ppill(p)}
-      <b>${percentage(g.percent)}</b></span>${bar(g.percent)}
-    <span class="pairs">${pair('prefill', 'Prefill')}${pair('decode', 'Decode')}</span>
-    <span class="report-data">${fields.map(([k, v]) => `<span>${esc(t(k))} <b>${v}</b></span>`).join('')}</span>
+  return `<details class="report" data-key="report-${esc(p.id)}"><summary>${name}
+    ${kinds.map(rate).join('')}<span>Tokens <b>${num(tokens[0] + tokens[1])}</b></span>
+    <span>${esc(t('Tiempo activo'))} <b>${span(st.active_ms)}</b></span>${icon('chevron', 16)}</summary>
+    <div class="report-data">${fields.map(([k, v]) => `<span>${esc(t(k))} <b>${v}</b></span>`).join('')}</div>
     ${st.reasoning ? '<small class="reasoning-stats">' + esc(reasoningStats(st.reasoning)) + '</small>' : ''}
-    ${g.eta_ms ? `<small>${esc(t('Restante estimado'))} ${span(g.eta_ms)}</small>` : ''}
-  </button>`;
+    ${link('detail', 'Ver proyecto', p.id)}
+  </details>`;
 }
 function telemetryPage() {
   const projects = S.projects.filter((p) => !p.external);
@@ -1148,9 +1242,9 @@ function telemetryPage() {
     <div class="gauges">${gaugesHTML(false)}</div><div id="spark"></div><dl class="counters" id="meter-summary"></dl>
   </section>
   <section class="card">${heading('Sesiones activas')}<div id="telemetrylive"></div></section>
-  <section class="card reports">${heading('Por proyecto', '<span class="chip">' + esc(t('Media y pico por petición local')) + '</span>')}
+  <section class="card reports">${heading('Por proyecto', '<span class="chip">' + esc(t('Velocidad media por petición local')) + '</span>')}
     <dl class="counters">${totals.map(([k, v]) => `<div><dt>${esc(t(k))}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    <div class="table">${projects.map(projectReport).join('') || empty('folder', 'No hay proyectos', 'El primer proyecto aparecerá aquí.')}</div>
+    <div class="reportlist">${projects.map(projectReport).sort((a, b) => a.startsWith('<div') - b.startsWith('<div')).join('') || empty('folder', 'No hay proyectos', 'El primer proyecto aparecerá aquí.')}</div>
   </section>`;
 }
 
@@ -1205,6 +1299,9 @@ function syncReasoning(f, modelChanged = true) {
   }
   $('#effort-hint').innerHTML = effortHint(select.value, profile);
 }
+const packages = { bwrap: 'bubblewrap', node: 'nodejs' };
+const check = (name, tone, state, fix = '') => '<div><dt><span>' + esc(name) + '</span>' + (fix ? '<small>' + esc(t(fix)) + '</small>' : '') +
+  '</dt><dd class="' + tone + '">' + esc(state) + '</dd></div>';
 function settings() {
   const c = S.config;
   const select = (label, key, opts, value) =>
@@ -1231,12 +1328,14 @@ function settings() {
     select('Si un proyecto se bloquea', 'after_block', [['next', 'Seguir con el siguiente de la cola'], ['stop', 'Detener la cola']], c.after_block) + '</div>' +
     select('Supervisor de escalado', 'escalate', [['', 'Desactivado (sin escalado)'], ['claude', 'Claude Code'], ['codex', 'Codex']], c.escalate) +
     '<p class="hint">' + esc(t('Si una tarea se atasca, el supervisor elegido puede consultar el proyecto y recomendar una solución. Esta consulta consume cuota de tu cuenta.')) +
-    '</p><button class="primary">' + esc(t('Guardar configuración')) + '</button><div class="err"></div></form><section class="card">' + heading('Diagnóstico') + '<dl>' +
-    Object.entries(S.deps).map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd class="' + (v ? 'green' : 'amber') + '">' + esc(t(v ? 'Detectado' : 'Ausente')) + '</dd></div>').join('') +
-    '<div><dt>Context7</dt><dd class="green">' + esc(t(S.context7 ? 'Con clave' : 'Anónimo')) +
-    '</dd></div><div><dt>' + esc(t('Pantalla virtual')) + '</dt><dd class="' + (S.display ? 'green' : 'amber') + '">' + esc(t(S.display ? 'Preparada' : 'Ejecuta ./custodia display')) +
-    '</dd></div></dl><div class="subtitle">' + esc(t('Agentes de documentación')) + '</div><dl>' +
-    ['claude', 'codex'].map((a) => '<div><dt>' + agentName[a] + '</dt><dd class="' + agentState(a)[0] + '">' + esc(agentState(a)[1]) + '</dd></div>').join('') +
+    '</p><div class="err" role="alert"></div><footer class="savebar"><span id="unsaved" hidden>' + esc(t('Cambios sin guardar')) + '</span>' +
+    btn('undo', 'Descartar', '', 'muted', '', ' hidden') + '<button class="primary">' + esc(t('Guardar configuración')) + '</button></footer></form>' +
+    '<section class="card">' + heading('Diagnóstico') + '<h3 class="sub">' + esc(t('Agentes')) + '</h3><dl class="checks">' + Object.keys(agentName).map((a) =>
+      check(agentName[a], ...agentState(a), S.deps[a] ? '' : 'Instálalo y pulsa Comprobar.')).join('') + '</dl><h3 class="sub">' + esc(t('Herramientas')) +
+    '</h3><dl class="checks">' + Object.entries(S.deps).filter(([k]) => !agentName[k]).map(([k, v]) =>
+      check(k, v ? 'green' : 'amber', t(v ? 'Detectado' : 'Ausente'), v ? '' : t('Instala el paquete') + ' ' + (packages[k] || k) + '.')).join('') +
+    check('Context7', 'green', t(S.context7 ? 'Con clave' : 'Anónimo')) +
+    check(t('Pantalla virtual'), S.display ? 'green' : 'amber', t(S.display ? 'Preparada' : 'Ausente'), S.display ? '' : 'Ejecuta ./custodia display') +
     '</dl><p class="hint">' + esc(S.engine.detail) + ' · ' + time(S.engine.checked) + '</p>' + btn('refresh', 'Comprobar', 'refresh') +
     '</section></div><section class="card">' + heading('Directorio de proyectos') + '<code>' + esc(S.root) + '</code></section>';
 }
@@ -1272,19 +1371,18 @@ function render() {
   const title = t(pages[view]) || project(focusId)?.name || 'Proyecto';
   document.title = title + ' · Custodia';
   const day = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const bar0 = '<div class="title"><button class="round menu" aria-label="Menu" data-do="menu">' + icon('menu') + '</button><div>' +
-    (view === 'detail' ? link('folder', 'Proyectos') : '') + '<h1>' + esc(title) + '</h1>' +
+  const bar0 = '<div class="title"><button class="round menu" aria-label="' + esc(t('Menú')) + '" data-do="menu">' + icon('menu') + '</button><div>' +
+    (view === 'detail' ? '<button class="link" data-do="folder">' + icon('left', 15) + esc(t('Proyectos')) + '</button>' : '') + '<h1>' + esc(title) + '</h1>' +
     (view === 'home' ? '<p>' + esc(day[0].toUpperCase() + day.slice(1)) + '</p>' : '') + '</div></div>' +
-    (view === 'home' || view === 'folder' ? '<div class="baractions">' + (view === 'home' ? screenPicker() : '') + btn('new', 'Nuevo proyecto', 'plus', 'primary') + '</div>' : '');
-  if ($('#bar')._html !== bar0) {
-    const held = $('#bar').contains(document.activeElement) && document.activeElement.id;
-    $('#bar').innerHTML = bar0;
-    $('#bar')._html = bar0;
-    if (held) document.getElementById(held)?.focus();
+    (view === 'home' || view === 'folder' ? '<div class="baractions">' + (view === 'home' ? screenPicker() : '') + btn('new', 'Nuevo proyecto', 'plus', 'primary') + '</div>' : '') +
+    (view === 'pulse' && S.projects.length > 1 ? '<div class="baractions">' + projectPicker() + '</div>' : '');
+  if (swap($('#bar'), bar0)) {
   }
   let html = '';
   if (view === 'home') html = home();
   if ($('#screen') && $('#screen').value !== homeId) $('#screen').value = homeId;
+  if (only && !project(only)) only = '';
+  if ($('#only') && $('#only').value !== only) $('#only').value = only;
   if (view === 'folder')
     html = '<section class="card">' + heading('Todos los proyectos', pill('queued', S.projects.length + ' ' + t('en total'))) +
       (rows(S.projects) || empty('folder', 'Crea tu primer proyecto', 'Prepara un plan de trabajo para iniciar el desarrollo.', btn('new', 'Nuevo proyecto', 'plus', 'primary'))) + '</section>';
@@ -1292,15 +1390,14 @@ function render() {
   if (view === 'pulse') html = '<section class="card">' + heading('Registro de eventos') +
     '<div class="tabs">' + ['', 'error'].map((k) =>
       btn('filter', k ? 'Errores' : 'Todos', '', filter === k ? 'isactive' : '', k, ' aria-pressed="' + (filter === k) + '"')).join('') +
-    '</div>' + timeline(S.projects, 200, filter) + '</section>';
+    '</div>' + timeline(only ? [project(only)] : S.projects, 200, filter, true) + '</section>';
   if (view === 'queue') html = queue();
   if (view === 'gauge') html = telemetryPage();
   if (view === 'gear') html = settings();
   if (view === 'help') html = help();
-  if ($('#page')._html !== html) {
-    const previous = $('.hero');
-    $('#page').innerHTML = html;
-    $('#page')._html = html;
+  const previous = $('.hero');
+  if (swap($('#page'), html)) {
+    dirty = false;
     const hero = $('.hero');
     const before = previous?.querySelector('.track div')?.style.width;
     const fill = hero?.querySelector('.track div');
@@ -1625,6 +1722,13 @@ async function action(data) {
   return res.result;
 }
 document.addEventListener('click', async (e) => {
+  if (e.target.closest('#skip')) {
+    e.preventDefault();
+    $('main').focus();
+    return;
+  }
+  const fold = e.target.closest('#page details[data-key] > summary')?.parentElement;
+  if (fold) folds.set(foldKey(fold), !fold.open);
   const b = e.target.closest('[data-do]');
   if (!b) return;
   const { do: a, id, task } = b.dataset,
@@ -1646,6 +1750,15 @@ document.addEventListener('click', async (e) => {
       render();
     } else if (a === 'filter') {
       filter = id;
+      showAll = false;
+      render();
+    } else if (a === 'rest') {
+      const first = [...$$('#plan [data-group=pending] .job')].find((el) => el.hidden);
+      showAll = true;
+      sift();
+      first?.focus();
+    } else if (a === 'undo') {
+      $('#page')._html = '';
       render();
     } else if (a in pages || a === 'detail') nav(a, id);
     else if (['new', 'append', 'edit'].includes(a)) editor(a, p);
@@ -1681,6 +1794,7 @@ document.addEventListener('click', async (e) => {
       if (m.window) f.querySelector('[name=window]').value = m.window;
       f.querySelector('[name=vision][type=checkbox]').checked = !!m.vision;
       syncReasoning(f);
+      touched();
     } else if (a === 'discover') {
       b.disabled = true;
       try {
@@ -1738,7 +1852,7 @@ document.addEventListener('click', async (e) => {
           await refresh();
           if (project(id)?.status === 'paused' && $('#toast').textContent === t('Pausa solicitada')) toast('En pausa');
         }, 650);
-        if (a === 'refresh') setTimeout(() => refresh(true), 2400);
+        if (a === 'refresh') setTimeout(() => refresh(), 2400);
       } finally {
         release(b);
       }
@@ -1747,7 +1861,23 @@ document.addEventListener('click', async (e) => {
     fail(err);
   }
 });
+document.addEventListener('compositionstart', () => { composing = true; });
+document.addEventListener('compositionend', () => { composing = false; });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') document.body.classList.remove('navopen');
+});
+// La barra de guardado queda a la vista mientras haya cambios.
+function touched(on = true) {
+  dirty = on;
+  $('#settings .savebar')?.classList.toggle('dirty', on);
+  for (const el of $$('#unsaved, #settings [data-do=undo]')) el.hidden = !on;
+}
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'search') {
+    query = e.target.value;
+    sift();
+  }
+  if (e.target.closest('#settings')) touched();
   if (e.target.closest('#editor') && ['path', 'target'].includes(e.target.name)) forgetInspection(e.target.form);
   if (e.target.name === 'folder') e.target.dataset.manual = '1';
   if (e.target.name === 'name' && $('#editor')?.dataset.action === 'new') {
@@ -1757,6 +1887,10 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', async (e) => {
+  if (e.target.id === 'only') {
+    only = e.target.value;
+    render();
+  }
   if (e.target.id === 'screen') {
     homeId = e.target.value;
     kept = '';
@@ -1807,6 +1941,7 @@ document.addEventListener('submit', async (e) => {
       data.reasoning_policy = data.reasoning_effort === 'adaptive' ? 'adaptive' : 'configured';
       if (data.reasoning_policy === 'adaptive') data.reasoning_effort = S.config.reasoning_effort || 'auto';
       await action({ ...data, action: 'configure' });
+      touched(false);
       toast(S.projects.some((p) => p.live?.lane === 'local') ? 'Se aplicará en el siguiente intento.' : 'Configuración guardada');
       setTimeout(() => refresh(true), 850);
       return;

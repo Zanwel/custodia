@@ -50,11 +50,11 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 
 ### [ ] T004 — Rediseñar las vistas
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-029-FR-015, SPEC-029-FR-016, SPEC-029-FR-017, SPEC-029-FR-018, SPEC-029-FR-019, SPEC-029-NFR-001, SPEC-029-NFR-002
 - Criterios asociados: SPEC-029-AC-015, SPEC-029-AC-016, SPEC-029-AC-017, SPEC-029-AC-018, SPEC-029-AC-019, SPEC-029-AC-020
 - Dependencias: T003
-- Archivos: `web/app.js`, `web/style.css`, `web/index.html`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `tests/panel_reasoning.cjs`, `tests/panel_creation.cjs`, `docs/architecture/frontend.md`, `docs/architecture/telemetry.md`, `docs/development/validation.md`, `docs/panel.png`, `docs/panel.en.png`, ambos README
+- Archivos: `web/app.js`, `web/style.css`, `web/index.html`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `tests/panel_reasoning.cjs`, `tests/panel_creation.cjs`, `tests/test_speed.py`, `core/telemetry.py`, `specs/029-panel-y-telemetria/plan.md`, `docs/architecture/frontend.md`, `docs/architecture/telemetry.md`, `docs/development/validation.md`, `docs/panel.png`, `docs/panel.en.png`, ambos README
 - Implementación: `keepView`, tareas, Telemetría, Actividad, Configuración y los hallazgos A-01 a A-12, según [Panel](plan.md#3-panel). Las capturas de los README se rehacen con datos sintéticos.
 - Aceptación: cada fila de la [auditoría](research.md#auditoría-del-panel) está resuelta.
 - Validación: la de T003 y la comprobación de contraste de `tests/panel_overview.cjs`.

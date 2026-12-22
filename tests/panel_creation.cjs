@@ -292,7 +292,7 @@ async function check(browser) {
   assert.equal(await primary.innerText(), L('Crear en pausa', 'Create paused'));
   await primary.click();
   const plan = await created('Tareas');
-  assert.equal(await locate('.milestone').count(), 0);
+  assert.equal(await locate('[data-milestone]').count(), 0);
   assert.equal(await locate('.job').count(), 1);
   await locate('#page [data-do=append]').click();
   await visible('#editor [name=title]').fill('Quitar');

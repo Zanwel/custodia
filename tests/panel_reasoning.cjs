@@ -55,6 +55,7 @@ async function check(browser) {
   await go('home');
   assert.ok((await locate('.engine').innerText()).includes(en ? 'Adaptive' : 'Adaptativo'));
   await go('gauge');
+  await locate('.report summary').click();
   assert.match(await locate('.reasoning-stats').innerText(), /4\/5/);
   await page.waitForFunction(() => document.querySelector('#telemetrylive')?.innerText.includes('4/5'));
   await fits();
@@ -106,7 +107,7 @@ async function check(browser) {
   const rate = en ? 'Approved weight per active hour' : 'Peso aprobado por hora activa', units = en ? ' units/h' : ' unidades/h';
   const measured = en ? ' requests measured' : ' peticiones medidas';
   for (const [key, values] of [
-    ['low', [['30 min', active], [(en ? '1,500' : '1500') + ' tokens', tokens], ['0', rejected], ['1', approved], ['2' + units, rate]]],
+    ['low', [['30 min', active], [(en ? '1,500' : '1.500') + ' tokens', tokens], ['0', rejected], ['1', approved], ['2' + units, rate]]],
     ['high', [['10 min', active], ['40 tokens · 1/4' + measured, tokens], ['1', rejected], ['0', approved], ['0' + units, rate]]],
     ['xhigh', [['0 s', active], [en ? 'No requests' : 'Sin peticiones', tokens], ['—', rate]]],
     ['auto', [['1 s', active], ['— · 0/2' + measured, tokens], ['0' + units, rate]]],
@@ -130,7 +131,7 @@ async function check(browser) {
     ['Aprobaciones', 'Approvals', '2'],
     ['Peso aprobado por hora activa', 'Approved weight per active hour', en ? '4 units/h' : '4 unidades/h'],
     ['Tiempo por aprobación', 'Time per approval', '45 min'],
-    ['Entrada neta por aprobación', 'Net input per approval', en ? '1,500 tokens' : '1500 tokens'],
+    ['Entrada neta por aprobación', 'Net input per approval', en ? '1,500 tokens' : '1.500 tokens'],
     ['Salida por aprobación', 'Output per approval', '300 tokens'],
     ['Aprobadas en la primera QA', 'Approved in first QA', '50 % (1/2)'],
     ['Vueltas a corrección por aprobación', 'Rounds of fixes per approval', '1'],

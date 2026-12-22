@@ -76,6 +76,13 @@ async function check(browser) {
   await screen();
   await notices();
   await speeds();
+  await plan();
+  await steady();
+  await reports();
+  await days();
+  await settingsPage();
+  await details();
+  await look();
 
   await collect();
   if (en) assert.deepEqual([...missing].filter((x) => !/^(Codex|Claude Code|OpenCode|Prefill|Decode|undefined|Sin respuesta|No se pudo|generando|npm test|mi-proyecto|docs\/TODO.md|python3 .*|\/.*|\d+|\d+ in total|)$/.test(x)), []);
@@ -273,6 +280,312 @@ async function check(browser) {
     await simulate('speed');
     await simulate('remove', { name: 'Rápido' });
   }
+
+  async function open(name) {
+    await go('home');
+    await go('detail/' + await page.evaluate((x) => S.projects.find((p) => p.name === x).id, name));
+  }
+  function rows(group) {
+    return locate(`#plan ${group} .job:not([hidden])`);
+  }
+
+  // Un plan largo empieza por lo que está en marcha y pliega lo aprobado.
+  async function plan() {
+    for (const stones of [false, true]) {
+      await simulate('plan', { name: 'Largo', stones, done: 100 });
+      await open('Largo');
+      assert.match(await locate('#plan .job:not([hidden])').first().innerText(), /T101/);
+      assert.equal(await rows('[data-group=current]').count(), 2);
+      assert.equal(await rows('[data-group=pending]').count(), 40);
+      assert.equal(await locate('#plan .approved[open]').count(), 0);
+      assert.deepEqual(await locate('#plan .tabs b').allInnerTexts(), ['225', '124', '100', '1']);
+      if (stones) assert.deepEqual(await locate('#plan [data-milestone]').evaluateAll((all) => all.map((x) => [x.dataset.milestone, x.hidden])),
+        [['M1', false], ['M2', false], ['none', true], ['audit', true]]);
+      assert.match(await locate('#rest').innerText(), /\(83\)/);
+      await locate('#rest').click();
+      assert.equal(await rows('[data-group=pending]').count(), 123);
+      assert.ok(await locate('#rest').isHidden());
+      assert.match(await page.evaluate(() => document.activeElement.dataset.task), /^T1\d\d$/);
+      await locate('#search').fill('tárea 50 ');
+      assert.deepEqual(await rows('').evaluateAll((all) => all.map((x) => x.dataset.task)), ['T050']);
+      assert.ok(await rows('.approved[open]').first().isVisible());
+      await locate('#search').fill('t103');
+      assert.equal(await rows('').count(), 1);
+      await locate('#search').fill('nada');
+      assert.ok(await locate('#nohits').isVisible());
+      await locate('#search').fill('');
+      assert.ok(await locate('#nohits').isHidden());
+      for (const [id, count] of [['done', 100], ['blocked', 1], ['', 42]]) {
+        await locate(`#plan [data-do=filter][data-id="${id}"]`).click();
+        assert.equal(await locate('#plan .tabs [aria-pressed=true]').getAttribute('data-id'), id);
+        assert.equal(await rows(id === 'done' ? '.approved[open]' : ':not(.approved)').count(), count);
+      }
+      await fits();
+    }
+  }
+
+  // Un refresco cambia la vista y conserva desplegables, foco, texto y cursor.
+  async function steady() {
+    await open('Largo');
+    const fold = (key) => locate(`details[data-key="${key}"]`);
+    const states = () => page.evaluate(() => ['done-M1', 'assumptions', 'request'].map((k) => document.querySelector(`details[data-key="${k}"]`).open));
+    assert.deepEqual(await states(), [false, true, false]);
+    await fold('done-M1').locator('summary').click();
+    await fold('assumptions').locator('summary').click();
+    await locate('[data-do=session]').focus();
+    const advance = async (done) => {
+      await simulate('plan', { name: 'Largo', stones: true, done });
+      await page.evaluate(() => refresh());
+      await page.waitForFunction((x) => document.querySelector('#plan .tabs [data-id=done] b').textContent === String(x), done);
+    };
+    await advance(101);
+    assert.deepEqual(await states(), [true, false, false]);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.do), 'session');
+    await fold('done-M1').locator('summary').focus();
+    await advance(102);
+    assert.equal(await page.evaluate(() => document.activeElement.parentElement.dataset.key), 'done-M1');
+    await locate('#search').fill('tarea 11');
+    await locate('#search').evaluate((x) => x.setSelectionRange(3, 5));
+    await advance(103);
+    assert.deepEqual(await page.evaluate(() => [document.activeElement.id, document.activeElement.value, document.activeElement.selectionStart, document.activeElement.selectionEnd]),
+      ['search', 'tarea 11', 3, 5]);
+    assert.equal(await rows('').count(), 11);
+    // Una composición de texto aplaza la vista hasta que termina.
+    await locate('#search').dispatchEvent('compositionstart');
+    await simulate('plan', { name: 'Largo', stones: true, done: 104 });
+    await page.evaluate(() => refresh());
+    assert.equal(await locate('#plan .tabs [data-id=done] b').innerText(), '103');
+    await locate('#search').dispatchEvent('compositionend');
+    await page.evaluate(() => refresh());
+    assert.equal(await locate('#plan .tabs [data-id=done] b').innerText(), '104');
+    await locate('#search').fill('');
+    assert.deepEqual(await states(), [true, false, false]);
+    await open('Manual');
+    assert.equal(await locate('#search').inputValue(), '');
+  }
+
+  async function reports() {
+    await simulate('measures', { name: 'Medido', inference: { requests: 2, cached: 10, prefill: { count: 2, total: 8400, peak: 5200, tokens: 8400, ms: 2000 },
+      decode: { count: 2, total: 120, peak: 71, tokens: 640, ms: 10000 } } });
+    await simulate('project', { name: 'Sin datos', tasks: ['pending'] });
+    await go('gauge');
+    const line = locate('.report').filter({ hasText: 'Medido' });
+    const head = await line.locator('summary').innerText();
+    for (const x of [L('4.200', '4,200'), '64', L('8.912.000', '8,912,000'), '2 h 37 min']) assert.ok(head.replace(/\s+/g, ' ').includes(x), x + ' en ' + head);
+    assert.ok(await line.locator('.report-data').isHidden());
+    await line.locator('summary').click();
+    assert.match(await line.locator('.report-data').innerText(), new RegExp(L('5\\.200', '5,200')));
+    await page.evaluate(() => refresh());
+    assert.ok(await line.locator('.report-data').isVisible());
+    const none = locate('.report').filter({ hasText: 'Sin datos' });
+    assert.equal(await none.locator('.hint').innerText(), L('Sin mediciones', 'No measurements'));
+    assert.ok(!(await none.innerText()).includes('—'));
+    // Las cifras largas no se salen de su columna.
+    assert.ok(await line.locator('summary > span').evaluateAll((all) => all.every((x) => x.scrollWidth <= x.clientWidth + 1 || !x.clientWidth)));
+    assert.equal(await none.locator('summary').count(), 0);
+    await fits();
+    for (const name of ['Medido', 'Sin datos']) await simulate('remove', { name });
+  }
+
+  async function days() {
+    await simulate('events', { name: 'Ayuda', events: [['run', 'Primero', 1], ['error', 'Roto', 1], ['run', 'Segundo', 0]] });
+    await simulate('events', { name: 'Otro', events: [['error', 'Ajeno', 0]] });
+    await go('pulse');
+    await locate('#only').selectOption({ label: 'Ayuda' });
+    const shown = () => locate('.day').evaluateAll((all) => all.map((x) => [x.querySelector('h3').textContent, ...[...x.querySelectorAll('.event strong')].map((y) => y.textContent)]));
+    const [today, yesterday] = [L('Hoy', 'Today'), L('Ayer', 'Yesterday')];
+    assert.deepEqual(await shown(), [[today, 'Segundo'], [yesterday, 'Primero', 'Roto']]);
+    await locate('[data-do=filter][data-id=error]').click();
+    assert.deepEqual(await shown(), [[yesterday, 'Roto']]);
+    await page.evaluate(() => refresh());
+    assert.deepEqual(await shown(), [[yesterday, 'Roto']]);
+    await locate('#only').selectOption('');
+    assert.deepEqual(await shown(), [[today, 'Ajeno'], [yesterday, 'Roto']]);
+    await fits();
+  }
+
+  async function settingsPage() {
+    await simulate('agent', { name: 'codex', installed: false, session: false });
+    await go('gear');
+    const names = await locate('.checks dt > span').allInnerTexts();
+    assert.equal(new Set(names).size, names.length);
+    assert.deepEqual(names.slice(0, 3), ['Claude Code', 'Codex', 'OpenCode']);
+    assert.ok((await locate('.checks').first().innerText()).includes(L('Instálalo y pulsa Comprobar.', 'Install it and click Check.')));
+    assert.ok(await locate('#unsaved').isHidden());
+    await locate('#settings [name=after_block]').selectOption('stop');
+    assert.ok(await locate('#unsaved').isVisible());
+    assert.ok(await page.evaluate(() => {
+      scrollTo(0, 0);
+      const box = document.querySelector('.savebar').getBoundingClientRect();
+      return box.bottom <= innerHeight + 1 && box.top >= 0;
+    }), 'la barra de guardado no se ve');
+    // Mientras hay cambios, un refresco no toca el formulario. Descartar los retira.
+    await page.evaluate(() => { document.activeElement.blur(); return refresh(); });
+    assert.equal(await locate('#settings [name=after_block]').inputValue(), 'stop');
+    await locate('[data-do=undo]').click();
+    assert.equal(await locate('#settings [name=after_block]').inputValue(), 'next');
+    assert.ok(await locate('#unsaved').isHidden());
+    if (width > 745) for (const [a, b] of await locate('.formrow').evaluateAll((all) => all.map((x) => [...x.querySelectorAll('input,select')].map((y) => Math.round(y.getBoundingClientRect().top))))) assert.equal(a, b);
+    await fits();
+  }
+
+  // El resto de los hallazgos de la auditoría: navegación, cifras, Resumen y Cola.
+  async function details() {
+    await open('Largo');
+    assert.equal(await locate('#bar .link').evaluate((x) => x.firstElementChild.tagName), 'svg');
+    assert.match(await locate('#plan .heading b').innerText(), /^\d+ \/ 225 · \d+([.,]\d)? ?%$/);
+    assert.equal(await page.evaluate(() => percentage(99.99)), L('99,9 %', '99.9 %'));
+    assert.equal(await locate('#side [aria-current=page]').getAttribute('href'), '#folder');
+    if (width > 960) {
+      const heights = new Set();
+      for (const view of ['home', 'queue']) {
+        await go(view);
+        for (const x of await locate('#side a:not(.brand)').evaluateAll((all) => all.map((a) => a.querySelector('b') ? 0 : Math.round(a.offsetHeight)))) heights.add(x);
+        assert.ok(await locate('#side a[href="#queue"]').evaluate((x) => x.scrollWidth <= x.clientWidth && x.offsetHeight < 50));
+      }
+      assert.equal(heights.size, 2);
+    }
+    await go('home');
+    assert.equal(await locate('.engine dl > div').count(), 4);
+    assert.equal(await locate('.engine [data-do=gear]').count(), 1);
+    assert.match(await locate('.local').textContent(), new RegExp(L('Conectado', 'Connected')));
+    await collect();
+    await page.reload();
+    await locate('.hero').waitFor();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'skip');
+    assert.equal(await locate('#skip').innerText(), L('Saltar al contenido', 'Skip to content'));
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await page.evaluate(() => [document.activeElement.tagName, view]), ['MAIN', 'home']);
+    if (width <= 960) {
+      assert.equal(await locate('#bar .menu').getAttribute('aria-label'), L('Menú', 'Menu'));
+      assert.ok(await locate('#side').isHidden());
+      await locate('#bar .menu').click();
+      await locate('#side a').first().waitFor();
+      await page.keyboard.press('Escape');
+      await locate('#side').waitFor({ state: 'hidden' });
+    }
+    await simulate('speed', { live: { name: 'Largo', speed: { prefill: 4200, decode: 64, fresh: { decode: true }, age: { prefill: 9, decode: 0 }, phase: 'decode' } }, now: {}, phase: 'decode' });
+    await go('queue');
+    const pause = locate('.turn [data-do=pause]');
+    assert.equal(await pause.innerText(), L('Pausar', 'Pause'));
+    await fits();
+  }
+
+  // Contraste, foco, nombres y estados de cada vista en los dos temas.
+  async function look() {
+    const lab = await browser.newPage();
+    const found = [];
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important }' });
+    await simulate('project', { name: 'Parado', status: 'blocked', tasks: ['done', 'blocked'] });
+    await simulate('project', { name: 'Espera', status: 'queued', tasks: ['pending'] });
+    const long = await page.evaluate(() => S.projects.find((p) => p.name === 'Largo').id);
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((x) => { window.eval('theme = ' + JSON.stringify(x)); applyTheme(); }, theme);
+      for (const view of ['home', 'folder', 'detail/' + long, 'queue', 'gauge', 'pulse', 'gear', 'help', 'dialog']) {
+        if (view === 'dialog') {
+          await go('folder');
+          await locate('#bar [data-do=new]').click();
+        } else {
+          await go(view);
+          await page.evaluate(() => pulse());
+        }
+        const root = view === 'dialog' ? 'dialog' : 'body';
+        await page.keyboard.press('Tab');
+        const { texts, rings, problems } = await page.evaluate(survey, root);
+        const style = await page.addStyleTag({ content: `*, *::before, *::after { text-shadow: none !important; outline: none !important }
+          body * { color: transparent !important } svg text { fill: transparent !important } input::placeholder { color: transparent !important }` });
+        const png = (await page.screenshot({ fullPage: true })).toString('base64');
+        await style.evaluate((x) => x.remove());
+        const where = `${theme} ${view.split('/')[0]}`;
+        assert.ok(texts.length > 5 && rings.length > 0, where);
+        const low = (await contrast(lab, png, [...texts, ...rings])).map((x) => `${x.about}: ${x.ratio.toFixed(2)} (${x.color} sobre ${x.back})`);
+        found.push(...[...problems, ...low].map((x) => where + ' · ' + x));
+        if (view === 'dialog') await closed();
+      }
+    }
+    await lab.close();
+    assert.equal(found.join('\n'), '');
+    for (const name of ['Largo', 'Parado', 'Espera', 'Ayuda', 'Otro']) await simulate('remove', { name });
+    await simulate('speed');
+  }
+}
+
+// Se ejecuta en el navegador: textos con su color, contornos de foco y controles sin nombre.
+function survey(root) {
+  scrollTo(0, 0);
+  const problems = [], texts = [], rings = [];
+  const seen = (el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !el.closest('.sr, :disabled, #toast, #skip');
+  const parse = (c) => {
+    const [r, g, b, a = 1] = c.match(/[\d.]+/g).map(Number);
+    return [r, g, b, a];
+  };
+  const dim = (el) => {
+    let value = 1;
+    for (let x = el; x; x = x.parentElement) value *= +getComputedStyle(x).opacity;
+    return value;
+  };
+  const grid = (r) => Array.from({ length: 60 }, (_, i) => [Math.round(r.left + r.width * ((i % 12) + 0.5) / 12), Math.round(r.top + r.height * (Math.floor(i / 12) + 0.5) / 5)]);
+  const add = (el, about, rect, color) => {
+    if (rect.width < 2 || rect.height < 2) return;
+    const style = getComputedStyle(el), [r, g, b, a] = parse(color), size = parseFloat(style.fontSize);
+    const large = !el.closest('svg') && (size >= 24 || (size >= 18.66 && +style.fontWeight >= 700));
+    texts.push({ about, need: large ? 3 : 4.5, rank: 0.1, color: [r, g, b, a * dim(el)], points: grid(rect) });
+  };
+  const scope = document.querySelector(root);
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode, el = node.parentElement;
+    if (!node.data.trim() || el.closest('option, script') || !seen(el)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const clip = [...range.getClientRects()][0];
+    if (clip) add(el, node.data.trim().slice(0, 40), clip, el.closest('svg') ? getComputedStyle(el).fill : getComputedStyle(el).color);
+  }
+  for (const el of scope.querySelectorAll('.pill, .dot, .chip')) if (seen(el) && !(el.closest('.job') || el).textContent.trim()) problems.push('sin texto: ' + el.className);
+  for (const el of scope.querySelectorAll('button, a, input, select, textarea, summary')) {
+    if (!seen(el)) continue;
+    const name = el.getAttribute('aria-label') || (el.matches('input, select, textarea') ? el.labels?.[0]?.textContent : el.textContent) || el.title;
+    if (!name?.trim()) problems.push('sin nombre: ' + el.outerHTML.slice(0, 90));
+    if (el.matches('select, input:not([type=checkbox], [type=radio], [type=file])')) add(el, el.name + '=' + el.value, el.getBoundingClientRect(), getComputedStyle(el).color);
+    if (el.matches('[type=file]')) continue;
+    el.focus({ preventScroll: true });
+    const style = getComputedStyle(el), width = parseFloat(style.outlineWidth), offset = parseFloat(style.outlineOffset);
+    if (style.outlineStyle !== 'solid' || width < 2) {
+      problems.push('sin contorno: ' + el.outerHTML.slice(0, 90));
+      continue;
+    }
+    const r = el.getBoundingClientRect(), out = offset + width + 1;
+    const points = Array.from({ length: 24 }, (_, i) => {
+      const at = ((i % 6) + 0.5) / 6;
+      return [[r.left + r.width * at, r.top - out], [r.left + r.width * at, r.bottom + out], [r.left - out, r.top + r.height * at], [r.right + out, r.top + r.height * at]][Math.floor(i / 6)].map(Math.round);
+    });
+    rings.push({ about: 'foco de ' + name.trim().slice(0, 40), need: 3, rank: 0.25, color: parse(style.outlineColor), points });
+  }
+  document.activeElement.blur();
+  return { texts, rings, problems };
+}
+
+// Se mide sobre los píxeles: una captura sin textos da el fondo real, también sobre la ilustración.
+async function contrast(lab, png, items) {
+  return lab.evaluate(async ({ png, items }) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + png;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+    const level = (c) => c.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    return items.map((item) => {
+      const ratios = item.points.filter(([x, y]) => x >= 0 && y >= 0 && x < image.width && y < image.height).map(([x, y]) => {
+        const back = [...context.getImageData(x, y, 1, 1).data];
+        const [a, b] = [level(item.color.slice(0, 3).map((v, i) => v * item.color[3] + back[i] * (1 - item.color[3]))), level(back)];
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      }).sort((a, b) => a - b);
+      return { about: item.about, need: item.need, back: [...context.getImageData(...(item.points[0].map((v) => Math.max(0, v))), 1, 1).data].join(), color: item.color.join(), ratio: ratios.length ? ratios[Math.floor(ratios.length * item.rank)] : 99 };
+    }).filter((x) => x.ratio < x.need);
+  }, { png, items });
 }
 
 (async () => {

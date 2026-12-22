@@ -54,6 +54,29 @@ class Stage(Office):
         p.update(dict(status="paused", stage="build", updated=now()), **changes)
         return p["id"]
 
+    def item(self, pid):
+        return next(p for p in self.items if p["id"] == pid)
+
+    def set_plan(self, name, stones, done):
+        """Un plan de 225 tareas: las aprobadas, una en curso, una bloqueada, las pendientes y la auditoría."""
+        pid = self.set_project(name, status="running", tasks=["done"] * done + ["running", "blocked"] + ["pending"] * (223 - done),
+                               doc=dict(status="valid", kind="feature", prompt="Petición", assumptions="Un supuesto"))
+        p = self.item(pid)
+        p["tasks"][-1]["audit"] = True
+        p["active"] = p["tasks"][done]["id"]
+        p["milestones"] = [dict(id="M1", title="Base"), dict(id="M2", title="Resto")] if stones else []
+        if stones:
+            for i, x in enumerate(p["tasks"][:200]):
+                x["milestone"] = "M1" if i < 120 else "M2"
+
+    def set_measures(self, name, inference):
+        self.item(self.set_project(name, tasks=["pending"], sessions=3))["stats"].update(
+            active_ms=9_400_000, tokens_in=8_400_000, tokens_out=512_000, inference=inference)
+
+    def set_events(self, name, events):
+        self.item(self.set_project(name, tasks=["pending"]))["events"] = [
+            dict(kind=kind, text=text, at=now() - 86_400_000 * days) for kind, text, days in events]
+
     def set_external(self, status):
         self.extra = [dict(id="ext-fuera", name="Fuera", path="fuera", external=True, status=status, head="", active=None,
                            events=[], goal="", created=0, updated=0,

@@ -10,18 +10,32 @@ El panel es una página estática de `web/` que habla con `core/httpd.py` por HT
 
 ## Vistas
 
-La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el nombre contra `pages` y usa `home` si no existe. `render()` compone el HTML de la vista y solo lo sustituye si cambió.
+La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el nombre contra `pages` y usa `home` si no existe. `render()` compone el HTML de la vista y `swap()` solo lo sustituye si cambió.
 
 | Fragmento | Función | Contenido |
 | --- | --- | --- |
 | `#home` | `home()` | Resumen: avisos, proyecto en pantalla con su control, motor local, cola y eventos recientes |
 | `#folder` | `rows()` | Lista de todos los proyectos |
-| `#detail/<id>` | `detail()` | Plan de trabajo, tareas, controles, estadísticas, último checkpoint y comando de validación |
+| `#detail/<id>` | `detail()` | Plan de trabajo con buscador, tareas, controles, estadísticas, último checkpoint y comando de validación |
 | `#queue` | `queue()` | Orden de la cola, reintentos y botones para subir, bajar o dar prioridad |
 | `#gauge` | `telemetryPage()` | Medidores de Prefill y Decode. Consulta [Telemetría](telemetry.md) |
-| `#pulse` | `timeline()` | Registro de eventos, con filtro de errores |
-| `#gear` | `settings()` | Motor local, razonamiento, carriles y supervisor de escalado |
+| `#pulse` | `timeline()` | Registro de eventos por días, con filtros de errores y de proyecto |
+| `#gear` | `settings()` | Motor local, razonamiento, carriles, supervisor de escalado y diagnóstico de agentes y herramientas |
 | `#help` | `help()` | Guía de uso |
+
+### Refresco
+
+`swap()` conserva lo que el usuario tiene entre manos al sustituir el HTML: el control con el foco, el texto y el cursor del buscador y los desplegables que haya abierto o cerrado. `mark()` identifica el control por sus atributos (`data-do`, `data-id`, `data-task`, `name`) y `folds` recuerda cada `details` con `data-key`. Un desplegable que no se ha tocado sigue el valor de la plantilla. Un campo o un desplegable nuevo necesita uno de esos atributos.
+
+Solo dos casos aplazan la vista: el formulario de Configuración con cambios sin guardar o un campo enfocado, y una composición de texto a medias, como la de un acento.
+
+### Plan de trabajo
+
+`taskGroups()` ordena las tareas: en curso y bloqueadas, pendientes agrupadas por hito y aprobadas en desplegables. `sift()` aplica la búsqueda, el filtro y el límite de 40 pendientes ocultando filas, sin volver a componer la vista. La búsqueda no distingue acentos ni mayúsculas y recorre también las aprobadas.
+
+### Accesibilidad
+
+El texto alcanza un contraste de 4,5:1 y el contorno del foco, de 3:1, en los dos temas. Lo comprueba [`panel_overview.cjs`](../../tests/panel_overview.cjs) sobre los píxeles de cada vista. El primer elemento enfocable es un enlace para saltar al contenido.
 
 ### Proyecto en pantalla
 
@@ -53,7 +67,7 @@ El cliente consulta tres rutas por sondeo y se detiene mientras la pestaña est�
 
 | Intervalo | Ruta | Para qué |
 | --- | --- | --- |
-| 3,5 s | `GET /api/state` | Estado completo. Con un diálogo abierto el sondeo se pausa; con un campo de formulario enfocado la petición se hace y actualiza el estado, pero el renderizado se pospone hasta perder el foco |
+| 3,5 s | `GET /api/state` | Estado completo. Con un diálogo abierto el sondeo se pausa. El [refresco](#refresco) conserva el foco y el texto |
 | 1 s | `GET /api/telemetry` | Medidores, solo si hay medidores en pantalla |
 | 1,1 s | `GET /api/session?id=<proyecto>` | Visor de sesión abierto |
 
