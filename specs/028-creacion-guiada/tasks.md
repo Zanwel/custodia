@@ -22,7 +22,7 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 
 ### [ ] T002 — Ampliaciones, repaso, cancelación e hitos
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-028-FR-002, SPEC-028-FR-003, SPEC-028-FR-004, SPEC-028-FR-005, SPEC-028-FR-006, SPEC-028-FR-007, SPEC-028-FR-014, SPEC-028-FR-016, SPEC-028-FR-017, SPEC-028-FR-018, SPEC-028-FR-020, SPEC-028-FR-021, SPEC-028-NFR-002, SPEC-028-NFR-005
 - Criterios asociados: SPEC-028-AC-002, SPEC-028-AC-003, SPEC-028-AC-004, SPEC-028-AC-005, SPEC-028-AC-006, SPEC-028-AC-007, SPEC-028-AC-014, SPEC-028-AC-016, SPEC-028-AC-017, SPEC-028-AC-018, SPEC-028-AC-021, SPEC-028-AC-024, SPEC-028-AC-026, SPEC-028-AC-027
 - Dependencias: T001
@@ -31,7 +31,7 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Aceptación: una ampliación simulada conserva las tareas aprobadas, pasa por el repaso y queda en pausa. Su cancelación recupera el estado anterior, también con la documentación ya confirmada.
 - Validación: `./custodia test`.
 - Evidencias: resultado en el mensaje del commit.
-- Commit: pendiente
+- Commit: 8241e31
 - QA: pendiente
 
 ### [ ] T003 — Asistente de alta y ficha del proyecto
