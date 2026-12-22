@@ -1,7 +1,7 @@
 # SPEC-026 · Límite de una herramienta con el reloj de un equipo recién arrancado
 
 - Identificador: SPEC-026
-- Estado: IN_FINAL_REVIEW
+- Estado: VERIFIED
 - Tipo: Corrección
 - Creada: 2026-12-22
 - Dependencias: SPEC-025
