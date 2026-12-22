@@ -1,7 +1,7 @@
 # SPEC-026 · Límite de una herramienta con el reloj de un equipo recién arrancado
 
 - Identificador: SPEC-026
-- Estado: IN_SPEC_REVIEW
+- Estado: READY
 - Tipo: Corrección
 - Creada: 2026-12-22
 - Dependencias: SPEC-025
@@ -21,7 +21,7 @@ El uso real no está afectado: `Activity.last_request` siempre procede de `time.
 
 ## Motivación
 
-Sin la integración continua en verde no se puede publicar la release de la versión 2.10.0, y un fallo permanente ocultaría otros.
+Un fallo permanente de la integración continua ocultaría otros y deja sin confirmar en un equipo limpio las versiones que se publiquen.
 
 ## Objetivos
 
