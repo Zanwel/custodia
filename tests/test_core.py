@@ -825,6 +825,14 @@ class LongWaits(unittest.TestCase):
         with self.assertRaisesRegex(Fault, "Sin actividad"):
             self.wait(2)
 
+    def test_a_recent_boot_does_not_hide_a_stuck_tool(self):
+        # El reloj monótono empieza en 0 al arrancar el equipo (SPEC-026 T001).
+        self.clock = 300.0
+        dog = sandbox.Watchdog(1, self.activity, 900)
+        self.activity.last_byte = self.activity.last_request = self.clock - 99_999
+        with self.assertRaisesRegex(Fault, "60 min"):
+            dog.check(self.clock)
+
 
 class ToolWork(unittest.TestCase):
     """Medida de CPU y margen sin acciones con procesos reales (SPEC-025 T001)."""

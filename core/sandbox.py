@@ -790,7 +790,7 @@ class Watchdog:
         self.prefill_cap = prefill_cap
         self.wait_cap = wait_cap
         self.waiting = self.delivered = False
-        self.resumed = 0
+        self.resumed = float("-inf")  # Ninguna espera ha terminado: 0 es un instante válido del reloj.
         self.cpu = 0
         self.cpu_mark = time.monotonic()
         self.next_cpu = 0
