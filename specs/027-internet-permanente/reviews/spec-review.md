@@ -92,3 +92,40 @@ Hallazgos nuevos:
 No se repitió el recorrido en navegador: falta Playwright y `web/` no ha cambiado. No bloquea esta revisión. No se ejecutó `./custodia test` como una sola orden secuencial, ni inferencia real, ni se leyeron `.local/` o archivos ignorados.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-22
+
+- Especificación: SPEC-027
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code, el mismo de las rondas anteriores, sin participación en el trabajo
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `specs/027-internet-permanente/` e índice
+- Commit revisado: 234f58ba05ae
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | Commit indicado, árbol limpio |
+| `git diff d9db08c 234f58b` | Solo cambian `spec.md`, `plan.md`, `analysis.md` y este informe. Sin cambios en `core/`, `web/`, `tests/` ni `docs/` |
+| Contraste del nuevo diseño de `NETWORK` con `brief` y `spec.authoring_prompt` | La parte de acceso no contiene órdenes de implementación y `brief` conserva su texto |
+| Coherencia entre FR-001, AC-001, plan y tarea | La excepción del recibo y la ausencia de la orden de dependencias coinciden |
+| Módulos `tests/test_*.py` en procesos simultáneos, con datos temporales | 22 módulos, 626 pruebas, ningún fallo |
+| `node --check web/app.js` | Correcto |
+
+### Hallazgos
+
+| Id | Estado |
+| --- | --- |
+| R1-01 a R1-07 | Corregidos, como registra la ronda 2 |
+| R2-01 | Corregido: `document` recibe solo `NETWORK` y AC-001 exige que no aparezca la orden sobre las dependencias |
+| R2-02 | Corregido: FR-001 recoge la excepción y la frase de AC-001 está completa |
+
+No hay hallazgos nuevos.
+
+### Limitaciones
+
+No se repitió el recorrido en navegador: falta Playwright y `web/` no ha cambiado. AC-002 y el principio VIII.3 lo exigirán al revisar T001. No se ejecutó `./custodia test` como una sola orden secuencial, ni inferencia real, ni se leyeron `.local/` o archivos ignorados. Nada de esto bloquea la aceptación.
+
+- Veredicto: APPROVED

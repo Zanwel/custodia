@@ -8,7 +8,7 @@ Una sola tarea, sin dependencias.
 
 ### [ ] T001 — Retirar la opción y dejar la red siempre activa
 
-- Estado: PENDING
+- Estado: READY
 - Requisitos: SPEC-027-FR-001, SPEC-027-FR-002, SPEC-027-FR-003, SPEC-027-FR-004, SPEC-027-FR-005, SPEC-027-NFR-001, SPEC-027-NFR-002
 - Criterios asociados: SPEC-027-AC-001, SPEC-027-AC-002, SPEC-027-AC-003, SPEC-027-AC-004, SPEC-027-AC-005, SPEC-027-AC-006, SPEC-027-AC-007
 - Dependencias: ninguna
