@@ -1,7 +1,7 @@
 # SPEC-027 · Internet permanente para el modelo local
 
 - Identificador: SPEC-027
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Seguridad
 - Creada: 2026-12-22
 - Dependencias: ninguna
@@ -44,7 +44,8 @@ El responsable quiere que el modelo local tenga siempre esas capacidades y ha pe
 
 - `validate` (`core/common.py`) convierte `internet` en booleano y `POLICY` lo conserva en modo automático y al recuperar una configuración dañada.
 - `sandbox.profile` y `sandbox.invoke` leen `conf.get("internet")`. Sin el campo se comportan como si estuviera desactivado.
-- `Office.execute` pasa ese valor a `brief`.
+- `Office.execute` pasa ese valor a `brief`. Una sesión guardada continúa con `nudge`, que no menciona la red.
+- La documentación con OpenCode usa `spec.authoring_prompt`, que solo dice que el acceso a Context7 es opcional.
 - Las pruebas de transporte y los bancos de medición (`tests/live.py`, `tests/live_queue.py`, `tests/review_trial.py`, `tests/hard_pilot.py`, `tests/adaptive_trial.py`) añaden `internet=False` a una configuración ya validada para que sus resultados no dependan de la red.
 
 ## Historias de usuario
@@ -53,11 +54,11 @@ El responsable quiere que el modelo local tenga siempre esas capacidades y ha pe
 
 ## Requisitos funcionales
 
-- **SPEC-027-FR-001** (MUST) Toda sesión de OpenCode que inicia Custodia con su configuración dispone del proxy, `webfetch` y Context7, y su encargo lo indica.
+- **SPEC-027-FR-001** (MUST) Toda sesión de OpenCode que inicia Custodia con su configuración dispone del proxy, `webfetch` y Context7. Su encargo lo indica tanto al documentar como al desarrollar, corregir, revisar y auditar, y también al continuar una sesión guardada.
 - **SPEC-027-FR-002** (MUST) El panel no ofrece ningún control para desactivar la red del modelo local.
 - **SPEC-027-FR-003** (MUST) `configure` ignora el campo `internet`. No se guarda en `motor.json` ni figura en la configuración de `/api/state`.
 - **SPEC-027-FR-004** (MUST) Una configuración guardada con `internet` desactivado se carga sin error, conserva sus demás campos y deja la red activa.
-- **SPEC-027-FR-005** (MUST) La documentación y la ayuda del panel explican que el modelo local siempre tiene salida a Internet y qué implica para el contenido del proyecto.
+- **SPEC-027-FR-005** (MUST) La documentación y la ayuda del panel explican que el modelo local siempre tiene salida a Internet y que por ella puede enviar a sitios públicos contenido del proyecto.
 
 ## Requisitos no funcionales
 
@@ -72,6 +73,7 @@ El responsable quiere que el modelo local tenga siempre esas capacidades y ha pe
 ## Casos límite
 
 - `motor.json` solo contiene `{"internet": false}`: se aplica la detección automática con la red activa.
+- Una sesión guardada empezó con la opción desactivada y conserva «No hay acceso a Internet.» en su contexto: el mensaje de continuación indica que la red está disponible.
 - Una pestaña abierta antes de actualizar envía `internet=0`: se aceptan los demás campos y se ignora ese.
 
 ## Escenarios de error
@@ -80,11 +82,11 @@ El responsable quiere que el modelo local tenga siempre esas capacidades y ha pe
 
 ## Criterios de aceptación
 
-- **SPEC-027-AC-001** (SPEC-027-FR-001) Given una configuración validada, When se genera el perfil y se inicia una sesión, Then el perfil permite `webfetch` y `context7_*`, declara el servidor de Context7, la sesión recibe el proxy y el encargo empieza la parte de red por «Tienes Internet».
+- **SPEC-027-AC-001** (SPEC-027-FR-001) Given una configuración validada, When se genera el perfil y se inicia una sesión, Then el perfil permite `webfetch` y `context7_*`, declara el servidor de Context7, la sesión recibe el proxy. Los encargos de desarrollo, corrección, revisión y auditoría, el de documentación con OpenCode y los mensajes de continuación contienen «Tienes Internet». El mensaje que solo corrige el formato del recibo queda exento porque prohíbe usar herramientas.
 - **SPEC-027-AC-002** (SPEC-027-FR-002) Given el panel en Configuración, en español e inglés, en escritorio y en móvil, When se muestra el formulario, Then no hay ningún campo `internet` y el diagnóstico de Context7 solo distingue «Con clave» y «Anónimo».
 - **SPEC-027-AC-003** (SPEC-027-FR-003) Given una acción `configure` con `internet` a `0` y otro campo cambiado, When se guarda, Then el otro campo cambia y ni `motor.json` ni la configuración de `/api/state` contienen `internet`.
 - **SPEC-027-AC-004** (SPEC-027-FR-004) Given un `motor.json` con `internet` a `false` y campos personalizados, When Custodia lo carga, Then conserva los campos personalizados y el perfil resultante permite la red.
-- **SPEC-027-AC-005** (SPEC-027-FR-005) Given la documentación, los README y la ayuda del panel, When se busca la opción retirada, Then ningún texto vigente ofrece desactivarla y [Entorno de los agentes](../../docs/reference/agent-environment.md) indica que el modelo local puede enviar contenido del proyecto a sitios públicos.
+- **SPEC-027-AC-005** (SPEC-027-FR-005) Given la documentación, los README y la ayuda del panel, When se busca la opción retirada, Then ningún texto vigente ofrece desactivarla, y tanto [Entorno de los agentes](../../docs/reference/agent-environment.md) como la ayuda en español e inglés indican que el modelo local puede enviar contenido del proyecto a sitios públicos.
 - **SPEC-027-AC-006** (SPEC-027-NFR-001) Given el diff de la especificación, When se compara con la versión anterior, Then `core/net.py`, los montajes y las herramientas denegadas no cambian, y `sandbox.check` sigue sin proxy.
 - **SPEC-027-AC-007** (SPEC-027-NFR-002) Given una configuración en memoria con `internet=False`, When una prueba genera el perfil o inicia OpenCode, Then la sesión no recibe proxy ni Context7 y las pruebas de transporte pasan.
 
