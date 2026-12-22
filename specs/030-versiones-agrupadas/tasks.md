@@ -17,12 +17,12 @@ T001 y T002 son independientes y no comparten archivos.
 - Aceptación: la regla está en el flujo y resumida en los demás documentos, y la suite acepta y rechaza las secciones de AC-003 y AC-004.
 - Validación: `./custodia test` y `git show --stat`.
 - Evidencias: resultado de la suite en el mensaje del commit.
-- Commit: pendiente
+- Commit: e5f3394
 - QA: pendiente
 
 ### [ ] T002 — Retirar las instrucciones históricas que se cargan como vigentes
 
-- Estado: READY
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-030-FR-008, SPEC-030-FR-009, SPEC-030-NFR-001
 - Criterios asociados: SPEC-030-AC-007, SPEC-030-AC-008, SPEC-030-AC-009
 - Dependencias: ninguna
