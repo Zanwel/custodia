@@ -1,7 +1,7 @@
 # SPEC-029 · Panel más claro, velocidades fiables y detección de agentes
 
 - Identificador: SPEC-029
-- Estado: IN_FINAL_REVIEW
+- Estado: VERIFIED
 - Tipo: Funcionalidad
 - Creada: 2026-12-22
 - Dependencias: SPEC-028
