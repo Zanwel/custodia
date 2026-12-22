@@ -107,3 +107,64 @@ Hallazgos nuevos:
 - No se usó inferencia real ni cuota externa.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-22
+
+- Especificación: SPEC-025
+- Alcance: artefactos de las fases 1 a 6 (`spec.md`, `plan.md`, `data-model.md`, `tasks.md`, `checklists/requirements.md` y `analysis.md`)
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: `specs/025-comprobaciones-largas/spec.md`, `plan.md`, `data-model.md`, `tasks.md`, `checklists/requirements.md`, `analysis.md`, `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/definition-of-ready.md`
+- Commit revisado: 667df55d3606
+
+### Comprobaciones ejecutadas
+
+El prototipo citado aplica los apartados 1 a 5 del plan en un clon temporal. Se escribió para esta ronda y no forma parte del repositorio.
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | `667df55d3606…`, árbol limpio |
+| `./custodia test` | 582 pruebas, OK |
+| `PYTHONPATH=tests python3 -m unittest test_docs`, antes de añadir esta ronda | 56 pruebas, OK |
+| Suite completa con el prototipo | 582 pruebas. Solo falla `test_lock_during_independent_check_qa_and_checkpoint`, como anuncia el plan |
+| Prototipo: fallo del segundo checkpoint, excepción no prevista en `sandbox.check`, `OSError` e interrupción durante la comprobación | En los cuatro casos el HEAD registrado coincide con el del repositorio, la tarea queda pendiente con `wip` y el turno siguiente la lleva a QA con evidencia |
+| Prototipo y código actual: avisos de imágenes y de crecimiento tras esos fallos y tras un corte abrupto durante la comprobación | Se conservan con `OSError` y con la interrupción. Con el prototipo se pierden tras el fallo del segundo checkpoint, la excepción y el corte. El código actual los emite tras la excepción y el corte (R3-01) |
+| Prototipo: ciclo DEV y QA, con la evidencia guardada y releída del disco | Con evidencia válida QA aprueba sin ejecutar el comando, el historial cita el registro y la duración, y `checked` desaparece. Commit, comando, pantalla, versión, duración, caducidad, fecha futura, auditoría, evidencia ausente y dos formas mal tipadas ejecutan la comprobación una vez |
+| Prototipo: archivo añadido en el original durante la comprobación | La tarea pasa a QA sin evidencia |
+| Prototipo: textos de `brief` y `nudge` | El aviso de reutilización aparece en ambos solo con evidencia reutilizable |
+| Vigilante del prototipo con reloj simulado | Espera activa de 200 min sin corte y de 300 cortada a los 240. Tras cerrar la espera, 58 min sin corte y corte a los 60. `jobs` vacío a los 60, espera tras un recibo a los 40 y espera sin CPU a los 15. Una espera de 120 min no causa relevo con 30 min de trabajo y sí al superar dos horas de trabajo |
+| `sandbox.check` del prototipo en Bubblewrap con límites de segundos | Salida periódica: termina con su código. CPU sin salida: corte por silencio. Salida sin fin: corte por el total |
+| OpenCode 2.6.6 con modelo simulado y el prototipo: `sleep 75` y procesos cortos sucesivos en segundo plano | `background_wait` llega con `jobs` y al acabar se abre otro paso. Con el trabajo dormido, `opencode` consume y la medida suma como máximo 1 tic cada 10 s. Los procesos cortos suman más de 900 tics cada 10 s |
+| Herramientas anunciadas y uso de `write` y `read` en `/tmp` | Las seis citadas existen. Ambas llamadas se rechazan por `external_directory` |
+| Cobertura, formato, incremento y Definition of Ready | 15 requisitos, 16 criterios y 7 tareas enlazados. `MINOR` corresponde a una Funcionalidad. El plan no toca permisos, montajes ni red. Los criterios 1 a 11 y 13 se cumplen |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 2:
+
+| Id | Estado |
+| --- | --- |
+| R2-01 | Corregido. `finish` conserva el primer checkpoint. Lo recogen NFR-003, AC-016, el plan y T003, y se reprodujo la recuperación con el prototipo |
+| R2-02 | Corregido. FR-002 y FR-003 incluyen la excepción del recibo |
+| R2-03 | Corregido en «Fuera de alcance» |
+
+Los hallazgos de la ronda 1 siguen corregidos.
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | MEDIUM | `plan.md`, «3. Evidencia» y «Recuperación»; `tasks.md`, T003 | SPEC-025-NFR-003 | `execute` calcula `growth` e `image_note` después del segundo checkpoint. Si este falla, `sandbox.check` lanza una excepción no prevista o hay un corte abrupto durante la comprobación, el primer checkpoint se adopta sin esos avisos, y el turno siguiente ya no mide esos cambios. Hoy, en los dos últimos casos, el turno siguiente los emite. No bloquea: AC-016 solo exige los avisos en la entrega que se guarda con normalidad, son informativos, y el plan de SPEC-009 ya acepta que falte el evento si hay un corte antes del cierre. La ventana, sin embargo, pasa a durar toda la comprobación | En T003, dejar las medidas en el registro del turno tras el primer checkpoint para que `finish` las use cuando falten en `out`, con su prueba. Registrar la pérdida tras un corte abrupto como limitación en «Recuperación» |
+| R3-02 | LOW | `spec.md`, FR-001 y FR-002; `plan.md`, «1. Vigilancia de la sesión» | SPEC-025-FR-001, SPEC-025-FR-002 | «Salvo que la sesión ya haya emitido un recibo» puede leerse como una condición permanente. En el plan la marca se retira con el evento siguiente: si el trabajo termina y el modelo abre otro paso, una herramienta vuelve a descontar tiempo. Con reloj simulado, ese caso se corta a los 60 minutos y no a los 40. El comportamiento del plan es razonable, porque el recibo anterior deja de ser el final | Aclarar que la excepción vale mientras el recibo sea lo último que emitió la sesión |
+| R3-03 | LOW | `plan.md`, «Componentes afectados»; `tasks.md`, T003 | SPEC-025-FR-006 | T003 modifica `tests/test_qa_copies.py` y `docs/reference/glossary.md`, que no figuran en la tabla de componentes del plan | Añadirlos a la tabla |
+
+### Limitaciones
+
+- El prototipo es una lectura del plan hecha por el revisor. No sustituye la revisión de las tareas.
+- No se repitió la espera real de 15 minutos de la ronda 2 ni se midió una de más de 40. Esos límites se comprobaron con reloj simulado. No bloquea la conclusión.
+- La pantalla virtual no está disponible en el clon temporal, así que no se midió el consumo en reposo de Xvfb durante una espera. No bloquea: el límite de 4 horas acota ese caso.
+- Las medidas del proyecto gestionado y la autorización citada en las aclaraciones no se pueden contrastar con fuentes del repositorio. Se aceptan como declaración del coordinador.
+- No se usó inferencia real ni cuota externa.
+
+- Veredicto: APPROVED
