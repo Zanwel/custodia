@@ -1,0 +1,106 @@
+# Tareas · SPEC-025
+
+## Orden y paralelismo
+
+T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run`. T003 no depende de otras tareas. T004 depende de T003 y T005 de T004. T006 no depende de otras tareas. T007 depende de T001, T002, T003, T004 y T006. T005 es opcional porque solo cubre un requisito SHOULD. T001 y T002 pueden avanzar en paralelo con T003 a T006 en otro worktree. T003 a T006 comparten `core/office.py` y se implementan en serie.
+
+## Implementación
+
+### [ ] T001 — Vigilar las esperas activas sin cortarlas
+
+- Estado: PENDING
+- Requisitos: SPEC-025-FR-001, SPEC-025-FR-002, SPEC-025-FR-003, SPEC-025-FR-004
+- Criterios asociados: SPEC-025-AC-001, SPEC-025-AC-002, SPEC-025-AC-003, SPEC-025-AC-004, SPEC-025-AC-005, SPEC-025-AC-006
+- Dependencias: ninguna
+- Archivos: `core/sandbox.py`, `tests/test_core.py`, `tests/test_transport.py`, `docs/architecture/recovery.md`, `docs/integrations/coding-agents.md`
+- Implementación: aplicar el apartado 1 del diseño de `plan.md` en `Reply`, `Watchdog` y `run`. Añadir una prueba de transporte con OpenCode instalado en la que el modelo simulado lanza una orden breve en segundo plano y termina con un recibo válido. Actualizar la tabla del vigilante, el párrafo de los 40 minutos y los eventos que se leen.
+- Aceptación: una espera activa supera los límites de 40 y 60 minutos simulados sin corte, una sin CPU se corta a los 15 y la inferencia sin acciones se corta a los 40.
+- Validación: `python3 -m unittest tests.test_core tests.test_transport` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T002 — Separar los límites de silencio y duración de una comprobación
+
+- Estado: PENDING
+- Requisitos: SPEC-025-FR-005
+- Criterios asociados: SPEC-025-AC-007
+- Dependencias: T001
+- Archivos: `core/sandbox.py`, `tests/test_core.py`, `docs/architecture/recovery.md`
+- Implementación: aplicar el apartado 2 del diseño. Las pruebas reducen `CHECK_SILENCE` y `CHECK_CAP` a pocos segundos. Documentar los límites y recomendar comandos que escriban su avance, sin `tail` al final.
+- Aceptación: los tres casos de AC-007 terminan con su resultado y su motivo. La prueba de los agentes de nube conserva su límite.
+- Validación: `python3 -m unittest tests.test_core tests.test_audit` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T003 — Guardar la evidencia de la comprobación superada
+
+- Estado: PENDING
+- Requisitos: SPEC-025-FR-006, SPEC-025-FR-008, SPEC-025-NFR-003
+- Criterios asociados: SPEC-025-AC-008, SPEC-025-AC-011, SPEC-025-AC-016
+- Dependencias: ninguna
+- Archivos: `core/common.py`, `core/office.py`, `tests/test_long_checks.py`
+- Implementación: aplicar el apartado 3 del diseño y las transiciones de `data-model.md`, con `tree_id` y `valid_checked`.
+- Aceptación: DEV y FIX guardan los siete campos con el commit del checkpoint. Un cambio durante la comprobación, un fallo de Git, la acción `edit` y una entrega posterior fallida dejan la tarea sin evidencia. El índice real no cambia.
+- Validación: `python3 -m unittest tests.test_long_checks` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T004 — Reutilizar la comprobación en la revisión ordinaria
+
+- Estado: PENDING
+- Requisitos: SPEC-025-FR-007, SPEC-025-FR-008, SPEC-025-FR-009, SPEC-025-NFR-002
+- Criterios asociados: SPEC-025-AC-009, SPEC-025-AC-010, SPEC-025-AC-015
+- Dependencias: T003
+- Archivos: `core/office.py`, `tests/test_long_checks.py`, `tests/test_qa_recovery.py`, `docs/architecture/orchestration.md`
+- Implementación: aplicar el apartado 4 del diseño con `reusable_check`. Probar por separado cada condición: auditoría, modo vigilancia, commit, comando, pantalla, versión, duración, caducidad, fecha futura y evidencia mal formada. Documentar cuándo se reutiliza.
+- Aceptación: con evidencia válida la tarea se aprueba sin llamar a `sandbox.check` y el historial cita el registro y la duración. En los demás casos la comprobación se ejecuta y decide.
+- Validación: `python3 -m unittest tests.test_long_checks tests.test_qa_recovery` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T005 — Avisar al revisor de la comprobación ya superada
+
+- Estado: PENDING
+- Requisitos: SPEC-025-FR-010
+- Criterios asociados: SPEC-025-AC-012
+- Dependencias: T004
+- Archivos: `core/office.py`, `tests/test_long_checks.py`, `docs/architecture/orchestration.md`
+- Implementación: añadir `reuse_order` a `brief` y `nudge`, según el apartado 5 del diseño.
+- Aceptación: el aviso aparece en el encargo y en la continuación solo con una evidencia reutilizable.
+- Validación: `python3 -m unittest tests.test_long_checks` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+- Obligatoria: no
+
+### [ ] T006 — Precisar las herramientas en el encargo
+
+- Estado: PENDING
+- Requisitos: SPEC-025-FR-011, SPEC-025-FR-012
+- Criterios asociados: SPEC-025-AC-013
+- Dependencias: ninguna
+- Archivos: `core/office.py`, `tests/test_core.py`, `tests/test_transport.py`, `docs/reference/agent-environment.md`
+- Implementación: añadir `TOOLS_ORDER` y cambiar `QA_ORDER`, según el apartado 5 del diseño. La prueba de transporte comprueba que los seis nombres citados están entre las herramientas que anuncia OpenCode instalado.
+- Aceptación: los encargos de DEV, FIX, QA y auditoría contienen las tres indicaciones y los nombres coinciden con los anunciados.
+- Validación: `python3 -m unittest tests.test_core tests.test_transport` y `./custodia test`
+- Evidencias: salida de las dos órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T007 — Validar el conjunto y registrar los límites
+
+- Estado: PENDING
+- Requisitos: SPEC-025-FR-005, SPEC-025-FR-007, SPEC-025-FR-009, SPEC-025-NFR-001
+- Criterios asociados: SPEC-025-AC-007, SPEC-025-AC-009, SPEC-025-AC-014
+- Dependencias: T001, T002, T003, T004, T006
+- Archivos: `tests/test_long_checks.py`, `docs/development/testing.md`, `docs/development/validation.md`
+- Implementación: añadir una prueba que recorra DEV, QA y aprobación con `sandbox.check` real y `REUSE_MIN` reducido, y que cuente las ejecuciones del comando. Añadir el área a la tabla de cobertura y registrar resultados y límites, incluido que no se ha usado inferencia real.
+- Aceptación: el comando completo se ejecuta una vez con evidencia y dos sin ella. `git diff` desde la base no muestra cambios en `profile`, `isolated` ni `core/net.py`.
+- Validación: `python3 -m unittest tests.test_long_checks`, `git diff main -- core/net.py`, `git diff main -- core/sandbox.py` y `./custodia test`
+- Evidencias: salida de las órdenes en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
