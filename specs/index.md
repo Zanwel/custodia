@@ -29,7 +29,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-023 | Decisiones de gobierno del repositorio | VERIFIED | Proceso | ninguna | [spec.md](023-gobierno-repositorio/spec.md) | [revisión final](023-gobierno-repositorio/reviews/final-review.md) |
 | SPEC-024 | Regla de pausa de los proyectos nuevos en AGENTS.md | VERIFIED | Documentación | ninguna | [spec.md](024-pausa-proyectos-nuevos/spec.md) | [revisión final](024-pausa-proyectos-nuevos/reviews/final-review.md) |
 | SPEC-025 | Comprobaciones largas sin cortes ni repeticiones | VERIFIED | Funcionalidad | ninguna | [spec.md](025-comprobaciones-largas/spec.md) | [revisión final](025-comprobaciones-largas/reviews/final-review.md) |
-| SPEC-026 | Límite de una herramienta con el reloj de un equipo recién arrancado | DRAFT | Corrección | SPEC-025 | [spec.md](026-reloj-reciente/spec.md) | — |
+| SPEC-026 | Límite de una herramienta con el reloj de un equipo recién arrancado | IN_SPEC_REVIEW | Corrección | SPEC-025 | [spec.md](026-reloj-reciente/spec.md) | — |
 
 ## Notas
 
