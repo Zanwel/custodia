@@ -1,13 +1,13 @@
 # SPEC-028 · Creación guiada y documentación sin decisiones abiertas
 
 - Identificador: SPEC-028
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-22
 - Dependencias: SPEC-027
 - Relacionadas: SPEC-008, SPEC-024
 - Incremento: MINOR
-- Versión: pendiente
+- Versión: 3.1.0
 
 ## Contexto
 

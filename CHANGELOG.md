@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 3.1.0 · 2026-12-22
+
+- Incremento: MINOR
+- Especificaciones: SPEC-028
+
+- [SPEC-028](specs/028-creacion-guiada/spec.md) rediseña el alta de proyectos y la documentación que generan los agentes. `577e4d8` da al agente los límites del modelo local que implementará, un mapa del repositorio y el plan previo, y rechaza la documentación con huecos de decisión. `8241e31` permite ampliar un proyecto que ya existe sin perder las tareas aprobadas, cancelar la ampliación, repasar la documentación antes de importarla y medir el avance por hitos. `b288fdc` cambia el alta por un asistente con dos puntos de partida, **Proyecto nuevo** y **Ampliar un proyecto**, y muestra en la ficha lo que el agente ha supuesto. El repaso añade una sesión del agente por documentación, que con Claude Code o Codex consume cuota.
+
 ## 3.0.0 · 2026-12-22
 
 - Incremento: MAJOR
