@@ -6,9 +6,9 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ## Implementación
 
-### [ ] T001 — Vigilar las esperas activas sin cortarlas
+### [x] T001 — Vigilar las esperas activas sin cortarlas
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-025-FR-001, SPEC-025-FR-002, SPEC-025-FR-003, SPEC-025-FR-004
 - Criterios asociados: SPEC-025-AC-001, SPEC-025-AC-002, SPEC-025-AC-003, SPEC-025-AC-004, SPEC-025-AC-005, SPEC-025-AC-006
 - Dependencias: ninguna
@@ -18,7 +18,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Validación: `PYTHONPATH=tests python3 -m unittest test_core test_transport` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: ca13674
-- QA: pendiente
+- QA: [reviews/T001-review.md](reviews/T001-review.md)
 
 ### [ ] T002 — Separar los límites de silencio y duración de una comprobación
 
@@ -34,9 +34,9 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Commit: pendiente
 - QA: pendiente
 
-### [ ] T003 — Guardar la evidencia de la comprobación superada
+### [x] T003 — Guardar la evidencia de la comprobación superada
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-025-FR-006, SPEC-025-FR-008, SPEC-025-NFR-003
 - Criterios asociados: SPEC-025-AC-008, SPEC-025-AC-011, SPEC-025-AC-016
 - Dependencias: ninguna
@@ -46,7 +46,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Validación: `PYTHONPATH=tests python3 -m unittest test_long_checks test_audit test_qa_copies` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: e6db69b
-- QA: pendiente
+- QA: [reviews/T003-review.md](reviews/T003-review.md)
 
 ### [ ] T004 — Reutilizar la comprobación en la revisión ordinaria
 
@@ -77,9 +77,9 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - QA: pendiente
 - Obligatoria: no
 
-### [ ] T006 — Precisar las herramientas en el encargo
+### [x] T006 — Precisar las herramientas en el encargo
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-025-FR-011, SPEC-025-FR-012
 - Criterios asociados: SPEC-025-AC-013
 - Dependencias: ninguna
@@ -89,7 +89,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Validación: `PYTHONPATH=tests python3 -m unittest test_core test_transport` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: 9059053
-- QA: pendiente
+- QA: [reviews/T006-review.md](reviews/T006-review.md)
 
 ### [ ] T007 — Validar el conjunto y registrar los límites
 
