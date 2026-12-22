@@ -55,9 +55,13 @@ Se añade al flujo un apartado sobre versiones compartidas, se ajustan la cancel
 3. En «Cancelación y recálculo», el primer párrafo distingue los dos casos: si la especificación cancelada es la única de su sección, la sección se elimina como hasta ahora. Si la comparte, se retiran su identificador y su texto, y el incremento de la sección pasa a ser el mayor de las restantes. Si cambia, se recalculan esa sección y las posteriores. En ambos casos la cabecera cancelada vuelve a `pendiente`. En el párrafo de la reapertura, el commit actualiza `Incremento` en la cabecera, la sección lleva el mayor de los de sus especificaciones y solo se recalcula si ese valor cambia. El párrafo de integración queda así:
 
    ```markdown
-   Si `main` avanzó desde que la rama asignó su versión, el coordinador reúne en una sola sección las especificaciones de la rama que no están en una versión publicada, en un commit propio de recálculo. Si la versión más reciente de `main` no está publicada, se incorporan a su sección, como en [Versiones compartidas](#versiones-compartidas). Si lo está, abren una versión nueva sobre ella con el mayor de sus incrementos, también cuando la sección que compartían se publicó antes desde `main`. Por ejemplo, un `PATCH` que dio `2.5.2` en la rama da `2.6.1` si `2.6.0` está publicada en `main`, y se incorpora a `2.6.0` si no lo está. Si el responsable pidió separarlas, se reaplican sus incrementos del más antiguo al más reciente.
+   Si `main` avanzó desde que la rama asignó su versión, el coordinador recalcula en un commit propio:
+
+   - Una especificación que todavía no está `VERIFIED` integra `main` en la rama antes de su auditoría final y sigue [Versiones compartidas](#versiones-compartidas) con la versión más reciente de `main`. Por ejemplo, un `PATCH` que dio `2.5.2` en la rama se incorpora a `2.6.0` si esta no está publicada, o abre `2.6.1` si lo está.
+   - Una especificación ya `VERIFIED` conserva una versión propia, y las pendientes que comparten su sección siguen en ella, porque los commits que verifican las especificaciones de una sección deben formar una cadena para publicar su release. Las secciones de la rama reaplican sus incrementos del más antiguo al más reciente sobre la versión actual de `main`: el mismo `PATCH` da `2.6.1`.
+   - Si parte de las especificaciones de una sección de la rama ya está publicada, las demás forman una sección nueva con el mayor de sus incrementos.
    ```
-4. `specs/qa-policy.md`, en los ajustes administrativos de versionado: se añaden las líneas `Incremento` y `Especificaciones` de una sección compartida y el número de versión de sus demás especificaciones. La incorporación y su texto forman parte de la auditoría final de la especificación que se incorpora.
+4. `specs/qa-policy.md`, en los ajustes administrativos de versionado: se añaden las líneas `Incremento` y `Especificaciones` de una sección y el número de versión de sus especificaciones cuando los cambia la incorporación o la cancelación de otra, o la integración de una rama, siempre que las cabeceras conserven su incremento. La incorporación y su texto forman parte de la auditoría final de la especificación que se incorpora.
 5. `AGENTS.md`, la línea de versionado queda así:
 
    ```markdown
@@ -86,7 +90,7 @@ El formato de `CHANGELOG.md` no cambia. Cambia la relación que la suite exige e
 
 ## Archivos relevantes
 
-- `tests/release_notes.py`: ya propone el último commit de la cadena para varias especificaciones. No cambia.
+- `tests/release_notes.py`: propone el último commit de la cadena para varias especificaciones y falla si no la hay. No cambia, porque la regla de integración garantiza la cadena.
 - `specs/011-versionado/spec.md`: origen de la regla anterior. No cambia.
 
 ## Dependencias
@@ -98,6 +102,7 @@ Ninguna.
 | Alternativa | Motivo para descartarla |
 | --- | --- |
 | Asignar la versión al publicar y no en la convergencia | Cambia el momento de la auditoría y la Definition of Done. La incorporación logra el mismo resultado con menos cambios |
+| Reunir en una sección especificaciones verificadas en ramas paralelas | Sus verificaciones no forman una cadena y `tests/release_notes.py` no puede proponer el commit de la etiqueta |
 | Igualar el incremento de todas las cabeceras de la sección | Falsearía el tipo de cambio de cada especificación y obligaría a justificar incrementos superiores al mínimo |
 | Corregir el contenido de `borradores/AGENTS.md` | Es un borrador histórico. Mantener dos copias de las instrucciones volvería a separarlas |
 | Eliminar `borradores/AGENTS.md` | Perdería un archivo que SPEC-023 decidió conservar |
@@ -124,7 +129,7 @@ No aplica.
 
 ## Concurrencia
 
-Dos ramas que convergen a la vez se reúnen al integrarse: la segunda se incorpora a la sección de la primera si no está publicada, o abre una versión nueva si lo está.
+Si dos ramas convergen a la vez, la segunda integra `main` antes de su auditoría final y comparte la versión de la primera si no está publicada. Si ya estaba verificada, recibe la versión siguiente.
 
 ## Persistencia
 
@@ -153,4 +158,5 @@ Revertir los commits de T001 y T002.
 | La comprobación deja pasar incrementos incoherentes | AC-004 exige que fallen los dos sentidos del error |
 | Un agente modifica una versión publicada | El flujo define cómo comprobarlo y lo prohíbe |
 | `tests/vigencia.py` muestra como candidatos los cambios de cabecera que la política considera administrativos | Limitación aceptada: solo examina especificaciones activas, y la [política de QA](../qa-policy.md#invalidación) deja la decisión sobre cada candidato al coordinador |
+| Cancelar una especificación puede bajar el número de una sección con otra ya verificada, y `tests/release_notes.py` no acepta una verificación hecha con una `VERSION` mayor | Limitación previa, que ya se da al cancelar una versión con otras posteriores verificadas. Se detecta con `versiones` antes de publicar. Consta en `analysis.md` |
 | Documentos históricos citan `borradores/AGENTS.md` | Lo nombran como texto y no como enlace. La suite comprueba los enlaces |

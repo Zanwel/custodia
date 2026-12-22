@@ -27,7 +27,7 @@ Una versión por especificación llena el historial de versiones que nadie usó 
 
 ## Objetivos
 
-- O1. Las especificaciones sin publicar comparten una versión, una sección del registro y una release.
+- O1. Las especificaciones sin publicar que se verifican una tras otra comparten una versión, una sección del registro y una release.
 - O2. Ninguna herramienta carga como instrucciones la copia histórica de `borradores/`.
 - O3. Las instrucciones de SPEC-001 reflejan su estado.
 
@@ -42,14 +42,14 @@ Una versión por especificación llena el historial de versiones que nadie usó 
 
 - Reescribir las versiones ya publicadas o sus releases.
 - El contenido de los archivos de `borradores/`, que se conserva.
-- `tests/release_notes.py`, que ya admite varias especificaciones por versión.
+- `tests/release_notes.py`, que ya admite varias especificaciones por versión si sus verificaciones forman una cadena. FR-010 lo garantiza.
 - El comportamiento del supervisor, el panel y la CLI.
 
 ## Comportamiento existente relevante
 
 - `check_release_specs` compara la versión y el incremento de cada cabecera con los de su sección y nombra ambos valores (SPEC-011-FR-017). Las especificaciones legadas sin `spec.md` no tienen cabecera que comparar.
 - `check_version_steps` comprueba que el salto entre secciones coincide con el incremento de la más nueva.
-- `tests/release_notes.py` propone como etiqueta el último commit de la cadena que verificó todas las especificaciones de la sección.
+- `tests/release_notes.py` propone como etiqueta el último de los commits que verificaron las especificaciones de la sección, y falla si no forman una cadena. Dos especificaciones verificadas en ramas paralelas no la forman.
 
 ## Historias de usuario
 
@@ -63,11 +63,11 @@ Una versión por especificación llena el historial de versiones que nadie usó 
 - **SPEC-030-FR-003** (MUST) El flujo de trabajo establece que, al cancelar una especificación que comparte sección, se retiran su identificador y su texto, se conserva la sección con las demás y se recalcula si baja el mayor incremento.
 - **SPEC-030-FR-004** (SHOULD) El flujo de trabajo recomienda una sola especificación con varias tareas cuando los cambios de una petición son pequeños y se pueden revisar juntos. Los cambios grandes se siguen dividiendo en especificaciones independientes, que comparten versión.
 - **SPEC-030-FR-005** (MUST) `./custodia test` acepta una sección cuyas especificaciones declaran incrementos distintos si el de la sección es el mayor. Falla y nombra los valores si alguna cabecera lo supera, carece de un incremento válido o pertenece a una sección sin incremento válido, o si ninguna lo alcanza y todas las especificaciones de la sección tienen cabecera.
-- **SPEC-030-FR-006** (MUST) La política de QA cuenta como administrativos los ajustes que la incorporación o la cancelación de una especificación produce en las demás de su sección: su número de versión y las líneas `Incremento` y `Especificaciones` de la sección. La incorporación forma parte de la auditoría final de la especificación que se incorpora.
+- **SPEC-030-FR-006** (MUST) La política de QA cuenta como administrativos los ajustes que la incorporación, la cancelación o la integración de una rama produce en las demás especificaciones de una sección, y los que la integración produce en una especificación ya `VERIFIED`: su número de versión y las líneas `Incremento` y `Especificaciones` de la sección. Ninguno cambia el incremento de las cabeceras. La incorporación de FR-001 forma parte de la auditoría final de la especificación que se incorpora.
 - **SPEC-030-FR-007** (MUST) `AGENTS.md` y la guía de publicación resumen la regla y enlazan Versionado.
 - **SPEC-030-FR-008** (MUST) `borradores/AGENTS.md` pasa a llamarse `borradores/AGENTS.borrador.md` sin cambiar su contenido.
 - **SPEC-030-FR-009** (MUST) `specs/001-razonamiento-adaptativo/AGENTS.md` presenta la carpeta como registro de una especificación `LEGACY` implementada, remite a SPEC-017 para la política vigente y al roadmap para lo que queda por medir, y conserva el enlace a `AGENTS.md` y a la constitución.
-- **SPEC-030-FR-010** (MUST) El flujo de trabajo establece que, al integrar una rama cuando `main` avanzó, las especificaciones de la rama que no están en una versión publicada se reúnen en una sola sección: la más reciente de `main` si no está publicada o una nueva sobre la última publicada. Cubre el caso en que la sección que compartía la rama se publicó antes desde `main`.
+- **SPEC-030-FR-010** (MUST) El flujo de trabajo establece qué ocurre si `main` avanzó desde que la rama asignó su versión. Una especificación que todavía no está `VERIFIED` integra `main` en la rama antes de su auditoría final y aplica FR-001 sobre la versión más reciente de `main`: se incorpora a ella si no está publicada o abre una nueva si lo está. Una especificación ya `VERIFIED` no se incorpora a la sección de otra rama: conserva una versión propia, con el recálculo vigente, y las pendientes que comparten su sección siguen en ella. Si parte de la sección que compartía la rama ya está publicada, las demás especificaciones forman una sección nueva con el mayor de sus incrementos.
 - **SPEC-030-FR-011** (MUST) El flujo de trabajo establece que, si una especificación reabierta cambia su incremento, su sección lleva el mayor de los de sus especificaciones y solo se recalcula si ese valor cambia.
 
 ## Requisitos no funcionales
@@ -85,7 +85,8 @@ Una versión por especificación llena el historial de versiones que nadie usó 
 
 - Una sección con especificaciones legadas sin cabecera: se comprueba que ninguna cabecera supere su incremento, pero no que alguna lo alcance, porque el de las legadas se desconoce.
 - Una Funcionalidad se incorpora a una sección `PATCH` sin publicar: la sección pasa a `MINOR` y se recalcula sobre la versión anterior a ella. Por ejemplo, `3.2.1` sobre `3.2.0` pasa a `3.3.0`.
-- Una sección compartida se publica desde `main` con parte de sus especificaciones mientras otra sigue en una rama: la sección publicada no cambia y la especificación de la rama abre una versión nueva al integrarse.
+- Una sección compartida se publica desde `main` con parte de sus especificaciones mientras otra sigue en una rama: la sección publicada no cambia y la especificación de la rama forma una versión nueva al integrarse.
+- Dos especificaciones verificadas en ramas paralelas: tienen versiones consecutivas aunque ninguna esté publicada, porque sus verificaciones no forman una cadena.
 - Una especificación se incorpora un día distinto del de la apertura de la sección: la fecha no cambia.
 - `origin/main` no está actualizado en el clon: el agente ejecuta `git fetch origin` antes de decidir.
 
@@ -99,12 +100,12 @@ Una versión por especificación llena el historial de versiones que nadie usó 
 - **SPEC-030-AC-002** (SPEC-030-FR-003) Given el apartado de cancelación del flujo, When se lee, Then distingue la sección con una sola especificación, que se elimina, de la compartida, que se conserva con las demás.
 - **SPEC-030-AC-003** (SPEC-030-FR-005) Given una sección `MINOR` con una especificación `MINOR` y otra `PATCH`, When se ejecuta la suite documental, Then pasa.
 - **SPEC-030-AC-004** (SPEC-030-FR-005) Given la misma sección declarada `PATCH`, y otra `MINOR` cuyas especificaciones, todas con cabecera, son `PATCH`, When se ejecuta la suite documental, Then ambas fallan con la sección y los valores. Una sección `MINOR` con una legada sin cabecera y otra `PATCH` pasa. Una sección sin línea `Incremento` válida produce un error y no una excepción.
-- **SPEC-030-AC-005** (SPEC-030-FR-006) Given la política de QA, When se lee su apartado de invalidación, Then enumera los ajustes de la sección compartida y asigna la incorporación a la auditoría de la especificación que se incorpora.
+- **SPEC-030-AC-005** (SPEC-030-FR-006) Given la política de QA, When se lee su apartado de invalidación, Then enumera los ajustes de la sección por incorporación, cancelación e integración, y asigna la incorporación a la auditoría de la especificación que se incorpora.
 - **SPEC-030-AC-006** (SPEC-030-FR-007) Given `AGENTS.md` y la guía de publicación, When se leen, Then dicen que las especificaciones sin publicar comparten versión y enlazan Versionado.
 - **SPEC-030-AC-007** (SPEC-030-FR-008) Given el commit de la tarea, When se ejecuta `git diff -M --summary` contra su padre, Then el archivo figura como renombrado al 100 % y `git ls-files borradores` no lista `borradores/AGENTS.md`.
 - **SPEC-030-AC-008** (SPEC-030-FR-009) Given `specs/001-razonamiento-adaptativo/AGENTS.md`, When se lee, Then dice que SPEC-001 está implementada y es `LEGACY`, y sus enlaces al índice, a SPEC-017, al roadmap, a `AGENTS.md` y a la constitución resuelven.
 - **SPEC-030-AC-009** (SPEC-030-NFR-001) Given los commits de las tareas, When se ejecutan `git show --stat` y `./custodia test`, Then no cambian `core/`, `web/` ni `custodia`, y la suite pasa.
-- **SPEC-030-AC-010** (SPEC-030-FR-010) Given el párrafo de integración del flujo, When se lee, Then dice dónde quedan las especificaciones de la rama si la versión más reciente de `main` está publicada, si no lo está y si la sección compartida se publicó antes, con un ejemplo de los dos primeros casos.
+- **SPEC-030-AC-010** (SPEC-030-FR-010) Given el párrafo de integración del flujo, When se lee, Then distingue la especificación pendiente de auditoría final, que integra `main` antes y comparte o abre versión, de la ya `VERIFIED`, que conserva una versión propia, y explica la sección publicada en parte. Incluye un ejemplo de cada una de las dos primeras.
 - **SPEC-030-AC-011** (SPEC-030-FR-011) Given el párrafo de reapertura del flujo, When se lee, Then dice que la sección lleva el mayor incremento resultante y cuándo se recalcula.
 
 ## Compatibilidad
@@ -120,6 +121,8 @@ Sin cambios en la CLI, la API, la configuración, los archivos de estado ni `cus
 2026-12-22. SPEC-030-FR-005 sustituye la igualdad que exigía SPEC-011-FR-017 por la comparación con el mayor incremento de la sección. SPEC-011 está verificada y conserva sus artefactos.
 
 2026-12-22. Ronda 1 de revisión. FR-010 y FR-011 cubren la integración de ramas y la reapertura (R1-01, R1-03). FR-004 distingue la petición pequeña del cambio grande (R1-02). FR-002 fija la fecha de la sección (R1-04). FR-005 cubre los incrementos ausentes o no válidos (R1-06). Se añade SPEC-017 a las relacionadas (R1-07).
+
+2026-12-22. Ronda 2 de revisión. FR-010 exige integrar `main` antes de la auditoría final para compartir versión y conserva el recálculo vigente para las especificaciones ya verificadas, de modo que las verificaciones de una sección forman siempre una cadena (R2-01). Se descartó cambiar `tests/release_notes.py`. FR-006 y AC-005 incluyen los ajustes de la integración (R2-02).
 
 2026-12-22. No se necesitan otras autorizaciones: el cambio no afecta a la constitución, la seguridad ni los permisos.
 

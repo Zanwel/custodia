@@ -49,3 +49,52 @@ R1-01 y R1-02 no incumplen por sí solos un requisito MUST, pero se piden antes 
 - El ensayo en el clon usó una implementación propia del revisor. Demuestra la viabilidad del diseño, no la corrección de la implementación futura.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-030
+- Alcance: artefactos de la fase 7: `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code, el mismo de la ronda 1
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los cinco artefactos de `specs/030-versiones-agrupadas/` y su diff desde `1d82653d4d15`, `specs/workflow.md`, `specs/qa-policy.md`, `docs/development/release-process.md`, `tests/release_notes.py`, `tests/test_docs.py` y `tests/vigencia.py`
+- Commit revisado: 1879d05fddac
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es el commit revisado y el árbol está limpio |
+| `git diff --stat 1d82653 HEAD` | Solo cambian los cinco artefactos y el informe |
+| `./custodia test` | 719 pruebas, OK |
+| `python3 tests/vigencia.py` | Código 0. La revisión de SPEC-030 figura sin aprobación vigente, como corresponde |
+| Trazabilidad | 12 requisitos con criterio y tarea, 11 criterios con tarea. Coincide con `analysis.md` |
+| Ensayo de FR-010 en un repositorio temporal: una especificación verificada en `main`, otra verificada en una rama, fusión y recálculo a una sola sección sin publicar | `python3 tests/release_notes.py --ref main versiones` responde «2.0.1: los commits de verificación no forman una cadena» y no propone commit para esa versión |
+| El mismo historial con una sección por especificación, como en la regla actual | Propone un commit para cada versión |
+| Contraste de FR-006 y FR-010 con los estados de `specs/workflow.md` y la invalidación de `specs/qa-policy.md` | Falta el caso de la especificación ya verificada: R2-02 |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido en el texto: FR-010, AC-010, los casos límite y el párrafo de integración cubren los dos casos. La solución abre R2-01 y R2-02 |
+| R1-02 | Corregido: FR-004, AC-001 y el apartado nuevo distinguen los cambios pequeños de los grandes y enlazan la regla existente |
+| R1-03 | Corregido: FR-011 y AC-011 |
+| R1-04 | Corregido: FR-002, AC-001 y el texto del plan fijan la fecha |
+| R1-05 | Aceptado como deuda: AN-03 y los riesgos del plan. Es suficiente, porque la orden solo propone candidatos y decide el coordinador |
+| R1-06 | Corregido: FR-005, AC-004 y el punto 7 |
+| R1-07 | Corregido |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `spec.md:70`, `spec.md:45`, `plan.md:58`, `plan.md:89`, `tests/release_notes.py:84-128` | SPEC-030-FR-010, objetivo O1 | Reunir en una sección una especificación verificada en `main` y otra verificada en una rama impide publicar su release. `release_notes.py` exige que un commit de verificación descienda de todos los demás. Tras una fusión son hermanos, y el flujo prohíbe el rebase de commits revisados. La guía de publicación manda resolver ese error antes de seguir, y no da ningún medio. Con la regla actual no ocurre, porque cada especificación tiene su sección. `spec.md` y `plan.md` dejan la herramienta fuera de alcance porque «ya admite varias especificaciones», lo que solo es cierto si sus commits forman una cadena | Elegir una solución y recogerla en requisitos, criterios y pruebas. Por ejemplo, incluir `tests/release_notes.py` en el alcance para que proponga el primer commit que contiene todas las verificaciones, o exigir que la rama integre `main` antes de su auditoría final y dar versión propia a las que ya estén verificadas |
+| R2-02 | MEDIUM | `spec.md:66`, `spec.md:70`, `plan.md:60` | SPEC-030-FR-006, SPEC-030-FR-010 | Lo habitual es integrar una rama con sus especificaciones ya en `VERIFIED`. FR-010 las incorpora entonces a otra sección, y FR-006 dice que la incorporación forma parte de la auditoría final de la que se incorpora, que ya está cerrada. FR-006 solo declara administrativos los ajustes en las demás. El flujo no permite volver de `VERIFIED` a la auditoría, así que no queda definido si esa aprobación sigue vigente ni quién revisa el cambio | Decir en FR-006 y en el punto 4 del plan que la reunión de secciones al integrar es un ajuste administrativo para las especificaciones ya auditadas, incluidos el traslado literal de su texto y las líneas `Incremento` y `Especificaciones`, y que solo la primera convergencia forma parte de la auditoría. Ampliar AC-005 |
+
+### Limitaciones
+
+- El ensayo usó un repositorio sintético mínimo. El historial real tiene 8 fusiones (`git log --merges`), y las cinco últimas integran `main` u otra especificación en una rama. Si esa integración ocurre antes de la verificación, los commits forman una cadena y R2-01 no se da. El fallo afecta a las ramas que se integran ya verificadas.
+- Siguen vigentes las limitaciones de la ronda 1 sobre las autorizaciones citadas y la carga de `AGENTS.md` por cada herramienta. No bloquean.
+
+- Veredicto: CHANGES_REQUESTED
