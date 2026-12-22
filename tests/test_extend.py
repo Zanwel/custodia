@@ -48,12 +48,12 @@ class Phase(Base):
                 t.update(status="done", phase="QA")
         return pid
 
-    def add_feature(self, work, tid="T004", rid="RF-003", extra=""):
+    def add_feature(self, work, tid="T004", rid="RF-003", extra="", depends="T001"):
         m = json.loads((work / spec.MANIFEST).read_text())
         m["requirements"].append(dict(id=rid, title="Tope", priority="must"))
         m["milestones"].append(dict(id="M2", title="Tope"))
         m["tasks"].append(dict(id=tid, title="Tope", requirements=[rid], decisions=["DEC-001"], milestone="M2", weight=2,
-                               files=["tope.py"], accept=["Se detiene en 99."], check="test -s tope.py", depends=["T001"]))
+                               files=["tope.py"], accept=["Se detiene en 99."], check="test -s tope.py", depends=[depends]))
         for name, text in ((spec.DOCS["requirements"], f"\n### {rid} · Tope\n{extra}\nSe detiene en 99.\n"),
                            (spec.DOCS["tasks"], "\n" + section(tid, "Tope")),
                            (spec.DOCS["overview"], "\n## Supuestos\n- El tope es 99.\n")):
@@ -129,6 +129,9 @@ class Create(Phase):
         (self.root / "git/b.ts").write_text("x")
         found = self.o.change(dict(action="inspect", path=str(self.root / "git")))
         self.assertEqual((found["dirty"], found["survey"]["files"], len(found["survey"]["languages"])), (True, 2, 2))
+        (self.root / "vacia").mkdir()
+        for name, empty in (("vacia", True), ("suelta", False)):
+            self.assertIs(self.o.change(dict(action="inspect", path=str(self.root / name)))["empty"], empty)
         pid = self.create()
         found = self.o.change(dict(action="inspect", id=pid))
         self.assertEqual((found["path"], found["dirty"]), (self.item(pid)["path"], False))
@@ -333,6 +336,30 @@ class Extend(Phase):
         self.assertTrue(any("T001 pertenece al plan anterior" in e for e in p["doc"]["errors"]))
         p = self.author(pid, ("OK", renamed), ("OK", None))
         self.assertEqual((p["mode"], [t["id"] for t in p["tasks"]], p["history"]), ("spec", ["T003", "AUDIT"], [dict(id="T001", title="Suma")]))
+
+    def test_identifiers_of_a_manual_plan_stay_retired(self):
+        pid = self.o.change(sample("uno") | dict(tasks=[dict(title="Suma", accept="Suma dos números"), dict(title="Resta", accept="Resta dos números")]))
+        self.item(pid)["tasks"][0]["status"] = "done"
+        self.extend(pid)
+        plan = [dict(id="T003", title="Resta", requirements=["RF-001", "RF-002"], accept=["Resta."])]
+        with patch.object(self.o, "import_spec", side_effect=Fault("Fallo")):
+            p = self.author(pid, ("OK", lambda w: write_authored(w, tasks=plan)), ("OK", None))
+        self.assertFalse({"history", "retired"} & set(p))
+        self.author(pid, ("OK", None))
+        p = self.item(pid)
+        self.assertEqual((p["stage"], p["retired"]), ("build", ["T001", "T002"]))
+        self.extend(pid)
+        for tid in ("T001", "T002"):
+            def add(work, tid=tid):
+                git(work, "checkout", "--", ".")
+                m = json.loads((work / spec.MANIFEST).read_text())
+                m["tasks"][0]["id"] = "T003"
+                self.add_feature(work, tid=tid, depends="T003")
+
+            p = self.author(pid, ("OK", add))
+            self.assertTrue(any(e.startswith(f"{tid} pertenece al plan anterior") for e in p["doc"]["errors"]), p["doc"]["errors"])
+        self.assertIn("retirados de un plan anterior: T001, T002", self.calls[-2]["prompt"])
+        self.assertIn("DEC-002, T004, M2", self.calls[-2]["prompt"])
 
     def test_watched_project(self):
         repo(self.root / "juego", {"main.py": "x"})

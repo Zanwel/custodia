@@ -370,7 +370,7 @@ Validación del 2026-12-22 con agentes y modelo simulados, sin inferencia real n
 
 | Comprobación | Resultado |
 | --- | --- |
-| [Recorrido del asistente](../../tests/panel_creation.cjs) en Chromium, en español e inglés, a 320, 360, 390 y 1280 píxeles | Las ocho combinaciones pasan: proyecto nuevo, ampliación desde la ficha, cancelación, plan manual con historial, examen de cuatro carpetas, rechazos dentro del diálogo, importación, vigilancia y plan manual. Sin errores de consola, sin desbordamiento horizontal y sin textos sin traducir en las pantallas recorridas |
+| [Recorrido del asistente](../../tests/panel_creation.cjs) en Chromium, en español e inglés, a 320, 360, 390 y 1280 píxeles | Las ocho combinaciones pasan: proyecto nuevo, ampliación desde la ficha, cancelación, plan manual con historial, examen de cinco carpetas, rechazos dentro del diálogo, importación, vigilancia y plan manual. Sin errores de consola, sin desbordamiento horizontal y sin textos sin traducir en las pantallas recorridas |
 | Texto dinámico | Un supuesto con una etiqueta `img` y un hito y una tarea con marcas HTML se muestran como texto |
 | Ciclo de documentación | [Pruebas](../../tests/test_extend.py) con Git real: dos pasadas, cuota, reinicio, conservación de aprobaciones, requisitos sustituidos y cancelación tras un corte |
 

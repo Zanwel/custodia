@@ -219,6 +219,7 @@ async function check(browser) {
   for (const [folder, box, text] of [
     ['notas', [], L('sin código: se documentará como proyecto nuevo', 'no code: it will be documented as a new project')],
     ['limpio', [], L('2 archivos · Python 2 · con pruebas · Git', '2 files · Python 2 · with tests · Git')],
+    ['vacia', [], L('0 archivos · sin pruebas · sin Git', '0 files · no tests · no Git')],
     ['sin-git', ['init'], L('1 archivo · HTML 1 · sin pruebas · sin Git', '1 file · HTML 1 · no tests · no Git')],
     ['sucio', ['baseline'], L('con cambios sin confirmar', 'uncommitted changes')],
   ]) {
@@ -229,7 +230,7 @@ async function check(browser) {
     assert.ok((await locate('#inspection').innerText()).includes(text), await locate('#inspection').innerText());
     assert.deepEqual(await boxes(), box);
     assert.equal(await locate('#editor .err').innerText(), '');
-    assert.equal((await locate('#inspection').innerText()).includes(L('proyecto nuevo', 'new project')), folder === 'notas');
+    assert.equal((await locate('#inspection').innerText()).includes(L('proyecto nuevo', 'new project')), ['notas', 'vacia'].includes(folder));
     await translated('dialog', [root]);
     await fits();
   }

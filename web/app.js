@@ -1343,7 +1343,7 @@ function wizardState(f) {
     : origin === 'new' || (origin === 'plan' && value('location') === 'new') ? 'new' : 'existing';
   const key = place === 'managed' ? 'id ' + target : place === 'existing' ? 'path ' + f.elements.path.value.trim() : '';
   const seen = key && f._seen?.key === key ? f._seen.found : null;
-  return { origin, place, target, key, seen, init: seen?.exists && !seen.git ? 'yes' : '', baseline: seen?.dirty ? 'yes' : '' };
+  return { origin, place, target, key, seen, init: seen?.exists && !seen.git && !seen.empty ? 'yes' : '', baseline: seen?.dirty ? 'yes' : '' };
 }
 function syncWizard() {
   const f = $('#editor');

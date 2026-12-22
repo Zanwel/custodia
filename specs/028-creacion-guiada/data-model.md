@@ -8,11 +8,13 @@ Todos los campos son opcionales. Su ausencia equivale al comportamiento anterior
 | --- | --- | --- |
 | Proyecto | `milestones` | Lista de `{id, title}` del manifiesto importado, en su orden |
 | | `history` | Tareas completadas de un plan manual sustituido: lista de `{id, title}` |
+| | `retired` | Todos los identificadores de ese plan. Las ampliaciones posteriores no los reutilizan |
 | Tarea | `milestone` | Identificador del hito, o cadena vacía |
 | Documentación (`doc`) | `kind` | `new` o `feature`. Sin el campo se trata como `new` |
 | | `details` | Diccionario con las indicaciones no vacías: `stack`, `must`, `avoid`, `style` |
 | | `base` | Plan previo: `{ids, done, marked, tasks, assumptions}`. `ids` reúne los identificadores de requisitos, decisiones, hitos y tareas. `done` relaciona cada tarea completada con su huella. `marked` lista las que ya declaraban `"done": true`. `tasks` es una lista de `{id, title, status}`. `assumptions` es la huella de la sección `## Supuestos` anterior. Ausente si no había manifiesto válido |
 | | `plan` | Solo al ampliar un plan manual: lista de `{id, title, status, accept}` de sus tareas |
+| | `reserved` | Copia de `retired` al empezar una ampliación. Ausente si el proyecto no viene de un plan manual |
 | | `adopt` | `true` si la carpeta tenía plan previo pero Custodia no la gestionaba. Entonces `done` contiene exactamente las tareas de `marked`, y la importación las adopta |
 | | `review` | Ausente hasta la primera validación correcta, `pending` hasta que una sesión de repaso termina con `OK`, `passed` desde entonces |
 | | `summary` | `{requirements, decisions, milestones, tasks}`: recuentos del plan importado |
@@ -28,7 +30,7 @@ El proyecto conserva `mode`, `tasks`, `status`, `goal` y `check` mientras dura l
 | `create` | Los actuales y, en modo `spec` con agente, `stack`, `must`, `avoid` y `style`, de hasta 4.000 caracteres cada uno | Identificador |
 | `extend` | `id`, `agent`, `prompt` (1 a 20.000 caracteres), las cuatro indicaciones, `start` (predeterminado verdadero), `baseline` | Identificador |
 | `discard` | `id` | Identificador |
-| `inspect` | `path`, o `id` de un proyecto gestionado | Los campos actuales y, si la carpeta existe, `survey`: `{files, code, tests, languages}`. `languages` es una lista de `[nombre, archivos]`. Cuenta los archivos versionados y los nuevos no ignorados. Sin Git recorre la carpeta sin seguir enlaces ni entrar en directorios ocultos o de dependencias |
+| `inspect` | `path`, o `id` de un proyecto gestionado | Los campos actuales y, si la carpeta existe sin Git, `empty`. Si existe, también `survey`: `{files, code, tests, languages}`. `languages` es una lista de `[nombre, archivos]`. Cuenta los archivos versionados y los nuevos no ignorados. Sin Git recorre la carpeta sin seguir enlaces ni entrar en directorios ocultos o de dependencias |
 
 `/api/state` añade `progress.milestones`: lista de `{id, title, done, total, weight_done, weight_total, percent}`.
 

@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -247,6 +248,19 @@ class Gaps(Case):
                 text = spec.context(self.work, dict(id="T002", refs=[]))
                 self.assertIn("#### Fuera de la tarea", text)
                 self.assertNotIn("### T001", text)
+
+    def test_free_identifiers_skip_the_retired_ones(self):
+        base = dict(ids=["RF-001", "T003"], tasks=[], done={}, marked=[])
+        self.assertIn("T011", authoring.existing(dict(base=base, reserved=["T001", "T010"])))
+        self.assertIn("T004", authoring.existing(dict(base=base)))
+
+    def test_fifo_does_not_block_the_reading(self):
+        os.mkfifo(self.work / "package.json")
+        result = []
+        reader = threading.Thread(target=lambda: result.append(authoring.survey(self.work)["scripts"]), daemon=True)
+        reader.start()
+        reader.join(10)
+        self.assertEqual(result, [{}])
 
     def test_many_open_fences_are_read_quickly(self):
         start = time.monotonic()

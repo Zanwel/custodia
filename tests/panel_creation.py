@@ -62,6 +62,7 @@ def folders(root):
     repo(root / "sucio", {"juego.gd": "extends Node\n"})
     (root / "sucio/nuevo.gd").write_text("extends Node\n")
     (root / "sin-git").mkdir()
+    (root / "vacia").mkdir()
     (root / "sin-git/index.html").write_text("<p>\n")
     repo(root / "con-plan", {"main.py": "print()\n"})
     m = write_spec(root / "con-plan")

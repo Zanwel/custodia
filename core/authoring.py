@@ -373,7 +373,7 @@ def gaps(work, m, base, window):
 def kept(work, m, doc, base):
     """Las tareas completadas del plan previo siguen iguales y nadie da trabajo por hecho."""
     errors = []
-    reserved = {t["id"] for t in doc.get("plan") or []}
+    reserved = {t["id"] for t in doc.get("plan") or []} | set(doc.get("reserved") or ())
     for t in m["tasks"]:
         if t["id"] in reserved:
             errors.append(f"{t['id']} pertenece al plan anterior. Usa un identificador libre.")
@@ -482,13 +482,15 @@ El proyecto seguía un plan manual, sin especificación. Tu plan lo sustituye:
     if not base:
         return ""
     label = dict(done="completada", pending="pendiente")
+    reserved = doc.get("reserved") or []
+    retired = f"\n- Identificadores retirados de un plan anterior: {', '.join(reserved)}. Tampoco los uses." if reserved else ""
     rows = "\n".join(f"  - {t['id']} · {label[t['status']]} · {plain(t['title'])}" for t in base["tasks"])
     return f"""
 
 PLAN EXISTENTE
 spec/ ya contiene un plan válido. Amplíalo, no lo sustituyas:
 {rows}
-- Primeros identificadores libres: {", ".join(free(base["ids"]))}. No reutilices ni renumeres los anteriores.
+- Primeros identificadores libres: {", ".join(free([*base["ids"], *reserved]))}. No reutilices ni renumeres los anteriores.{retired}
 - No cambies las tareas completadas: ni sus campos en el manifiesto, ni su sección, ni los requisitos y decisiones que
   citan. Custodia compara su huella y rechazará el cambio.
 - Si la petición cambia el comportamiento de un requisito ya cumplido, no lo edites: crea otro con la misma prioridad cuya

@@ -1312,6 +1312,8 @@ class Office:
                 out["head"] = None
             # Sin bloqueos opcionales: no estorba a la sesión que esté guardando un commit.
             out["dirty"] = bool(git(path, "--no-optional-locks", "status", "--porcelain")) if out["head"] else None
+        else:
+            out["empty"] = not any(path.iterdir())
         out["survey"] = {k: v for k, v in authoring.survey(path).items() if k in ("files", "code", "tests", "languages")}
         out["docs"] = [n for n in ("AGENTS.md", "CLAUDE.md", "README.md", "docs", "spec") if (path / n).exists()]
         if spec.present(path):
@@ -1520,6 +1522,8 @@ class Office:
         elif base := authoring.baseline(work):
             # Custodia no gestionaba las tareas de este manifiesto: valen las marcas que ya tenía.
             doc.update(base=base, adopt=True)
+        if p.get("retired"):
+            doc["reserved"] = p["retired"]
         head = self.prepare(work, dict(baseline=d.get("baseline")), p["name"])
         doc["previous"] = dict(doc=p.get("doc") or None, head=head)
         p.update(head=head, stage="docs", doc=doc)
@@ -1560,16 +1564,19 @@ class Office:
         """Importa la documentación terminada. Si falla, el proyecto queda como estaba."""
         doc = p["doc"]
         work = self.path(p)
-        before = {k: copy.deepcopy(p[k]) for k in ("mode", "tasks", "history", "status") if k in p}
+        before = {k: copy.deepcopy(p[k]) for k in ("mode", "tasks", "history", "retired", "status") if k in p}
         try:
             if p["mode"] != "spec":
                 done = [dict(id=t["id"], title=t["title"]) for t in p["tasks"] if t["status"] == "done"]
                 if p["mode"] == "plan" and done:
                     p["history"] = done
+                if p["mode"] == "plan":
+                    p["retired"] = [t["id"] for t in p["tasks"]]
                 p.update(mode="spec", tasks=[])
             self.import_spec(p, work, adopt=bool(doc.get("adopt")))
         except Fault:
             p.pop("history", None)
+            p.pop("retired", None)
             p.update(before)
             raise
         if p["status"] == "blocked":
