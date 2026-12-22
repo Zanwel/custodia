@@ -862,6 +862,49 @@ class ToolWork(unittest.TestCase):
                         stagnant=0.5, activity=activity)
 
 
+class CheckLimits(Base):
+    """Límites de una comprobación (SPEC-025 T002), reducidos a segundos."""
+
+    def check(self, command, silence, cap):
+        self.create()
+        with patch("core.sandbox.CHECK_SILENCE", silence), patch("core.sandbox.CHECK_CAP", cap):
+            sandbox.check(self.root / "uno", self.state / "limite.log", command, threading.Event())
+
+    def test_periodic_output_may_exceed_the_silence_limit(self):
+        self.check("for i in 1 2 3 4 5 6; do echo $i; sleep 0.5; done", 1.5, 60)
+        with self.assertRaises(sandbox.CheckFailed):
+            sandbox.check(self.root / "uno", self.state / "codigo.log", "echo salida; exit 3", threading.Event())
+
+    def test_work_without_output_is_cut(self):
+        with self.assertRaisesRegex(Fault, "sin salida nueva"):
+            self.check("while :; do :; done", 1.5, 60)
+
+    def test_endless_output_is_cut(self):
+        with self.assertRaisesRegex(Fault, "supera el límite de"):
+            self.check("while :; do echo x; sleep 0.2; done", 60, 1.5)
+
+    def test_the_real_limits_and_their_reasons(self):
+        self.create()
+        with patch("core.sandbox.run", wraps=sandbox.run) as run:
+            sandbox.check(self.root / "uno", self.state / "real.log", "true", threading.Event())
+        self.assertEqual({k: run.call_args.kwargs[k] for k in ("idle", "stagnant", "total")},
+                         dict(idle=900, stagnant=3600, total=4 * 3600))
+        # Sin salida ni CPU se conserva el límite de inactividad, que llega antes que los otros dos.
+        with self.assertRaisesRegex(Fault, "Sin actividad"):
+            sandbox.run(["sleep", "8"], self.state / "idle.log", threading.Event(), idle=0.1, stagnant=5, total=5)
+        clock = [1000.0]
+
+        def jump(*args):
+            clock[0] += self.step
+
+        for self.step, silence, reason in ((3601, 3600, "lleva 60 min sin salida nueva"),
+                                           (4 * 3600 + 1, 10 ** 6, "supera el límite de 4 h")):
+            with (self.subTest(reason), patch("core.sandbox.time.monotonic", lambda: clock[0]),
+                  patch.object(sandbox.Watchdog, "check", jump), self.assertRaisesRegex(Fault, reason)):
+                sandbox.run(["sleep", "8"], self.state / "texto.log", threading.Event(),
+                            stagnant=silence, total=4 * 3600)
+
+
 class SpecContract(Base):
     def test_documented_manifest_matches_agent_and_imports(self):
         guide = (BASE / "docs/reference/managed-sdd-contract.md").read_text()

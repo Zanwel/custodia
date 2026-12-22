@@ -22,7 +22,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T002 — Separar los límites de silencio y duración de una comprobación
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-025-FR-005
 - Criterios asociados: SPEC-025-AC-007
 - Dependencias: T001
@@ -50,7 +50,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T004 — Reutilizar la comprobación en la revisión ordinaria
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-025-FR-007, SPEC-025-FR-008, SPEC-025-FR-009, SPEC-025-NFR-002
 - Criterios asociados: SPEC-025-AC-009, SPEC-025-AC-010, SPEC-025-AC-015
 - Dependencias: T003

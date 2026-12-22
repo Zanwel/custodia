@@ -11,9 +11,31 @@ from unittest.mock import patch
 
 from test_core import Base, repo, sample, write_spec
 
-from core import sandbox, spec
+from core import agents, sandbox, spec
 from core.common import BASE, DEFAULT, Fault, Occupied, git, lock, now
 from core.office import Office, checkpoint
+
+
+class CloudLimits(Base):
+    def test_events_without_actions_are_cut_with_their_own_limit(self):
+        """SPEC-025 T002: la nube conserva 60 min sin acciones aunque el agente emita eventos."""
+        self.create()
+        run = sandbox.run
+        limits = []
+
+        def short(*args, **kwargs):
+            limits.append((kwargs["idle"], kwargs["stagnant"], kwargs.get("total")))
+            return run(*args, **dict(kwargs, stagnant=1))
+
+        noise = ["/bin/bash", "-c", "while :; do echo '{\"type\":\"system\"}'; sleep 0.1; done"]
+        for agent in ("claude", "codex"):
+            with (self.subTest(agent), patch("core.agents.sandbox.isolated", return_value=noise),
+                  patch("core.agents.sandbox.run", side_effect=short)):
+                out = agents.run(agent, self.root / "uno", self.state / f"{agent}.jsonl", "Encargo",
+                                 threading.Event(), self.root / "home")
+                self.assertEqual(out["result"], "RETRY")
+                self.assertIn("ninguna acción nueva", out["note"])
+        self.assertEqual(limits, [(1500, 3600, None)] * 2)
 
 
 class Review(Base):

@@ -15,6 +15,16 @@ Además corta la sesión si no hay acciones nuevas en 40 minutos o si se repite 
 
 OpenCode pasa a segundo plano las órdenes largas y lo anuncia con el evento `background_wait`. Mientras el trabajo consuma CPU, la sesión puede esperarlo hasta 4 horas. Si deja de consumirla, se aplica el límite de 15 minutos. Si lo último que emitió la sesión es un recibo, la espera conserva los límites de 40 y 60 minutos.
 
+La comprobación independiente tiene sus propios límites, porque no usa el modelo ni emite acciones.
+
+| Situación de la comprobación | Límite |
+| --- | --- |
+| Sin salida ni CPU | 15 min |
+| Con CPU, pero sin salida nueva | 60 min |
+| Duración total | 4 h |
+
+Al superar uno, la entrega se trata como un fallo técnico y se reintenta. Usa comandos que escriban su avance: una orden que termina en `| tail` no muestra nada hasta el final y una suite larga puede agotar los 60 minutos sin salida.
+
 ## Recuperación
 
 La recuperación de las tareas de implementación es progresiva.

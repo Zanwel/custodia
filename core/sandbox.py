@@ -31,6 +31,8 @@ COMPACTIONS = 4
 # Una sesión más larga se releva con notas: evita horas de trabajo estéril dentro de una misma sesión.
 SESSION_CAP = 2 * 3600
 WAIT_CAP = 4 * 3600  # espera máxima de un trabajo en segundo plano de OpenCode
+CHECK_SILENCE = 3600  # una comprobación sin salida nueva
+CHECK_CAP = 4 * 3600  # duración total de una comprobación
 X11 = BASE / ".local/x11"
 DISPLAY = """
 mkdir -m 1777 /tmp/.X11-unix
@@ -835,7 +837,7 @@ class Watchdog:
         return False
 
 
-def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, failure=None):
+def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, failure=None, total=None):
     if stop.is_set():
         raise Stop()
     # Prioridad baja: un agente que lance un proceso desbocado no deja el equipo sin respuesta.
@@ -852,7 +854,7 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
         dog = Watchdog(p.pid, activity, idle)
         try:
             selector.register(p.stdout, selectors.EVENT_READ)
-            mark = last = tick = time.monotonic()
+            begin = mark = last = tick = time.monotonic()
             buf = b""
             while True:
                 if stop.is_set():
@@ -865,8 +867,12 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
                 if working:
                     # El trabajo de una herramienta no gasta el margen sin acciones nuevas.
                     mark = min(tick, mark + tick - before)
-                if time.monotonic() - mark > stagnant:
-                    raise Fault("No hay progreso verificable: ninguna acción nueva en 40 min.")
+                if total is not None and tick - begin > total:
+                    raise Fault(f"La comprobación supera el límite de {total / 3600:g} h.")
+                if tick - mark > stagnant:
+                    limit = f"{stagnant / 60:g} min."
+                    raise Fault("No hay progreso verificable: ninguna acción nueva en " + limit if reply
+                                else f"La comprobación lleva {limit[:-1]} sin salida nueva.")
                 if not selector.select(0.15):
                     continue
                 block = os.read(p.stdout.fileno(), 65536)
@@ -885,6 +891,8 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
                         if reply.progress():
                             mark = last
                     dog.follow(reply)
+                else:
+                    mark = last
             if buf and reply:
                 reply.feed(buf)
             code = p.wait(timeout=10)
@@ -974,7 +982,8 @@ def check(work, log, command, stop, cache=None, display=False):
         # El marcador distingue la salida del comando de un error al preparar Bubblewrap o Xvfb.
         script = '/bin/bash -euo pipefail -c "$1"\ncode=$?\nprintf "%s\\n" "$code" > /home/local/check.status\nexit "$code"'
         args = ["/bin/bash", "-c", script, "check", command]
-        code = run(isolated(work, temp, args, cache=cache, display=display), log, stop, idle=900, stagnant=3600)
+        code = run(isolated(work, temp, args, cache=cache, display=display), log, stop,
+                   idle=900, stagnant=CHECK_SILENCE, total=CHECK_CAP)
         status = temp / "home/check.status"
         with contextlib.suppress(OSError):
             fd = os.open(status, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
