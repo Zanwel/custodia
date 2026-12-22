@@ -8,7 +8,7 @@ Una sola tarea, sin dependencias.
 
 ### [ ] T001 — Distinguir la ausencia de esperas de cualquier instante del reloj
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-026-FR-001, SPEC-026-NFR-001
 - Criterios asociados: SPEC-026-AC-001, SPEC-026-AC-002
 - Dependencias: ninguna
@@ -17,5 +17,5 @@ Una sola tarea, sin dependencias.
 - Aceptación: la prueba nueva falla con el valor anterior y pasa con el nuevo.
 - Validación: `./custodia test`, la suite con el reloj monótono desplazado a 300 segundos y `git show --stat`.
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: e440086
 - QA: pendiente
