@@ -8,7 +8,7 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 
 ### [ ] T001 — Mostrar todas las tareas y ajustar las acciones y cifras del panel
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-031-FR-001, SPEC-031-FR-002, SPEC-031-FR-003, SPEC-031-FR-004, SPEC-031-NFR-001, SPEC-031-NFR-002
 - Criterios asociados: SPEC-031-AC-001, SPEC-031-AC-002, SPEC-031-AC-003, SPEC-031-AC-004, SPEC-031-AC-010
 - Dependencias: ninguna
@@ -17,12 +17,12 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 - Aceptación: el recorrido ampliado falla con el `web/app.js` anterior y pasa con el nuevo.
 - Validación: `./custodia test`, `node --check web/app.js` y los tres recorridos del panel.
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: 5b00f91
 - QA: pendiente
 
 ### [ ] T002 — Corregir el reintento, el escalado retirado y la pausa de los demás proyectos
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-031-FR-005, SPEC-031-FR-007, SPEC-031-FR-008, SPEC-031-NFR-001
 - Criterios asociados: SPEC-031-AC-005, SPEC-031-AC-007, SPEC-031-AC-008, SPEC-031-AC-010
 - Dependencias: ninguna
@@ -31,12 +31,12 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 - Aceptación: las pruebas nuevas fallan con el `core/office.py` anterior y pasan con el nuevo.
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: 9a55842
 - QA: pendiente
 
 ### [ ] T003 — Validar los títulos de los hitos y admitir modelos con varias barras
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-031-FR-006, SPEC-031-FR-009, SPEC-031-NFR-001
 - Criterios asociados: SPEC-031-AC-006, SPEC-031-AC-009, SPEC-031-AC-010
 - Dependencias: T002
@@ -45,5 +45,5 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 - Aceptación: las pruebas nuevas fallan con el código anterior y pasan con el nuevo.
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: 8a7701f
 - QA: pendiente
