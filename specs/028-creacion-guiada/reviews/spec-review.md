@@ -1,0 +1,52 @@
+# Revisión · SPEC-028
+
+## Ronda 1 · 2026-12-22
+
+- Especificación: SPEC-028
+- Alcance: spec.md, plan.md, data-model.md, tasks.md, analysis.md y checklists/
+- Fecha: 2026-12-22
+- Revisor: Claude Code, subagente con contexto nuevo
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: specs/028-creacion-guiada/ (spec, plan, data-model, tasks, analysis, checklists/requirements)
+- Commit revisado: 60bf9a54e15d
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | Commit correcto y árbol limpio antes de escribir este informe |
+| Los 22 módulos `tests/test_*.py` con `python3 -m unittest`, en procesos simultáneos con datos temporales | 626 pruebas correctas, 1 omitida. Once módulos necesitan `PYTHONPATH=.:tests`; sin él fallan al importar `test_core` |
+| Lectura de `core/spec.py`, `core/office.py`, `core/agents.py`, `core/sandbox.py`, `core/common.py` y `tests/test_core.py` | Base de los hallazgos. `.git` se monta en solo lectura, así que el agente no puede ocultar cambios con un commit |
+| `spec.budget` propuesto para 8.192, 32.768 y 262.144 tokens | 9.000, 13.107 y 32.000: coincide con AC-015 |
+| Trazabilidad y artefactos SDD (`test_docs`) | Correcto |
+| SPEC-027 (dependencia) y `specs/index.md` | Coherentes con la cabecera |
+
+### Hallazgos
+
+Las ubicaciones sin ruta son de `specs/028-creacion-guiada/`.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R1-01 | HIGH | `plan.md:76`; `core/spec.py:351` | SPEC-028-FR-005, FR-010, FR-011 | Una funcionalidad que cambia un requisito cumplido crea otro que «declara a cuál sustituye», pero el anterior no se puede quitar ni rebajar: su prioridad y su sección entran en la huella de las tareas aprobadas. `spec.tasks` sigue listando en `AUDIT` todos los requisitos `must`, también el sustituido, y `spec.tasks` no cambia. La auditoría exige dos comportamientos contradictorios y el modelo local tiene que decidir cuál vale, o no puede aprobarla nunca | Definir cómo se retira un requisito sustituido de la auditoría y del encargo de `AUDIT` sin alterar huellas aprobadas ni el contrato (o declarar el cambio de contrato), con un criterio que lo compruebe |
+| R1-02 | HIGH | `plan.md:113`; `spec.md:133` | SPEC-028-FR-005, FR-003 | Al ampliar un proyecto de plan manual o de vigilancia, el diseño «vacía las tareas antes de `import_spec`»: se pierden las tareas completadas y su aprobación, sin que ninguna comprobación lo rechace (sin manifiesto no hay `base`). Lo mismo ocurre en un proyecto SDD cuyo manifiesto quedó no válido: «toda la documentación es nueva». FR-005 es MUST y no admite esas excepciones; AC-004 y AC-005 no dicen qué pasa con las tareas completadas de un plan manual | Conservar las tareas completadas en la importación (identificadores libres a partir de ellas y listadas en el encargo), o limitar FR-005 de forma explícita y justificada. Para un proyecto SDD gestionado con manifiesto no válido, rechazar `extend` o tomar el plan previo de `p.tasks`. Añadir criterios para cada caso |
+| R1-03 | HIGH | `plan.md:66` | SPEC-028-FR-005 | `baseline` calcula las huellas con el repositorio actual, pero `import_spec` compara con las huellas guardadas en `p.tasks`. Si `spec/` cambió desde la última importación (el implementador puede editarlo y `save_turn` lo incluye en el commit; también el usuario con un commit de partida, sin «releer»), `problems` no ve diferencias y la importación devuelve a pendiente tareas aprobadas | En proyectos gestionados, comparar con las huellas guardadas en las tareas completadas y rechazar `extend`, o resolver la divergencia, antes de documentar. Añadir un criterio con `spec/` modificado tras aprobar T001 |
+| R1-04 | HIGH | `plan.md:114`, `plan.md:208` | SPEC-028-FR-006, FR-004 | `discard` solo guarda en `stash` si el árbol está sucio y no trata el caso en que la documentación ya tiene commit: corte entre el commit y la importación (que el propio plan contempla), fallo de `import_spec`, o «Detener» cuando el repaso ya había terminado. Entonces el proyecto vuelve a `build` con la documentación nueva en `HEAD`, sin borrador en `stash`; tras el corte, además, `p.head` es el anterior y `Office.execute` detiene la tarea con «El HEAD cambió fuera de Custodia» | Definir `discard` cuando `HEAD` difiere del commit de inicio de la ampliación (guardar ese commit y recuperar su contenido sin reescribir historial) y probar los tres casos |
+| R1-05 | MEDIUM | `spec.md:132`; `data-model.md:14` | Principio VI.4, SPEC-028-NFR-002 | El agente que documenta puede marcar `"done": true` en tareas del plan previo adoptado y quedan aprobadas sin comprobación ni revisión. Hoy, con agente, `finish_docs` importa con `adopt=False`, así que el plan no conserva el comportamiento «como en la importación actual» | Admitir solo los `"done": true` que ya constaban antes de la sesión (`base.done`), o justificar la relajación y obtener la autorización correspondiente |
+| R1-06 | MEDIUM | `plan.md:97-106` | SPEC-028-FR-014, AC-014 | La máquina de dos pasadas es ambigua. Tras un repaso con `LIMIT` o `RETRY` sin problemas documentales, las reglas actuales guardan la nota de la sesión como «error», y la tabla envía entonces una lista de errores en lugar de `review_prompt`; con `review = pending`, un `OK` posterior importa sin que el repaso se haya completado. Un cambio de agente durante el repaso envía el encargo completo y su resultado también contaría como repaso. Con OpenCode, un repaso sin órdenes ejecutadas acaba en `SILENT` | Separar errores de la documentación de fallos de sesión, fijar qué mensaje recibe cada combinación (incluido el cambio de agente) y añadir esos casos a AC-014 |
+| R1-07 | MEDIUM | `plan.md:89` | SPEC-028-FR-013 | Se admite cualquier archivo nuevo bajo `assets/` o declarado en `assets`: basta declarar un archivo de código nuevo como recurso, o crearlo en `assets/`, para que la fase deje código del producto en el commit. La redacción tampoco aclara si un archivo declarado pero existente puede modificarse | Exigir extensiones de recurso y que el archivo sea nuevo, también para los declarados, y probarlo en AC-013 |
+| R1-08 | MEDIUM | `data-model.md:29`; `spec.md:165` | SPEC-028-FR-018, AC-018 | `inspect` solo devuelve `survey` con Git y al menos un commit, pero AC-018 exige resumir también la carpeta sin Git. Con cambios sin confirmar, `git ls-files` omite además los archivos nuevos | Definir el resumen sin Git (y sin commit) o corregir AC-018 |
+| R1-09 | MEDIUM | `plan.md:76`; `core/agents.py:129`, `core/sandbox.py:925` | SPEC-028-FR-010, FR-012 | El encargo viaja como un solo argumento de la orden, con un máximo de 131.072 bytes en Linux. El plan no acota la lista de tareas del plan previo (hasta 400, con títulos de 200 caracteres), que sumada a petición, indicaciones, instrucciones, mapa y errores puede superarlo: la sesión no arranca y agota los intentos | Acotar el encargo en bytes (o entregarlo por entrada estándar o archivo) y probar el caso máximo |
+| R1-10 | LOW | `plan.md:72-80` | SPEC-028-FR-009 | En una ampliación, `AGENTS.md` y los Markdown de `spec/` pueden existir ya y ser del usuario; el encargo descrito no pide conservar su contenido | Indicar en el encargo que se amplíen sin borrar instrucciones previas |
+| R1-11 | LOW | `plan.md:62` | SPEC-028-FR-002 | El límite de 20.000 rutas en orden de `ls-files` puede dejar fuera todo el código de un repositorio con muchos recursos y clasificarlo como proyecto nuevo | Decidir `kind` sobre todas las rutas (la clasificación por extensión es barata) y acotar solo el mapa |
+| R1-12 | LOW | `spec.md:110` | SPEC-028-FR-011, FR-012 | En una segunda ampliación, la sección `## Supuestos` anterior satisface la comprobación aunque no se registren los nuevos | Exigir que la sección cambie cuando hay plan previo |
+| R1-13 | LOW | `spec.md:94` | SPEC-028-FR-016 | AC-016 no comprueba que las tareas se agrupen por hito | Añadirlo al criterio |
+
+Los cuatro HIGH impiden aprobar. `analysis.md` y CHK-004 y CHK-010 de la lista de comprobación deben revisarse con ellos.
+
+### Limitaciones
+
+No se ejecutó `./custodia test` como orden única, sino todos sus módulos en paralelo. El diseño no está implementado: los hallazgos se basan en los artefactos y en el código actual. No se midió la eficacia del encargo con agentes reales ni se consumieron cuotas. No bloquea.
+
+El archivo original de esta ronda se perdió antes de tener commit, por un reinicio del equipo que vació el directorio temporal. El revisor lo ha vuelto a escribir a partir del texto que conservaba de la redacción original, sobre el mismo commit, sin repetir la revisión ni la suite.
+
+- Veredicto: CHANGES_REQUESTED
