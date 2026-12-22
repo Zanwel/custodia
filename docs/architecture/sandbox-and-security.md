@@ -98,13 +98,13 @@ Se usa la copia completa si el repositorio tiene submódulos, objetos alternos, 
 | Proxy HTTP y CONNECT | 18532 | `PORTS = {80, 443}`. Valida el nombre con `HOST`, resuelve y rechaza el destino entero si alguna dirección no es pública. Conecta a la dirección ya comprobada, de modo que un nombre cambiante no alcanza loopback ni la red privada. Máximo de 48 conexiones. Registra cada destino en `<sesión>.net.log` |
 | Context7 | 18533 | Solo `/mcp` hacia `https://mcp.context7.com/mcp`. Reenvía un conjunto fijo de cabeceras y añade la credencial desde `common.context7_secret`, que solo vive en memoria |
 
-El proxy solo se crea si la sesión lo necesita: Internet activado para OpenCode, o una sesión de Claude Code o Codex. Las sesiones de comprobación no lo reciben.
+El proxy se crea en todas las sesiones de agente, ya sean de OpenCode, Claude Code o Codex. Las sesiones de comprobación no lo reciben.
 
 ## Permisos del agente
 
 | Agente | Permisos | Código |
 | --- | --- | --- |
-| OpenCode | Perfil generado con `read`, `edit`, `write`, `glob`, `grep` y `shell` permitidos. `question`, `subagent`, `websearch`, `external_directory` y `execute` denegados. `webfetch` y Context7 solo con Internet activado. Actualizaciones y automatizaciones desactivadas | `sandbox.profile` |
+| OpenCode | Perfil generado con `read`, `edit`, `write`, `glob`, `grep` y `shell` permitidos. `question`, `subagent`, `websearch`, `external_directory` y `execute` denegados. `webfetch` y Context7 siempre permitidos. Actualizaciones y automatizaciones desactivadas | `sandbox.profile` |
 | Claude Code | `--dangerously-skip-permissions`, apoyado en el aislamiento de Bubblewrap | `agents.command` |
 | Codex | `-s workspace-write` | `agents.command` |
 
@@ -120,7 +120,7 @@ Las [Garantías del supervisor](../../AGENTS.md#garantías-del-supervisor) y la 
 | Secretos en los commits | `verify_files` rechaza nombres como `.env`, `.pem` o `.key` antes de guardar. No inspecciona el contenido | `office.RISK`, `office.verify_files` |
 | Texto del modelo o del proyecto en el panel | `esc()` antes de insertarlo y política de seguridad de contenido sin scripts en línea | `web/app.js`, `Handler.send` |
 | Detalles internos en los errores | Los errores no previstos devuelven un mensaje genérico y el detalle va al registro | `Handler.do_POST` |
-| Datos del proyecto fuera del equipo | Depende del destino que habilites. No existe un filtro de contenido | [Entorno](../reference/agent-environment.md#elegir-qué-puede-salir-del-equipo) |
+| Datos del proyecto fuera del equipo | Todos los agentes pueden enviarlos a destinos públicos. No existe un filtro de contenido | [Entorno](../reference/agent-environment.md#elegir-qué-puede-salir-del-equipo) |
 
 El panel muestra rutas del equipo, ajustes y mensajes de los agentes. Revisa cualquier captura antes de compartirla.
 

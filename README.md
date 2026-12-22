@@ -30,7 +30,7 @@ cd custodia
 
 1. Abre [el panel local](http://127.0.0.1:4317). Deja la terminal abierta mientras usas el panel.
 2. En **Configuración → Inferencia local**, pulsa **Detectar modelos**. Selecciona tu modelo y revisa el contexto, la salida máxima y el nivel de razonamiento. Guarda los cambios.
-3. Para trabajar sin servicios externos, desactiva **Internet y Context7 para OpenCode**, deja el supervisor de escalado desactivado y guarda la configuración. Elige OpenCode si vas a generar documentación.
+3. Para que la inferencia sea solo local, deja el supervisor de escalado desactivado y elige OpenCode si vas a generar documentación. El modelo local siempre dispone de Internet y Context7 a través del proxy.
 
 La detección consulta el perfil de OpenCode y los puertos habituales de NInfer, llama.cpp, Ollama, LM Studio y vLLM. La compatibilidad con razonamiento y telemetría depende del servidor. Consulta la [guía del servicio](docs/operations/service-management.md#instalación-y-servicio) para usar systemd o cambiar de puerto.
 
@@ -90,7 +90,7 @@ El panel escucha en `127.0.0.1`. Mantén el acceso en el equipo local. **Claude 
 
 - El agente trabaja en `/work` y dispone de una carpeta técnica por proyecto y función. Ve `.git` en solo lectura. Custodia hace los commits.
 - Al usar Claude Code o Codex, los archivos de configuración seleccionados se montan en solo lectura. Los agentes pueden renovar credenciales de tu cuenta.
-- **Internet y Context7 para OpenCode** controla la salida de las sesiones locales. Claude Code y Codex usan su propio acceso por proxy incluso con esa opción desactivada.
+- Todos los agentes salen a Internet por el proxy, incluido el modelo local, y ese acceso no se puede desactivar. Las comprobaciones independientes no tienen red.
 - El proxy restringe los destinos y permite enviar contenido a sitios públicos. Mantén los secretos fuera del proyecto, incluidos los archivos ignorados por Git. Los registros también pueden contener datos sensibles.
 
 Consulta [Entorno de los agentes](docs/reference/agent-environment.md) para conocer los permisos, la red y los límites del aislamiento.
@@ -104,7 +104,7 @@ Consulta [Entorno de los agentes](docs/reference/agent-environment.md) para cono
 - **Telemetría** muestra el historial del motor, las sesiones activas, el consumo y las medias y picos por proyecto. Un guion indica que falta la medición.
 - **Actividad → Errores** permite localizar un fallo por proyecto y hora. Consulta los [registros locales](docs/guides/troubleshooting.md#diagnóstico) para más detalles.
 - **Configuración → Inferencia local → Razonamiento** se aplica al iniciar o retomar una sesión local. Con **Predeterminado del motor**, Custodia deja intacto el razonamiento de la petición. Los niveles compatibles dependen del modelo y del servidor.
-- En **Configuración** también puedes ajustar el acceso de OpenCode a Internet, los proyectos simultáneos, la política ante bloqueos y el supervisor de escalado.
+- En **Configuración** también puedes ajustar los proyectos simultáneos, la política ante bloqueos y el supervisor de escalado.
 
 ### Razonamiento adaptativo
 

@@ -20,7 +20,7 @@ La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el 
 | `#queue` | `queue()` | Orden de la cola, reintentos y botones para subir, bajar o dar prioridad |
 | `#gauge` | `telemetryPage()` | Medidores de Prefill y Decode. Consulta [Telemetría](telemetry.md) |
 | `#pulse` | `timeline()` | Registro de eventos, con filtro de errores |
-| `#gear` | `settings()` | Motor local, razonamiento, Internet, carriles y supervisor de escalado |
+| `#gear` | `settings()` | Motor local, razonamiento, carriles y supervisor de escalado |
 | `#help` | `help()` | Guía de uso |
 
 En un proyecto manual o SDD, **Seguimiento** muestra el periodo de productividad, las aprobaciones y su coste, la cobertura de tokens global y de QA y los tiempos por fase. El desglose dentro del agente se muestra cuando todos los turnos de esa fase tienen medición completa. Un guion indica una base insuficiente para el dato. La vista usa los cierres publicados en la [API de estado](../reference/api.md#get-apistate).

@@ -1,7 +1,7 @@
 # SPEC-027 · Internet permanente para el modelo local
 
 - Identificador: SPEC-027
-- Estado: READY
+- Estado: IN_PROGRESS
 - Tipo: Seguridad
 - Creada: 2026-12-22
 - Dependencias: ninguna

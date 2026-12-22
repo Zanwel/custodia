@@ -74,7 +74,7 @@ def token_count(value, low, high):
     return None
 
 
-POLICY = ("internet", "parallel", "after_block", "escalate", "reasoning_policy")
+POLICY = ("parallel", "after_block", "escalate", "reasoning_policy")
 ESCALATE = ("", "claude", "codex")
 
 
@@ -119,7 +119,6 @@ def validate(data):
         reasoning_policy=policy,
         reasoning_effort=effort,
         rotate=size * 90 // 100,
-        internet=flag(data.get("internet"), True),
         vision=flag(data.get("vision"), False),
         parallel=parallel,
         after_block=after,

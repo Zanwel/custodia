@@ -809,6 +809,14 @@ def reuse_order(p, t):
     )
 
 
+NETWORK = (
+    "Tienes Internet mediante un proxy HTTP y HTTPS hacia destinos públicos, y la herramienta Context7 "
+    "con documentación actual de bibliotecas: consúltala antes de usar una API que no domines. "
+    "No hay acceso al equipo anfitrión ni a su red local."
+)
+OFFLINE = "No hay acceso a Internet."
+
+
 def brief(p, t, online, memory="", context="", display=False, vision=False):
     phase = t["phase"]
     watch = p.get("mode") == "watch"
@@ -844,12 +852,10 @@ def brief(p, t, online, memory="", context="", display=False, vision=False):
             "corrige fallos y deja los archivos listos para revisión."
         )
     network = (
-        "Tienes Internet mediante un proxy HTTP y HTTPS hacia destinos públicos, y la herramienta Context7 "
-        "con documentación actual de bibliotecas: consúltala antes de usar una API que no domines. "
-        "No hay acceso al equipo anfitrión ni a su red local. La comprobación de Custodia se ejecuta sin "
+        NETWORK + " La comprobación de Custodia se ejecuta sin "
         "Internet: deja en /work las dependencias que necesiten las pruebas."
         if online
-        else "No hay acceso a Internet."
+        else OFFLINE
     )
     visual = ""
     if phase == "QA" and (t.get("visual") or (t.get("audit") and display and vision)):
@@ -929,7 +935,7 @@ QA_LIMIT_GUIDANCE = (
 )
 
 
-def nudge(p, t, kind, note):
+def nudge(p, t, kind, note, online=True):
     """Mensaje para continuar la misma sesión de OpenCode, con su contexto intacto."""
     repeat = ""
     if t.get("same", 0) >= 2:
@@ -941,9 +947,11 @@ def nudge(p, t, kind, note):
             instruction = ("La sesión terminó sin un recibo válido. {note} "
                            "Ejecuta la comprobación en esta continuación antes de emitir OK. Completa la revisión.")
         verdict = QA_TASK_VERDICT + " " + QA_METHOD + "\n"
+    # La sesión pudo empezar cuando aún se podía desactivar la red.
+    network = "Tienes Internet mediante un proxy y la herramienta Context7.\n" if online else ""
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {instruction.format(note=stream.clean(note, 1800))}{repeat}
-{verdict}{reuse_order(p, t)}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
+{verdict}{network}{reuse_order(p, t)}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
 
 
 def receipt_prompt(t, outcome):
@@ -2104,13 +2112,14 @@ class Office:
                 and evidence.get("delivery") == self.delivery_identity(p, t)
                 and not git(work, "status", "--porcelain")):
             repair = evidence["outcome"]
+        online = conf.get("internet", True)
         context = (spec.context(work, t, dedupe=ordinary_review(p, t))
                    if p["mode"] == "spec" and not session else "")
         prompt = (
             nudge(p, t, "QA_LIMIT" if guidance else t.get("reason", "SILENT"),
-                  QA_LIMIT_GUIDANCE if guidance else t.get("note", ""))
+                  QA_LIMIT_GUIDANCE if guidance else t.get("note", ""), online)
             if session
-            else brief(p, dict(t, note="") if guidance else t, conf.get("internet"), self.memory(p, t, work),
+            else brief(p, dict(t, note="") if guidance else t, online, self.memory(p, t, work),
                        context, p.get("display"), conf.get("vision"))
         )
         if guidance and not session:
@@ -2530,8 +2539,9 @@ class Office:
             out = agents.run(agent, work, path, prompt, self.stopper(p), self.agent(p, agent), session, images=agent == "codex")
         else:
             running = self.busy[p["id"]]
+            network = NETWORK if running["conf"].get("internet", True) else OFFLINE
             out = sandbox.invoke(
-                work, path, running["conf"], prompt + "\n\n" + receipt("DOCS"), "DOCS", self.stopper(p),
+                work, path, running["conf"], prompt + "\n\n" + network + "\n" + receipt("DOCS"), "DOCS", self.stopper(p),
                 self.agent(p, "docs"), self.agent(p, "cache"), session, False,
                 self.meter, running["activity"],
             )

@@ -38,13 +38,14 @@ Los comandos de Git de Custodia sobre los proyectos usan un entorno propio y cer
 | `output` | `32768` en los valores predeterminados. Sin valor, el menor entre 32768 y un cuarto de la ventana | Salida máxima en tokens |
 | `reasoning_policy` | `configured` | `configured` o `adaptive`. Consulta [Razonamiento](../architecture/reasoning.md) |
 | `reasoning_effort` | `auto` | Nivel convencional de razonamiento |
-| `internet` | `true` | Proxy, Context7 y `webfetch` para OpenCode. Consulta [Entorno de los agentes](agent-environment.md#elegir-qué-puede-salir-del-equipo) |
 | `vision` | `false` | Permite imágenes al modelo |
 | `parallel` | `1` | Proyectos locales simultáneos, de 1 a 4. Consulta [Cola](../architecture/scheduling-and-concurrency.md) |
 | `after_block` | `next` | `next` sigue con el siguiente proyecto. `stop` pausa los demás |
 | `escalate` | Vacío | `claude` o `codex` activan el supervisor de escalado. Consulta [Vigilancia y recuperación](../architecture/recovery.md#recuperación) |
 
-Valores calculados que no se guardan: `rotate` (el 90 % de la ventana, umbral del relevo), `source` (`servidor`, `perfil de OpenCode`, `personalizada` o `predeterminada`) y `reasoning_levels` (niveles del perfil de OpenCode). Si `motor.json` no se puede interpretar, Custodia usa los valores predeterminados de la tabla y conserva las políticas guardadas que siguen siendo válidas (`internet`, `parallel`, `after_block` y `escalate`). El panel muestra `predeterminada` como origen.
+Valores calculados que no se guardan: `rotate` (el 90 % de la ventana, umbral del relevo), `source` (`servidor`, `perfil de OpenCode`, `personalizada` o `predeterminada`) y `reasoning_levels` (niveles del perfil de OpenCode). Si `motor.json` no se puede interpretar, Custodia usa los valores predeterminados de la tabla y conserva las políticas guardadas que siguen siendo válidas (`parallel`, `after_block` y `escalate`). El panel muestra `predeterminada` como origen.
+
+Un campo `internet` guardado por una versión anterior se ignora y desaparece al guardar la configuración: las sesiones locales [siempre tienen salida por el proxy](agent-environment.md#elegir-qué-puede-salir-del-equipo).
 
 ## Archivos de configuración ajenos
 

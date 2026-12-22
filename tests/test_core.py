@@ -196,9 +196,26 @@ class ModelLimits(unittest.TestCase):
         office.change(dict(old, action="configure", window="65536", output="12288", parallel="2", after_block="stop"))
         conf = settings()
         self.assertEqual((conf["output"], conf["parallel"], conf["after_block"]), (12288, 2, "stop"))
-        office.change(dict(action="configure", auto="1", internet="0", **{k: DEFAULT[k] for k in ("model", "endpoint", "window")}))
-        self.assertTrue(settings()["auto"])
-        self.assertFalse(settings()["internet"])
+        office.change(dict(action="configure", auto="1", parallel="3", **{k: DEFAULT[k] for k in ("model", "endpoint", "window")}))
+        self.assertEqual((settings()["auto"], settings()["parallel"]), (True, 3))
+
+    def test_internet_cannot_be_disabled(self):
+        """SPEC-027: ni un ajuste guardado ni la API quitan la red al modelo local."""
+        saved = self.root / "motor.json"
+        manual = dict(model="local/otro", endpoint=DEFAULT["endpoint"], window=32768)
+        for old in (dict(manual, internet=False), dict(auto=True, internet=False), dict(internet="0", parallel=2)):
+            with self.subTest(old=old):
+                saved.write_text(json.dumps(old))
+                conf = settings()
+                self.assertNotIn("internet", conf)
+                actions = {(r["action"], r["effect"]) for r in sandbox.profile(conf)["permissions"]}
+                self.assertLessEqual({("webfetch", "allow"), ("context7_*", "allow")}, actions)
+        office = Office(self.root, self.root)
+        for value in ("0", False, "1", None):
+            office.change(dict(action="configure", auto="1", parallel="2", internet=value))
+            self.assertNotIn("internet", office.conf)
+            self.assertNotIn("internet", json.loads(saved.read_text()))
+        self.assertNotIn("internet", office.snapshot()["config"])
 
     def test_auto_reasoning_from_disabled_model_fields(self):
         variants = [dict(id="suave", body=dict(reasoning_effort="low", secret="privado")),
@@ -211,9 +228,8 @@ class ModelLimits(unittest.TestCase):
         self.assertEqual(office.conf["reasoning_levels"], ["off", "low"])
         self.assertEqual(office.conf["reasoning_effort"], "auto")
         # FormData omite todos los campos del fieldset deshabilitado.
-        office.change(dict(action="configure", auto="1", reasoning_effort="off", internet="0"))
+        office.change(dict(action="configure", auto="1", reasoning_effort="off"))
         self.assertEqual(settings()["reasoning_effort"], "off")
-        self.assertFalse(settings()["internet"])
         self.assertNotIn("privado", (self.root / "motor.json").read_text())
         self.assertNotIn("privado", json.dumps(providers.discover(False)))
         for value in ("high", "inventado", {}, True, None):

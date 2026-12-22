@@ -183,7 +183,6 @@ Guarda la configuración del motor y de la cola en `motor.json`. Los campos que 
 | `output` | Salida máxima, de 1 a la ventana menos 1. Sin valor, el menor entre 32768 y un cuarto de la ventana |
 | `reasoning_policy` | `configured` o `adaptive` |
 | `reasoning_effort` | `auto` o uno de `off`, `none`, `minimal`, `low`, `medium`, `high`, `xhigh`. Si el perfil del modelo declara niveles y el elegido no figura en ellos, se rechaza. En la política adaptativa pasa a `auto` |
-| `internet` | Booleano. Permite el proxy, Context7 y `webfetch` para OpenCode |
 | `vision` | Booleano |
 | `parallel` | Proyectos locales simultáneos, de 1 a 4 |
 | `after_block` | `next` (seguir con el siguiente proyecto) o `stop` (pausar los demás) |

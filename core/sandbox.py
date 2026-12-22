@@ -344,7 +344,8 @@ def profile(conf):
         dict(action=key, resource="*", effect="allow")
         for key in ("read", "edit", "write", "glob", "grep", "shell")
     ]
-    online = conf.get("internet", False)
+    # El modelo local siempre sale por el proxy. Solo las pruebas aportan internet=False en memoria.
+    online = conf.get("internet", True)
     if online:
         permissions += [
             dict(action="webfetch", resource="*", effect="allow"),
@@ -933,7 +934,7 @@ def invoke(
         if activity.turn and activity.turn.enabled:
             stack.callback(lambda: setattr(activity.turn, "tools", reply.tools))
         relay = stack.enter_context(gateway(temp, conf, meter, activity, stop))
-        if conf.get("internet"):
+        if conf.get("internet", True):
             stack.enter_context(net.services(relay, log.with_suffix(".net.log"), context7_secret()))
         try:
             run(isolated(work, temp, args, conf, home, cache, True, display), log, stop, reply, activity=activity)

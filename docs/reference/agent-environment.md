@@ -6,13 +6,13 @@ Cada sesión de OpenCode, Claude Code o Codex y cada comprobación independiente
 
 | Trabajo | Dónde se realiza la inferencia | Acceso a Internet |
 | --- | --- | --- |
-| Documentación con OpenCode, desarrollo, correcciones y QA | Motor local configurado en Custodia | El ajuste **Internet y Context7 para OpenCode** permite o desactiva el proxy, Context7 y `webfetch` para estas sesiones |
-| Documentación o escalado con Claude Code o Codex | Servicio del proveedor elegido | Custodia habilita el proxy para estas sesiones incluso si desactivas Internet para OpenCode. Pueden enviar datos del proyecto y consumir cuota |
+| Documentación con OpenCode, desarrollo, correcciones y QA | Motor local configurado en Custodia | Siempre disponen del proxy, Context7 y `webfetch`. No se puede desactivar |
+| Documentación o escalado con Claude Code o Codex | Servicio del proveedor elegido | Siempre disponen del proxy. Pueden enviar datos del proyecto y consumir cuota |
 | Comando de comprobación independiente | Sin inferencia | Sin puente de red, proxy ni acceso al motor |
 
-Si quieres **trabajar sin servicios externos durante las sesiones**, elige OpenCode para documentar, desactiva **Internet y Context7 para OpenCode** y deja **Supervisor de escalado** desactivado. Guarda los ajustes antes de iniciar el trabajo y revisa que no haya documentación de nube pendiente. Prepara de antemano las dependencias necesarias.
+Si quieres que **la inferencia sea solo local**, elige OpenCode para documentar y deja **Supervisor de escalado** desactivado. Guarda los ajustes antes de iniciar el trabajo y revisa que no haya documentación de nube pendiente. El modelo local seguirá pudiendo consultar sitios públicos durante sus sesiones.
 
-El proxy limita los destinos de las conexiones. Un agente con salida a Internet puede enviar texto del proyecto a un sitio público. Antes de trabajar, revisa los archivos que estarán disponibles, incluidos los ignorados por Git. Custodia rechaza determinados nombres de archivo del índice antes de guardar commits, como `.env` o las extensiones `.pem` y `.key`. Este control por nombre puede pasar por alto secretos en otros archivos o en los registros. Los checkpoints de Custodia son commits locales. El supervisor no ejecuta un push al guardarlos.
+El proxy limita los destinos de las conexiones. Todos los agentes, incluido el modelo local, pueden enviar texto del proyecto a un sitio público. Antes de trabajar, revisa los archivos que estarán disponibles, incluidos los ignorados por Git. Custodia rechaza determinados nombres de archivo del índice antes de guardar commits, como `.env` o las extensiones `.pem` y `.key`. Este control por nombre puede pasar por alto secretos en otros archivos o en los registros. Los checkpoints de Custodia son commits locales. El supervisor no ejecuta un push al guardarlos.
 
 ## Qué ve el agente
 
@@ -55,7 +55,7 @@ El puente de `core/bridge.py` conecta puertos de loopback internos con los servi
 
 El proxy resuelve cada nombre y comprueba las direcciones devueltas antes de conectar. Rechaza destinos como loopback y redes privadas. Los programas que usan el proxy reciben `HTTP_PROXY`, `HTTPS_PROXY` y sus equivalentes en minúsculas. Custodia también define `NODE_USE_ENV_PROXY=1`. Las conexiones directas al exterior, como Git por SSH, carecen de ruta. Los destinos del proxy se registran en `runs/<id>/<sesión>.net.log` dentro del directorio de datos.
 
-Cuando está habilitado, OpenCode recibe Context7 en `http://127.0.0.1:18533/mcp`. Custodia reenvía las peticiones a `https://mcp.context7.com/mcp` y añade las cabeceras desde el supervisor. Usa `CONTEXT7_API_KEY` del proceso o las cabeceras de Context7 del perfil de OpenCode. Sin clave, el acceso es anónimo y puede tener límites de uso. Al instalar o iniciar el servicio desde la terminal, Custodia puede importar la variable al gestor de systemd del usuario. La configuración que ya tenga un agente de nube para sus propias herramientas es independiente.
+OpenCode recibe Context7 en `http://127.0.0.1:18533/mcp`. Custodia reenvía las peticiones a `https://mcp.context7.com/mcp` y añade las cabeceras desde el supervisor. Usa `CONTEXT7_API_KEY` del proceso o las cabeceras de Context7 del perfil de OpenCode. Sin clave, el acceso es anónimo y puede tener límites de uso. Al instalar o iniciar el servicio desde la terminal, Custodia puede importar la variable al gestor de systemd del usuario. La configuración que ya tenga un agente de nube para sus propias herramientas es independiente.
 
 En las sesiones de OpenCode, el perfil autoriza lectura, edición, búsqueda de archivos y shell. Restringe las preguntas al usuario, los subagentes, `websearch`, Code Mode y el acceso de `read`, `write`, `edit`, `grep` y `glob` fuera de `/work`. El encargo recuerda ese límite y pide llamar a cada herramienta con el nombre exacto con que se anuncia. La comprobación independiente ejecuta el comando mediante `/bin/bash -euo pipefail -c` en una copia separada, sin el puente del agente. Las dependencias deben estar disponibles localmente.
 

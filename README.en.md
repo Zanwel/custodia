@@ -30,7 +30,7 @@ cd custodia
 
 1. Open the [local dashboard](http://127.0.0.1:4317). Click **Español** in the sidebar to switch to English. Leave the terminal open.
 2. Go to **Settings → Local inference** and click **Detect models**. Choose your model, check the context window, output limit and reasoning level, then save.
-3. To keep work offline, disable **Internet and Context7 for OpenCode**, leave the escalation supervisor off and save the settings. Use OpenCode to generate documentation.
+3. To run inference only on your machine, leave the escalation supervisor off and use OpenCode to generate documentation. The local model always has Internet access and Context7 through the proxy.
 
 Detection checks the OpenCode profile and the usual ports for NInfer, llama.cpp, Ollama, LM Studio and vLLM. Reasoning options and telemetry depend on the server. The [service guide](docs/operations/service-management.md#instalación-y-servicio) covers systemd and custom ports. The detailed guides are in Spanish.
 
@@ -90,7 +90,7 @@ The dashboard listens on `127.0.0.1`. Keep access local. **Claude Code and Codex
 
 - The agent works in `/work` and has a dedicated home directory for each project and role. Git metadata in `.git` is read-only. Custodia makes the commits.
 - For Claude Code and Codex, selected configuration files are mounted read-only. Agents can refresh your account credentials.
-- **Internet and Context7 for OpenCode** controls outbound access for local sessions. Claude Code and Codex use their own proxy access even when this option is off.
+- All agents reach the Internet through the proxy, including the local model, and this access cannot be turned off. Independent checks have no network.
 - The proxy restricts destinations and allows content to be sent to public sites. Keep secrets out of the project, including files ignored by Git. Logs may also contain sensitive information.
 
 See [Agent environment](docs/reference/agent-environment.md) for permissions, network access and isolation limits.
@@ -104,7 +104,7 @@ See [Agent environment](docs/reference/agent-environment.md) for permissions, ne
 - **Telemetry** shows engine history, active sessions, usage and average and peak speeds by project. A dash indicates a missing measurement.
 - **Activity → Errors** lets you locate a failure by project and time. See [local logs](docs/guides/troubleshooting.md#diagnóstico) for details.
 - **Settings → Local inference → Reasoning** applies when starting or resuming a local session. With **Engine default**, Custodia leaves the request’s reasoning settings unchanged. Supported levels depend on the model and server.
-- **Settings** also controls Internet access for OpenCode, concurrent projects, the policy for blocked projects and the escalation supervisor.
+- **Settings** also controls concurrent projects, the policy for blocked projects and the escalation supervisor.
 
 ### Adaptive reasoning
 
