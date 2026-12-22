@@ -106,3 +106,49 @@ Sin hallazgos CRITICAL ni HIGH. R2-01 afecta a una garantía de verificación in
 El diseño no está implementado: los hallazgos se basan en los artefactos y en el código actual, igual que en la ronda 1. No se midió la eficacia del encargo con agentes reales ni se consumieron cuotas. No bloquea.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-22
+
+- Especificación: SPEC-028
+- Alcance: spec.md, plan.md, data-model.md, tasks.md, analysis.md y checklists/
+- Fecha: 2026-12-22
+- Revisor: Claude Code, subagente con contexto nuevo (el mismo de las rondas 1 y 2)
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: specs/028-creacion-guiada/ (spec, plan, data-model, tasks, analysis, checklists/requirements)
+- Commit revisado: 46e34b576f2a
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | Commit correcto y árbol limpio antes de añadir esta ronda |
+| `git diff e34f6d51 46e34b57` | Solo cambian spec, plan, data-model, analysis y el informe. Código y pruebas sin cambios desde la ronda 1, así que no se repite la suite |
+| `python3 -m unittest tests.test_docs` | 56 pruebas correctas |
+| Recorrido de `discard` en `plan.md` con un corte antes y después del commit de cancelación | Al repetirlo se completa en los dos casos, y el borrador sigue en `git stash` o en el historial |
+
+### Estado de los hallazgos de la ronda 2
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R2-01 | Corregido | La regla se aplica a todo el manifiesto, `base.marked` fija las marcas previas, plan y modelo de datos coinciden en qué se adopta y AC-012 lo prueba en los tres tipos de proyecto. Con ello queda corregido R1-05 |
+| R2-02 | Corregido | `discard` admite su commit de cancelación, compara árboles y AC-006 prueba la repetición. Con ello queda cerrado R1-04 |
+| R2-03 | Corregido | FR-003 y AC-003 recogen el escalado pendiente |
+
+Los demás hallazgos de la ronda 1 siguen corregidos.
+
+### Hallazgos
+
+Las ubicaciones son de `specs/028-creacion-guiada/`.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `spec.md:106`, AC-012 en `spec.md` | SPEC-028-FR-012, FR-021 | La tabla comprueba en todo el manifiesto «Trabajo dado por hecho» y «Sustitución incorrecta», pero AC-012 solo exceptúa la primera al decir que el plan previo no produce problemas. Una tarea previa pendiente que cite un requisito sustituido debe rechazarse según la tabla y FR-021 | Aceptable como deuda: la tabla y FR-021 son inequívocos y la prueba de T001 debe seguirlos. Añadir la segunda excepción a AC-012 cuando se revise |
+| R3-02 | LOW | `plan.md`, apartados 2 a 4 | SPEC-028-FR-010, FR-020 | Si un plan manual tiene además en el repositorio un manifiesto válido, el encargo pide a la vez conservar los identificadores del manifiesto (`base`) y no reutilizar los del plan manual (`plan`). Ambos suelen empezar en T001 y la contradicción agotaría los intentos | Aceptable como deuda por ser un caso estrecho: fijar en T001 que `plan` no reserva los identificadores que ya son del manifiesto, o ignorar el manifiesto al ampliar un plan manual |
+
+Sin hallazgos CRITICAL, HIGH ni MEDIUM. Los dos LOW se aceptan como deuda técnica: no afectan a la aceptación y pueden resolverse al implementar T001 y T002.
+
+### Limitaciones
+
+El diseño no está implementado: la revisión se basa en los artefactos y en el código actual. No se midió la eficacia del encargo con agentes reales ni se consumieron cuotas. No bloquea.
+
+- Veredicto: APPROVED
