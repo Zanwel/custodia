@@ -64,7 +64,7 @@ T001 → T002 → T003 → T004 → T005. T003 usa la API de T002 y T004 describ
 
 ### [ ] T005 — Hallazgos de la auditoría final
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-028-FR-018, SPEC-028-FR-020, SPEC-028-NFR-003
 - Criterios asociados: SPEC-028-AC-018, SPEC-028-AC-026
 - Dependencias: T004
@@ -73,5 +73,5 @@ T001 → T002 → T003 → T004 → T005. T003 usa la API de T002 y T004 describ
 - Aceptación: las tres sondas de la [auditoría](reviews/final-review.md) dan el resultado correcto.
 - Validación: `./custodia test`, `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_creation.py` y `PYTHONPATH=. python3 tests/panel_reasoning.py`, estas dos con Playwright en `NODE_PATH`.
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: 16753f1
 - QA: pendiente
