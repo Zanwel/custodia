@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 3.2.1 · 2026-12-22
+
+- Incremento: PATCH
+- Especificaciones: SPEC-030
+
+- [SPEC-030](specs/030-versiones-agrupadas/spec.md) agrupa en una versión las especificaciones que aún no se han publicado. `e5f3394` define cuándo comparten versión, sección del registro y release, y la suite acepta incrementos distintos en una sección si declara el mayor. `2c37c10` cambia el nombre de la copia histórica de las instrucciones de agentes en `borradores/`, para que ninguna herramienta la cargue como vigente, y actualiza las de SPEC-001. No cambia el comportamiento del supervisor ni del panel.
+
 ## 3.2.0 · 2026-12-22
 
 - Incremento: MINOR
