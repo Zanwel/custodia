@@ -1564,7 +1564,7 @@ class Office:
         """Importa la documentación terminada. Si falla, el proyecto queda como estaba."""
         doc = p["doc"]
         work = self.path(p)
-        before = {k: copy.deepcopy(p[k]) for k in ("mode", "tasks", "history", "retired", "status") if k in p}
+        before = {k: copy.deepcopy(p[k]) for k in ("mode", "tasks", "history", "retired", "status", "begun") if k in p}
         try:
             if p["mode"] != "spec":
                 done = [dict(id=t["id"], title=t["title"]) for t in p["tasks"] if t["status"] == "done"]
@@ -1583,6 +1583,8 @@ class Office:
             p["status"] = "paused"
         m = spec.validate(work)[2]
         doc.pop("previous", None)
+        # El plan recién documentado espera la autorización del usuario.
+        p.pop("begun", None)
         doc.update(
             summary={k: len(m.get(k) or []) for k in ("requirements", "decisions", "milestones", "tasks")},
             assumptions=authoring.assumptions(work)[:4000],
@@ -1818,7 +1820,7 @@ class Office:
                         if t.pop("dirty", None):
                             t["note"] = ""
                     t.update(status="pending", failures=0, stalls=0, retries=0, same=0, rounds=0, retry=0, qa=0)
-            p.update(status="queued", pause=False)
+            p.update(status="queued", pause=False, begun=True)
             record(p, "queue", "Proyecto en cola")
         elif (action == "pause" and status in ("queued", "running")) or (action == "abort" and status == "running"):
             if p["id"] in self.busy:

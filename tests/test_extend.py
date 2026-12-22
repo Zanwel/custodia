@@ -245,6 +245,24 @@ class Extend(Phase):
         self.assertEqual((p["stage"], p["status"]), ("build", "paused"))
         self.assertNotIn("previous", p["doc"])
 
+    def test_a_new_plan_waits_for_the_user(self):
+        """`begun` distingue Reanudar de Poner en cola: solo cuenta la autorización del plan actual."""
+        pid = self.spec_project()
+        self.assertNotIn("begun", self.item(pid))
+        self.o.change(dict(action="resume", id=pid))
+        self.assertTrue(self.item(pid)["begun"])
+        self.o.change(dict(action="pause", id=pid))
+        self.assertTrue(self.o.snapshot()["projects"][0]["begun"])
+        self.extend(pid)
+        self.author(pid, ("OK", None))
+        self.assertTrue(self.item(pid)["begun"], "una documentación rechazada no cambia el plan")
+        self.o.change(dict(action="discard", id=pid))
+        self.assertTrue(self.item(pid)["begun"])
+        self.extend(pid)
+        self.author(pid, ("OK", self.add_feature), ("OK", None))
+        self.assertEqual((self.item(pid)["stage"], self.item(pid)["status"]), ("build", "paused"))
+        self.assertNotIn("begun", self.item(pid))
+
     def test_finished_project_goes_back_to_work(self):
         pid = self.spec_project(done=("T001", "T002", "T003", "AUDIT"))
         self.item(pid)["status"] = "done"

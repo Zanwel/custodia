@@ -14,7 +14,7 @@ La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el 
 
 | Fragmento | Función | Contenido |
 | --- | --- | --- |
-| `#home` | `home()` | Resumen: proyecto activo, motor local, cola y eventos recientes |
+| `#home` | `home()` | Resumen: avisos, proyecto en pantalla con su control, motor local, cola y eventos recientes |
 | `#folder` | `rows()` | Lista de todos los proyectos |
 | `#detail/<id>` | `detail()` | Plan de trabajo, tareas, controles, estadísticas, último checkpoint y comando de validación |
 | `#queue` | `queue()` | Orden de la cola, reintentos y botones para subir, bajar o dar prioridad |
@@ -22,6 +22,26 @@ La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el 
 | `#pulse` | `timeline()` | Registro de eventos, con filtro de errores |
 | `#gear` | `settings()` | Motor local, razonamiento, carriles y supervisor de escalado |
 | `#help` | `help()` | Guía de uso |
+
+### Proyecto en pantalla
+
+`onScreen()` decide qué proyecto muestra Resumen, en este orden: el elegido en **En pantalla**, que se guarda en `custodia.home` del navegador; el último sobre el que se actuó desde la tarjeta, hasta recargar; y el que tiene actividad. El selector está en la cabecera, que se compara aparte de la vista, así que no detiene el refresco.
+
+`mainAction(p)` devuelve la acción de control que corresponde al estado, con la misma etiqueta en Resumen, la ficha y la cola.
+
+| Estado | Acción |
+| --- | --- |
+| En cola o en ejecución | **Pausar** |
+| En pausa, si el usuario ya puso en cola el plan actual | **Reanudar** |
+| En pausa, si no lo hizo, o completado con tareas nuevas | **Poner en cola** |
+| Bloqueado | **Reintentar** |
+| Documentación en curso, en borrador o fallida | **Detener**, **Documentar** o **Volver a documentar** |
+| Supervisor externo | **Lanzar supervisor** o **Detener supervisor** |
+| Pausándose, deteniéndose o completado | Ninguna |
+
+`alerts()` muestra un aviso por cada proyecto bloqueado, por cada documentación fallida y por el motor sin conexión si algún trabajo en cola lo necesita.
+
+### Seguimiento
 
 En un proyecto manual o SDD, **Seguimiento** muestra el periodo de productividad, las aprobaciones y su coste, la cobertura de tokens global y de QA y los tiempos por fase. El desglose dentro del agente se muestra cuando todos los turnos de esa fase tienen medición completa. Un guion indica una base insuficiente para el dato. La vista usa los cierres publicados en la [API de estado](../reference/api.md#get-apistate).
 

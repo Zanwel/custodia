@@ -17,6 +17,12 @@ Por defecto, la raíz de proyectos es la carpeta superior a Custodia. `CUSTODIA_
 
 El campo `doc` de cada proyecto guarda el agente, la petición y el estado de la documentación. Durante una ampliación incluye el plan previo (`base` o `plan`) y lo necesario para cancelarla (`previous`). Al importar se retira `previous` y se añaden los recuentos y los supuestos. `milestones` guarda los hitos del plan importado, `history`, las tareas completadas de un plan manual sustituido, y `retired`, todos sus identificadores, que las ampliaciones posteriores no pueden reutilizar. Todos son opcionales, así que las fichas de versiones anteriores siguen siendo válidas. El [modelo de datos](../../specs/028-creacion-guiada/data-model.md) detalla los campos.
 
+## Control y velocidades
+
+`begun` indica que el usuario ha puesto en cola el plan actual. Se activa con la acción `resume` y se retira al importar documentación nueva. El panel lo usa para distinguir **Reanudar** de **Poner en cola**. Sin ese campo, un proyecto con sesiones de desarrollo se considera empezado, salvo que su plan venga de una ampliación.
+
+`stats.inference` guarda las peticiones, los tokens en caché y, para `prefill` y `decode`, el recuento, la suma y el pico de las velocidades, con los tokens (`tokens`) y milisegundos (`ms`) de cómputo que permiten la media ponderada. Los dos últimos faltan en los datos anteriores a la versión 3.2.0.
+
 ## Productividad
 
 El primer cierre de una tarea ordinaria de un plan manual o SDD inicia el periodo de medición del proyecto. Cada cierre guarda en `stats.productivity` el tiempo activo, los intentos y la cobertura de uso por fase. Se cuentan los turnos fallidos y las interrupciones cuyo cierre llega a guardarse. Al aprobar en QA se añade el peso de la tarea. Los acumulados siguen disponibles al rotar el historial o retirar tareas del plan.

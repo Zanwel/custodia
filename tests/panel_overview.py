@@ -7,9 +7,9 @@ from pathlib import Path
 
 from test_core import sample
 
-from core.common import DEFAULT
+from core.common import DEFAULT, now
 from core.httpd import LocalServer
-from core.office import Office
+from core.office import Office, blank_task
 
 
 class Stage(Office):
@@ -19,11 +19,65 @@ class Stage(Office):
         if data["action"] != "simular":
             return super().change(data)
         with self.mu:
-            return getattr(self, "set_" + data.pop("caso"))(**{k: v for k, v in data.items() if k != "action"})
+            return getattr(self, "set_" + data["caso"])(**{k: v for k, v in data.items() if k not in ("action", "caso")})
 
     def set_agent(self, name, installed, session):
         self.deps[name] = installed
         self.clouds[name] = installed and session
+
+    extra = ()
+
+    def snapshot(self):
+        data = super().snapshot()
+        data["projects"] += self.extra
+        return data
+
+    def set_engine(self, ok):
+        self.engine = dict(ok=ok, detail="Sin respuesta")
+
+    def set_project(self, name, doc=None, tasks=None, begun=None, sessions=0, **changes):
+        """Deja un proyecto en el estado indicado. Las tareas se dan como lista de estados."""
+        p = next((x for x in self.items if x["name"] == name), None)
+        if p is None:
+            p = self.blank({}, name, self.root / f"p{len(self.items)}", "plan")
+            p["head"] = ""
+            self.items.append(p)
+        p.pop("begun", None)
+        if begun is not None:
+            p["begun"] = begun
+        p["stats"]["sessions"] = sessions
+        if tasks is not None:
+            p["tasks"] = [blank_task(f"T{i:03}", f"Tarea {i} de <b>{name}</b>", "Listo", status=s, phase="DEV")
+                          for i, s in enumerate(tasks, 1)]
+        if doc is not None:
+            p["doc"] = dict(p.get("doc") or {}, agent="claude", errors=[], **doc)
+        p.update(dict(status="paused", stage="build", updated=now()), **changes)
+        return p["id"]
+
+    def set_external(self, status):
+        self.extra = [dict(id="ext-fuera", name="Fuera", path="fuera", external=True, status=status, head="", active=None,
+                           events=[], goal="", created=0, updated=0,
+                           tasks=[dict(id="T1", title="Una", accept="", phase="DEV", status="pending", note="")])]
+
+    def set_remove(self, name):
+        self.items = [p for p in self.items if p["name"] != name]
+        self.extra = ()
+
+    def set_speed(self, live=None, **engine):
+        """Fija la respuesta de telemetría. Las velocidades se miden en tests/test_speed.py."""
+        base = dict(source="metrics", flight=0, streaming=False, peak={}, avg={}, tokens={}, busy_s={}, history=[])
+        self.fake = {**base, **engine} if engine else None
+        self.busy.clear()
+        if live:
+            p = next(x for x in self.items if x["name"] == live["name"])
+            self.busy[p["id"]] = dict(lane="local", kind="task", task="T001", phase="DEV", since=1, activity=None, stop=threading.Event())
+            self.fake["live"] = [dict(project=p["id"], name=p["name"], lane="local", kind="task", task="T001", phase="DEV", since=1,
+                                       state="generando", speed=live["speed"], tokens_in=0, tokens_out=0, requests=0)]
+
+    fake = None
+
+    def telemetry(self):
+        return {"live": [], **self.fake} if self.fake else super().telemetry()
 
 
 def check(width, language):
@@ -31,6 +85,8 @@ def check(width, language):
         root = Path(name) / "proyectos"
         root.mkdir()
         office = Stage(root, root / ".state", dict(DEFAULT))
+        office.deps["opencode"] = True
+        office.engine = dict(ok=True, detail="Conectado")
         office.change(sample("Manual"))
         with LocalServer(office, 0) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()

@@ -84,7 +84,7 @@ Diagnostic screenshots have a temporary directory. The history for each developm
 | A task is blocked | Independent SDD tasks can proceed. A manual plan waits for the blocked task |
 | Claude Code or Codex hits a documentation quota limit | Custodia schedules a retry. You can switch agents on the project page |
 
-**Pause** closes the connection to the engine and allows the checkpoint to finish. The engine controls when it releases resources. Use **Add to queue** to resume. See [Interruptions and restarts](docs/architecture/recovery.md#interrupciones-y-reinicios) before stopping the service.
+**Pause** closes the connection to the engine and allows the checkpoint to finish. The engine controls when it releases resources. Click **Resume** to continue. See [Interruptions and restarts](docs/architecture/recovery.md#interrupciones-y-reinicios) before stopping the service.
 
 ## Security
 
@@ -99,7 +99,7 @@ See [Agent environment](docs/reference/agent-environment.md) for permissions, ne
 
 ## Panel
 
-- **Overview** shows verified progress, tokens and Prefill and Decode gauges. Click the gauges to open **Telemetry**.
+- **Overview** shows verified progress, tokens and Prefill and Decode gauges for the project on screen, and lets you pause or resume it. **On screen** selects the project. Alerts link to anything blocked. Click the gauges to open **Telemetry**.
 - **Local engine** shows the model, configured reasoning level, provider, context, output limit, image support and active sessions.
 - **Projects** shows progress and speeds. The project page includes the plan, live session, timing, tokens, latest checkpoint and history. For manual and SDD plans, **Tracking** adds productivity, cost per approval and measurement coverage.
 - **Work queue** lets you change order and priority, check retry times and pause projects.

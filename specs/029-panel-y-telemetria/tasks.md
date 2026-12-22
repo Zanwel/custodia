@@ -36,11 +36,11 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 
 ### [ ] T003 — Controlar el proyecto y leer los medidores
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-029-FR-004, SPEC-029-FR-005, SPEC-029-FR-006, SPEC-029-FR-010, SPEC-029-FR-012, SPEC-029-FR-013, SPEC-029-FR-014, SPEC-029-NFR-001
 - Criterios asociados: SPEC-029-AC-004, SPEC-029-AC-005, SPEC-029-AC-006, SPEC-029-AC-010, SPEC-029-AC-012, SPEC-029-AC-013, SPEC-029-AC-014, SPEC-029-AC-020
 - Dependencias: T002
-- Archivos: `core/office.py`, `web/app.js`, `web/style.css`, `tests/test_core.py`, `tests/test_extend.py`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `tests/panel_reasoning.cjs`, `tests/panel_creation.cjs`, `docs/architecture/telemetry.md`, `docs/architecture/frontend.md`, `docs/architecture/state-and-persistence.md`, ambos README
+- Archivos: `core/office.py`, `web/app.js`, `web/style.css`, `tests/test_extend.py`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `docs/architecture/telemetry.md`, `docs/architecture/frontend.md`, `docs/architecture/state-and-persistence.md`, `docs/architecture/recovery.md`, ambos README
 - Implementación: `begun`, `mainAction`, `onScreen`, `alerts` y los medidores de [Panel](plan.md#3-panel).
 - Aceptación: pausar y reanudar desde Resumen, con el proyecto fijo en pantalla.
 - Validación: `./custodia test`, `node --check web/app.js` y los tres recorridos `tests/panel_*.py` con Playwright en `NODE_PATH`.

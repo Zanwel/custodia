@@ -70,7 +70,7 @@ Para apagar NInfer sin dejar trabajo autorizado para el siguiente arranque, sigu
 
 1. Pulsa **Pausar** en Resumen o en la ficha de cada proyecto en ejecución o en cola. También puedes usar `custodia pause ID`. Si se está generando una especificación, pulsa **Detener** en la ficha de documentación.
 2. Espera a que termine **Pausando…** y comprueba **En pausa**. La pasarela cierra la conexión local incluso durante la espera del primer token. El motor decide cuándo libera sus recursos. Custodia deja terminar el guardado del checkpoint. La pausa impide que se lance un escalado pendiente de ese proyecto.
-3. Apaga el motor. Puedes dejar el panel abierto. Al volver, comprueba el estado en **Configuración → Diagnóstico → Comprobar** y usa **Poner en cola** o `custodia queue ID` cuando quieras continuar.
+3. Apaga el motor. Puedes dejar el panel abierto. Al volver, comprueba el estado en **Configuración → Diagnóstico → Comprobar** y usa **Reanudar** o `custodia queue ID` cuando quieras continuar.
 
 **Apagar solo el motor conserva la cola.** Si el motor no responde, el monitor espacia las comprobaciones hasta dos minutos. El trabajo local en cola puede reanudarse solo cuando el motor vuelva a estar disponible. La documentación y el escalado con agentes de nube pueden continuar con NInfer apagado.
 

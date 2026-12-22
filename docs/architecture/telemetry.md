@@ -1,8 +1,8 @@
 # Telemetría
 
-En **Resumen**, los medidores aparecen en la parte inferior de la tarjeta del proyecto, junto al avance y los tokens generados. Prefill mide el procesamiento de la entrada y Decode la generación de la respuesta. Pasa el puntero sobre los medidores para saber si la lectura es en tiempo real o de la última petición. Púlsalos para abrir **Telemetría**. **Motor local** muestra las características del modelo y las sesiones en curso.
+En **Resumen**, los medidores aparecen en la parte inferior de la tarjeta del proyecto, junto al avance y los tokens generados. Prefill mide el procesamiento de la entrada y Decode la generación de la respuesta. Debajo de cada cifra se lee si el modelo está leyendo o escribiendo, o cuánto hace de la última medida, que aparece atenuada. Pulsa los medidores para abrir **Telemetría**. **Motor local** muestra las características del modelo y las sesiones en curso.
 
-**Proyectos**, la ficha del proyecto y la cola muestran las dos velocidades junto al avance de cada sesión local. El panel consulta la telemetría cada segundo y comprueba el identificador de proyecto y el inicio de la sesión. La etiqueta distingue **Tiempo real** de **Última petición**. Un guion indica que falta una medición.
+**Proyectos**, la ficha del proyecto y la cola muestran las dos velocidades junto al avance de cada sesión local. El panel consulta la telemetría cada segundo y comprueba el identificador de proyecto y el inicio de la sesión. Un guion indica que falta una medición.
 
 ## Velocidad del momento
 
@@ -19,15 +19,17 @@ La pasarela pide al servidor los tiempos de cada fragmento y el progreso de la e
 
 ## Medidores
 
-| Medidor | Escala en tok/s | Efecto de fuego desde |
-| --- | ---: | ---: |
-| Prefill | 0–10.000 | 8.000 tok/s |
-| Decode | 0–600 | 480 tok/s |
+| Medidor | Topes de la escala en tok/s | Sin lecturas | Efecto de fuego desde |
+| --- | --- | ---: | ---: |
+| Prefill | 1.000, 2.500, 5.000, 10.000, 20.000 y 50.000 | 10.000 | 8.000 tok/s |
+| Decode | 60, 150, 300, 600, 1.200 y 3.000 | 600 | 480 tok/s |
 
-Cada medidor activa su propio brillo cálido con partículas ascendentes. Con movimiento reducido solo cambia el color. Por encima del máximo se completa el arco y la cifra central sigue mostrando la velocidad medida.
+La escala usa el menor tope cuyo 90 % alcanza la velocidad más alta observada desde que se abrió el panel. No baja mientras no cambien el servidor o el modelo.
+
+Cada medidor activa, solo con una lectura viva, su propio brillo cálido con partículas ascendentes. Con movimiento reducido solo cambia el color. Por encima del máximo se completa el arco y la cifra central sigue mostrando la velocidad medida.
 
 - **Velocidad del motor** muestra la velocidad viva de las sesiones de Custodia. Los contadores de `/metrics` de llama.cpp o NInfer dan los totales y la velocidad de otras aplicaciones cuando Custodia no tiene peticiones abiertas ni terminadas en los últimos 2,5 s. La gráfica deja huecos sin actividad. La media, los picos, los tokens y los tiempos cubren el período medido. Cambiar de puerto o de modelo inicia un período nuevo, incluso al volver al motor anterior. Las peticiones anteriores conservan sus totales en el proyecto de origen. Si el servidor reinicia sus contadores, se reinicia la referencia de `/metrics`.
-- Si falta `/metrics`, el panel calcula medias y picos con las mediciones disponibles de las últimas 50 peticiones. El fuego se apaga a los cinco segundos.
+- Si falta `/metrics`, el panel calcula medias y picos con las mediciones disponibles de las últimas 50 peticiones.
 - **Sesiones activas** muestra fase, tarea, duración y estado. En sesiones locales incluye las velocidades, las peticiones terminadas y los tokens de esa sesión.
 - **Por proyecto** divide los tokens de cada fase entre su tiempo de cómputo y muestra el máximo de las peticiones locales. Los datos guardados antes de la versión 3.2.0 solo permiten la media aritmética, que se mantiene hasta que haya mediciones nuevas. Los fragmentos parciales actualizan los medidores sin añadir muestras a la media. Custodia guarda estos acumulados al cerrar cada sesión. Las sesiones antiguas sin mediciones no se pueden reconstruir.
 

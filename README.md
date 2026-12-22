@@ -84,7 +84,7 @@ Las capturas de diagnóstico disponen de un directorio efímero. El historial de
 | Se bloquea una tarea | En SDD pueden avanzar las tareas independientes. Un plan manual espera a resolver la tarea pendiente |
 | Claude Code o Codex agota su cuota de documentación | Custodia programa otro intento. Puedes cambiar de agente desde la ficha |
 
-**Pausar** cierra la conexión con el motor y deja terminar el guardado. El motor controla cuándo libera los recursos. Para continuar, pulsa **Poner en cola**. Consulta [Interrupciones y reinicios](docs/architecture/recovery.md#interrupciones-y-reinicios) antes de detener el servicio.
+**Pausar** cierra la conexión con el motor y deja terminar el guardado. El motor controla cuándo libera los recursos. Para continuar, pulsa **Reanudar**. Consulta [Interrupciones y reinicios](docs/architecture/recovery.md#interrupciones-y-reinicios) antes de detener el servicio.
 
 ## Seguridad
 
@@ -99,7 +99,7 @@ Consulta [Entorno de los agentes](docs/reference/agent-environment.md) para cono
 
 ## Panel
 
-- **Resumen** reúne el avance verificado, los tokens y los medidores de Prefill y Decode. Pulsa los medidores para abrir **Telemetría**.
+- **Resumen** reúne el avance verificado, los tokens y los medidores de Prefill y Decode del proyecto en pantalla, y permite pausarlo o reanudarlo. **En pantalla** elige el proyecto. Los avisos llevan a lo que está bloqueado. Pulsa los medidores para abrir **Telemetría**.
 - **Motor local** muestra el modelo, el razonamiento configurado, el proveedor, el contexto, la salida máxima, el soporte de imágenes y las sesiones en curso.
 - **Proyectos** muestra el progreso y las velocidades. La ficha incluye el plan, la sesión en vivo, los tiempos, los tokens, el último checkpoint y el historial. En planes manuales y SDD, **Seguimiento** añade la productividad, el coste por aprobación y la cobertura de las mediciones.
 - **Cola de trabajo** permite cambiar el orden y la prioridad, consultar reintentos y pausar proyectos.
