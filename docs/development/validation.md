@@ -379,3 +379,18 @@ Límites de lo verificado:
 - Ni Claude Code ni Codex han ejecutado el encargo nuevo. No se ha medido cuántos intentos necesitan para superar las reglas ni la cuota que consume el repaso.
 - No se ha medido si un modelo local implementa mejor con esta documentación.
 - La búsqueda de expresiones abiertas usa una lista cerrada. Un hueco redactado de otra forma depende del repaso.
+
+## Panel, velocidades y detección de agentes (SPEC-029)
+
+Validación del 2026-12-22 sin inferencia real ni cuota externa.
+
+| Comprobación | Resultado |
+| --- | --- |
+| [Velocidades](../../tests/test_speed.py) | Un servidor simulado envía los eventos que produce el código público de llama.cpp: recuentos y tiempos acumulados, progreso de la entrada con `timings` sin tokens generados y contadores que solo suman la salida al terminar. Se cubren los cambios de ritmo, las peticiones diminutas, los cambios de motor y los servidores que rechazan los campos opcionales |
+| Coste del análisis | Unos 8,5 µs por fragmento, frente a los 2 ms que separan dos tokens a 500 tok/s |
+| [Búsqueda de agentes](../../tests/test_tools.py) | Con el `PATH` de una unidad de systemd antigua, Claude Code 2.1.355 y Codex 0.179.0 responden a `--version` dentro del aislamiento, con un perfil vacío y sin iniciar sesión |
+
+Límites de lo verificado:
+
+- NInfer no se ha probado con `timings_per_token` y `return_progress` juntos. Si ignora el segundo, Prefill se conoce al terminar la lectura de la entrada en lugar de durante ella.
+- Tampoco se ha ejecutado un servidor llama.cpp real: su comportamiento se ha leído en el código.

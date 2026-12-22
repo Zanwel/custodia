@@ -337,12 +337,18 @@ class Meter:
             if stream in self.streams:
                 self.streams.remove(stream)
             self.closed = time.monotonic()
-            self.owned = True
+            # Solo hay que descartar un tramo si ya se leyó el contador en este período.
+            self.owned = bool(self.samples)
+            if stream:
+                stream.speed.finish(stats or {})
             if stats:
                 self.requests.append(dict(stats, at=self.closed))
                 for k in KINDS:
                     if valid_metric(stats.get(k)):
                         self._note(k, stats[k])
+                        if stream and stream.speed.last[k]:
+                            # La entrada terminó de leerse antes que la petición.
+                            self.last[k] = stream.speed.last[k]
                     elif stats.get(k + "_tokens"):
                         self.skipped[k][0] += stats[k + "_tokens"]
                         self.skipped[k][1] += stats[k + "_ms"]
@@ -361,6 +367,7 @@ class Meter:
                 self.flight = 0
                 self.streams.clear()
                 self.closed = None
+                self.owned = False
                 self.last_byte = 0.0
                 self.source = None
                 self.samples.clear()
@@ -452,8 +459,10 @@ class Meter:
             fresh = {k: live[k] is not None for k in KINDS}
             if not self.streams:
                 # Actividad de otra aplicación: el contador se movió hace un momento.
+                # Sin sesiones se muestrea cada tres segundos: la última muestra vale hasta la siguiente.
+                last = self.samples[-1] if self.samples else None
                 for k in KINDS:
-                    fresh[k] = any(now - s["t"] <= SETTLE and s.get("moved", {}).get(k) for s in self.samples)
+                    fresh[k] = any(now - s["t"] <= SETTLE * (1 + (s is last)) and s.get("moved", {}).get(k) for s in self.samples)
             measured = any(self.last.values()) or any(v is not None for v in live.values())
             if measured or self.source:
                 past = {k: self.last[k] or (None, None) for k in KINDS}
@@ -509,11 +518,12 @@ class Meter:
 class Stream:
     """Analiza al vuelo la respuesta SSE de chat/completions: primer token, uso y tiempos."""
 
-    def __init__(self, meter, observe=None, period=None, reasoning=None, *, measure=False, progress=None):
+    def __init__(self, meter, observe=None, period=None, reasoning=None, *, measure=False, progress=None, writing=None):
         self.meter = meter
         self.period = meter.period if meter and period is None else period
         self.observe = observe
         self.progress = progress
+        self.writing = writing
         self.speed = Speed()
         self.speed.begin()
         self.reasoning = reasoning
@@ -567,6 +577,8 @@ class Stream:
                 if self.first is None:
                     self.first = self.latest
                     self.speed.generating()
+                    if self.writing:
+                        self.writing()
             self.usage = event.get("usage") or self.usage
             if event.get("prompt_progress"):
                 # llama.cpp repite aquí los tiempos de una lectura sin terminar.

@@ -184,11 +184,12 @@ class Gateway(http.server.BaseHTTPRequestHandler):
             trace.auxiliary = True
         reading = reasoning.Request(trace) if interactive and trace else None
         measure = bool(data is not None and activity.turn and activity.turn.enabled)
-        probe = (Stream(meter, activity.observe, self.server.period, reading, measure=measure, progress=activity.progress)
+        probe = (Stream(meter, activity.observe, self.server.period, reading, measure=measure, progress=activity.progress,
+                        writing=activity.speed.generating)
                  if data is not None else None)
         if probe and meter:
             meter.begin(probe.period, probe)
-        activity.request(measure)
+        activity.request(measure, reading=probe is not None)
         try:
             with self.answer(data, richer) as response:
                 error_body = bytearray()
@@ -251,13 +252,14 @@ class Activity:
         self.cached = 0
         self.speeds = {}
 
-    def request(self, measure=False):
+    def request(self, measure=False, reading=True):
         with self.mu:
             self.flight += 1
             self.since = time.monotonic()
             self.last_request = self.since
             self.reported = False
-            self.speed.begin()
+            if reading:
+                self.speed.begin()
             if measure and not self.turn.sealed:
                 self.turn.pending += 1
 

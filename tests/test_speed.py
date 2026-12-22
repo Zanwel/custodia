@@ -51,7 +51,8 @@ class Timed(unittest.TestCase):
         self.meter.port = 1
 
     def open(self, activity=None):
-        stream = telemetry.Stream(self.meter, activity and activity.observe, progress=activity and activity.progress)
+        stream = telemetry.Stream(self.meter, activity and activity.observe, progress=activity and activity.progress,
+                                  writing=activity and activity.speed.generating)
         self.meter.begin(stream.period, stream)
         if activity:
             activity.request()
@@ -143,6 +144,7 @@ class Moment(Timed):
         self.assertAlmostEqual(speed["prefill"], 2000)
         self.assertEqual((speed["phase"], speed["streaming"], speed["fresh"]), (None, False, dict(prefill=False, decode=False)))
         self.assertGreater(speed["age"]["prefill"], speed["age"]["decode"])
+        self.assertEqual(self.meter.snapshot()["age"], speed["age"])
 
     def test_only_a_speed_without_counts(self):
         stream = self.open()
@@ -208,15 +210,18 @@ class Small(Timed):
         return json.loads(subprocess.run(["node", "-e", code], check=True, capture_output=True, text=True).stdout)
 
     def test_without_server_timings(self):
-        stream = self.open()
+        activity = sandbox.Activity()
+        stream = self.open(activity)
         self.clock.now += 1
         stream.feed(event(choices=[dict(delta=dict(role="assistant", content=""))]))
+        self.assertEqual((self.meter.snapshot()["phase"], activity.telemetry()["speed"]["phase"]), ("prefill", "prefill"))
         self.clock.now += 3
         for i in range(41):
             stream.feed(event(choices=[dict(delta=dict(content="x"))]))
+            self.assertEqual((self.meter.snapshot()["phase"], activity.telemetry()["speed"]["phase"]), ("decode", "decode"))
             self.clock.now += 0.1 if i < 40 else 5
         stream.feed(event(choices=[], usage=dict(prompt_tokens=9000, completion_tokens=41, prompt_tokens_details=dict(cached_tokens=1000))))
-        stats = self.close(stream)
+        stats = self.close(stream, activity)
         self.assertAlmostEqual(stats["prefill"], 8000 / 4)
         self.assertAlmostEqual(stats["decode"], 40 / 4)
 
@@ -261,11 +266,44 @@ class Counters(Timed):
         snap = self.meter.snapshot()
         self.assertEqual((snap["now"], snap["fresh"]), (dict(prefill=2000, decode=30), dict(prefill=True, decode=True)))
         self.assertEqual(snap["history"][-1][1:], (2000, 30))
-        self.clock.now += 3
+        # Entre dos muestras separadas tres segundos no se apaga; sin movimiento en la siguiente, sí.
+        self.clock.now += 2.9
+        self.assertTrue(self.meter.snapshot()["fresh"]["decode"])
+        self.clock.now += 0.1
         self.sample(1000, 0.5, 90, 3.0)
         snap = self.meter.snapshot()
         self.assertEqual((snap["now"]["decode"], snap["fresh"]["decode"], snap["age"]["decode"]), (30, False, 3.0))
         self.assertEqual(snap["history"][-1][1:], (None, None))
+
+
+    def test_the_engine_changes_after_a_request(self):
+        """Un cambio de motor con peticiones recién terminadas o abiertas no rompe el muestreo."""
+        for first in (True, False):
+            for still_open in (True, False):
+                with self.subTest(first=first, still_open=still_open):
+                    self.setUp()
+                    self.meter.target("http://127.0.0.1:18080/v1", "uno")
+                    if first:
+                        self.sample()
+                    stream = self.open()
+                    self.generate(stream, 50, 1)
+                    if not still_open:
+                        self.close(stream)
+                    self.meter.target("http://127.0.0.1:18081/v1", "dos")
+                    for n in range(4):
+                        self.sample(1000 * n, 0.5 * n, 90 * n, 3.0 * n)
+                        self.assertEqual(self.meter.snapshot()["source"], "metrics")
+                        self.clock.now += 3
+                    if still_open:
+                        self.close(stream)
+                    self.assertAlmostEqual(self.meter.snapshot()["now"]["decode"], 30)
+
+    def test_a_request_that_ends_before_the_first_sample(self):
+        self.close(self.open())
+        for n in range(3):
+            self.sample(1000 * n, 0.5 * n, 90 * n, 3.0 * n)
+            self.clock.now += 3
+        self.assertAlmostEqual(self.meter.snapshot()["now"]["decode"], 30)
 
 
 class Strict(BaseHTTPRequestHandler):
@@ -312,6 +350,17 @@ class Fields(unittest.TestCase):
     def test_any_server_receives_the_fields(self):
         self.assertEqual(self.ask(2)[1], [(True, "low")] * 2)
         self.assertEqual(self.ask(1, stream=False)[1], [(False, "low")])
+
+    def test_listing_models_is_not_reading(self):
+        activity = sandbox.Activity()
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp, sandbox.gateway(Path(tmp), self.conf, self.meter, activity) as relay:
+            with patch.object(activity.speed, "begin") as begin, socket.socket(socket.AF_UNIX) as c:
+                c.connect(str(relay / "local"))
+                c.sendall(b"GET /v1/models HTTP/1.0\r\n\r\n")
+                with c.makefile("rb") as f:
+                    f.read()
+        begin.assert_not_called()
+        self.assertIsNone(activity.telemetry()["speed"])
 
     def test_a_strict_server_is_asked_once(self):
         for code in (400, 422):
