@@ -216,6 +216,8 @@ def validate(work):
             errors.append(f"milestones: identificador repetido: {mid}.")
         else:
             milestones.add(mid)
+            if not isinstance(row.get("title"), str):
+                errors.append(f"{mid} necesita title.")
 
     for a in items(m, "assets"):
         if not isinstance(a, dict) or not _text(a.get("path"), 300):

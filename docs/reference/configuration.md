@@ -32,7 +32,7 @@ Los comandos de Git de Custodia sobre los proyectos usan un entorno propio y cer
 | Campo | Valor predeterminado | Efecto |
 | --- | --- | --- |
 | `auto` | `true` si no hay `motor.json`. `false` si falta el campo en un archivo existente que incluye `model` | Detecta el modelo, el servidor y la ventana en el perfil de OpenCode y en el servidor |
-| `model` | `ninfer/qwen4-35b-a3b` | Modelo con la forma `proveedor/modelo` |
+| `model` | `ninfer/qwen4-35b-a3b` | Modelo con la forma `proveedor/modelo`. El modelo puede contener más barras |
 | `endpoint` | `http://127.0.0.1:18080/v1` | Servidor local de inferencia |
 | `window` | `262144` | Ventana de contexto en tokens. Intervalo de 8192 a 2.000.000 |
 | `output` | `32768` en los valores predeterminados. Sin valor, el menor entre 32768 y un cuarto de la ventana | Salida máxima en tokens |

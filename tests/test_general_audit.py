@@ -1,4 +1,4 @@
-"""Fallos de la auditoría general: reintento, escalado, y política de bloqueo (SPEC-031)."""
+"""Fallos de la auditoría general: reintento, escalado, política de bloqueo y validaciones (SPEC-031)."""
 
 import json
 import unittest
@@ -7,7 +7,7 @@ from unittest.mock import patch
 from test_core import Base, job, repo, write_spec
 
 from core import spec
-from core.common import DEFAULT, Fault, git, lock
+from core.common import DEFAULT, Fault, git, lock, validate
 
 
 class Retry(Base):
@@ -159,6 +159,30 @@ class Stop(Base):
         first, second = self.claim(), self.claim()
         self.done(first, "HALT", "motivo")
         self.assertFalse(self.o.stopper(second).is_set())
+
+
+class Validation(Base):
+    def test_milestone_titles(self):
+        for title, valid in ((None, False), (5, False), ("", True), ("Base", True), ("x" * 300, True)):
+            with self.subTest(title=title):
+                work = self.root / f"plan-{len(list(self.root.iterdir()))}"
+                repo(work)
+                write_spec(work, milestones=[dict(id="M1") | ({} if title is None else dict(title=title))])
+                self.assertEqual([e for e in spec.validate(work)[0] if "M1" in e], [] if valid else ["M1 necesita title."])
+                alta = dict(action="create", name=work.name, mode="spec", location="existing", path=str(work), baseline=True)
+                if valid:
+                    self.o.change(alta)
+                else:
+                    with self.assertRaisesRegex(Fault, "M1 necesita title"):
+                        self.o.change(alta)
+
+    def test_model_identifiers(self):
+        for model in ("vllm/Qwen/Qwen3-30B", "lmstudio/qwen/qwen3@q4_k_m", "ollama/qwen3:30b"):
+            with self.subTest(model=model):
+                self.assertEqual(validate(dict(DEFAULT, model=model))["model"], model)
+        for model in ("modelo", "a/", "/b", "a//b", "a/b/", "a/b c", "a/b#high"):
+            with self.subTest(model=model), self.assertRaises(Fault):
+                validate(dict(DEFAULT, model=model))
 
 
 if __name__ == "__main__":

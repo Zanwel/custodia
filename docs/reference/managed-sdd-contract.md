@@ -92,7 +92,7 @@ Custodia añade **AUDIT** en fase de revisión. Depende de todas las tareas y co
 | --- | --- |
 | Integridad | Versión del contrato, nombre, objetivo y comando del proyecto. Cada Markdown obligatorio debe tener al menos 80 caracteres tras recortar los espacios de los extremos |
 | Requisitos | Lista no vacía con identificadores únicos `RF-###` o `RNF-###`, título, prioridad válida y sección propia en `requirements.md` |
-| Decisiones e hitos | Identificadores como `DEC-001` y `M1` o `M12`. Cada decisión necesita su sección en `architecture.md` |
+| Decisiones e hitos | Identificadores como `DEC-001` y `M1` o `M12`. El título de cada hito es un texto. Cada decisión necesita su sección en `architecture.md` |
 | Recursos y archivos | Rutas relativas dentro del proyecto, sin `..` ni enlaces simbólicos en los campos `assets[].path` y `tasks[].files` |
 | Tareas | De 1 a 400, con identificadores `T###` únicos, título de hasta 200 caracteres, criterios de hasta 700 caracteres cada uno, lista de requisitos, comando efectivo y peso entero de 1 a 8 |
 | Referencias | Cada requisito, decisión, hito y dependencia citada existe. Las dependencias no pueden incluir ciclos ni la propia tarea |

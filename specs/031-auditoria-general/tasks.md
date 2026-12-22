@@ -36,7 +36,7 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 
 ### [ ] T003 — Validar los títulos de los hitos y admitir modelos con varias barras
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-031-FR-006, SPEC-031-FR-009, SPEC-031-NFR-001
 - Criterios asociados: SPEC-031-AC-006, SPEC-031-AC-009, SPEC-031-AC-010
 - Dependencias: T002

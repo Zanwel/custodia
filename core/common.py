@@ -83,7 +83,7 @@ def validate(data):
     from .providers import EFFORTS, local_url
 
     model = str(data.get("model", "")).strip()
-    if not re.fullmatch(r"[a-zA-Z0-9._-]+/[a-zA-Z0-9._:-]+", model):
+    if not re.fullmatch(r"[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._:@-]+)+", model):
         raise Fault("Usa proveedor/modelo.")
     url = local_url(str(data.get("endpoint", "")).rstrip("/"))
     if not url:

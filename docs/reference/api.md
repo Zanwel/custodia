@@ -196,7 +196,7 @@ Guarda la configuración del motor y de la cola en `motor.json`. Los campos que 
 
 | Campo | Regla |
 | --- | --- |
-| `model` | `proveedor/modelo`, con la forma `[a-zA-Z0-9._-]+/[a-zA-Z0-9._:-]+` |
+| `model` | `proveedor/modelo`, con la forma `[a-zA-Z0-9._-]+(/[a-zA-Z0-9._:@-]+)+`. El proveedor termina en la primera barra |
 | `endpoint` | URL de un servidor local (`127.0.0.1`, `localhost` o `[::1]`, con puerto, opcionalmente con `/v1`). Se normaliza a `http://127.0.0.1:PUERTO/v1` |
 | `window` | Ventana de contexto, de 8192 a 2.000.000 de tokens |
 | `output` | Salida máxima, de 1 a la ventana menos 1. Sin valor, el menor entre 32768 y un cuarto de la ventana |
