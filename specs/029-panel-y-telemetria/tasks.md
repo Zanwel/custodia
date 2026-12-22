@@ -50,7 +50,7 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 
 ### [ ] T004 — Rediseñar las vistas
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-029-FR-015, SPEC-029-FR-016, SPEC-029-FR-017, SPEC-029-FR-018, SPEC-029-FR-019, SPEC-029-NFR-001, SPEC-029-NFR-002
 - Criterios asociados: SPEC-029-AC-015, SPEC-029-AC-016, SPEC-029-AC-017, SPEC-029-AC-018, SPEC-029-AC-019, SPEC-029-AC-020
 - Dependencias: T003
@@ -59,5 +59,5 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 - Aceptación: cada fila de la [auditoría](research.md#auditoría-del-panel) está resuelta.
 - Validación: la de T003 y la comprobación de contraste de `tests/panel_overview.cjs`.
 - Evidencias: resultados en el mensaje del commit.
-- Commit: dd315b0
+- Commit: dd315b0, 1ed3bee
 - QA: pendiente
