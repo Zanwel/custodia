@@ -2,6 +2,7 @@
 
 import json
 import os
+import time
 import unittest
 from unittest.mock import patch
 
@@ -112,8 +113,23 @@ class Evidence(Turns):
 
     def test_watch_mode_and_missing_command_leave_no_evidence(self):
         self.project["mode"] = "watch"
-        self.turn()
+        self.assertEqual(self.turn().call_count, 1)
         self.assertNotIn("checked", self.task)
+        self.project["mode"] = "plan"
+        self.project["check"] = self.task["check"] = ""
+        self.assertEqual(self.turn().call_count, 0)
+        self.assertEqual(self.task["phase"], "QA")
+        self.assertNotIn("checked", self.task)
+
+    def test_the_duration_is_in_milliseconds(self):
+        self.turn(check=lambda *args: time.sleep(0.3))
+        self.assertTrue(300 <= self.task["checked"]["ms"] < 3000, self.task["checked"])
+
+    def test_the_growth_includes_a_change_during_the_check(self):
+        data = os.urandom(64 << 10)
+        with patch("core.office.GROWTH_LIMIT", 20 << 10):
+            self.turn(check=lambda *args: (self.work / "ajeno.bin").write_bytes(data))
+        self.assertTrue(any("creció" in text for text in self.events()))
 
     def test_an_approved_task_drops_the_evidence(self):
         self.turn()
@@ -171,6 +187,99 @@ class Evidence(Turns):
         self.turn()
         stored = json.loads(self.o.file.read_text())
         self.assertEqual(set(stored[0]["tasks"][0]["checked"]), FIELDS)
+
+
+class Reuse(Turns):
+    """T004: una revisión ordinaria no repite una comprobación larga ya superada."""
+
+    MINUTE = 60_000
+
+    def delivered(self, **changes):
+        """Entrega en QA con una evidencia de 43 minutos y los cambios indicados."""
+        self.turn()
+        self.assertEqual(self.task["phase"], "QA")
+        self.task["checked"].update(dict(ms=43 * self.MINUTE), **changes)
+
+    def test_a_long_check_is_not_repeated(self):
+        self.delivered()
+        log = self.task["checked"]["log"]
+        self.assertEqual(self.turn().call_count, 0)
+        self.assertEqual((self.task["status"], self.project["status"]), ("done", "done"))
+        self.assertIn(f"T001 · Comprobación reutilizada · {log} · 43 min · mismo commit", self.events())
+
+    def test_it_survives_a_restart(self):
+        self.delivered()
+        self.o.persist()
+        self.load()
+        self.assertEqual(self.turn().call_count, 0)
+        self.assertEqual(self.task["status"], "done")
+
+    def test_the_limits_are_inclusive(self):
+        clock = now()
+        with patch("core.office.now", lambda: clock):
+            self.delivered(ms=10 * self.MINUTE, at=clock - 24 * 60 * self.MINUTE)
+            self.assertIsNotNone(office.reusable_check(self.project, self.task))
+            for change in (dict(ms=10 * self.MINUTE - 1), dict(at=clock - 24 * 60 * self.MINUTE - 1), dict(at=clock + 1)):
+                with self.subTest(change):
+                    task = dict(self.task, checked=dict(self.task["checked"], **change))
+                    self.assertIsNone(office.reusable_check(self.project, task))
+
+    def test_each_missing_condition_runs_the_check(self):
+        minute = self.MINUTE
+        cases = dict(
+            commit=dict(head="0" * 40), comando=dict(command="otro"), pantalla=dict(display=True),
+            version=dict(version="0.0.0"), corta=dict(ms=10 * minute - 1), caducada=dict(at=now() - 1441 * minute),
+            futura=dict(at=now() + 60 * minute), malformada=dict(ms="43"), incompleta=dict(log=None),
+        )
+        self.o.change(dict(action="pause", id=self.pid))
+        for name in [*cases, "ausente", "tipo", "auditoria", "vigilancia"]:
+            with self.subTest(name):
+                self.pid, self.work = self.create(name), self.root / name
+                self.delivered(**cases.get(name, {}))
+                if name == "ausente":
+                    del self.task["checked"]
+                elif name == "tipo":
+                    self.task["checked"] = [self.task["checked"]]
+                elif name == "auditoria":
+                    self.task["audit"] = True
+                elif name == "vigilancia":
+                    self.project["mode"] = "watch"
+                copies = []
+                checks = self.turn(check=lambda copy, *args: copies.append(
+                    (copy != self.work, git(copy, "rev-parse", "HEAD"), git(copy, "status", "--porcelain"))))
+                self.assertEqual(checks.call_count, 1)
+                self.assertEqual(copies, [(True, self.head(), "")])
+                self.assertEqual(self.task["status"], "done")
+                self.assertFalse(any("reutilizada" in text for text in self.events()))
+
+    def test_the_check_decides_without_reusable_evidence(self):
+        self.delivered(ms=1)
+        self.assertEqual(self.turn(check=sandbox.CheckFailed("La prueba falla")).call_count, 2)
+        self.assertEqual((self.task["phase"], self.task["status"]), ("FIX", "pending"))
+
+    def test_states_with_bad_evidence_load(self):
+        self.delivered()
+        good = self.task["checked"]
+        for value in (None, 7, "texto", [], {}, dict(good, at="ayer"), dict(good, extra=1)):
+            with self.subTest(value=value):
+                self.task["checked"] = value
+                self.o.persist()
+                self.load()
+                self.assertEqual(self.task["checked"], value)
+                self.assertEqual(bool(office.reusable_check(self.project, self.task)), isinstance(value, dict) and "extra" in value)
+
+    def test_a_rejection_never_uses_the_evidence(self):
+        self.delivered()
+        self.assertEqual(self.turn("FAIL").call_count, 0)
+        self.assertEqual(self.task["phase"], "FIX")
+        self.assertFalse(any("reutilizada" in text for text in self.events()))
+
+    def test_an_external_change_still_blocks_the_approval(self):
+        self.delivered()
+        with patch("core.office.sandbox.invoke", side_effect=lambda *args, **kwargs: (
+                (self.work / "ajeno.txt").write_text("usuario"), dict(result="OK", session="s", note="Listo"))[1]):
+            self.o.cycle()
+        self.assertNotEqual(self.task["status"], "done")
 
 
 class Validation(unittest.TestCase):

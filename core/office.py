@@ -68,6 +68,8 @@ LIGHT_LIMIT = 1 << 30  # bytes de objetos Git por encima de los cuales las copia
 LIGHT_DEPTH = 2
 GROWTH_LIMIT = 128 << 20  # aumento del almacén de objetos en un punto de control que se avisa
 GROWTH_TOTAL = 2 << 30  # tamaño total del almacén que se avisa
+REUSE_MIN = 10 * 60 * 1000  # ms: una comprobación más corta se repite siempre tras la revisión
+REUSE_AGE = 24 * 3600 * 1000  # ms: antigüedad máxima de la evidencia de una comprobación
 DIRTY_LIMIT = 3  # descartes consecutivos de QA de una misma entrega antes de bloquear la tarea
 ROUNDS = (600, 1800, 7200)  # esperas de las rondas de recuperación; después, bloqueo
 DOC_ATTEMPTS = 8
@@ -782,6 +784,16 @@ def valid_checked(value):
 
 def ordinary_review(p, t):
     return t["phase"] == "QA" and not t.get("audit") and p.get("mode") in ("plan", "spec")
+
+
+def reusable_check(p, t):
+    """Evidencia que evita repetir una comprobación larga en una revisión ordinaria, o None."""
+    value = t.get("checked")
+    if not ordinary_review(p, t) or not valid_checked(value):
+        return None
+    same = (value["head"] == p["head"] and value["command"] == (t.get("check") or p.get("check"))
+            and value["display"] == bool(p.get("display")) and value["version"] == VERSION)
+    return value if same and value["ms"] >= REUSE_MIN and 0 <= now() - value["at"] <= REUSE_AGE else None
 
 
 def brief(p, t, online, memory="", context="", display=False, vision=False):
@@ -2159,7 +2171,11 @@ class Office:
                     if phase != "QA":
                         # La copia comprobada parte del commit de la entrega, igual que en QA.
                         delivered = self.save_turn(p, t, work, out["result"])
-                    self.check_delivery(p, t, work, tmp, path, command, skip, out)
+                    reused = reusable_check(p, t)
+                    if reused:
+                        out["reused"] = reused
+                    else:
+                        self.check_delivery(p, t, work, tmp, path, command, skip, out)
                 if phase == "QA":
                     self.verify_qa_base(work, p["head"])
                     out["qa_verified"] = True
@@ -2227,6 +2243,10 @@ class Office:
                         result, note = "HALT", stream.clean(e)
             if out.get("check"):
                 self.check_event(p, *out["check"])
+            if out.get("reused") and result in ("OK", "DONE"):
+                reused = out["reused"]
+                record(p, "qa", f"{t['id']} · Comprobación reutilizada · {reused['log']} · "
+                                f"{reused['ms'] // 60000} min · mismo commit")
             if changed:
                 t.pop("qa_output", None)
             for k in ("failures", "stalls", "retries", "rounds", "qa", "compactions", "same"):
