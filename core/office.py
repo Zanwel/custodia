@@ -746,7 +746,12 @@ QA_ORDER = (
     "En esta revisión no modifiques ningún archivo versionado de la copia. Esto incluye los relevos, decisiones, "
     "evidencias, informes y notas que las instrucciones del proyecto te pidan actualizar durante el desarrollo: "
     "esa obligación es del desarrollador y de Custodia, y aquí prevalece esta orden. Si ejecutas pruebas que "
-    "regeneran capturas, no las edites. Escribe sondas en /tmp. Entrega tus hallazgos solo en el recibo.\n"
+    "regeneran capturas, no las edites. Escribe las sondas en /tmp con shell. Entrega tus hallazgos solo en el recibo.\n"
+)
+
+TOOLS_ORDER = (
+    "Las herramientas de archivos (read, write, edit, grep y glob) solo alcanzan /work. Para leer o escribir en "
+    "/tmp usa shell. Llama a cada herramienta por su nombre exacto, tal como la sesión la anuncia.\n"
 )
 
 QA_TASK_VERDICT = (
@@ -860,7 +865,7 @@ Comando de comprobación: {check}
 Base Git: {p["head"]}. Fase: {phase}.
 Continuidad o defecto anterior: {note}.
 {specs}{network}
-{QA_ORDER if phase == "QA" else ""}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
+{QA_ORDER if phase == "QA" else ""}{TOOLS_ORDER}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
 No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
 grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.

@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 from core import reasoning, sandbox
 from core.common import DEFAULT, git, lock
-from core.office import Office, brief, changed_review_files, checkpoint, copy_repository, nudge
+from core.office import TOOLS_ORDER, Office, brief, changed_review_files, checkpoint, copy_repository, nudge
 
 
 def text_of(message):
@@ -796,6 +796,10 @@ class Transport(unittest.TestCase):
             self.assertTrue(all(r["output"] == 16384 and r["model"] == "qwen4-35b-a3b" for r in local.requests))
             self.assertTrue(all(r["effort"] == "low" for r in local.requests))
             self.assertTrue(any(n.startswith("context7") for n in local.requests[0]["tools"]))
+            # Los nombres que cita el encargo (SPEC-025 T006) son los que anuncia la versión instalada.
+            cited = re.search(r"\(([^)]*)\)", TOOLS_ORDER)[1].replace(" y ", ", ").split(", ") + ["shell"]
+            self.assertEqual(len(cited), 6)
+            self.assertLessEqual(set(cited), set(local.requests[0]["tools"]))
             self.assertIn(("tools/call", "clave"), docs.calls)
             self.assertTrue(all(key == "clave" for _, key in docs.calls))
             journal = "".join(f.read_text() for f in (base / ".state/runs").glob("*/*.net.log"))

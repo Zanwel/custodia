@@ -13,7 +13,7 @@ from unittest.mock import patch
 from core import agents, legacy, providers, sandbox, spec, telemetry
 from core.common import BASE, DEFAULT, VERSION, Fault, git, lock, now, settings, validate
 from core.httpd import LocalServer
-from core.office import Office, checkpoint, notes, safe_folder
+from core.office import Office, brief, checkpoint, notes, safe_folder
 
 
 def sample(slug, **extra):
@@ -708,6 +708,22 @@ class Cases(Base):
         flag.set()
         with self.assertRaises(sandbox.Stop):
             sandbox.run(["sleep", "8"], self.state / "stop.log", flag)
+
+
+class ToolsOrder(unittest.TestCase):
+    def test_every_local_brief_explains_the_tools(self):
+        """SPEC-025 T006."""
+        for mode, phase, audit in (("plan", "DEV", False), ("spec", "FIX", False), ("plan", "QA", False),
+                                   ("spec", "QA", True), ("watch", "DEV", False)):
+            with self.subTest(mode=mode, phase=phase, audit=audit):
+                p = dict(mode=mode, name="Plan", goal="Objetivo", head="1" * 40, check="true")
+                t = dict(id="T001", phase=phase, audit=audit, title="Uno", accept="Criterio")
+                prompt = brief(p, t, False)
+                for phrase in ("(read, write, edit, grep y glob) solo alcanzan /work", "en /tmp usa shell",
+                               "por su nombre exacto, tal como la sesión la anuncia"):
+                    self.assertIn(phrase, prompt)
+                self.assertEqual("Escribe las sondas en /tmp con shell." in prompt, phase == "QA")
+                self.assertNotIn("Escribe sondas en /tmp.", prompt)
 
 
 class LongWaits(unittest.TestCase):

@@ -79,7 +79,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T006 — Precisar las herramientas en el encargo
 
-- Estado: IN_PROGRESS
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-025-FR-011, SPEC-025-FR-012
 - Criterios asociados: SPEC-025-AC-013
 - Dependencias: ninguna
