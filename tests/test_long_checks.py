@@ -269,6 +269,15 @@ class Reuse(Turns):
                 self.assertEqual(self.task["checked"], value)
                 self.assertEqual(bool(office.reusable_check(self.project, self.task)), isinstance(value, dict) and "extra" in value)
 
+    def test_the_command_of_the_task_prevails(self):
+        self.project["check"] = "echo proyecto"
+        self.task["check"] = "echo tarea"
+        self.delivered()
+        self.assertEqual(self.task["checked"]["command"], "echo tarea")
+        self.assertIsNotNone(office.reusable_check(self.project, self.task))
+        self.task["checked"]["command"] = "echo proyecto"
+        self.assertIsNone(office.reusable_check(self.project, self.task))
+
     def test_a_rejection_never_uses_the_evidence(self):
         self.delivered()
         self.assertEqual(self.turn("FAIL").call_count, 0)
@@ -280,6 +289,37 @@ class Reuse(Turns):
         with patch("core.office.sandbox.invoke", side_effect=lambda *args, **kwargs: (
                 (self.work / "ajeno.txt").write_text("usuario"), dict(result="OK", session="s", note="Listo"))[1]):
             self.o.cycle()
+        self.assertEqual(self.task["status"], "blocked")
+        self.assertFalse(any("reutilizada" in text for text in self.events()))
+
+    def test_a_change_after_the_verdict_blocks_the_approval(self):
+        """La base se verifica también después de reutilizar, justo antes de aprobar."""
+        self.delivered()
+        real = office.reusable_check
+
+        def late(p, t):
+            value = real(p, t)
+            if self.o.busy and not (self.work / "ajeno.txt").exists() and self.asked:
+                (self.work / "ajeno.txt").write_text("usuario")
+            return value
+
+        self.asked = False
+
+        def agent(*args, **kwargs):
+            self.asked = True
+            return dict(result="OK", session="s", note="Listo")
+
+        with (patch("core.office.reusable_check", late), patch("core.office.sandbox.invoke", side_effect=agent),
+              patch.object(self.o, "finish", wraps=self.o.finish) as finish):
+            self.o.cycle()
+        self.assertEqual(finish.call_args.args[1]["result"], "HALT")
+        self.assertEqual(self.task["status"], "blocked")
+        self.assertFalse(any("reutilizada" in text for text in self.events()))
+
+    def test_an_interrupted_approval_does_not_announce_it(self):
+        self.delivered()
+        with patch.object(self.o, "verify_qa_base", side_effect=[None, None, Fault("La entrega cambió")]):
+            self.turn()
         self.assertEqual(self.task["status"], "blocked")
         self.assertFalse(any("reutilizada" in text for text in self.events()))
 
@@ -313,6 +353,36 @@ class Notice(Turns):
             self.o.cycle()
         self.assertIn("Custodia ya superó", prompts[0])
         self.assertEqual(self.task["status"], "done")
+
+
+class Complete(Turns):
+    """T007: recorrido con la comprobación real en Bubblewrap."""
+
+    def runs(self, minimum):
+        """Ejecuciones del comando completo hasta aprobar la tarea."""
+        self.project["check"] = self.task["check"] = "test -s archivo.txt && echo comprobado"
+        real = sandbox.check
+        logs = []
+
+        def check(copy, log, *args):
+            real(copy, log, *args)
+            logs.append(log.read_text())
+
+        with patch("core.office.REUSE_MIN", minimum):
+            self.turn(check=check)
+            self.assertEqual(self.task["phase"], "QA")
+            self.turn(check=check)
+        self.assertEqual(self.task["status"], "done")
+        self.assertTrue(all("comprobado" in text for text in logs))
+        return len(logs)
+
+    def test_a_reusable_check_runs_once(self):
+        self.assertEqual(self.runs(0), 1)
+        self.assertTrue(any("Comprobación reutilizada" in text for text in self.events()))
+
+    def test_a_short_check_runs_twice(self):
+        self.assertEqual(self.runs(office.REUSE_MIN), 2)
+        self.assertFalse(any("Comprobación reutilizada" in text for text in self.events()))
 
 
 class Validation(unittest.TestCase):

@@ -344,3 +344,22 @@ Límites: tres repeticiones por combinación, un solo modelo y planes sintético
 ## Gobierno del repositorio (SPEC-023)
 
 El 2026-12-21, tras la publicación autorizada de `main` y de la etiqueta `v2.9.2`, `gh api repos/Zanwel/custodia --jq .license.spdx_id` devolvió `MIT`: GitHub detecta la licencia de `LICENSE`. `gh api repos/Zanwel/custodia/private-vulnerability-reporting` devuelve `{"enabled":true}`. El flujo de releases creó «Custodia 2.9.2» y la marcó como la más reciente, y la suite de ese envío pasó en verde.
+
+## Comprobaciones largas (SPEC-025)
+
+Validación del 2026-12-22 con OpenCode 2.6.6 y un modelo simulado, sin inferencia real ni cuota externa.
+
+| Comprobación | Resultado |
+| --- | --- |
+| CPU durante un trabajo dormido en segundo plano, con el código anterior: dos ejecuciones de 18 min | 14 y 13 muestras de 102 por encima del umbral, todas por el propio `opencode`. El corte de 15 min no llegaba |
+| El mismo trabajo con la medida nueva, en un prototipo | Dos cortes a los 901 s por falta de actividad |
+| Trabajo de 280 procesos cortos durante 5 min | Con el código anterior, 1 muestra de 23 por encima del umbral. Con la medida nueva, activo en todas y terminado con un recibo `OK` |
+| Trabajo breve en segundo plano con el código definitivo | OpenCode emite `background_wait`, abre otro paso al terminar y la sesión acaba con `OK` |
+| Recorrido de desarrollo, QA y aprobación con `sandbox.check` real | El comando completo se ejecuta una vez con evidencia reutilizable y dos sin ella |
+| Fallos posteriores al checkpoint: segundo checkpoint, excepción e interrupción | El HEAD registrado sigue al día y el turno siguiente llega a QA |
+
+Límites de lo verificado:
+
+- Los plazos de 40 y 60 minutos, 2 y 4 horas y 24 horas se comprobaron con reloj simulado, límites reducidos o evidencias modificadas.
+- No se ha medido el ahorro en un proyecto real, ni si el encargo reduce las llamadas a herramientas inexistentes.
+- No se ha medido el consumo de la pantalla virtual en reposo. El límite de 4 horas acota ese caso.
