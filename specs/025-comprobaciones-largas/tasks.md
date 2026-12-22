@@ -62,9 +62,9 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Commit: ffd499b, bac9f62
 - QA: [reviews/T004-review.md](reviews/T004-review.md)
 
-### [ ] T005 — Avisar al revisor de la comprobación ya superada
+### [x] T005 — Avisar al revisor de la comprobación ya superada
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-025-FR-010
 - Criterios asociados: SPEC-025-AC-012
 - Dependencias: T004
@@ -74,7 +74,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Validación: `PYTHONPATH=tests python3 -m unittest test_long_checks` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
 - Commit: 09f265f
-- QA: pendiente
+- QA: [reviews/T005-review.md](reviews/T005-review.md)
 - Obligatoria: no
 
 ### [x] T006 — Precisar las herramientas en el encargo
@@ -91,9 +91,9 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Commit: 9059053
 - QA: [reviews/T006-review.md](reviews/T006-review.md)
 
-### [ ] T007 — Validar el conjunto y registrar los límites
+### [x] T007 — Validar el conjunto y registrar los límites
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-025-FR-005, SPEC-025-FR-007, SPEC-025-FR-009, SPEC-025-NFR-001
 - Criterios asociados: SPEC-025-AC-007, SPEC-025-AC-009, SPEC-025-AC-014
 - Dependencias: T001, T002, T003, T004, T006
@@ -103,4 +103,4 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Validación: `PYTHONPATH=tests python3 -m unittest test_long_checks`, `git diff main -- core/net.py`, `git diff main -- core/sandbox.py` y `./custodia test`
 - Evidencias: salida de las órdenes en el mensaje del commit.
 - Commit: 570aba0
-- QA: pendiente
+- QA: [reviews/T007-review.md](reviews/T007-review.md)
