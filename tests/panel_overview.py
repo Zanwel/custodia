@@ -82,10 +82,10 @@ class Stage(Office):
         self.item(self.set_project(name, tasks=["pending"]))["events"] = [
             dict(kind=kind, text=text, at=old.get(text) or now() - 86_400_000 * days) for kind, text, days in events]
 
-    def set_external(self, status):
+    def set_external(self, status, task="pending"):
         self.extra = [dict(id="ext-fuera", name="Fuera", path="fuera", external=True, status=status, head="", active=None,
                            events=[], goal="", created=0, updated=0,
-                           tasks=[dict(id="T1", title="Una", accept="", phase="DEV", status="pending", note="")])]
+                           tasks=[dict(id="T1", title="Una", accept="", phase="DEV", status=task, note="")])]
 
     def set_remove(self, name):
         self.items = [p for p in self.items if p["name"] != name]

@@ -8,7 +8,7 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 
 ### [ ] T001 — Mostrar todas las tareas y ajustar las acciones y cifras del panel
 
-- Estado: IN_PROGRESS
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-031-FR-001, SPEC-031-FR-002, SPEC-031-FR-003, SPEC-031-FR-004, SPEC-031-NFR-001, SPEC-031-NFR-002
 - Criterios asociados: SPEC-031-AC-001, SPEC-031-AC-002, SPEC-031-AC-003, SPEC-031-AC-004, SPEC-031-AC-010
 - Dependencias: ninguna

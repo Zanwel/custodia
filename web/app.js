@@ -110,6 +110,7 @@ const EN = {
   'Añade una funcionalidad a un proyecto que ya existe, lo gestione Custodia o no.':
   'Add a feature to an existing project, whether or not Custodia manages it.',
   'La carpeta ya contiene un spec/custodia.json válido.': 'The folder already contains a valid spec/custodia.json.',
+  'Proyecto no encontrado': 'Project not found', 'Vuelve a la lista para seleccionar un proyecto.': 'Go back to the list to choose a project.',
   'Punto de partida': 'Starting point', 'Encargo': 'Request', 'Otras formas de empezar': 'Other ways to start', 'Proyecto': 'Project',
   'Elige un proyecto': 'Choose a project', 'Otra carpeta…': 'Another folder…',
   'Para ampliar un proyecto en marcha, páusalo antes.': 'To extend a running project, pause it first.',
@@ -454,7 +455,7 @@ function sift() {
   }
   for (const group of plan.querySelectorAll('[data-group]')) {
     group.hidden = !group.querySelector('.job:not([hidden])');
-    if (group.matches('details')) group.open = folds.get(foldKey(group)) ?? (!!text || filter === 'done');
+    if (group.matches('details')) group.open = folds.get(foldKey(group)) ?? true;
   }
   $('#rest').hidden = !extra;
   $('#rest').textContent = t('Mostrar las pendientes que faltan') + ' (' + num(extra) + ')';
@@ -524,11 +525,14 @@ function nav(k, id = '') {
 }
 
 /* Estructura ------------------------------------------------------------ */
+// Proyectos que muestra la cola: los que tienen una sesión y los que esperan turno.
+const turns = () => [S.projects.filter((p) => p.live),
+  S.projects.filter((p) => !p.live && (p.status === 'queued' || ['queued', 'invalid'].includes(p.doc?.status)))];
 function side() {
   const active = view === 'detail' ? 'folder' : view;
   const navlink = (k) =>
     '<a class="' + (k === active ? 'selected" aria-current="page' : '') + '" href="#' + k + '">' + icon(k, 19) + esc(t(pages[k])) +
-    (k === 'queue' ? '<b>' + S.projects.filter((p) => p.status === 'queued' || p.status === 'running').length + '</b>' : '') +
+    (k === 'queue' ? '<b>' + turns().flat().length + '</b>' : '') +
     '</a>';
   const sidebar =
     '<a href="#home" class="brand"><img src="/logo.svg" alt="">Custodia</a><div class="section">' + esc(t('Espacio de trabajo')) +
@@ -924,7 +928,7 @@ function detail(p) {
   const modeLabel = { spec: 'Especificación SDD', watch: 'Vigilancia', plan: 'Plan manual' }[p.mode] || '';
   return '<div class="detailhead">' + ppill(p) + (modeLabel ? '<span class="chip">' + esc(t(modeLabel)) + '</span>' : '') + liveChip(p) +
     '<code>' + esc(p.path) + '</code></div><div class="buttons">' + controls(p) + btn('session', 'Ver sesión', 'terminal', '', p.id) +
-    (!p.external && p.mode === 'plan' && next(p) && ['paused', 'blocked'].includes(p.status) ? btn('edit', 'Editar criterio', 'gear', '', p.id) : '') +
+    (!p.external && p.mode === 'plan' && p.stage !== 'docs' && next(p) && ['paused', 'blocked'].includes(p.status) ? btn('edit', 'Editar criterio', 'gear', '', p.id) : '') +
     (!p.external && !p.live && !['queued', 'running'].includes(p.status) && p.doc?.status !== 'stopping' ? btn('forget', 'Retirar', '', 'muted', p.id) : '') +
     '</div>' + (p.external
       ? '<div class="note">' + icon('lock') + esc(t('El supervisor propio del repositorio decide tareas, revisiones y commits. Custodia lo lanza y lo detiene, y muestra su estado en solo lectura.')) + '</div>'
@@ -941,8 +945,7 @@ function detail(p) {
 
 /* Cola ------------------------------------------------------------------- */
 function queue() {
-  const active = S.projects.filter((p) => p.live),
-    waiting = S.projects.filter((p) => !p.live && (p.status === 'queued' || ['queued', 'invalid'].includes(p.doc?.status)));
+  const [active, waiting] = turns();
   return '<div class="note">' + icon('layers') + esc(S.waiting || t('Por defecto hay una sesión local. Cada turno se asigna al primer proyecto de la cola que tenga trabajo disponible.')) +
     '</div><section class="card">' + heading('En ejecución') +
     (active.map((p) => '<div class="turn">' + rows([p]) + mainButton(p, '') + '</div>').join('') || empty('chip', S.engine.ok ? 'Motor disponible' : 'Motor desconectado', 'No hay sesiones en ejecución.')) +
@@ -1370,7 +1373,7 @@ function help() {
 }
 function render() {
   side();
-  const title = t(pages[view]) || project(focusId)?.name || 'Proyecto';
+  const title = t(pages[view]) || project(focusId)?.name || t('Proyecto');
   document.title = title + ' · Custodia';
   const day = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const bar0 = '<div class="title"><button class="round menu" aria-label="' + esc(t('Menú')) + '" data-do="menu">' + icon('menu') + '</button><div>' +
@@ -1378,8 +1381,7 @@ function render() {
     (view === 'home' ? '<p>' + esc(day[0].toUpperCase() + day.slice(1)) + '</p>' : '') + '</div></div>' +
     (view === 'home' || view === 'folder' ? '<div class="baractions">' + (view === 'home' ? screenPicker() : '') + btn('new', 'Nuevo proyecto', 'plus', 'primary') + '</div>' : '') +
     (view === 'pulse' && S.projects.length > 1 ? '<div class="baractions">' + projectPicker() + '</div>' : '');
-  if (swap($('#bar'), bar0)) {
-  }
+  swap($('#bar'), bar0);
   let html = '';
   if (view === 'home') html = home();
   if ($('#screen') && $('#screen').value !== homeId) $('#screen').value = homeId;
@@ -1686,7 +1688,7 @@ function inspect(p, id) {
       (x.retries || 0) + ' ' + t('reintentos técnicos'), (x.failures || 0) + ' ' + t('fallos de comprobación'),
       x.retry > Date.now() ? t('Reintento a las') + ' ' + hhmm(x.retry) : '',
     ].filter(Boolean).join(' · ') + '</p>' : '') +
-    (x.status === 'blocked' ? '<footer>' + btn('unblock', 'Desbloquear', 'refresh', 'primary', p.id, ' data-task="' + esc(x.id) + '"') + '</footer>' : ''));
+    (x.status === 'blocked' && !p.external && p.stage !== 'docs' ? '<footer>' + btn('unblock', 'Desbloquear', 'refresh', 'primary', p.id, ' data-task="' + esc(x.id) + '"') + '</footer>' : ''));
 }
 async function live() {
   if (!sessionId) return;
@@ -1753,8 +1755,10 @@ document.addEventListener('click', async (e) => {
       render();
     } else if (a === 'filter') {
       filter = id;
-      showAll = false;
+      showAll = !id;
       render();
+      // Pulsar el filtro activo no cambia el HTML, pero Todas retira el límite.
+      sift();
     } else if (a === 'rest') {
       const first = [...$$('#plan [data-group=pending] .job')].find((el) => el.hidden);
       showAll = true;

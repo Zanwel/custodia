@@ -101,7 +101,7 @@ See [Agent environment](docs/reference/agent-environment.md) for permissions, ne
 
 - **Overview** shows verified progress, tokens and Prefill and Decode gauges for the project on screen, and lets you pause or resume it. **On screen** selects the project. Alerts link to anything blocked. Click the gauges to open **Telemetry**.
 - **Local engine** shows the model, provider, configured reasoning level, context, output limit and active sessions.
-- **Projects** shows progress and speeds. The project page starts with tasks in progress and blocked tasks, folds approved ones and has a search box. It also includes the live session, timing, tokens, latest checkpoint and history. For manual and SDD plans, **Tracking** adds productivity, cost per approval and measurement coverage.
+- **Projects** shows progress and speeds. The project page starts with tasks in progress and blocked tasks, followed by pending and approved ones, and has a search box. It also includes the live session, timing, tokens, latest checkpoint and history. For manual and SDD plans, **Tracking** adds productivity, cost per approval and measurement coverage.
 - **Work queue** lets you change order and priority, check retry times and pause projects.
 - **Telemetry** shows engine history, active sessions, usage and average and peak speeds by project. A dash indicates a missing measurement.
 - **Activity** groups events by day. The **Errors** and project filters help you locate a failure. See [local logs](docs/guides/troubleshooting.md#diagnóstico) for details.

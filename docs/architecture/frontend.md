@@ -27,11 +27,13 @@ La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el 
 
 `swap()` conserva lo que el usuario tiene entre manos al sustituir el HTML: el control con el foco, el texto y el cursor del buscador y los desplegables que haya abierto o cerrado. `mark()` identifica el control por sus atributos (`data-do`, `data-id`, `data-task`, `data-at`, `name`) y `folds` recuerda cada `details` con `data-key`. Un desplegable que no se ha tocado sigue el valor de la plantilla. Un campo o un desplegable nuevo necesita uno de esos atributos. Si el control queda oculto, por ejemplo una tarea recién aprobada, el foco pasa a su desplegable.
 
+`turns()` separa los proyectos con sesión de los que esperan. La usan la vista de la cola y el contador del menú, para que coincidan.
+
 Solo dos casos aplazan la vista: el formulario de Configuración con cambios sin guardar o un campo enfocado, y una composición de texto a medias, como la de un acento. Si la vista se sustituye por otro motivo, como cambiar el tema o el idioma, `refill()` recupera los cambios sin guardar.
 
 ### Plan de trabajo
 
-`taskGroups()` ordena las tareas: en curso y bloqueadas, pendientes agrupadas por hito y aprobadas en desplegables. `sift()` aplica la búsqueda, el filtro y el límite de 40 pendientes ocultando filas, sin volver a componer la vista. La búsqueda no distingue acentos ni mayúsculas y recorre también las aprobadas.
+`taskGroups()` ordena las tareas: en curso y bloqueadas, pendientes agrupadas por hito y aprobadas en desplegables. `sift()` aplica la búsqueda, el filtro y el límite de 40 pendientes ocultando filas, sin volver a componer la vista. Los desplegables empiezan abiertos y al pulsar **Todas** se muestra el plan entero, sin ese límite. La búsqueda no distingue acentos ni mayúsculas y recorre también las aprobadas.
 
 ### Accesibilidad
 

@@ -85,7 +85,7 @@ async function check(browser) {
   await look();
 
   await collect();
-  if (en) assert.deepEqual([...missing].filter((x) => !/^(Codex|Claude Code|OpenCode|Prefill|Decode|undefined|Sin respuesta|No se pudo|generando|npm test|mi-proyecto|docs\/TODO.md|python3 .*|\/.*|\d+|\d+ in total|)$/.test(x)), []);
+  if (en) assert.deepEqual([...missing].filter((x) => !/^(T\d+ · \w+|Codex|Claude Code|OpenCode|Prefill|Decode|undefined|Sin respuesta|No se pudo|generando|npm test|mi-proyecto|docs\/TODO.md|python3 .*|\/.*|\d+|\d+ in total|)$/.test(x)), []);
   assert.deepEqual(errors, []);
 
   // Cada estado ofrece su acción en Resumen, y la ficha usa la misma etiqueta.
@@ -289,7 +289,7 @@ async function check(browser) {
     return locate(`#plan ${group} .job:not([hidden])`);
   }
 
-  // Un plan largo empieza por lo que está en marcha y pliega lo aprobado.
+  // Un plan largo empieza por lo que está en marcha y termina con lo aprobado, que se puede plegar.
   async function plan() {
     for (const stones of [false, true]) {
       await simulate('plan', { name: 'Largo', stones, done: 100 });
@@ -297,11 +297,17 @@ async function check(browser) {
       assert.match(await locate('#plan .job:not([hidden])').first().innerText(), /T101/);
       assert.equal(await rows('[data-group=current]').count(), 2);
       assert.equal(await rows('[data-group=pending]').count(), 40);
-      assert.equal(await locate('#plan .approved[open]').count(), 0);
+      assert.equal(await rows('.approved[open]').count(), 100);
       assert.deepEqual(await locate('#plan .tabs b').allInnerTexts(), ['225', '124', '100', '1']);
       if (stones) assert.deepEqual(await locate('#plan [data-milestone]').evaluateAll((all) => all.map((x) => [x.dataset.milestone, x.hidden])),
         [['M1', false], ['M2', false], ['none', true], ['audit', true]]);
       assert.match(await locate('#rest').innerText(), /\(83\)/);
+      // Pulsar Todas recién abierta la ficha retira el límite aunque ya sea el filtro activo.
+      await locate('#plan [data-do=filter][data-id=""]').click();
+      assert.equal(await rows('').count(), 225);
+      assert.ok(await locate('#rest').isHidden());
+      await go('home');
+      await open('Largo');
       await locate('#rest').click();
       assert.equal(await rows('[data-group=pending]').count(), 123);
       assert.ok(await locate('#rest').isHidden());
@@ -315,10 +321,11 @@ async function check(browser) {
       assert.ok(await locate('#nohits').isVisible());
       await locate('#search').fill('');
       assert.ok(await locate('#nohits').isHidden());
-      for (const [id, count] of [['done', 100], ['blocked', 1], ['', 42]]) {
+      for (const [id, count] of [['done', 100], ['blocked', 1], ['pending', 41], ['', 225]]) {
         await locate(`#plan [data-do=filter][data-id="${id}"]`).click();
         assert.equal(await locate('#plan .tabs [aria-pressed=true]').getAttribute('data-id'), id);
-        assert.equal(await rows(id === 'done' ? '.approved[open]' : ':not(.approved)').count(), count);
+        assert.equal(await locate('#plan .job').evaluateAll((all) => all.filter((x) => x.checkVisibility()).length), count);
+        assert.equal(await locate('#rest').isVisible(), id === 'pending');
       }
       await fits();
     }
@@ -329,7 +336,7 @@ async function check(browser) {
     await open('Largo');
     const fold = (key) => locate(`details[data-key="${key}"]`);
     const states = () => page.evaluate(() => ['done-M1', 'assumptions', 'request'].map((k) => document.querySelector(`details[data-key="${k}"]`).open));
-    assert.deepEqual(await states(), [false, true, false]);
+    assert.deepEqual(await states(), [true, true, false]);
     await fold('done-M1').locator('summary').click();
     await fold('assumptions').locator('summary').click();
     await locate('[data-do=session]').focus();
@@ -339,13 +346,12 @@ async function check(browser) {
       await page.waitForFunction((x) => document.querySelector('#plan .tabs [data-id=done] b').textContent === String(x), done);
     };
     await advance(101);
-    assert.deepEqual(await states(), [true, false, false]);
+    assert.deepEqual(await states(), [false, false, false]);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.do), 'session');
     await fold('done-M1').locator('summary').focus();
     await advance(102);
     assert.equal(await page.evaluate(() => document.activeElement.parentElement.dataset.key), 'done-M1');
-    // Si la tarea enfocada se aprueba, el foco va al desplegable que la recoge.
-    await fold('done-M1').locator('summary').click();
+    // Si la tarea enfocada se aprueba, el foco va al desplegable cerrado que la recoge.
     await locate('#plan .job[data-task=T103]').focus();
     await advance(103);
     assert.equal(await page.evaluate(() => document.activeElement.parentElement.dataset.key), 'done-M1');
@@ -506,6 +512,34 @@ async function check(browser) {
     await simulate('speed', { live: { name: 'Largo', speed: { prefill: 4200, decode: 64, fresh: { decode: true }, age: { prefill: 9, decode: 0 }, phase: 'decode' } }, now: {}, phase: 'decode' });
     await go('queue');
     const pause = locate('.turn [data-do=pause]');
+    // El contador incluye la documentación en espera y omite los supervisores externos.
+    await simulate('project', { name: 'Doc', stage: 'docs', doc: { status: 'queued', prompt: 'x', attempts: 0, kind: 'new' }, tasks: [] });
+    await simulate('external', { status: 'running' });
+    await page.evaluate(() => refresh(true));
+    const listed = await locate('#page .turn, #page .queueitem').count();
+    assert.match(await locate('#page').innerText(), /Doc/);
+    assert.equal(await locate('#side a[href="#queue"] b').textContent(), String(listed));
+    await simulate('remove', { name: 'Doc' });
+    // Con una ampliación en documentación, el plan no se puede cambiar.
+    for (const stage of ['docs', 'build']) {
+      await simulate('project', { name: 'Fases', stage, status: 'blocked', tasks: ['done', 'blocked'], doc: { status: 'draft', prompt: 'x', attempts: 0, kind: 'feature' } });
+      await open('Fases');
+      assert.equal(await locate('#page [data-do=edit]').count(), stage === 'docs' ? 0 : 1);
+      await locate('#plan .job[data-task=T002]').click();
+      await locate('dialog[open]').waitFor();
+      assert.equal(await locate('dialog [data-do=unblock]').count(), stage === 'docs' ? 0 : 1);
+      await closed();
+    }
+    await simulate('remove', { name: 'Fases' });
+    await simulate('external', { status: 'paused', task: 'blocked' });
+    await open('Fuera');
+    await locate('#plan .job').click();
+    await locate('dialog[open]').waitFor();
+    assert.equal(await locate('dialog [data-do=unblock]').count(), 0);
+    await closed();
+    await go('detail/inexistente');
+    assert.equal(await locate('#bar h1').innerText(), L('Proyecto', 'Project'));
+    await go('queue');
     assert.equal(await pause.innerText(), L('Pausar', 'Pause'));
     await fits();
   }

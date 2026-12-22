@@ -395,3 +395,16 @@ Límites de lo verificado:
 
 - NInfer no se ha probado con `timings_per_token` y `return_progress` juntos. Si ignora el segundo, Prefill se conoce al terminar la lectura de la entrada en lugar de durante ella.
 - Tampoco se ha ejecutado un servidor llama.cpp real: su comportamiento se ha leído en el código.
+
+## Auditoría general (SPEC-031)
+
+Validación del 2026-12-22 con datos sintéticos, sin inferencia real ni cuota externa.
+
+| Comprobación | Resultado |
+| --- | --- |
+| [Recorrido de las vistas](../../tests/panel_overview.py) en Chromium, a 320, 360, 390 y 1280 px y en los dos idiomas | En un plan de 225 tareas, **Todas** muestra las 225, también recién abierta la ficha. El contador de la cola coincide con su vista. **Editar criterio** y **Desbloquear** solo aparecen donde el servidor los admite. La ficha de un proyecto inexistente está traducida |
+| Recorridos del [asistente](../../tests/panel_creation.py) y del [razonamiento](../../tests/panel_reasoning.py) | Pasan las mismas ocho combinaciones |
+
+Límites de lo verificado:
+
+- La auditoría se hizo con proyectos sintéticos y agentes simulados. No se probaron un motor local, Claude Code ni Codex reales.
