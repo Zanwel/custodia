@@ -6,9 +6,9 @@ T001 y T002 son independientes y no comparten archivos.
 
 ## Implementación
 
-### [ ] T001 — Agrupar en una versión las especificaciones sin publicar
+### [x] T001 — Agrupar en una versión las especificaciones sin publicar
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-030-FR-001, SPEC-030-FR-002, SPEC-030-FR-003, SPEC-030-FR-004, SPEC-030-FR-005, SPEC-030-FR-006, SPEC-030-FR-007, SPEC-030-FR-010, SPEC-030-FR-011, SPEC-030-NFR-001
 - Criterios asociados: SPEC-030-AC-001, SPEC-030-AC-002, SPEC-030-AC-003, SPEC-030-AC-004, SPEC-030-AC-005, SPEC-030-AC-006, SPEC-030-AC-009, SPEC-030-AC-010, SPEC-030-AC-011
 - Dependencias: ninguna
@@ -18,11 +18,11 @@ T001 y T002 son independientes y no comparten archivos.
 - Validación: `./custodia test` y `git show --stat`.
 - Evidencias: resultado de la suite en el mensaje del commit.
 - Commit: e5f3394
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Retirar las instrucciones históricas que se cargan como vigentes
+### [x] T002 — Retirar las instrucciones históricas que se cargan como vigentes
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-030-FR-008, SPEC-030-FR-009, SPEC-030-NFR-001
 - Criterios asociados: SPEC-030-AC-007, SPEC-030-AC-008, SPEC-030-AC-009
 - Dependencias: ninguna
@@ -32,4 +32,4 @@ T001 y T002 son independientes y no comparten archivos.
 - Validación: `./custodia test`, `git diff -M --summary` contra el padre del commit y `git ls-files borradores`.
 - Evidencias: resultado de las órdenes en el mensaje del commit.
 - Commit: 2c37c10
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
