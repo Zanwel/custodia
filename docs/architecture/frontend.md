@@ -33,11 +33,11 @@ La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el 
 | --- | --- |
 | En cola o en ejecución | **Pausar** |
 | En pausa, si el usuario ya puso en cola el plan actual | **Reanudar** |
-| En pausa, si no lo hizo, o completado con tareas nuevas | **Poner en cola** |
+| En pausa, si no lo hizo | **Poner en cola** |
 | Bloqueado | **Reintentar** |
 | Documentación en curso, en borrador o fallida | **Detener**, **Documentar** o **Volver a documentar** |
 | Supervisor externo | **Lanzar supervisor** o **Detener supervisor** |
-| Pausándose, deteniéndose o completado | Ninguna |
+| Pausándose, deteniéndose o completado | Ninguna. La ficha permite volver a lanzar un supervisor externo que ha terminado |
 
 `alerts()` muestra un aviso por cada proyecto bloqueado, por cada documentación fallida y por el motor sin conexión si algún trabajo en cola lo necesita.
 

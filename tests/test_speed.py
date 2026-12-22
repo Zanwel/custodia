@@ -290,6 +290,7 @@ class Counters(Timed):
                     if not still_open:
                         self.close(stream)
                     self.meter.target("http://127.0.0.1:18081/v1", "dos")
+                    self.assertEqual(self.meter.snapshot()["target"], "18081 dos")
                     for n in range(4):
                         self.sample(1000 * n, 0.5 * n, 90 * n, 3.0 * n)
                         self.assertEqual(self.meter.snapshot()["source"], "metrics")

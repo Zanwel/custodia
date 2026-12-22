@@ -1,6 +1,6 @@
 # Razonamiento del modelo local
 
-En **Configuración → Inferencia local → Razonamiento**, elige el ajuste y guarda. **Motor local** muestra esa preferencia global. **Ver sesión** muestra la fase, el nivel solicitado y el motivo del intento concreto. Guardar durante una sesión aplica el cambio al siguiente intento. Puedes adelantarlo con **Pausar** y, cuando figure **En pausa**, **Poner en cola**. Los agentes de nube mantienen su propia configuración.
+En **Configuración → Inferencia local → Razonamiento**, elige el ajuste y guarda. **Motor local** muestra esa preferencia global. **Ver sesión** muestra la fase, el nivel solicitado y el motivo del intento concreto. Guardar durante una sesión aplica el cambio al siguiente intento. Puedes adelantarlo con **Pausar** y, cuando figure **En pausa**, **Reanudar**. Los agentes de nube mantienen su propia configuración.
 
 **Predeterminado del motor** deja la petición intacta en cuanto a razonamiento. Para un nivel fijo, la pasarela envía `reasoning_effort`. Si el perfil de OpenCode declara variantes con ese campo, el selector ofrece los valores reconocidos. Si faltan, se muestra una lista genérica y el servidor puede ignorar o rechazar valores incompatibles. Custodia no modifica el perfil personal.
 

@@ -89,7 +89,7 @@ const EN = {
   'Supervisor de escalado': 'Escalation supervisor', 'Desactivado (sin escalado)': 'Off (no escalation)',
   'El supervisor propio del repositorio decide tareas, revisiones y commits. Custodia lo lanza y lo detiene, y muestra su estado en solo lectura.':
     'The repository has its own supervisor, which decides tasks, reviews and commits. Custodia starts and stops it and shows its status read-only.',
-  Reanudar: 'Resume', 'Sesión': 'Session', 'En pantalla': 'On screen', Avisos: 'Alerts', 'Documentación fallida': 'Documentation failed',
+  Reanudar: 'Resume', 'Sesión': 'Session', 'Midiendo ahora': 'Measuring now', 'En pantalla': 'On screen', Avisos: 'Alerts', 'Documentación fallida': 'Documentation failed',
   'Abre el proyecto para volver a documentar.': 'Open the project to document it again.', 'Abre el proyecto para ver el motivo.': 'Open the project to see why.',
   'Motor local sin conexión': 'Local engine offline',
   'Hay trabajo en cola que lo necesita. Arráncalo o revisa Configuración.': 'Queued work needs it. Start it or check Settings.',
@@ -486,7 +486,7 @@ function bar(pc, label = t('Progreso')) {
 }
 // La misma acción en Resumen, la ficha y la cola. Sin acción posible no devuelve nada.
 function mainAction(p) {
-  if (p.external) return p.status === 'running' ? ['halt', 'Detener supervisor', 'stop'] : ['launch', 'Lanzar supervisor', 'play'];
+  if (p.external) return p.status === 'done' ? null : p.status === 'running' ? ['halt', 'Detener supervisor', 'stop'] : ['launch', 'Lanzar supervisor', 'play'];
   if (p.stage === 'docs') {
     if (p.doc.status === 'stopping') return null;
     return ['queued', 'running', 'invalid'].includes(p.doc.status) ? ['stopdocs', 'Detener', 'stop']
@@ -529,7 +529,7 @@ function alerts() {
   const list = S.projects.flatMap((p) => {
     if (p.stage === 'docs' && p.doc?.status === 'failed')
       return [row('detail', p.id, p.name + ' · ' + t('Documentación fallida'), p.doc.errors?.[0] || t('Abre el proyecto para volver a documentar.'))];
-    if (p.stage === 'docs' || p.status !== 'blocked') return [];
+    if (p.status !== 'blocked') return [];
     const x = p.tasks.find((x) => x.status === 'blocked');
     return [row('detail', p.id, p.name + ' · ' + t('Bloqueado'), x ? x.id + ' · ' + x.title : t('Abre el proyecto para ver el motivo.'))];
   });
@@ -686,7 +686,8 @@ function home() {
 
 /* Proyecto ------------------------------------------------------------ */
 function controls(p) {
-  if (p.external) return mainButton(p);
+  // Resumen no ofrece acción si el supervisor externo ha terminado. Aquí se puede volver a lanzar.
+  if (p.external) return mainButton(p) || btn('launch', 'Lanzar supervisor', 'play', '', p.id);
   if (p.stage === 'docs') {
     const d = p.doc;
     if (d.status === 'stopping') return '';
@@ -874,21 +875,18 @@ const kinds = ['prefill', 'decode'];
 let peaks = {}, peaksFor = '';
 // La escala crece con el pico observado y no baja mientras el motor sea el mismo.
 function fitScales() {
-  const target = S ? S.config.endpoint + ' ' + S.config.model : '';
-  if (target !== peaksFor) [peaks, peaksFor] = [{}, target];
+  if (T?.target && T.target !== peaksFor) [peaks, peaksFor] = [{}, T.target];
   for (const kind of kinds) {
-    const values = [T?.peak?.[kind], T?.now?.[kind], ...(T?.live || []).map((l) => l.speed?.[kind])].filter(measured);
+    const values = [T?.peak?.[kind], T?.now?.[kind]].filter(measured);
     peaks[kind] = Math.max(peaks[kind] || 0, ...values);
     limits[kind] = peaks[kind] ? scales[kind].find((x) => peaks[kind] <= 0.9 * x) || scales[kind].at(-1) : scales[kind][3];
   }
 }
 const ago = (s) => (lang === 'en' ? span(Math.max(1, s) * 1000) + ' ago' : 'hace ' + span(Math.max(1, s) * 1000));
-// Texto de una velocidad: la fase en curso o la antigüedad de la última medida.
-function moment(speed, kind) {
-  if (speed?.phase === kind) return t(kind === 'prefill' ? 'Leyendo' : 'Escribiendo');
-  return measured(speed?.[kind]) && Number.isFinite(speed.age?.[kind]) && !speed.fresh?.[kind] ? ago(speed.age[kind]) : '';
-}
 const stale = (speed, kind) => measured(speed?.[kind]) && !speed.fresh?.[kind];
+// La fase en curso y la antigüedad se muestran aparte: al empezar una fase, la cifra aún es la anterior.
+const activity = (speed, kind) => (speed?.phase === kind ? t(kind === 'prefill' ? 'Leyendo' : 'Escribiendo') : '');
+const moment = (speed, kind) => (stale(speed, kind) && Number.isFinite(speed.age?.[kind]) ? ago(speed.age[kind]) : '');
 const hot = (speed, kind) => !!speed?.fresh?.[kind] && speed[kind] >= hotFrom[kind];
 const measured = (value) => Number.isFinite(value) && value >= 0;
 const reading = (value) => measured(value) ? num(value) : '—';
@@ -942,6 +940,7 @@ function gauge(kind, mini) {
       <text class="metric" x="140" y="87">${esc(name)}</text>
       <text class="val" x="140" y="137">—</text>
       <text class="unit" x="140" y="${mini ? 166 : 161}">tok/s</text>
+      <text class="activity" x="140" y="${mini ? 190 : 184}"></text>
       <text class="moment" x="140" y="${mini ? 213 : 207}"></text>
       <text class="lo" x="46.47" y="${mini ? 213 : 207}">0</text>
       <text class="hi" x="233.53" y="${mini ? 213 : 207}">${num(limits[kind])}</text>
@@ -974,6 +973,8 @@ function liveFor(p) {
 function speedLabel(speed, fallback) {
   if (speed?.phase === 'prefill') return t('Leyendo la entrada');
   if (speed?.phase === 'decode') return t('Escribiendo la respuesta');
+  // Otra aplicación puede estar usando el motor: hay medida, pero no se conoce la fase.
+  if (kinds.some((k) => measured(speed?.[k]) && speed.fresh?.[k])) return t('Midiendo ahora');
   const ages = kinds.filter((k) => measured(speed?.[k])).map((k) => speed.age?.[k] || 0);
   return ages.length ? t('Última medición') + ' · ' + ago(Math.min(...ages)) : t(fallback);
 }
@@ -1003,7 +1004,7 @@ function paintGauges() {
       el.style.setProperty('--level', frac * 100 + '%');
       el.classList.toggle('hot', hot(speed, kind));
       el.classList.toggle('stale', stale(speed, kind));
-      el.querySelector('.age').textContent = stale(speed, kind) ? moment(speed, kind) : '';
+      el.querySelector('.age').textContent = moment(speed, kind);
     }
   }
   const source = T?.source;
@@ -1020,10 +1021,11 @@ function paintGauges() {
     el.classList.toggle('stale', stale(rates, kind));
     el.classList.toggle('current', rates?.phase === kind);
     el.querySelector('.val').textContent = reading(value);
+    el.querySelector('.activity').textContent = activity(rates, kind);
     el.querySelector('.moment').textContent = moment(rates, kind);
     el.querySelector('.hi').textContent = num(limits[kind]);
     const label = el.querySelector('.metric').textContent;
-    const detail = [measured(value) ? reading(value) + ' tok/s' : t('Sin lecturas recientes'), moment(rates, kind)].filter(Boolean).join(' · ');
+    const detail = [measured(value) ? reading(value) + ' tok/s' : t('Sin lecturas recientes'), activity(rates, kind), moment(rates, kind)].filter(Boolean).join(' · ');
     svg.setAttribute('aria-label', label + ' · ' + detail + ' · 0 – ' + num(limits[kind]) + ' tok/s');
     if (!el.classList.contains('mini')) {
       el.querySelector('.avg').textContent = reading(source ? T.avg?.[kind] : null);
@@ -1686,7 +1688,7 @@ document.addEventListener('click', async (e) => {
         $('#page')._html = '';
         render();
       } finally {
-        b.disabled = false;
+        release(b);
       }
     } else if (a === 'forget') {
       openModal('Retirar de Custodia', '<p>' + esc(t('Se quitará')) + ' <strong>' + esc(p.name) + '</strong> ' +
@@ -1714,7 +1716,7 @@ document.addEventListener('click', async (e) => {
         await action({ action: a === 'launch' ? 'launch' : 'halt', id });
         if (a === 'haltProject') dialog.close();
       } finally {
-        b.disabled = false;
+        release(b);
       }
     } else if (a === 'removeProject') {
       await action({ action: 'forget', id });
@@ -1738,7 +1740,7 @@ document.addEventListener('click', async (e) => {
         }, 650);
         if (a === 'refresh') setTimeout(() => refresh(true), 2400);
       } finally {
-        b.disabled = false;
+        release(b);
       }
     }
   } catch (err) {

@@ -455,7 +455,7 @@ class Meter:
         with self.mu:
             now = time.monotonic()
             live, phase, _ = self._live()
-            data = dict(source=self.source, flight=self.flight, streaming=now - self.last_byte < 3, phase=phase)
+            data = dict(target=f"{self.port} {self.model}", source=self.source, flight=self.flight, streaming=now - self.last_byte < 3, phase=phase)
             fresh = {k: live[k] is not None for k in KINDS}
             if not self.streams:
                 # Actividad de otra aplicación: el contador se movió hace un momento.

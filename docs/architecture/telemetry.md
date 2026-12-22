@@ -1,6 +1,6 @@
 # Telemetría
 
-En **Resumen**, los medidores aparecen en la parte inferior de la tarjeta del proyecto, junto al avance y los tokens generados. Prefill mide el procesamiento de la entrada y Decode la generación de la respuesta. Debajo de cada cifra se lee si el modelo está leyendo o escribiendo, o cuánto hace de la última medida, que aparece atenuada. Pulsa los medidores para abrir **Telemetría**. **Motor local** muestra las características del modelo y las sesiones en curso.
+En **Resumen**, los medidores aparecen en la parte inferior de la tarjeta del proyecto, junto al avance y los tokens generados. Prefill mide el procesamiento de la entrada y Decode la generación de la respuesta. Debajo de cada cifra se lee si el modelo está leyendo o escribiendo. Una medida que ya no es actual aparece atenuada y con su antigüedad, también al empezar una fase nueva. Pulsa los medidores para abrir **Telemetría**. **Motor local** muestra las características del modelo y las sesiones en curso.
 
 **Proyectos**, la ficha del proyecto y la cola muestran las dos velocidades junto al avance de cada sesión local. El panel consulta la telemetría cada segundo y comprueba el identificador de proyecto y el inicio de la sesión. Un guion indica que falta una medición.
 
@@ -15,7 +15,7 @@ La pasarela pide al servidor los tiempos de cada fragmento y el progreso de la e
 - Si el servidor no da tiempos, Prefill usa el tiempo hasta el primer fragmento útil y Decode, el que va del primero al último.
 - Con varias sesiones, el medidor del motor suma sus velocidades vivas.
 
-`GET /api/telemetry` entrega `now`, `fresh` (viva o no), `age` (segundos) y `phase` (`prefill`, `decode` o nulo) para el motor, y los mismos datos en `speed` para cada sesión local.
+`GET /api/telemetry` entrega `target` (el motor medido, que reinicia la escala al cambiar), `now`, `fresh` (viva o no), `age` (segundos) y `phase` (`prefill`, `decode` o nulo) para el motor, y los mismos datos en `speed` para cada sesión local.
 
 ## Medidores
 

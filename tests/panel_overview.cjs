@@ -78,7 +78,7 @@ async function check(browser) {
   await speeds();
 
   await collect();
-  if (en) assert.deepEqual([...missing].filter((x) => !/^(Codex|Claude Code|OpenCode|Prefill|Decode|undefined|Sin respuesta|generando|npm test|mi-proyecto|docs\/TODO.md|python3 .*|\/.*|\d+|\d+ in total|)$/.test(x)), []);
+  if (en) assert.deepEqual([...missing].filter((x) => !/^(Codex|Claude Code|OpenCode|Prefill|Decode|undefined|Sin respuesta|No se pudo|generando|npm test|mi-proyecto|docs\/TODO.md|python3 .*|\/.*|\d+|\d+ in total|)$/.test(x)), []);
   assert.deepEqual(errors, []);
 
   // Cada estado ofrece su acción en Resumen, y la ficha usa la misma etiqueta.
@@ -97,6 +97,8 @@ async function check(browser) {
     ]) await offers('Estado', () => simulate('project', { name: 'Estado', ...state }), label, sent, JSON.stringify(state));
     await offers('Fuera', () => simulate('external', { status: 'running' }), L('Detener supervisor', 'Stop supervisor'), 'haltProject');
     await offers('Fuera', () => simulate('external', { status: 'paused' }), L('Lanzar supervisor', 'Launch supervisor'), 'launch');
+    await offers('Fuera', () => simulate('external', { status: 'done' }), null);
+    assert.ok((await locate('#page > .buttons button').allInnerTexts()).includes(L('Lanzar supervisor', 'Launch supervisor')));
     await simulate('project', { name: 'Estado', status: 'paused' });
 
     // Pausar y reanudar de verdad, sin salir de Resumen.
@@ -107,6 +109,14 @@ async function check(browser) {
       await page.waitForFunction((x) => onScreen().name === 'Manual' && onScreen().status === x, status);
       assert.equal(await page.evaluate(() => view), 'home');
     }
+    // Una acción rechazada avisa y devuelve el foco a su botón.
+    await page.route('**/api/action', (route) => route.fulfill({ status: 400, json: { error: 'No se pudo' } }));
+    await locate('.hero [data-do=resume]').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#toast').textContent === 'No se pudo');
+    await page.waitForFunction(() => document.activeElement.dataset.do === 'resume');
+    await page.unroute('**/api/action');
+    assert.match(errors.splice(0).join(), /^Failed to load resource[^,]*$/);
     await locate('#screen').selectOption('');
     await simulate('remove', { name: 'Estado' });
   }
@@ -191,9 +201,11 @@ async function check(browser) {
     await simulate('project', { name: 'Parado <b>x</b>', status: 'blocked', tasks: ['done', 'blocked'] });
     await simulate('project', { name: 'Nube', stage: 'docs', doc: { status: 'failed' } });
     await simulate('project', { name: 'Espera', status: 'queued', tasks: ['pending'] });
+    await simulate('project', { name: 'Ampliado', status: 'blocked', stage: 'docs', doc: { status: 'running' }, tasks: ['blocked'] });
     await go('home');
     const texts = await locate('.alert').allInnerTexts();
-    assert.equal(texts.length, 3);
+    assert.equal(texts.length, 4);
+    assert.ok(texts.some((x) => x.includes('Ampliado')));
     for (const x of [L('Motor local sin conexión', 'Local engine offline'), 'Parado <b>x</b>', L('Documentación fallida', 'Documentation failed')])
       assert.ok(texts.some((y) => y.includes(x)), x);
     assert.equal(await locate('.alert b').count(), 0);
@@ -202,7 +214,7 @@ async function check(browser) {
       await locate('.alert').filter({ hasText: i }).click();
       await page.waitForFunction((x) => view === x, target);
     }
-    for (const name of ['Nube', 'Espera', 'Parado <b>x</b>']) await simulate('remove', { name });
+    for (const name of ['Nube', 'Espera', 'Ampliado', 'Parado <b>x</b>']) await simulate('remove', { name });
     await simulate('engine', { ok: true });
   }
 
@@ -223,25 +235,38 @@ async function check(browser) {
       assert.match(await gauge(kind).getAttribute('class'), /stale/);
       assert.match(await locate('.project-rates .rate.' + kind).innerText(), new RegExp(L('hace ' + age, age + ' ago')));
     }
-    for (const [phase, texts] of [['prefill', [L('Leyendo', 'Reading'), L('hace 40 s', '40 s ago')]], ['decode', [L('hace 55 s', '55 s ago'), L('Escribiendo', 'Writing')]]]) {
+    // Una fase recién empezada conserva la cifra anterior: se indica la fase y también la antigüedad.
+    await at('home', { live: { name: 'Rápido', speed: { ...old, phase: 'prefill', streaming: true } }, now: {}, fresh: {}, age: {}, phase: 'prefill' });
+    assert.deepEqual(await locate('.gauge .activity').allTextContents(), [L('Leyendo', 'Reading'), '']);
+    assert.deepEqual(await locate('.gauge .moment').allTextContents(), [L('hace 55 s', '55 s ago'), L('hace 40 s', '40 s ago')]);
+    assert.match(await gauge('prefill').locator('svg').getAttribute('aria-label'), new RegExp(L('Leyendo · hace 55 s', 'Reading · 55 s ago')));
+    assert.match(await locate('.project-rates .rate.prefill').innerText(), new RegExp(L('hace 55 s', '55 s ago')));
+    for (const [phase, now, ages] of [['prefill', [L('Leyendo', 'Reading'), ''], ['', L('hace 40 s', '40 s ago')]], ['decode', ['', L('Escribiendo', 'Writing')], [L('hace 55 s', '55 s ago'), '']]]) {
       await at('home', { live: { name: 'Rápido', speed: { ...old, phase, fresh: { prefill: phase === 'prefill', decode: phase === 'decode' }, streaming: true } }, now: {}, fresh: {}, age: {}, phase });
-      assert.deepEqual(await locate('.gauge .moment').allTextContents(), texts);
+      assert.deepEqual(await locate('.gauge .activity').allTextContents(), now);
+      assert.deepEqual(await locate('.gauge .moment').allTextContents(), ages);
       assert.doesNotMatch(await gauge(phase).getAttribute('class'), /stale/);
     }
     // El tope deja un 10 % de margen, no baja con el mismo motor y se reinicia al cambiarlo.
     const highest = () => gauge('decode').locator('.hi').textContent();
     const engine = (peak) => ({ now: { decode: peak }, peak: { decode: peak }, fresh: { decode: true }, age: { decode: 0 }, phase: 'decode',
       history: [[1, null, null], [2, 900, null], [3, null, 40], [4, null, 50], [5, null, null], [6, null, 60]] });
-    const reset = () => page.evaluate(() => { peaksFor = 'otro motor'; paintGauges(); });
     for (const [peak, top] of [[null, '600'], [70, '150'], [500, '600'], [700, L('1200', '1,200')], [70, L('1200', '1,200')]]) {
       await simulate('speed', { ...engine(peak) });
       if (!(await page.evaluate(() => view === 'gauge'))) await go('gauge');
       await page.evaluate(() => pulse());
-      if (!peak) await reset();
       await page.waitForFunction((x) => document.querySelector('.gauge.decode .hi').textContent.replace('.', '') === x, top);
     }
-    await reset();
+    // Al cambiar de motor, la escala no hereda el pico anterior aunque el panel ya conozca la configuración nueva.
+    await page.evaluate(() => { S.config.model = 'local/otro'; paintGauges(); });
+    await simulate('speed', { ...engine(70), target: '8001 local/otro' });
+    await page.evaluate(() => pulse());
+    await page.waitForFunction(() => document.querySelector('.gauge.decode .hi').textContent === '150');
     assert.equal(await highest(), '150');
+    // Actividad de otra aplicación: hay medida viva y no se conoce la fase.
+    await simulate('speed', { ...engine(70), target: '8001 local/otro', phase: null });
+    await page.evaluate(() => pulse());
+    await page.waitForFunction((x) => document.querySelector('#meter-source').textContent === x, L('Midiendo ahora', 'Measuring now'));
     const path = await locate('#spark path.decode').getAttribute('d');
     assert.deepEqual([path.match(/M/g).length, path.match(/L/g).length], [2, 1]);
     assert.match(await locate('#spark path.prefill').getAttribute('d'), /^\s*M\S+ \S+h4\s*$/);

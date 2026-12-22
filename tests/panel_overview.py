@@ -65,7 +65,7 @@ class Stage(Office):
 
     def set_speed(self, live=None, **engine):
         """Fija la respuesta de telemetría. Las velocidades se miden en tests/test_speed.py."""
-        base = dict(source="metrics", flight=0, streaming=False, peak={}, avg={}, tokens={}, busy_s={}, history=[])
+        base = dict(target="8000 local/prueba", source="metrics", flight=0, streaming=False, peak={}, avg={}, tokens={}, busy_s={}, history=[])
         self.fake = {**base, **engine} if engine else None
         self.busy.clear()
         if live:

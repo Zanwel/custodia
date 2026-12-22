@@ -1669,8 +1669,8 @@ fieldset.engine-fields:disabled { opacity: 0.6; }
 .project-summary .buttons { gap: 8px; }
 .stale .val, .stale strong, .session-speeds .stale b { fill: var(--sub); color: var(--sub); }
 .stale :is(.fill, .bead), .stale .rail > span { opacity: 0.45; }
-.current .moment { fill: var(--accent); font-weight: 650; }
-.mini .moment { font-size: 18px; }
+.gauge .activity { fill: var(--accent); font-weight: 650; }
+.mini :is(.moment, .activity) { font-size: 18px; }
 .rate .age { color: var(--sub); }
 .rate .age:empty { display: none; }
 @media (max-width: 745px) {
