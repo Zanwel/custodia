@@ -1,7 +1,7 @@
 # SPEC-030 · Versiones agrupadas e instrucciones históricas
 
 - Identificador: SPEC-030
-- Estado: IN_SPEC_REVIEW
+- Estado: IN_PROGRESS
 - Tipo: Proceso
 - Creada: 2026-12-22
 - Dependencias: ninguna

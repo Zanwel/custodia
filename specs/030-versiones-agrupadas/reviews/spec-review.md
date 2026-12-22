@@ -98,3 +98,50 @@ R1-01 y R1-02 no incumplen por sí solos un requisito MUST, pero se piden antes 
 - Siguen vigentes las limitaciones de la ronda 1 sobre las autorizaciones citadas y la carga de `AGENTS.md` por cada herramienta. No bloquean.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-22
+
+- Especificación: SPEC-030
+- Alcance: artefactos de la fase 7: `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code, el mismo de las rondas anteriores
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los cinco artefactos de `specs/030-versiones-agrupadas/` y su diff desde `1879d05fddac`, `specs/workflow.md`, `specs/qa-policy.md`, `tests/release_notes.py` y `tests/test_docs.py`
+- Commit revisado: d73bfaea5a22
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD es el commit revisado y el árbol está limpio |
+| `git diff --stat 1879d05 HEAD` | Solo cambian `analysis.md`, `plan.md`, `spec.md` y el informe |
+| `./custodia test` | 719 pruebas, OK |
+| `python3 tests/vigencia.py` | La revisión de SPEC-030 figura sin aprobación vigente, como corresponde antes de esta ronda |
+| Ensayo en un repositorio temporal: una especificación pendiente integra `main` antes de verificarse y comparte su sección | `tests/release_notes.py versiones` propone un commit para la versión compartida |
+| Ensayo en el mismo repositorio: otra especificación ya verificada en una rama paralela recibe versión propia al integrarse | Propone un commit para cada versión |
+| `check_release_specs` con una especificación repetida en dos secciones | Lo detecta: «figura en dos versiones» |
+| Trazabilidad | 12 requisitos con criterio y tarea, 11 criterios con tarea. Coincide con `analysis.md` |
+| [Definition of Ready](../../definition-of-ready.md) | Criterios 1 a 11 cumplidos. El 12 depende del registro de esta ronda. El 13 consta en las aclaraciones |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido: FR-010 separa las especificaciones pendientes de las verificadas y cubre la sección publicada en parte |
+| R1-02, R1-03, R1-04, R1-06 y R1-07 | Siguen corregidos |
+| R1-05 | Sigue aceptado como deuda, con la justificación de AN-03 |
+| R2-01 | Corregido: FR-010, AC-010 y el párrafo de integración evitan reunir verificaciones paralelas. O1 se acota en consecuencia y el motivo consta en las aclaraciones. Los ensayos confirman que las dos vías permiten publicar |
+| R2-02 | Corregido: FR-006, AC-005 y el punto 4 del plan declaran administrativos los ajustes de la integración, también en una especificación `VERIFIED`, y limitan la auditoría a la incorporación de FR-001 |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `plan.md:61-62` | SPEC-030-FR-010 | La separación de una sección solo se explica si parte de ella «ya está publicada». Dos ramas pueden partir de un `main` con una sección sin publicar, incorporarse a ella y verificarse en paralelo. Al integrar la segunda, su sección repite una especificación que ya figura en la de `main` sin estar publicada. Se deduce que la segunda recibe versión propia sin arrastrar la repetida, pero no se dice | Aceptable como deuda: FR-010 ya exige versión propia para la verificada, y la suite rechaza una especificación en dos versiones. Si se vuelve a editar el texto, conviene decir «ya figura en `main`» en lugar de «ya está publicada» |
+
+### Limitaciones
+
+- Los ensayos usaron repositorios sintéticos mínimos, no el historial real.
+- Siguen vigentes las limitaciones de la ronda 1 sobre las autorizaciones citadas y la carga de `AGENTS.md` por cada herramienta. No bloquean.
+
+- Veredicto: APPROVED
