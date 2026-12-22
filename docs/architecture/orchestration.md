@@ -4,8 +4,8 @@ En un plan manual o SDD, una entrega habitual pasa por los siguientes pasos.
 
 1. Custodia da prioridad a una tarea lista con trabajo iniciado. Al abrir una sesión prepara el rol, el objetivo, los criterios, las secciones SDD relevantes y las notas disponibles.
 2. OpenCode trabaja en el proyecto dentro de Bubblewrap y termina con un recibo `OK`, `FAIL` o `YIELD`. El recibo favorable requiere comandos ejecutados. Si su formato falla, Custodia puede pedir solo el recibo corregido y conservar la evidencia de esa sesión para el mismo checkpoint, fase y criterio.
-3. Custodia ejecuta el comando de la tarea o, en su defecto, el del proyecto, en una copia temporal sin red ni puente. La copia incluye las dependencias locales y puede incluir archivos ignorados por Git. Se excluye `.custodia`.
-4. Si hay cambios, Custodia revisa los nombres de los archivos del índice y guarda un checkpoint, por ejemplo `Custodia · T001 · DEV · OK`. También puede guardar trabajo parcial tras una interrupción o un fallo. El checkpoint por sí solo no acredita la aprobación.
+3. Si hay cambios, Custodia revisa los nombres de los archivos del índice y guarda un checkpoint, por ejemplo `Custodia · T001 · DEV · OK`. La etiqueta lleva el resultado del recibo, no el de la comprobación, que figura en el historial. También puede guardar trabajo parcial tras una interrupción o un fallo. El checkpoint por sí solo no acredita la aprobación.
+4. Custodia ejecuta el comando de la tarea o, en su defecto, el del proyecto, en una copia temporal del checkpoint, sin red ni puente. La copia incluye las dependencias locales y puede incluir archivos ignorados por Git. Se excluye `.custodia`. Si la entrega de desarrollo o corrección supera el comando y nada cambió mientras tanto, la tarea conserva la evidencia en el campo opcional `checked`: commit, comando, pantalla virtual, versión, momento, duración y nombre del registro. Si alguien cambió archivos versionables durante la comprobación, Custodia los guarda en otro checkpoint y no conserva evidencia.
 5. Una sesión independiente de QA revisa la entrega en otra copia, con su propio HOME y sin las notas de desarrollo. Al cierre, Custodia compara los archivos versionados con el original. Si la copia presenta cambios de producto o pruebas, descarta el dictamen y abre otra sesión de QA. Si la entrega tiene comando de comprobación y los cambios son solo de documentos o imágenes, Custodia descarta esos cambios pero conserva el dictamen. Las [reglas completas](recovery.md#cambios-en-la-copia-de-revisión) están en la recuperación. El revisor puede usar sondas temporales. Después de un resultado favorable sobre la copia intacta, Custodia repite la comprobación y comprueba el estado de Git y el HEAD del original.
 6. Si la comprobación posterior al dictamen favorable falla, Custodia la repite una vez en otra copia del original. Si pasa, aprueba la entrega y registra las dos ejecuciones. Si ambas fallan, suma un rechazo para las rondas de recuperación y envía los diagnósticos a corrección (`FIX`). Una corrección verificada vuelve a QA. La aprobación suma el peso de la tarea al progreso.
 
@@ -40,10 +40,11 @@ sequenceDiagram
     O->>S: invoke(brief, spec.context, sesión previa)
     Note over S: Pasarela con turno único, vigilante de sesión y recibo OK, FAIL o YIELD
     S-->>O: result, sesión, tokens, comandos
+    O->>G: checkpoint(Custodia · T · fase · recibo)
     O->>C: check_delivery(command)
     C->>C: copy_repository sin .custodia y sandbox.check sin red
     C-->>O: Pruebas superadas, GATE o RETRY
-    O->>G: checkpoint(Custodia · T · fase · resultado)
+    O->>G: segundo checkpoint si algo cambió mientras tanto
     O-->>L: out con result y head
     L->>O: finish(snapshot, out)
     Note over O: Fase DEV o FIX pasa a QA. Un fallo se trata como recuperación
@@ -63,8 +64,8 @@ sequenceDiagram
 | 1 | `Office.claim` | Reserva el repositorio, elige la tarea con `Office.pick` y registra el turno en `busy` |
 | 2 | `Office.execute` | Comprueba el HEAD, prepara el encargo y abre la sesión. En QA trabaja sobre una copia |
 | 3 | `sandbox.invoke` | Lanza `opencode run` dentro de Bubblewrap y devuelve el recibo o un fallo técnico |
-| 4 | `Office.check_delivery` | Ejecuta el comando en una copia sin red. En QA repite una vez tras un fallo |
-| 5 | `checkpoint` | Guarda el commit local con la etiqueta de la tarea, la fase y el resultado |
+| 4 | `Office.save_turn` y `checkpoint` | En desarrollo y corrección, guardan el commit local con la etiqueta de la tarea, la fase y el resultado, y miden el almacén y las imágenes. Si falla un paso posterior, `finish` conserva ese commit y sus avisos |
+| 5 | `Office.check_delivery` | Ejecuta el comando en una copia sin red. En QA repite una vez tras un fallo |
 | 6 | `Office.finish` | Aplica el resultado: avanza de fase, aprueba, reintenta o escala |
 | 7 | `Office.settle` | Marca el proyecto como terminado, bloqueado, en pausa o en cola |
 
@@ -74,7 +75,7 @@ Las sesiones de documentación y de escalado siguen el mismo patrón con `Office
 
 ## Aviso de crecimiento del repositorio
 
-`Office.execute` mide el almacén de objetos de Git (`git count-objects -v`) antes y después del `checkpoint` con el que termina cada turno de desarrollo o corrección. No mide el checkpoint de relevo por cambio de enfoque ni los de punto de partida, documentación y supervisor. `Office.finish` registra un evento `git` cuando el aumento de un punto de control supera 128 MiB o cuando el almacén supera 2 GiB. El texto indica el aumento y el total, y explica que suelen causarlo los binarios, como capturas, que las pruebas del proyecto regeneran y versionan.
+`Office.save_turn` mide el almacén de objetos de Git (`git count-objects -v`) antes del primer `checkpoint` de cada turno de desarrollo o corrección y después del último. No mide el checkpoint de relevo por cambio de enfoque ni los de punto de partida, documentación y supervisor. `Office.finish` registra un evento `git` cuando el aumento de un punto de control supera 128 MiB o cuando el almacén supera 2 GiB. El texto indica el aumento y el total, y explica que suelen causarlo los binarios, como capturas, que las pruebas del proyecto regeneran y versionan.
 
 El aviso es informativo: no bloquea ni cambia la tarea. Se emite una vez por tarea y por umbral, y el campo opcional `growth_warned` de la tarea guarda los umbrales ya avisados hasta que la tarea se aprueba. Un repositorio grande activa también la [copia ligera de `.git`](sandbox-and-security.md#copias-de-revisión-y-comprobación) de las revisiones.
 

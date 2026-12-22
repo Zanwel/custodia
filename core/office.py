@@ -27,6 +27,7 @@ from .common import (
     BASE,
     DATA,
     ROOT,
+    VERSION,
     Fault,
     Occupied,
     configured,
@@ -768,6 +769,15 @@ QA_METHOD = (
     "obligatorias. La evidencia debe ser de esta entrega, nunca de notas de desarrollo ni de revisiones "
     "anteriores. Repite una sonda voluntaria solo si cambian las condiciones o falta evidencia."
 )
+
+
+def valid_checked(value):
+    """Evidencia de una comprobación superada, con todos sus campos y tipos."""
+    return (isinstance(value, dict)
+            and all(isinstance(value.get(k), str) and value[k] for k in ("head", "command", "version", "log"))
+            and isinstance(value.get("display"), bool)
+            and all(type(value.get(k)) is int and value[k] >= 0 for k in ("at", "ms"))
+            and "/" not in value["log"])
 
 
 def ordinary_review(p, t):
@@ -1694,6 +1704,7 @@ class Office:
                 task["productivity_cycle"] = productivity_cycle()
             reasoning.reset(task)
             task.pop("qa_output", None)
+            task.pop("checked", None)
             task.update(check=check, accept=accept, revision=revision + 1, phase="QA" if task.get("audit") else "DEV",
                         note="", qa=0, session=None, resume=False)
             if task["status"] == "blocked":
@@ -1914,6 +1925,33 @@ class Office:
     def qa_identity(self, p, t):
         return dict(self.delivery_identity(p, t), review=p["log"])
 
+    def save_turn(self, p, t, work, result):
+        """Checkpoint de desarrollo o corrección con sus medidas.
+
+        Quedan en el registro del turno para que `finish` los conserve si algo falla después.
+        """
+        running = self.busy[p["id"]]
+        saved = running.setdefault("saved", {})
+        if "before" not in saved:
+            try:
+                saved["before"] = store_bytes(work)
+            except (OSError, Fault, subprocess.SubprocessError, ValueError):
+                saved["before"] = None
+        with running["activity"].turn.measure("git"):
+            head = checkpoint(work, f"Custodia · {t['id']} · {t['phase']} · {result}")
+        if head == saved.get("head"):
+            return head
+        saved["head"] = head
+        try:
+            after = store_bytes(work)
+            if saved["before"] is not None:
+                saved["growth"] = dict(delta=max(0, after - saved["before"]), total=after)
+        except (OSError, Fault, subprocess.SubprocessError, ValueError):
+            pass
+        if head != p["head"]:
+            saved["image_note"] = image_note(checkpoint_images(work, p["head"], head, self.stopper(p)))
+        return head
+
     def check_delivery(self, p, t, work, tmp, log, command, skip, out):
         """Comprueba una entrega y, tras un fallo de QA, prueba una vez sobre otra copia."""
         qa = t["phase"] == "QA"
@@ -1933,8 +1971,10 @@ class Office:
                     raise sandbox.Stop()
                 with turn.measure("copy"):
                     copy_repository(work, gate, skip, tmp, out.setdefault("copy_notes", []).append)
+                start = time.monotonic()
                 with turn.measure("check" if attempt == 1 else "retry"):
                     sandbox.check(gate, check_log, command, stop, self.agent(p, "cache"), p.get("display", False))
+                elapsed = int((time.monotonic() - start) * 1000)
             except sandbox.Stop:
                 result, note = "STOP", "Comprobación interrumpida"
             except sandbox.CheckFailed as e:
@@ -1970,6 +2010,9 @@ class Office:
                 continue
             out["check"] = check
             if result == "OK":
+                if not qa and p.get("mode") in ("plan", "spec"):
+                    out["checked"] = dict(command=command, display=bool(p.get("display")), version=VERSION,
+                                          at=now(), ms=elapsed, log=check_log.name)
                 if attempt == 2:
                     out["check"] = (*check[:4], "Pruebas superadas en la repetición. El fallo inicial no se repitió.", attachment)
                 return
@@ -2055,6 +2098,7 @@ class Office:
         running = self.busy[p["id"]]
         activity = running["activity"]
         turn = activity.turn
+        delivered = None
         with tempfile.TemporaryDirectory(prefix="cus-review-") as tmp:
             target = work
             if phase == "QA":
@@ -2112,6 +2156,9 @@ class Office:
                 if phase != "QA" and not git(work, "status", "--porcelain") and not t.get("wip") and out["result"] == "OK":
                     out.update(result="NOCHANGE", note="No hay cambios de producto para verificar.")
                 elif command:
+                    if phase != "QA":
+                        # La copia comprobada parte del commit de la entrega, igual que en QA.
+                        delivered = self.save_turn(p, t, work, out["result"])
                     self.check_delivery(p, t, work, tmp, path, command, skip, out)
                 if phase == "QA":
                     self.verify_qa_base(work, p["head"])
@@ -2131,20 +2178,12 @@ class Office:
         if phase == "QA":
             out["head"] = p["head"]
             return out
-        try:
-            before = store_bytes(work)
-        except (OSError, Fault, subprocess.SubprocessError, ValueError):
-            before = None
-        with turn.measure("git"):
-            out["head"] = checkpoint(work, f"Custodia · {t['id']} · {phase} · {out['result']}")
-        try:
-            after = store_bytes(work)
-            if before is not None:
-                out["growth"] = dict(delta=max(0, after - before), total=after)
-        except (OSError, Fault, subprocess.SubprocessError, ValueError):
-            pass
-        if phase in ("DEV", "FIX") and out["head"] != p["head"]:
-            out["image_note"] = image_note(checkpoint_images(work, p["head"], out["head"], self.stopper(p)))
+        out["head"] = self.save_turn(p, t, work, out["result"])
+        saved = running["saved"]
+        out.update((k, saved[k]) for k in ("growth", "image_note") if k in saved)
+        checked = out.pop("checked", None)
+        if checked and out["result"] == "OK" and delivered == out["head"]:
+            out["checked"] = dict(checked, head=delivered)
         return out
 
     def finish(self, snapshot, out):
@@ -2164,6 +2203,13 @@ class Office:
             t = next(x for x in p["tasks"] if x["id"] == snapshot["active"])
             qa_before = t.get("qa", 0)
             t.pop("receipt_repair", None)
+            saved = self.busy[p["id"]].get("saved", {})
+            for k in ("head", "growth", "image_note"):
+                # Un fallo posterior al checkpoint no pierde el commit ni sus avisos.
+                if k in saved:
+                    out.setdefault(k, saved[k])
+            if t["phase"] != "QA":
+                t.pop("checked", None)
             result, note = out["result"], out.get("note", "")
             dirty = result == "QA_DIRTY"
             head = out.get("head") or p["head"]
@@ -2309,6 +2355,7 @@ class Office:
                     t.pop("qa_output", None)
                     t.update(status="done", commit=head, finished=now(), rounds=0)
                     t.pop("growth_warned", None)
+                    t.pop("checked", None)
                     st["done_weight"] += t.get("weight", 1)
                     costs["approved"] += t.get("weight", 1)
                     if level:
@@ -2317,6 +2364,8 @@ class Office:
                     record(p, "done", t["id"] + (" · Auditoría final superada" if t.get("audit") else " · Aprobada en QA independiente"))
                 else:
                     t["phase"] = "QA"
+                    if valid_checked(out.get("checked")):
+                        t["checked"] = out["checked"]
                     if result == "DONE":
                         t["audit"] = True
                     record(p, "qa", t["id"] + " · Pruebas superadas. Pendiente de revisión.")

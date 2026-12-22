@@ -270,6 +270,16 @@ class Growth(Base):
             self.assertGreater(second["growth"]["delta"], 20 * KIB)
             self.assertEqual(len(self.warnings(pid)), 1)
 
+    def test_a_checked_delivery_keeps_the_warning(self):
+        """El checkpoint se adelanta a la comprobación sin ocultar el aumento (SPEC-025 T003)."""
+        pid = self.create()
+        with patch("core.office.GROWTH_LIMIT", 20 * KIB), patch("core.office.GROWTH_TOTAL", 1 << 40):
+            out = self.develop(64 * KIB, "OK")
+        self.assertEqual(out["result"], "OK")
+        self.assertGreater(out["growth"]["delta"], 20 * KIB)
+        self.assertEqual(len(self.warnings(pid)), 1)
+        self.assertEqual(job(self.item(pid))["phase"], "QA")
+
     def test_both_thresholds_are_evaluated_and_each_warns_once(self):
         pid = self.create()
         with patch("core.office.GROWTH_LIMIT", 20 * KIB), patch("core.office.GROWTH_TOTAL", 100 * KIB):

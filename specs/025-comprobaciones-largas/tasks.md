@@ -36,7 +36,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T003 — Guardar la evidencia de la comprobación superada
 
-- Estado: IN_PROGRESS
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-025-FR-006, SPEC-025-FR-008, SPEC-025-NFR-003
 - Criterios asociados: SPEC-025-AC-008, SPEC-025-AC-011, SPEC-025-AC-016
 - Dependencias: ninguna

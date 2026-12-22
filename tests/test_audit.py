@@ -211,7 +211,7 @@ class Coordination(Base):
               patch("core.office.checkpoint", side_effect=save)):
             self.assertTrue(self.o.cycle())
             self.assertTrue(self.o.cycle())
-        self.assertEqual(calls, ["DEV", "check", "checkpoint", "QA", "check"])
+        self.assertEqual(calls, ["DEV", "checkpoint", "check", "checkpoint", "QA", "check"])
         self.assertEqual(self.item(pid)["status"], "done")
         with lock(work, False):
             pass
