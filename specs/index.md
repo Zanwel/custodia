@@ -28,7 +28,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-022 | Versiones publicadas en GitHub | VERIFIED | Proceso | SPEC-019 | [spec.md](022-releases-github/spec.md) | [revisión final](022-releases-github/reviews/final-review.md) |
 | SPEC-023 | Decisiones de gobierno del repositorio | VERIFIED | Proceso | ninguna | [spec.md](023-gobierno-repositorio/spec.md) | [revisión final](023-gobierno-repositorio/reviews/final-review.md) |
 | SPEC-024 | Regla de pausa de los proyectos nuevos en AGENTS.md | VERIFIED | Documentación | ninguna | [spec.md](024-pausa-proyectos-nuevos/spec.md) | [revisión final](024-pausa-proyectos-nuevos/reviews/final-review.md) |
-| SPEC-025 | Comprobaciones largas sin cortes ni repeticiones | IN_FINAL_REVIEW | Funcionalidad | ninguna | [spec.md](025-comprobaciones-largas/spec.md) | — |
+| SPEC-025 | Comprobaciones largas sin cortes ni repeticiones | VERIFIED | Funcionalidad | ninguna | [spec.md](025-comprobaciones-largas/spec.md) | [revisión final](025-comprobaciones-largas/reviews/final-review.md) |
 
 ## Notas
 
