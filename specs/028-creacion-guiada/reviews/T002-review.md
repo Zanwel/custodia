@@ -41,3 +41,48 @@ No hay hallazgos CRITICAL ni MEDIUM. R1-01 impide aprobar: incumple un requisito
 - No se repitieron las mutaciones que menciona el mensaje del commit. No bloquea.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-028
+- Alcance: T002
+- Fecha: 2026-12-22
+- Revisor: Claude Code, subagente con contexto nuevo (el mismo de la ronda 1)
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: specs/028-creacion-guiada/ (spec, plan, data-model, tasks), core/office.py, core/authoring.py, core/spec.py y tests/test_extend.py. La ronda cubre también 8241e3147c6b
+- Commit revisado: cc7b37a9ff91
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | HEAD es feb9a37, que sobre cc7b37a solo cambia tasks.md. Árbol limpio antes de esta ronda |
+| Todos los módulos de `tests/` en procesos simultáneos, con datos temporales | 24 módulos correctos: 687 pruebas, 1 omitida y 0 fallos |
+| `git show cc7b37a` | Cambios limitados a `core/office.py`, `tests/test_extend.py` y el estado en `tasks.md` |
+| Mutación sobre una copia: `extend` sin plan previo en vigilancia | La detecta `test_watched_project_with_a_specification` |
+| Sonda de la ronda 1 con un proyecto de vigilancia y manifiesto válido | El encargo lleva el plan y los identificadores libres, y las tareas antiguas no generan problemas |
+| Sonda: carpeta adoptada con T001 marcada en la que el agente borra `"done": true`, con `create` y con `extend` de vigilancia | Falla. La documentación se valida sin problemas y T001 se importa como pendiente. Ver R2-01 |
+
+### Estado de los hallazgos de la ronda 1
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | `extend` calcula `base` y `adopt` en vigilancia. La sonda y la prueba nueva lo confirman. La pérdida de marcas al borrarlas es otro defecto, R2-01 |
+| R1-02 | Corregido | El examen usa `git --no-optional-locks status` |
+| R1-03 | Corregido | Hay pruebas de los estados en SDD y vigilancia, de la documentación ya validada y del paso de bloqueado a pausa |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `core/authoring.py`, `kept`; `core/office.py:1570` y `core/spec.py:374` | SPEC-028-AC-012, objetivo O4 y caso límite del manifiesto de otra instalación | En una carpeta adoptada, las marcas se leen del manifiesto que deja el agente. Si borra `"done": true` de una tarea de `base.marked`, `kept` no lo detecta (la huella no incluye la marca), la documentación se valida y la tarea se importa como pendiente, sin aviso: el modelo local volverá a hacerla. Ocurre con `create` y, tras cc7b37a, con `extend` de vigilancia. El encargo pide no tocarlas, pero nada lo comprueba. El defecto ya estaba en 8241e31 y no lo detecté en la ronda 1 | Con `adopt`, tomar las marcas de `base.marked` al importar, o rechazar en `kept` que falte una de ellas. Añadir una prueba con `create` y otra con `extend` de vigilancia en las que el agente borre la marca |
+
+No hay hallazgos CRITICAL, MEDIUM ni LOW nuevos. R2-01 impide aprobar: AC-012 exige que las tareas ya marcadas queden completadas al importar.
+
+### Limitaciones
+
+- La parte de panel de AC-016, AC-017 y AC-018 corresponde a T003. No bloquea.
+- No se usaron agentes reales ni inferencia. No bloquea.
+- Ruff no está disponible en este entorno, así que no se comprobó la cifra del mensaje del commit. No bloquea.
+
+- Veredicto: CHANGES_REQUESTED
