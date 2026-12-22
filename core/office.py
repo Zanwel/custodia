@@ -1310,7 +1310,8 @@ class Office:
                 out["head"] = git(path, "rev-parse", "--verify", "HEAD")[:12]
             except Fault:
                 out["head"] = None
-            out["dirty"] = bool(git(path, "status", "--porcelain")) if out["head"] else None
+            # Sin bloqueos opcionales: no estorba a la sesión que esté guardando un commit.
+            out["dirty"] = bool(git(path, "--no-optional-locks", "status", "--porcelain")) if out["head"] else None
         out["survey"] = {k: v for k, v in authoring.survey(path).items() if k in ("files", "code", "tests", "languages")}
         out["docs"] = [n for n in ("AGENTS.md", "CLAUDE.md", "README.md", "docs", "spec") if (path / n).exists()]
         if spec.present(path):
@@ -1516,6 +1517,9 @@ class Office:
                             "especificación antes de ampliar el proyecto.")
         elif p["mode"] == "plan":
             doc["plan"] = [{k: t[k] for k in ("id", "title", "status", "accept")} for t in p["tasks"]]
+        elif base := authoring.baseline(work):
+            # Custodia no gestionaba las tareas de este manifiesto: valen las marcas que ya tenía.
+            doc.update(base=base, adopt=True)
         head = self.prepare(work, dict(baseline=d.get("baseline")), p["name"])
         doc["previous"] = dict(doc=p.get("doc") or None, head=head)
         p.update(head=head, stage="docs", doc=doc)

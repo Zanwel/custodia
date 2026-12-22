@@ -175,6 +175,20 @@ class TwoPasses(Phase):
             self.assertIn(text, call["prompt"])
         self.assertEqual(p["doc"]["status"], "valid")
 
+    def test_documentation_validated_by_a_previous_version(self):
+        pid = self.new()
+        p = self.author(pid, ("OK", write_authored), ("OK", None))
+        for key in ("kind", "details", "review", "summary", "assumptions"):
+            p["doc"].pop(key)
+        p.pop("milestones")
+        self.o.persist()
+        self.load()
+        self.o.clouds = dict(claude=True, codex=True)
+        self.assertFalse(self.o.cycle("cloud"))
+        self.assertEqual(self.o.progress(self.item(pid))["milestones"], [])
+        self.o.change(dict(action="resume", id=pid))
+        self.assertEqual(self.claim()["active"], "T001")
+
     def test_attempts_are_limited(self):
         pid = self.new()
         for _ in range(DOC_ATTEMPTS):
@@ -312,6 +326,45 @@ class Extend(Phase):
         p = self.author(pid, ("OK", write_authored), ("OK", None))
         self.assertEqual((p["mode"], len(p["tasks"]), p["status"]), ("spec", 4, "paused"))
         self.assertNotIn("history", p)
+
+    def test_watched_project_with_a_specification(self):
+        self.work = self.root / "plan"
+        repo(self.work, {"main.py": "x"})
+        m = write_spec(self.work)
+        m["tasks"][0]["done"] = True
+        (self.work / spec.MANIFEST).write_text(json.dumps(m))
+        pid = self.o.change(dict(action="create", name="Plan", mode="watch", location="existing", path=str(self.work),
+                                 goal="Sigue el plan", baseline=True))
+        self.extend(pid)
+        p = self.author(pid, ("OK", self.add_feature))
+        self.assertEqual(p["doc"]["errors"], [])
+        for text in ("T001 · completada", "T002 · pendiente", "T004"):
+            self.assertIn(text, self.calls[0]["prompt"])
+        p = self.author(pid, ("OK", None))
+        self.assertEqual({t["id"]: t["status"] for t in p["tasks"]},
+                         dict(T001="done", T002="pending", T003="pending", T004="pending", AUDIT="pending"))
+
+    def test_every_stopped_state_of_the_other_modes(self):
+        repo(self.root / "juego", {"main.py": "x"})
+        watch = self.o.change(dict(action="create", name="Juego", mode="watch", location="existing", path=str(self.root / "juego"), goal="Sigue"))
+        for pid in (watch, self.spec_project()):
+            p = self.item(pid)
+            for status in ("queued", "running"):
+                p["status"] = status
+                with self.subTest(mode=p["mode"], status=status), self.assertRaises(Fault):
+                    self.extend(pid)
+            for status in ("blocked", "done", "paused"):
+                p["status"] = status
+                self.extend(pid, start=False)
+                self.assertEqual((p["stage"], p["status"]), ("docs", status))
+                self.o.change(dict(action="discard", id=pid))
+
+    def test_blocked_project_is_paused_by_the_import(self):
+        pid = self.spec_project()
+        self.item(pid)["status"] = "blocked"
+        self.extend(pid)
+        p = self.author(pid, ("OK", self.add_feature), ("OK", None))
+        self.assertEqual((p["stage"], p["status"]), ("build", "paused"))
 
     def test_replaced_requirement_leaves_the_audit(self):
         pid = self.spec_project()
