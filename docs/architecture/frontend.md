@@ -25,7 +25,9 @@ La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el 
 
 En un proyecto manual o SDD, **Seguimiento** muestra el periodo de productividad, las aprobaciones y su coste, la cobertura de tokens global y de QA y los tiempos por fase. El desglose dentro del agente se muestra cuando todos los turnos de esa fase tienen medición completa. Un guion indica una base insuficiente para el dato. La vista usa los cierres publicados en la [API de estado](../reference/api.md#get-apistate).
 
-Las ventanas modales (`editor`, `inspect`, `session`) cubren el alta y la edición de proyectos y tareas, la elección de agente para documentar, el detalle de una tarea y el visor de sesión en solo lectura. Con anchos de 960 px o menos la barra lateral se oculta y se abre con el botón de menú (`data-do="menu"`), que alterna la clase `navopen`.
+El alta y la ampliación usan un asistente de tres pasos (`openWizard`) en un único formulario. Cada bloque declara en `data-when` cuándo se ve. Lo oculto se deshabilita, así que no se envía ni se valida. `submitWizard` avanza de paso o envía la acción `create` o `extend`, y `examine` consulta la carpeta con `inspect` antes de salir del segundo paso.
+
+Las demás ventanas modales (`editor`, `inspect`, `session`) cubren la edición de tareas, la elección de agente para documentar, el detalle de una tarea y el visor de sesión en solo lectura. Con anchos de 960 px o menos la barra lateral se oculta y se abre con el botón de menú (`data-do="menu"`), que alterna la clase `navopen`.
 
 El cliente consulta tres rutas por sondeo y se detiene mientras la pestaña está oculta.
 
@@ -93,10 +95,10 @@ Una vez dentro, `Office.change` valida cada acción por su cuenta.
 | Proyecto | `Office.project_action` | Busca el identificador en la lista propia. Si no existe, rechaza la acción |
 | Carpeta | `safe_folder` | Ruta absoluta, real, sin enlaces ni carpetas ocultas, dentro de las raíces permitidas y fuera de Custodia y de otros proyectos |
 | Origen de importación | `Office.allowed_sources` | Solo repositorios Git de la raíz de proyectos que no son enlaces ni están gestionados |
-| Agente | `Office.queue_docs` | Solo `claude`, `codex` u `opencode`, y disponible en el equipo |
+| Agente | `Office.documenter` | Solo `claude`, `codex` u `opencode`, y disponible en el equipo |
 | Texto libre | `text` y `optional` | Longitudes máximas por campo |
 | Ajustes | `validate` y `configured` en `core/common.py` | Rangos y listas cerradas. Una configuración que cambió mientras se editaba se rechaza |
-| Sesión en curso | `Office.project_action` | Impide retirar, recargar, documentar, editar o cambiar la pantalla de un proyecto con una sesión activa |
+| Sesión en curso | `Office.project_action` | Impide retirar, recargar, documentar, ampliar, editar o cambiar la pantalla de un proyecto con una sesión activa |
 
 Los errores de `Fault` llegan al usuario con su mensaje. Los demás errores devuelven un texto genérico y el detalle queda en el registro local.
 

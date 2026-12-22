@@ -75,6 +75,8 @@ En proyectos con sesiones medidas, `stats.productivity` incluye el inicio del pe
 
 `stats.adaptive_effort` es opcional y agrupa por nivel solicitado (`low`, `high`, `xhigh`, `auto`) los intentos locales cerrados con política adaptativa. Cada nivel usado guarda `turns`, `active_ms`, `generated`, `requests`, `measured`, `rejections` y `approved` (peso aprobado en una QA de ese nivel). Excluye el trabajo manual, la documentación y la nube. Un mapa inválido se omite de la respuesta. El [modelo de agregados](../../specs/017-adaptativo-tres-niveles/data-model.md) define las restricciones y la tasa por hora activa que calcula el panel.
 
+`progress.milestones` lista los hitos con tareas: `id`, `title`, `done`, `total`, `weight_done`, `weight_total` y `percent`.
+
 La decisión local incluye política, fase, nivel solicitado y motivo. Consulta los [valores de reason y su ubicación en cada respuesta](../../specs/017-adaptativo-tres-niveles/contracts/lectura.md). Las sesiones de nube pueden carecer de decisión.
 
 ## POST `/api/action`
@@ -104,7 +106,7 @@ Las acciones de `Office.change` se dividen en acciones globales y acciones de pr
 | `configure` | Consulta [`configure`](#configure) | `true` | `Office.change`; `core/common.py`, `validate` |
 | `discover` | Ninguno | Número de modelos detectados | `Office.change`; `core/providers.py`, `discover` |
 | `refresh` | Ninguno | `true`. Vuelve a comprobar el motor, los agentes de nube y los ejecutables | `Office.change` |
-| `inspect` | `path` | Vista previa de una carpeta. Consulta [`inspect`](#inspect) | `Office.inspect` |
+| `inspect` | `path`, o `id` de un proyecto gestionado | Vista previa de una carpeta. Consulta [`inspect`](#inspect) | `Office.inspect` |
 | `launch` | `id` (`ext-CARPETA`) | El `id`. Lanza un supervisor externo heredado. Falla si hay una sesión de Custodia en curso | `Office.external`; `core/legacy.py`, `launch` |
 | `halt` | `id` (`ext-CARPETA`) | `"stopped"` o `"stopping"`. Detiene un supervisor externo | `Office.external`; `core/legacy.py`, `halt` |
 
@@ -112,7 +114,7 @@ Consulta [Supervisores externos](../guides/managed-projects.md#supervisores-exte
 
 ### De proyecto
 
-Todas devuelven el `id` del proyecto. Mientras el proyecto tiene una sesión activa, `forget`, `reload`, `document`, `edit` y `display` responden «Espera al cierre de la sesión de este proyecto.».
+Todas devuelven el `id` del proyecto. Mientras el proyecto tiene una sesión activa, `forget`, `reload`, `document`, `edit`, `display`, `extend` y `discard` responden «Espera al cierre de la sesión de este proyecto.». En la fase de documentación, `append`, `edit`, `unblock` y `reload` responden «El plan no se puede cambiar durante la fase de documentación.».
 
 | Acción | Campos | Condición | Efecto | Fuente |
 | --- | --- | --- | --- | --- |
@@ -121,6 +123,8 @@ Todas devuelven el `id` del proyecto. Mientras el proyecto tiene una sesión act
 | `abort` | `id` | Estado En ejecución | Igual que `pause` | `Office.project_action` |
 | `document` | `id`, `agent` (opcional), `extra` (opcional, hasta 6000 caracteres) | Proyecto SDD en la fase de documentación | Pone la documentación en cola. `agent` es `claude`, `codex` u `opencode` y debe estar disponible | `Office.project_action`, `queue_docs` |
 | `stopdocs` | `id` | Documentación en cola, en ejecución, no válida o con límite | Detiene la documentación. Si está en ejecución solicita su cierre | `Office.project_action` |
+| `extend` | `id` y los campos de [`extend`](#extend) | Estado En pausa, Bloqueado o Completado, en la fase de implementación, sin sesión ni consulta de escalado pendiente | Pasa a la fase de documentación para ampliar el proyecto | `Office.extend` |
+| `discard` | `id` | Ampliación de un proyecto gestionado, sin sesión en ejecución y sin commits ajenos a la documentación | Recupera el plan anterior. El borrador queda en `git stash` o en el historial | `Office.discard` |
 | `reload` | `id` | Proyecto SDD en la fase de implementación y sin sesión | Vuelve a leer `spec/custodia.json` | `Office.project_action`, `import_spec` |
 | `display` | `id` | Proyecto que no está en ejecución | Alterna la pantalla virtual | `Office.project_action` |
 | `now` | `id` | Cualquier estado | Adelanta las esperas de reintento | `Office.project_action` |
@@ -129,6 +133,20 @@ Todas devuelven el `id` del proyecto. Mientras el proyecto tiene una sesión act
 | `append` | `id`, `tasks` | Proyecto de plan manual | Añade tareas al plan. Consulta [Campos de tarea](#campos-de-tarea) | `Office.project_action`, `make_tasks` |
 | `edit` | `id`, `task`, `revision`, `check`, `accept` | Plan manual en pausa o bloqueado. `task` debe ser la primera tarea pendiente o bloqueada y `revision` la actual | Reemplaza la prueba (`check`, hasta 1000 caracteres) y el criterio (`accept`, hasta 2800) y sube la revisión | `Office.project_action` |
 | `forget` | `id` | Estado En pausa, Completado o Bloqueado, sin documentación en ejecución | Retira el proyecto del panel. No borra la carpeta | `Office.project_action` |
+
+### `extend`
+
+Documenta una ampliación de un proyecto gestionado. Conserva su plan, su modo y su estado hasta importar la documentación. Fuente: `Office.extend`.
+
+| Campo | Regla |
+| --- | --- |
+| `agent` | `claude`, `codex` u `opencode`, disponible en el equipo |
+| `prompt` | Lo que se quiere añadir, de 1 a 20000 caracteres |
+| `stack`, `must`, `avoid`, `style` | Opcionales, hasta 4000 caracteres cada uno |
+| `start` | Pone la documentación en cola. Predeterminado `true` |
+| `baseline` | Guarda antes los cambios pendientes en un commit de partida |
+
+En un proyecto SDD, la especificación del repositorio debe ser válida y coincidir con la de las tareas completadas. Si no, pide releerla.
 
 ### `create`
 
@@ -149,6 +167,7 @@ Añade un proyecto en pausa. Si el nombre ya existe (sin distinguir mayúsculas)
 | `tasks` | Lista de tareas. Obligatoria en `plan`. Consulta [Campos de tarea](#campos-de-tarea) | `Office.create`, `make_tasks` |
 | `agent` | Solo `spec`: `claude`, `codex`, `opencode` o vacío para importar una especificación existente | `Office.create` |
 | `start` | Solo `spec` con agente: si es verdadero, pone la documentación en cola al crear | `Office.create` |
+| `stack`, `must`, `avoid`, `style` | Solo `spec` con agente: indicaciones opcionales de hasta 4000 caracteres cada una | `Office.create`, `authoring_details` |
 | `progress` | Solo `watch`: ruta relativa y sin enlaces dentro del proyecto, hasta 300 caracteres | `Office.create` |
 | `display` | Activa la pantalla virtual. Acepta `true`, `false`, `1`, `0`, `on`, `off` | `Office.blank`; `core/common.py`, `flag` |
 | `init` | Inicializa Git si la carpeta existente no lo tiene. Mismos valores que `display` | `Office.prepare` |
@@ -193,4 +212,4 @@ Los booleanos aceptan `true`, `false`, `1`, `0`, `on`, `off` y la cadena vacía 
 
 ### `inspect`
 
-Solo lee. `path` debe cumplir las mismas reglas que en `create`. El resultado es un objeto con `path` y `exists`. Si la carpeta no existe añade `parent`. Si existe añade `git`, y con Git `head` (12 caracteres) y `dirty`. Añade también `docs`, con los de estos nombres que existan (`AGENTS.md`, `CLAUDE.md`, `README.md`, `docs`, `spec`), y `spec` (`valid`, `errors`, `tasks`) si hay un manifiesto. Fuente: `Office.inspect`.
+Solo lee. `path` debe cumplir las mismas reglas que en `create`. Con `id` examina la carpeta de un proyecto gestionado. El resultado es un objeto con `path` y `exists`. Si la carpeta no existe añade `parent`. Si existe añade `git`, y con Git `head` (12 caracteres) y `dirty`. Añade también `survey` (`files`, `code`, `tests` y `languages`, una lista de `[nombre, archivos]`), que cuenta los archivos versionados y los nuevos no ignorados, `docs`, con los de estos nombres que existan (`AGENTS.md`, `CLAUDE.md`, `README.md`, `docs`, `spec`), y `spec` (`valid`, `errors`, `tasks`) si hay un manifiesto. Fuente: `Office.inspect`.

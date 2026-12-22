@@ -78,6 +78,14 @@ Una pausa solicitada no suma un fallo. Si se corta una prueba, la entrega queda 
 
 Al reiniciar el servicio o el equipo, Custodia respeta las pausas guardadas y devuelve a la cola el trabajo interrumpido que seguía autorizado. Puede reconocer un checkpoint de desarrollo guardado justo antes del corte por su padre y su etiqueta. Tras una caída abrupta revisa el último checkpoint y el historial antes de asumir que se guardó toda la sesión.
 
+### Ampliaciones interrumpidas
+
+Durante una ampliación el proyecto conserva su plan, y `doc.previous` guarda la documentación y el commit anteriores.
+
+- Si Custodia se reinicia durante una sesión, la documentación vuelve a la cola y `doc.review` indica si toca la primera pasada o el repaso.
+- Si el corte llega entre el commit de la documentación y la importación, la siguiente sesión repasa de nuevo y la importa.
+- `discard` puede repetirse tras un corte: guarda los cambios sin confirmar en `git stash`, deshace los commits de documentación con otro commit y restaura la ficha. Nunca reescribe el historial.
+
 ## Flujo de recuperación
 
 Los diagramas reflejan `Office.finish`, `Office.escalate`, `Office.settle` y `Office.recover` en `core/office.py`. Los umbrales proceden de `LIMITS`, `ROUNDS` y `DIRTY_LIMIT`. Los números de las tablas anteriores son la referencia. Si el código cambia, el código prevalece.

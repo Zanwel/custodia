@@ -191,6 +191,10 @@ async function check(browser) {
   const options = await locate('[name=target] option').evaluateAll((all) => all.map((x) => [x.textContent.split(' · ')[0], x.disabled]));
   assert.deepEqual(options.filter(([name]) => ['Activo', 'Manual', 'Contador'].includes(name)).sort(), [['Activo', true], ['Contador', false], ['Manual', false]]);
   await locate('[name=target]').selectOption(manual);
+  // Un proyecto gestionado sin código también se documenta como ampliación.
+  await page.evaluate(() => examine(document.querySelector('#editor')));
+  assert.ok((await locate('#inspection').innerText()).includes('Git'));
+  assert.ok(!(await locate('#inspection').innerText()).includes(L('sin código', 'no code')));
   await fill('prompt', 'Añade multiplicación');
   await primary.click();
   await step(3);

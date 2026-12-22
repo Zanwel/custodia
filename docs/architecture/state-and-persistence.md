@@ -13,6 +13,10 @@
 
 Por defecto, la raíz de proyectos es la carpeta superior a Custodia. `CUSTODIA_ROOT` cambia esa raíz para las altas nuevas y las rutas relativas. Las fichas existentes guardan rutas absolutas. `CUSTODIA_DATA` cambia la ubicación del registro, la configuración, las sesiones y los registros de ejecución. La pantalla virtual permanece en `.local/x11` dentro de Custodia.
 
+## Documentación y ampliaciones
+
+El campo `doc` de cada proyecto guarda el agente, la petición y el estado de la documentación. Durante una ampliación incluye el plan previo (`base` o `plan`) y lo necesario para cancelarla (`previous`). Al importar se retira `previous` y se añaden los recuentos y los supuestos. `milestones` guarda los hitos del plan importado e `history`, las tareas completadas de un plan manual sustituido. Todos son opcionales, así que las fichas de versiones anteriores siguen siendo válidas. El [modelo de datos](../../specs/028-creacion-guiada/data-model.md) detalla los campos.
+
 ## Productividad
 
 El primer cierre de una tarea ordinaria de un plan manual o SDD inicia el periodo de medición del proyecto. Cada cierre guarda en `stats.productivity` el tiempo activo, los intentos y la cobertura de uso por fase. Se cuentan los turnos fallidos y las interrupciones cuyo cierre llega a guardarse. Al aprobar en QA se añade el peso de la tarea. Los acumulados siguen disponibles al rotar el historial o retirar tareas del plan.

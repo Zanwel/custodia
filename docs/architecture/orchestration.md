@@ -17,6 +17,8 @@ Cada copia desechable se libera en cuanto se agota. La copia de revisión desapa
 
 El porcentaje divide el peso de las tareas terminadas entre el peso total. Incluye las tareas [adoptadas como terminadas](../guides/spec-driven-development.md#importar-una-especificación-existente) y, en SDD, cuenta la auditoría en el peso total. Si las dos tareas pesan 2 y 1 y QA aprueba la primera, la barra marca 66,67 %. Los tokens pueden seguir aumentando mientras se trabaja en la siguiente entrega. Una vez que QA ha aprobado dos tareas, Custodia estima el tiempo restante con el tiempo de desarrollo y revisión por unidad de peso aprobada durante la ejecución.
 
+En SDD, la ficha muestra además el avance de cada hito con el peso de sus tareas. `AUDIT` no pertenece a ninguno. Si una ampliación sustituye requisitos, `import_spec` los quita de los que exige la auditoría e indica cuál vale ahora.
+
 En **modo vigilancia**, el agente puede actualizar los documentos de seguimiento. Cada `OK` guarda una unidad de trabajo y `DONE` abre la auditoría de QA. La comprobación automática independiente se ejecuta solo si has indicado un comando. Con un archivo de casillas `- [ ]` y `- [x]`, el porcentaje y el recuento reflejan las marcas de ese documento. Sin casillas el porcentaje queda pendiente hasta completar el proyecto.
 
 ## Secuencia de una entrega

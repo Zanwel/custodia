@@ -11,9 +11,9 @@
 | Bloqueado | No quedan tareas que puedan avanzar con el orden o las dependencias actuales |
 | Completado | Todas las tareas aprobadas, incluida la auditoría cuando corresponda |
 
-La documentación tiene su propio estado y puede estar en marcha mientras la implementación está en pausa. **Empezar a documentar al crear** está marcado inicialmente. En la terminal, `custodia add RUTA --mode spec --agent opencode --prompt "…"` también encola la documentación. Puedes detenerla en la ficha con **Detener**.
+La documentación tiene su propio estado y puede estar en marcha mientras la implementación está en pausa. **Empezar a documentar ahora** está marcado inicialmente, tanto en un proyecto nuevo como en una [ampliación](spec-driven-development.md#ampliar-un-proyecto-gestionado). En la terminal, `custodia add RUTA --mode spec --agent opencode --prompt "…"` también encola la documentación. Puedes detenerla en la ficha con **Detener**.
 
-Mientras la ficha indica **Deteniendo…**, Custodia está cerrando la sesión. Al volver a **Borrador** puedes documentar de nuevo o retirar la ficha. Si reinicias el servicio durante una parada solicitada, la documentación queda en borrador.
+Mientras la ficha indica **Deteniendo…**, Custodia está cerrando la sesión. Al volver a **Borrador** puedes documentar de nuevo, cancelar la ampliación o retirar la ficha. Si reinicias el servicio durante una parada solicitada, la documentación queda en borrador.
 
 ## Supervisores externos
 

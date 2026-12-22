@@ -50,12 +50,12 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 
 ### [ ] T004 — Guía, referencia y README
 
-- Estado: IN_PROGRESS
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-028-FR-019
 - Criterios asociados: SPEC-028-AC-019
 - Dependencias: T003
-- Archivos: ambos README, `docs/guides/spec-driven-development.md`, `docs/guides/managed-projects.md`, `docs/reference/api.md`, `docs/reference/managed-sdd-contract.md`, `docs/reference/glossary.md`, `docs/architecture/orchestration.md`, `docs/architecture/overview.md`, `docs/architecture/recovery.md`, `docs/architecture/state-and-persistence.md`, `docs/architecture/frontend.md`, `docs/development/testing.md`, `docs/development/validation.md`, `docs/integrations/coding-agents.md`, `specs/roadmap.md`
-- Implementación: describir el comportamiento de T001 a T003 en el documento responsable de cada tema y registrar la validación en navegador. El roadmap recoge la limitación de las huellas con bloques de código.
+- Archivos: ambos README, `docs/guides/spec-driven-development.md`, `docs/guides/managed-projects.md`, `docs/reference/api.md`, `docs/reference/managed-sdd-contract.md`, `docs/reference/glossary.md`, `docs/architecture/orchestration.md`, `docs/architecture/overview.md`, `docs/architecture/recovery.md`, `docs/architecture/state-and-persistence.md`, `docs/architecture/frontend.md`, `docs/development/testing.md`, `docs/development/validation.md`, `docs/integrations/coding-agents.md`, `specs/roadmap.md`, `web/app.js`, `tests/panel_creation.cjs`
+- Implementación: corregir la observación R2-01 de T003 y describir el comportamiento de T001 a T003 en el documento responsable de cada tema y registrar la validación en navegador. El roadmap recoge la limitación de las huellas con bloques de código.
 - Aceptación: ningún documento describe el alta anterior.
 - Validación: `./custodia test`.
 - Evidencias: resultado en el mensaje del commit.

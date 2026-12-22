@@ -51,19 +51,21 @@ En este ejemplo las dos tareas pesan lo mismo. Cuando la primera supere las prue
 
 ## Cómo se trabaja
 
-Pulsa **Nuevo proyecto** y elige una modalidad.
+Pulsa **Nuevo proyecto** y elige un punto de partida.
 
 En el desarrollo guiado por especificaciones (SDD), cada tarea se vincula a requisitos concretos. La revisión de calidad (QA) comprueba la entrega en una sesión independiente.
 
-| Modalidad | Cuándo usarla | Cómo avanza |
+| Punto de partida | Cuándo usarlo | Cómo avanza |
 | --- | --- | --- |
-| **Documentar con un agente** | Tienes una idea o una [especificación SDD](docs/reference/managed-sdd-contract.md) | Puedes encargar el plan a un agente o importar uno existente. Custodia lo valida, respeta las dependencias y añade una auditoría final |
+| **Proyecto nuevo** | Tienes una idea | Claude Code, Codex u OpenCode la convierte en una [documentación sin decisiones pendientes](docs/guides/spec-driven-development.md#documentación-con-agentes). Custodia rechaza los huecos, pide un repaso y añade una auditoría final. Después implementa el modelo local |
+| **Ampliar un proyecto** | Quieres añadir una funcionalidad a algo que ya existe | El agente estudia el repositorio y documenta solo lo nuevo. Las tareas aprobadas [se conservan](docs/guides/spec-driven-development.md#ampliar-un-proyecto-gestionado) |
+| **Importar una especificación** | Ya tienes una [especificación SDD](docs/reference/managed-sdd-contract.md) | Custodia la valida y crea las tareas |
 | **Vigilar un proyecto** | El repositorio ya tiene instrucciones y un plan | OpenCode sigue los documentos existentes y puede actualizar las listas de seguimiento. Cada unidad se guarda en Git. Al declarar el trabajo terminado pasa a auditoría |
 | **Plan manual** | Conoces las tareas y sus criterios de aceptación | Custodia las ejecuta en orden y revisa cada una. Hay un [ejemplo de dos tareas](docs/plan-ejemplo.json) |
 
 Puedes crear una carpeta o trabajar en una existente, por ejemplo bajo tu carpeta personal o `/mnt`. Elige una ruta sin enlaces simbólicos ni carpetas ocultas, separada de Custodia y de otros proyectos gestionados. El desarrollo modifica esa carpeta. Revisa los cambios pendientes antes de autorizar un commit de partida o la inicialización de Git.
 
-**La implementación empieza en pausa.** La documentación tiene su propia cola. Si está marcada **Empezar a documentar al crear**, el agente elegido puede empezar al guardar el proyecto. Revisa el plan antes de pulsar **Poner en cola**.
+**La implementación empieza en pausa.** La documentación tiene su propia cola. Si está marcada **Empezar a documentar ahora**, el agente elegido puede empezar al guardar el proyecto. Antes de pulsar **Poner en cola**, revisa el plan y lee en la ficha lo que el agente ha supuesto.
 
 Un plan generado empieza sin aprobaciones. Si [importas una especificación existente](docs/guides/spec-driven-development.md#importar-una-especificación-existente), revisa las tareas marcadas como terminadas antes de adoptarlas. Al [releer el plan](docs/guides/spec-driven-development.md#releer-una-especificación), Custodia vuelve a verificar las tareas afectadas por los cambios y sus dependientes.
 

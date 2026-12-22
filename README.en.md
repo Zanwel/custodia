@@ -51,19 +51,21 @@ The tasks have equal weight. Progress reaches 50% once the first task passes its
 
 ## How it works
 
-Click **New project** and choose a mode.
+Click **New project** and choose a starting point.
 
 Spec-driven development (SDD) links tasks to specific requirements. Quality assurance (QA) reviews each delivery in an independent session.
 
-| Mode | When to use it | How work proceeds |
+| Starting point | When to use it | How work proceeds |
 | --- | --- | --- |
-| **Document with an agent** | You have an idea or an existing [SDD specification](docs/reference/managed-sdd-contract.md) | Ask an agent to write a plan or import an existing one. Custodia validates the plan, respects task dependencies and adds a final audit |
+| **New project** | You have an idea | Claude Code, Codex or OpenCode turns it into [documentation with no open decisions](docs/guides/spec-driven-development.md#documentación-con-agentes). Custodia rejects gaps, asks for a review and adds a final audit. Then the local model implements it |
+| **Extend a project** | You want to add a feature to something that already exists | The agent studies the repository and documents only the new work. Approved tasks [are kept](docs/guides/spec-driven-development.md#ampliar-un-proyecto-gestionado) |
+| **Import a specification** | You already have an [SDD specification](docs/reference/managed-sdd-contract.md) | Custodia validates it and creates the tasks |
 | **Watch a project** | The repository already has instructions and a plan | OpenCode follows the existing documents and may update tracking lists. Each unit is saved in Git. Reporting completion triggers an audit |
 | **Manual plan** | You know the tasks and their acceptance criteria | Custodia runs them in order and reviews each one. See the [two-task example](docs/plan-ejemplo.json) |
 
 Create a folder or select an existing one, for example under your home directory or `/mnt`. Choose a path without symlinks or hidden directories, separate from Custodia and other managed projects. Development modifies that folder. Review pending changes before granting permission to create a baseline commit or initialize Git.
 
-**Implementation starts paused.** Documentation has its own queue. If **Start documenting on create** is checked, the selected agent can start when you save the project. Review the plan before clicking **Add to queue**.
+**Implementation starts paused.** Documentation has its own queue. If **Start documenting now** is checked, the selected agent can start when you save the project. Before clicking **Add to queue**, review the plan and read what the agent assumed on the project page.
 
 Generated plans start with no approvals. When [importing an existing specification](docs/guides/spec-driven-development.md#importar-una-especificación-existente), review tasks marked as complete before adopting them. When you [reload the plan](docs/guides/spec-driven-development.md#releer-una-especificación), Custodia rechecks affected tasks and their dependents.
 

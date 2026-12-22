@@ -1,6 +1,6 @@
 # Contrato de documentación `custodia-sdd/1`
 
-En el modo **Documentar con un agente**, Claude Code, Codex u OpenCode escribe una especificación antes de la implementación. Custodia valida los documentos y construye el plan a partir de `spec/custodia.json`. También puedes [importar una especificación existente](../guides/spec-driven-development.md#importar-una-especificación-existente).
+Al empezar un proyecto nuevo o ampliar uno, Claude Code, Codex u OpenCode escribe una especificación antes de la implementación. Custodia valida los documentos y construye el plan a partir de `spec/custodia.json`. También puedes [importar una especificación existente](../guides/spec-driven-development.md#importar-una-especificación-existente).
 
 ## Estructura
 
@@ -10,7 +10,7 @@ Los archivos se guardan en la raíz del proyecto gestionado. El Markdown explica
 | --- | --- |
 | `AGENTS.md` | Instrucciones, convenciones y comandos para el implementador |
 | `spec/custodia.json` | Manifiesto del contrato |
-| `spec/overview.md` | Objetivo, alcance, glosario y definición de terminado |
+| `spec/overview.md` | Objetivo, alcance, glosario y definición de terminado. En la documentación generada, también `## Supuestos` |
 | `spec/requirements.md` | Requisitos y criterios de aceptación, con secciones como `### RF-001 · Formatear segundos enteros` y `### RNF-001 · Usar solo la biblioteca estándar` |
 | `spec/architecture.md` | Módulos, interfaces y decisiones como `### DEC-001 · Separar minutos y segundos con divmod` |
 | `spec/testing.md` | Estrategia de pruebas y comandos de verificación |
@@ -99,6 +99,6 @@ Custodia añade **AUDIT** en fase de revisión. Depende de todas las tareas y co
 | Cobertura | Cada requisito `must` aparece en la lista `requirements` de al menos una tarea |
 | Terminado | `done.definition` es obligatoria |
 
-La ausencia de decisiones, una tarea sin sección en `tasks.md` o un requisito `should` o `could` sin cubrir producen avisos que permiten importar el plan. Si hay errores durante la generación, Custodia devuelve hasta 60 al agente e intenta continuar la misma sesión cuando dispone de su identificador. Tras ocho intentos fallidos se detiene. Los límites de cuota y las interrupciones se tratan aparte.
+La ausencia de decisiones, una tarea sin sección en `tasks.md` o un requisito `should` o `could` sin cubrir producen avisos que permiten importar el plan. La documentación que genera un agente cumple además las [reglas de detalle](../guides/spec-driven-development.md#documentación-con-agentes), que no se aplican a una especificación importada. Si hay errores durante la generación, Custodia devuelve hasta 60 al agente e intenta continuar la misma sesión cuando dispone de su identificador. Tras ocho intentos fallidos se detiene. Los límites de cuota y las interrupciones se tratan aparte.
 
 Mantén el conjunto de criterios de cada tarea dentro de 2.800 caracteres, incluidas las viñetas y los saltos de línea. Custodia recorta a ese tamaño el texto que pasa a la tarea. Cada comando admite hasta 1.000 caracteres. Si necesitas más espacio, incluye un script de verificación en el proyecto y usa su invocación como comando.

@@ -363,3 +363,19 @@ Límites de lo verificado:
 - Los plazos de 40 y 60 minutos, 2 y 4 horas y 24 horas se comprobaron con reloj simulado, límites reducidos o evidencias modificadas.
 - No se ha medido el ahorro en un proyecto real, ni si el encargo reduce las llamadas a herramientas inexistentes.
 - No se ha medido el consumo de la pantalla virtual en reposo. El límite de 4 horas acota ese caso.
+
+## Creación guiada (SPEC-028)
+
+Validación del 2026-12-22 con agentes y modelo simulados, sin inferencia real ni cuota externa.
+
+| Comprobación | Resultado |
+| --- | --- |
+| [Recorrido del asistente](../../tests/panel_creation.cjs) en Chromium, en español e inglés, a 320, 360, 390 y 1280 píxeles | Las ocho combinaciones pasan: proyecto nuevo, ampliación desde la ficha, cancelación, plan manual con historial, examen de cuatro carpetas, rechazos dentro del diálogo, importación, vigilancia y plan manual. Sin errores de consola, sin desbordamiento horizontal y sin textos sin traducir en las pantallas recorridas |
+| Texto dinámico | Un supuesto con una etiqueta `img` y un hito y una tarea con marcas HTML se muestran como texto |
+| Ciclo de documentación | [Pruebas](../../tests/test_extend.py) con Git real: dos pasadas, cuota, reinicio, conservación de aprobaciones, requisitos sustituidos y cancelación tras un corte |
+
+Límites de lo verificado:
+
+- Ni Claude Code ni Codex han ejecutado el encargo nuevo. No se ha medido cuántos intentos necesitan para superar las reglas ni la cuota que consume el repaso.
+- No se ha medido si un modelo local implementa mejor con esta documentación.
+- La búsqueda de expresiones abiertas usa una lista cerrada. Un hueco redactado de otra forma depende del repaso.

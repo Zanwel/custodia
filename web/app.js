@@ -1364,7 +1364,7 @@ function syncWizard() {
     if (+el.dataset.mark === step) el.setAttribute('aria-current', 'step');
     else el.removeAttribute('aria-current');
   }
-  $('#inspection').textContent = state.seen ? inspectionText(state.seen, state.origin === 'extend') : '';
+  $('#inspection').textContent = state.seen ? inspectionText(state.seen, state.origin === 'extend' && state.place === 'existing') : '';
   f.querySelector('[data-do=back]').hidden = step === 1;
   const fresh = state.origin === 'new' || (state.place === 'existing' && state.seen?.survey?.code === 0);
   const start = f.querySelector('[name=start][type=checkbox]').checked;
