@@ -47,3 +47,63 @@
 - Una búsqueda recursiva en `docs/` mostró por error algunas líneas de un informe privado que excluye `.gitignore`. No se abrió el archivo, no se usó su contenido y no se reproduce aquí. Las búsquedas posteriores en la documentación se limitaron a archivos versionados.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-025
+- Alcance: artefactos de las fases 1 a 6 (`spec.md`, `plan.md`, `data-model.md`, `tasks.md`, `checklists/requirements.md` y `analysis.md`)
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: `specs/025-comprobaciones-largas/spec.md`, `plan.md`, `data-model.md`, `tasks.md`, `checklists/requirements.md`, `analysis.md`, `AGENTS.md`, `specs/constitution.md`, `specs/workflow.md`, `specs/qa-policy.md`, `specs/definition-of-ready.md`
+- Commit revisado: 4d792437b886
+
+### Comprobaciones ejecutadas
+
+El prototipo citado aplica los apartados 1 a 4 del plan en un clon temporal. No forma parte del repositorio.
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | `4d792437b886…`, árbol limpio |
+| `./custodia test` | 582 pruebas, OK |
+| `PYTHONPATH=tests python3 -m unittest test_docs`, antes de añadir esta ronda | 56 pruebas, OK |
+| `./custodia test` con el prototipo | 582 pruebas. Solo falla `test_lock_during_independent_check_qa_and_checkpoint`, como anuncia el plan |
+| Prototipo con repositorios temporales: ciclo DEV y QA con `REUSE_MIN` a cero, cambio durante la comprobación, entrega `OK` con imagen y `GROWTH_LIMIT` reducido, y corte durante la comprobación | Una sola ejecución del comando y evento con el registro original. El cambio deja la tarea sin evidencia. Aparecen los avisos de crecimiento y de imágenes. Tras el corte se adopta el checkpoint y la tarea sigue en DEV |
+| Prototipo y código actual, con un fallo después del primer checkpoint: `index.lock` presente al guardar el segundo, y excepción no prevista en `sandbox.check` | Con el código actual, la tarea se reintenta y pasa a QA. Con el prototipo queda bloqueada, y ni reiniciar ni reanudar la recuperan (R2-01) |
+| Vigilante del prototipo con reloj simulado | Espera activa de 200 min sin corte y de más de 4 h cortada a los 240 min. Herramienta y `jobs` vacío cortados a los 60, espera tras un recibo a los 40 y espera sin CPU a los 15 |
+| OpenCode 2.6.6 con modelo simulado y el prototipo: trabajo dormido en segundo plano | Cortado por falta de actividad a los 15 min, pese a 4 picos de `opencode` por encima del umbral en 86 muestras. El resto sumó como máximo 1 tic por muestra |
+| OpenCode 2.6.6 con modelo simulado y el prototipo: procesos cortos sucesivos, y recibo con un trabajo pendiente | Los hijos terminados cuentan (920 tics en 10 s). Con el recibo emitido no se abre la espera. `background_wait` llega después de `step_finish` |
+| `sandbox.check` del prototipo con límites de segundos | Los tres casos de silencio, total y salida periódica de AC-007 dan el resultado y el motivo previstos |
+| Herramientas que anuncia OpenCode y lectura de rutas fuera de `/work` | Las seis de `TOOLS_ORDER` existen. `read` y `grep` se rechazan por `external_directory` |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 1:
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido. La medida `before` precede al primer checkpoint y el aviso se conserva con el prototipo |
+| R1-02 | Corregido. La medida nueva excluye a `opencode` y se comprobó con el corte real de 15 minutos |
+| R1-03 | Corregido en FR-001, AC-004, los casos límite y el plan. Queda la imprecisión de R2-02 |
+| R1-04 | Corregido en FR-012, AC-013 y `TOOLS_ORDER` |
+| R1-05 | Corregido. Se elige comprobar después del checkpoint. Ese orden introduce R2-01 |
+| R1-06 | Corregido. Desarrollo y QA comprueban el mismo commit con el árbol limpio |
+| R1-07 | Corregido en la compatibilidad, el plan y el modelo de datos |
+| R1-08 | Corregido en AC-007 y T002 |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `plan.md:74-76` y `plan.md:182`; `core/office.py`, `execute`, `cycle`, `finish` y `recover` | SPEC-025-NFR-003, principios V.1 y V.2 | El plan solo trata el fallo del primer checkpoint. Si algo falla después, como el `git add` del segundo checkpoint con un `index.lock` de otro proceso o una excepción no prevista en la comprobación, `cycle` devuelve `RETRY` sin `head`. El HEAD ya avanzó, pero `p["head"]` no. El turno siguiente se detiene con «El HEAD cambió fuera de Custodia» y bloquea la tarea. `recover` no lo adopta al reiniciar, porque `active` ya es `None`, y en modo `plan` reanudar vuelve a bloquear. Hoy el mismo fallo se reintenta y la tarea avanza. Reproducido con los dos fallos. La ventana es ahora toda la comprobación, que puede durar horas | Especificar que, una vez guardado el primer checkpoint, cualquier fallo posterior del turno conserva su identificador en el resultado, de modo que `finish` actualice `p["head"]`. Describirlo en «Recuperación», ampliar NFR-003 y AC-016 con este caso y añadir a T003 una prueba del fallo del segundo checkpoint y otra de una excepción durante la comprobación |
+| R2-02 | LOW | `spec.md:70-71` y `spec.md:110` | SPEC-025-FR-002, SPEC-025-FR-003 | FR-001 exceptúa las sesiones con un recibo emitido, pero FR-002 y FR-003 no. Leídos literalmente, amplían el límite a 4 horas y descuentan la espera también en ese caso, en contra del caso límite, de AC-004 y del plan | Añadir la misma excepción a FR-002 y FR-003 |
+| R2-03 | LOW | `spec.md:47`; `plan.md`, «1. Vigilancia de la sesión»; `core/office.py:2446` | SPEC-025-FR-001 a SPEC-025-FR-004 | Los límites de las sesiones de documentación figuran fuera de alcance, pero las que usan OpenCode pasan por `sandbox.invoke` y reciben los límites nuevos | Aclarar que las sesiones de documentación con OpenCode comparten el vigilante y que solo quedan fuera su encargo y los límites de los agentes de nube |
+
+### Limitaciones
+
+- El prototipo es una lectura del plan hecha por el revisor. No sustituye la revisión de las tareas. El apartado 5 se evaluó solo por lectura.
+- Las medidas del proyecto gestionado y la autorización citada en las aclaraciones no se pueden contrastar con fuentes del repositorio. Se aceptan como declaración del coordinador.
+- No se midió una espera real de más de 40 minutos. Los límites largos se comprobaron con reloj simulado. No bloquea la conclusión.
+- No se usó inferencia real ni cuota externa.
+
+- Veredicto: CHANGES_REQUESTED
