@@ -34,7 +34,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-028 | Creación guiada y documentación sin decisiones abiertas | VERIFIED | Funcionalidad | SPEC-027 | [spec.md](028-creacion-guiada/spec.md) | [revisión final](028-creacion-guiada/reviews/final-review.md) |
 | SPEC-029 | Panel más claro, velocidades fiables y detección de agentes | VERIFIED | Funcionalidad | SPEC-028 | [spec.md](029-panel-y-telemetria/spec.md) | [revisión final](029-panel-y-telemetria/reviews/final-review.md) |
 | SPEC-030 | Versiones agrupadas e instrucciones históricas | VERIFIED | Proceso | ninguna | [spec.md](030-versiones-agrupadas/spec.md) | [revisión final](030-versiones-agrupadas/reviews/final-review.md) |
-| SPEC-031 | Correcciones de la auditoría general | IN_PROGRESS | Corrección | SPEC-029 | [spec.md](031-auditoria-general/spec.md) | — |
+| SPEC-031 | Correcciones de la auditoría general | IN_FINAL_REVIEW | Corrección | SPEC-029 | [spec.md](031-auditoria-general/spec.md) | — |
 
 ## Notas
 

@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 3.2.2 · 2026-12-22
+
+- Incremento: PATCH
+- Especificaciones: SPEC-031
+
+- [SPEC-031](specs/031-auditoria-general/spec.md) corrige los fallos hallados en una auditoría general. `5b00f91` muestra todas las tareas al pulsar **Todas** en la ficha, retira las acciones que el servidor rechaza y ajusta el contador de **Cola de trabajo** a su vista. `9a55842` permite que **Reintentar** continúe desde un commit hecho fuera de Custodia, retira las consultas de escalado en cola al desactivar el supervisor y pausa también los proyectos en ejecución cuando la política ante bloqueos es pausar los demás. `8a7701f` admite modelos con varias barras, como los de vLLM y LM Studio, y explica qué hito no tiene título en lugar de interrumpir la importación. `9dd13d2` y `fb25d37` atienden las revisiones.
+
 ## 3.2.1 · 2026-12-22
 
 - Incremento: PATCH
