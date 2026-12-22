@@ -36,7 +36,7 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 
 ### [ ] T003 — Controlar el proyecto y leer los medidores
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-029-FR-004, SPEC-029-FR-005, SPEC-029-FR-006, SPEC-029-FR-010, SPEC-029-FR-012, SPEC-029-FR-013, SPEC-029-FR-014, SPEC-029-NFR-001
 - Criterios asociados: SPEC-029-AC-004, SPEC-029-AC-005, SPEC-029-AC-006, SPEC-029-AC-010, SPEC-029-AC-012, SPEC-029-AC-013, SPEC-029-AC-014, SPEC-029-AC-020
 - Dependencias: T002
@@ -45,7 +45,7 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 - Aceptación: pausar y reanudar desde Resumen, con el proyecto fijo en pantalla.
 - Validación: `./custodia test`, `node --check web/app.js` y los tres recorridos `tests/panel_*.py` con Playwright en `NODE_PATH`.
 - Evidencias: resultados en el mensaje del commit.
-- Commit: 8c26cb4
+- Commit: 8c26cb4, 05ebb11
 - QA: pendiente
 
 ### [ ] T004 — Rediseñar las vistas
