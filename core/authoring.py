@@ -379,6 +379,9 @@ def kept(work, m, doc, base):
             errors.append(f"{t['id']} pertenece al plan anterior. Usa un identificador libre.")
         if t.get("done") is True and t["id"] not in (base or {}).get("marked", ()):
             errors.append(f'{t["id"]}: retira "done": true. Solo Custodia aprueba tareas.')
+        elif doc.get("adopt") and t.get("done") is not True and t["id"] in (base or {}).get("marked", ()):
+            # Al adoptar, la marca es lo único que distingue el trabajo hecho.
+            errors.append(f'{t["id"]}: recupera "done": true. Ya estaba completada antes de esta documentación.')
     marks = spec.fingerprints(work, m)
     for tid, mark in (base or {}).get("done", {}).items():
         if tid not in marks:

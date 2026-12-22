@@ -96,12 +96,27 @@ class Create(Phase):
 
         def honest(work):
             m = json.loads((work / spec.MANIFEST).read_text())
-            m["tasks"][1].pop("done")
+            m["tasks"][1].pop("done", None)
+            (work / spec.MANIFEST).write_text(json.dumps(m))
+
+        def forget(work):
+            honest(work)
+            m = json.loads((work / spec.MANIFEST).read_text())
+            m["tasks"][0].pop("done")
+            (work / spec.MANIFEST).write_text(json.dumps(m))
+
+        def restore(work):
+            m = json.loads((work / spec.MANIFEST).read_text())
+            m["tasks"][0]["done"] = True
             (work / spec.MANIFEST).write_text(json.dumps(m))
 
         p = self.author(pid, ("OK", cheat))
         self.assertIn("T002", p["doc"]["errors"][0])
-        p = self.author(pid, ("OK", honest), ("OK", None))
+        p = self.author(pid, ("OK", forget))
+        self.assertTrue(p["doc"]["errors"][0].startswith('T001: recupera "done": true'))
+        p = self.author(pid, ("OK", restore))
+        self.assertEqual(p["doc"]["errors"], [])
+        p = self.author(pid, ("OK", None))
         self.assertEqual([t["id"] for t in p["tasks"] if t["status"] == "done"], ["T001"])
 
     def test_inspect(self):
@@ -340,7 +355,16 @@ class Extend(Phase):
         self.assertEqual(p["doc"]["errors"], [])
         for text in ("T001 · completada", "T002 · pendiente", "T004"):
             self.assertIn(text, self.calls[0]["prompt"])
-        p = self.author(pid, ("OK", None))
+
+        def mark(work, value):
+            m = json.loads((work / spec.MANIFEST).read_text())
+            m["tasks"][0]["done"] = value
+            (work / spec.MANIFEST).write_text(json.dumps(m))
+
+        p = self.author(pid, ("OK", lambda w: mark(w, False)))
+        self.assertTrue(p["doc"]["errors"][0].startswith('T001: recupera "done": true'))
+        p = self.author(pid, ("OK", lambda w: mark(w, True)))
+        self.assertEqual((p["doc"]["errors"], p["stage"]), ([], "build"))
         self.assertEqual({t["id"]: t["status"] for t in p["tasks"]},
                          dict(T001="done", T002="pending", T003="pending", T004="pending", AUDIT="pending"))
 
