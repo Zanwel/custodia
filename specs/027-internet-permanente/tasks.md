@@ -8,7 +8,7 @@ Una sola tarea, sin dependencias.
 
 ### [ ] T001 — Retirar la opción y dejar la red siempre activa
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-027-FR-001, SPEC-027-FR-002, SPEC-027-FR-003, SPEC-027-FR-004, SPEC-027-FR-005, SPEC-027-NFR-001, SPEC-027-NFR-002
 - Criterios asociados: SPEC-027-AC-001, SPEC-027-AC-002, SPEC-027-AC-003, SPEC-027-AC-004, SPEC-027-AC-005, SPEC-027-AC-006, SPEC-027-AC-007
 - Dependencias: ninguna
@@ -17,5 +17,5 @@ Una sola tarea, sin dependencias.
 - Aceptación: una configuración antigua con la red desactivada produce sesiones con red, y ningún texto ni control ofrece desactivarla.
 - Validación: `./custodia test`, `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_reasoning.py` (requiere Playwright en `NODE_PATH`), `git diff --stat 9ac3522 -- core/net.py` sin resultados y lectura de `git diff 9ac3522 -- core/sandbox.py`, que solo cambia los dos lectores del campo.
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: a6eeffe
 - QA: pendiente
