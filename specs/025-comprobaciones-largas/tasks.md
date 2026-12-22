@@ -64,7 +64,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T005 — Avisar al revisor de la comprobación ya superada
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-025-FR-010
 - Criterios asociados: SPEC-025-AC-012
 - Dependencias: T004
@@ -73,7 +73,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Aceptación: el aviso aparece en el encargo y en la continuación solo con una evidencia reutilizable.
 - Validación: `PYTHONPATH=tests python3 -m unittest test_long_checks` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: 09f265f
 - QA: pendiente
 - Obligatoria: no
 
@@ -93,7 +93,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T007 — Validar el conjunto y registrar los límites
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-025-FR-005, SPEC-025-FR-007, SPEC-025-FR-009, SPEC-025-NFR-001
 - Criterios asociados: SPEC-025-AC-007, SPEC-025-AC-009, SPEC-025-AC-014
 - Dependencias: T001, T002, T003, T004, T006
@@ -102,5 +102,5 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Aceptación: el comando completo se ejecuta una vez con evidencia y dos sin ella. `git diff` desde la base no muestra cambios en `profile`, `isolated` ni `core/net.py`.
 - Validación: `PYTHONPATH=tests python3 -m unittest test_long_checks`, `git diff main -- core/net.py`, `git diff main -- core/sandbox.py` y `./custodia test`
 - Evidencias: salida de las órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: 570aba0
 - QA: pendiente
