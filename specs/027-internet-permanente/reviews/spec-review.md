@@ -43,3 +43,52 @@ Resto de dimensiones: el tipo Seguridad, la autorización de III.7, el increment
 No se ejecutó `./custodia test` como una sola orden secuencial: se ejecutaron todos los módulos en procesos simultáneos. No se hizo el recorrido en navegador porque falta Playwright. No bloquea esta revisión de especificación, pero AC-002 y el principio VIII.3 lo exigirán al revisar la tarea. No se ejecutó inferencia real ni se leyeron `.local/` ni archivos ignorados.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-027
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code, el mismo de la ronda 1, sin participación en el trabajo
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `specs/027-internet-permanente/` e índice
+- Commit revisado: d9db08cdc376
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | Commit indicado, árbol limpio |
+| `git diff 7a9bfba d9db08c` | Solo cambian artefactos de SPEC-027. Sin cambios en `core/`, `web/`, `tests/` ni `docs/` |
+| Módulos `tests/test_*.py` en procesos simultáneos, con datos temporales | 22 módulos, 626 pruebas, todos OK, 1 omitida |
+| `node --check web/app.js` | Correcto |
+| `git merge-base HEAD main` y `git diff --stat 9ac3522 -- core/net.py` | El commit base es `9ac3522` y no hay diferencias |
+| Lectura de `nudge`, `Office.document`, `Office.cycle` y las pruebas que usan `nudge` | El diseño es viable y las pruebas actuales usan comparaciones parciales |
+| Contraste del texto de red de `brief` (`core/office.py:846`) con `spec.authoring_prompt` (`core/spec.py:465`) | Contradicción descrita en R2-01 |
+
+### Hallazgos
+
+Estado de la ronda 1:
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido: FR-001, AC-001, el plan y las pruebas cubren la documentación con OpenCode. El texto elegido introduce R2-01 |
+| R1-02 | Corregido: `nudge` indica la red y hay un caso límite registrado |
+| R1-03 | Corregido: el texto de ayuda y AC-005 incluyen el envío a sitios públicos en los dos idiomas |
+| R1-04 | Corregido: se prevén pruebas de `invoke` y de `Office.cycle` |
+| R1-05 | Corregido: la orden lleva `PYTHONPATH=.` y anota Playwright |
+| R1-06 | Corregido: compara con el commit base e incluye la lectura del diff de `core/sandbox.py` |
+| R1-07 | Corregido: no cita la versión |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `specs/027-internet-permanente/plan.md:45`, `core/spec.py:465`, `core/office.py:849` | SPEC-027-FR-001 | El diseño añade al encargo de documentación la constante `NETWORK` completa, que termina en «La comprobación de Custodia se ejecuta sin Internet: deja en /work las dependencias que necesiten las pruebas». `authoring_prompt` ordena lo contrario: «En /work solo van la documentación y los recursos», sin carpetas auxiliares ni prototipos. El agente documentador recibiría dos órdenes incompatibles | Separar en `NETWORK` la indicación de acceso de la orden sobre dependencias y enviar a `document` solo la primera. Añadir a la prueba del encargo de documentación que no contiene esa orden |
+| R2-02 | LOW | `specs/027-internet-permanente/spec.md:57`, `specs/027-internet-permanente/spec.md:85` | SPEC-027-FR-001, AC-001 | AC-001 exime el mensaje que solo corrige el formato del recibo, pero FR-001 exige la indicación al continuar una sesión guardada, sin excepción. Además, a la enumeración del Then de AC-001 le falta la conjunción | Recoger la excepción en FR-001 y arreglar la frase |
+
+### Limitaciones
+
+No se repitió el recorrido en navegador: falta Playwright y `web/` no ha cambiado. No bloquea esta revisión. No se ejecutó `./custodia test` como una sola orden secuencial, ni inferencia real, ni se leyeron `.local/` o archivos ignorados.
+
+- Veredicto: CHANGES_REQUESTED
