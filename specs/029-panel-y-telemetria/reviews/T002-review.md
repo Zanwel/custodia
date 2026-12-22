@@ -8,7 +8,7 @@
 - Revisor: subagente de Claude Code con contexto nuevo
 - Modelo: Claude Sonnet 5.6
 - Documentos evaluados: `specs/029-panel-y-telemetria/` (spec, plan, tasks, research), diff del commit, `core/telemetry.py`, `core/sandbox.py`, `web/app.js`, pruebas y documentación afectada
-- Commit revisado: a2bd077f837b (HEAD 1fff62e06234 solo registra la solicitud de revisión)
+- Commit revisado: a2bd077f837b
 
 ### Comprobaciones ejecutadas
 
@@ -49,3 +49,51 @@
 - Los módulos de la suite se ejecutaron por separado y en paralelo, no con la orden `./custodia test`.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-029
+- Alcance: T002, medir la velocidad del momento, con las correcciones de la ronda 1
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code con contexto nuevo, el mismo de la ronda 1
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: diff de ea12378 y 3b619e5 sobre lo revisado de a2bd077, `specs/029-panel-y-telemetria/` (spec y tasks), `core/telemetry.py`, `core/sandbox.py`, `tests/test_speed.py` y `docs/development/validation.md`
+- Commit revisado: ea123788004b
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | 3b619e5, que sobre ea12378 solo cambia `tasks.md`; árbol limpio antes de editar este informe |
+| Suite completa, todos los `tests/test_*.py` en procesos simultáneos con datos temporales | 717 pruebas, 1 omitida y 1 fallo: `test_docs` rechazaba el campo «Commit revisado» de la ronda 1. Se ha dejado solo el SHA en ese campo, sin otro cambio en la ronda |
+| `node --check web/app.js` | Correcto |
+| Los tres recorridos del panel, 320, 360, 390 y 1280 px en `es` y `en` | Las 24 combinaciones terminan con código 0 |
+| Sonda: 3000 secuencias aleatorias de peticiones, cambios de motor, muestras con y sin `/metrics` y reinicios de contadores | Ni `sample` ni `snapshot` lanzan excepciones |
+| Sonda: pasarela real y servidor sin `timings`, consultada durante la generación | Motor y sesión en `decode` |
+| Mutación en una copia temporal: `Gateway` sin `writing=activity.speed.generating` | `test_speed`, `test_core`, `test_transport` y `test_productivity` siguen pasando (R2-01) |
+| Aclaración modificada de `spec.md` sobre otra aplicación | La lectura viva llega como máximo a 5 s con muestreo cada 3 s, dentro de la definición de FR-007; no cambia requisitos |
+
+### Hallazgos
+
+| Id anterior | Estado |
+| --- | --- |
+| R1-01 | Corregido: `target()` restablece `owned` y `end()` solo lo activa si ya había muestras. Con prueba de regresión |
+| R1-02 | Corregido: el primer fragmento útil avisa a la sesión. Queda la falta de cobertura de R2-01 |
+| R1-03 | Corregido: `GET /v1/models` ya no inicia una lectura. Con prueba |
+| R1-04 | Pendiente, aceptado como deuda hasta T003: es la parte visible que la tarea aplaza, y T003 incluye `web/app.js`, FR-012 y FR-013 |
+| R1-05 | Corregido: el registro de validación recoge que NInfer y llama.cpp reales no se han probado |
+| R1-06 | Corregido: la última muestra con movimiento vale hasta la siguiente. Con prueba |
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `core/sandbox.py:188`, `tests/test_speed.py:55` | VIII.1, SPEC-029-FR-007 | La prueba de la fase de sesión construye el `Stream` con su propio `writing`. Si la pasarela dejara de pasarlo, R1-02 volvería sin que fallara ninguna prueba. El comportamiento actual es correcto. | Comprobar la fase de la sesión a través de `sandbox.gateway` con un servidor sin `timings`. |
+
+Los criterios de T002 (AC-007 a AC-013 en la parte de la API y AC-021 en lo que toca a la tarea) se cumplen.
+
+### Limitaciones
+
+- No se ha probado NInfer ni llama.cpp reales, ni cómo trata OpenCode los eventos de progreso. No bloquea.
+- No se ha reproducido la fila de `validation.md` sobre las versiones de Claude Code y Codex dentro del aislamiento, que corresponde a T001. No bloquea T002.
+- Los módulos de la suite se ejecutaron por separado y en paralelo, no con la orden `./custodia test`.
+
+- Veredicto: APPROVED

@@ -20,9 +20,9 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 - Commit: 005a4aa, 988810e, bfadedf
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Medir la velocidad del momento
+### [x] T002 — Medir la velocidad del momento
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-029-FR-007, SPEC-029-FR-008, SPEC-029-FR-009, SPEC-029-FR-010, SPEC-029-FR-011, SPEC-029-FR-012, SPEC-029-FR-013, SPEC-029-NFR-003, SPEC-029-NFR-004
 - Criterios asociados: SPEC-029-AC-007, SPEC-029-AC-008, SPEC-029-AC-009, SPEC-029-AC-010, SPEC-029-AC-011, SPEC-029-AC-012, SPEC-029-AC-013, SPEC-029-AC-021
 - Dependencias: T001
@@ -32,7 +32,7 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 - Validación: `./custodia test`.
 - Evidencias: resultados y coste medido del análisis en el mensaje del commit.
 - Commit: a2bd077, ea12378
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
 ### [ ] T003 — Controlar el proyecto y leer los medidores
 
