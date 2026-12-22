@@ -118,7 +118,7 @@ Todas devuelven el `id` del proyecto. Mientras el proyecto tiene una sesión act
 
 | Acción | Campos | Condición | Efecto | Fuente |
 | --- | --- | --- | --- | --- |
-| `resume` | `id` | Estado En pausa, Bloqueado o Completado, y fase de implementación | Pone el proyecto en cola y reinicia los contadores de las tareas bloqueadas. Sin tareas pendientes responde «No quedan tareas…». La CLI la usa en `custodia queue` | `Office.project_action` |
+| `resume` | `id` | Estado En pausa, Bloqueado o Completado, y fase de implementación | Pone el proyecto en cola y reinicia los contadores de las tareas bloqueadas. Si hay algún bloqueo y el HEAD cambió fuera de Custodia, [adopta el actual](../architecture/recovery.md#recuperación). Sin tareas pendientes responde «No quedan tareas…». La CLI la usa en `custodia queue` | `Office.project_action` |
 | `pause` | `id` | Estado En cola o En ejecución | Pausa el proyecto. Con una sesión activa solicita su cierre. La CLI la usa en `custodia pause` | `Office.project_action` |
 | `abort` | `id` | Estado En ejecución | Igual que `pause` | `Office.project_action` |
 | `document` | `id`, `agent` (opcional), `extra` (opcional, hasta 6000 caracteres) | Proyecto SDD en la fase de documentación | Pone la documentación en cola. `agent` es `claude`, `codex` u `opencode` y debe estar disponible | `Office.project_action`, `queue_docs` |
@@ -204,7 +204,7 @@ Guarda la configuración del motor y de la cola en `motor.json`. Los campos que 
 | `reasoning_effort` | `auto` o uno de `off`, `none`, `minimal`, `low`, `medium`, `high`, `xhigh`. Si el perfil del modelo declara niveles y el elegido no figura en ellos, se rechaza. En la política adaptativa pasa a `auto` |
 | `vision` | Booleano |
 | `parallel` | Proyectos locales simultáneos, de 1 a 4 |
-| `after_block` | `next` (seguir con el siguiente proyecto) o `stop` (pausar los demás) |
+| `after_block` | `next` (seguir con el siguiente proyecto) o `stop` (pausar los demás, también los que están en ejecución) |
 | `escalate` | Vacío, `claude` o `codex` |
 | `auto` | Booleano. Con `true`, el modelo y la ventana se detectan del perfil y del servidor |
 

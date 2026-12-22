@@ -664,6 +664,7 @@ class Cases(Base):
 
     def test_pause_stops_queued_escalation(self):
         pid = self.create()
+        self.o.conf = dict(self.o.conf, escalate="claude")
         self.item(pid)["assist"] = dict(task="T001", status="queued", agent="claude")
         self.o.change(dict(action="pause", id=pid))
         self.assertIsNone(self.o.claim("cloud"))

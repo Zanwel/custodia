@@ -10,7 +10,7 @@ Cada sesión de OpenCode, Claude Code o Codex y cada comprobación independiente
 | Documentación o escalado con Claude Code o Codex | Servicio del proveedor elegido | Siempre disponen del proxy. Pueden enviar datos del proyecto y consumir cuota |
 | Comando de comprobación independiente | Sin inferencia | Sin puente de red, proxy ni acceso al motor |
 
-Si quieres que **la inferencia sea solo local**, elige OpenCode para documentar y deja **Supervisor de escalado** desactivado. Guarda los ajustes antes de iniciar el trabajo y revisa que no haya documentación de nube pendiente. El modelo local seguirá pudiendo consultar sitios públicos durante sus sesiones.
+Si quieres que **la inferencia sea solo local**, elige OpenCode para documentar y deja **Supervisor de escalado** desactivado. Guarda los ajustes antes de iniciar el trabajo y revisa que no haya documentación de nube pendiente. Al guardar, las consultas de escalado en cola se retiran. La que ya está en ejecución termina. El modelo local seguirá pudiendo consultar sitios públicos durante sus sesiones.
 
 El proxy limita los destinos de las conexiones. Todos los agentes, incluido el modelo local, pueden enviar texto del proyecto a un sitio público. Antes de trabajar, revisa los archivos que estarán disponibles, incluidos los ignorados por Git. Custodia rechaza determinados nombres de archivo del índice antes de guardar commits, como `.env` o las extensiones `.pem` y `.key`. Este control por nombre puede pasar por alto secretos en otros archivos o en los registros. Los checkpoints de Custodia son commits locales. El supervisor no ejecuta un push al guardarlos.
 

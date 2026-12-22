@@ -1780,6 +1780,30 @@ class Office:
                     reasoning.reset(task, keep_budget=True)
         self.conf = conf
 
+    def suspend(self, p, reason):
+        """Pausa un proyecto. Con una sesión activa pide su cierre y el turno guarda el avance."""
+        if p["id"] in self.busy:
+            p["pause"] = True
+            self.cancel.setdefault(p["id"], threading.Event()).set()
+            record(p, "pause", reason + ". Deteniendo la sesión y guardando el avance.")
+        else:
+            p["status"] = "paused"
+            record(p, "pause", reason)
+
+    def adopt_head(self, p):
+        """Al reintentar un proyecto bloqueado se continúa desde los commits hechos fuera de Custodia."""
+        work = self.path(p)
+        if (work / ".git").is_symlink() or not (work / ".git").is_dir():
+            return
+        with lock(work, False):
+            head, previous = git(work, "rev-parse", "HEAD"), p["head"]
+            if head == previous:
+                return
+            if p["mode"] == "spec":
+                self.import_spec(p, work)
+            p["head"] = head
+            record(p, "git", f"Se continúa desde el commit {head[:8]}, hecho fuera de Custodia. El anterior era {previous[:8]}.")
+
     def project_action(self, action, d):
         p = next((p for p in self.items if p["id"] == d.get("id")), None)
         if not p:
@@ -1813,6 +1837,8 @@ class Office:
         elif action == "resume" and status in ("paused", "blocked", "done") and p["stage"] == "build":
             if not any(t["status"] != "done" for t in p["tasks"]):
                 raise Fault("No quedan tareas. Añade otra para continuar.")
+            if status == "blocked" or any(t["status"] == "blocked" for t in p["tasks"]):
+                self.adopt_head(p)
             for t in p["tasks"]:
                 if t["status"] == "blocked" or (status == "blocked" and t["status"] == "pending"):
                     if t["status"] == "blocked":
@@ -1823,13 +1849,7 @@ class Office:
             p.update(status="queued", pause=False, begun=True)
             record(p, "queue", "Proyecto en cola")
         elif (action == "pause" and status in ("queued", "running")) or (action == "abort" and status == "running"):
-            if p["id"] in self.busy:
-                p["pause"] = True
-                self.cancel.setdefault(p["id"], threading.Event()).set()
-                record(p, "pause", "Pausa solicitada. Deteniendo la sesión y guardando el avance.")
-            else:
-                p["status"] = "paused"
-                record(p, "pause", "Proyecto en pausa")
+            self.suspend(p, "Pausa solicitada" if p["id"] in self.busy else "Proyecto en pausa")
         elif action == "display" and status != "running":
             p["display"] = not p.get("display", False)
             record(p, "create", "Pantalla virtual " + ("activada" if p["display"] else "desactivada"))
@@ -1910,6 +1930,18 @@ class Office:
         # Primero la tarea con una sesión a medias, para no dispersar el trabajo.
         return next((t for t in ready if t.get("resume") or t.get("wip")), ready[0] if ready else None)
 
+    def revoke(self, p):
+        """Retira una consulta en cola si su supervisor ya no es el configurado."""
+        assist = p.get("assist") or {}
+        if assist.get("status") != "queued" or assist["agent"] == self.conf.get("escalate"):
+            return
+        assist["status"] = "stopped"
+        for t in p["tasks"]:
+            if t["id"] == assist["task"]:
+                t.update(retry=0, escalated=False)
+        record(p, "rotate", f"{assist['task']} · Consulta a {agents.LABEL[assist['agent']]} retirada: ya no es el supervisor configurado.")
+        self.persist()
+
     def claim(self, lane):
         """Asigna un turno solo después de reservar el repositorio para toda la operación."""
         with self.mu:
@@ -1919,6 +1951,7 @@ class Office:
                 pid = p["id"]
                 if pid in self.busy:
                     continue
+                self.revoke(p)
                 doc = p.get("doc") or {}
                 assist = p.get("assist") or {}
                 if p["stage"] == "docs":
@@ -1954,6 +1987,8 @@ class Office:
                         else:
                             p["status"] = "blocked"
                         record(p, "error", "No se puede reservar el repositorio. Revisa la carpeta y los permisos.")
+                        if kind != "docs":
+                            self.stop_queue(p)
                         self.persist()
                         continue
 
@@ -2639,6 +2674,14 @@ class Office:
         at = datetime.datetime.fromtimestamp(t["retry"] / 1000).strftime("%H:%M")
         record(p, "error", f"{t['id']} · Sin avance. Ronda de recuperación {t['rounds']} a las {at}.")
 
+    def stop_queue(self, p):
+        """Con la política «stop», un proyecto bloqueado pausa los demás."""
+        if self.conf.get("after_block") != "stop":
+            return
+        for q in self.items:
+            if q is not p and q["status"] in ("queued", "running") and not q.get("pause"):
+                self.suspend(q, f"Cola detenida porque {p['name']} se bloqueó")
+
     def settle(self, p):
         """Estado del proyecto tras un cambio: terminado, bloqueado o en cola."""
         tasks = p["tasks"]
@@ -2649,11 +2692,7 @@ class Office:
         elif not self.eligible(p):
             p["status"] = "blocked"
             record(p, "error", "Sin tareas ejecutables: las restantes están bloqueadas o dependen de una bloqueada.")
-            if self.conf.get("after_block") == "stop":
-                for q in self.items:
-                    if q is not p and q["status"] == "queued":
-                        q["status"] = "paused"
-                        record(q, "pause", f"Cola detenida porque {p['name']} se bloqueó")
+            self.stop_queue(p)
         if p.pop("pause", False) and p["status"] == "queued":
             p["status"] = "paused"
             record(p, "pause", "Proyecto en pausa")
