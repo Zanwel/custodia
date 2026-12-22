@@ -101,3 +101,51 @@ No se han encontrado otras regresiones. El ajuste de `panel_creation.py` fija Op
 - No se ha ejecutado `./custodia test` como una sola orden, sino todos sus módulos en paralelo.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-22
+
+- Especificación: SPEC-029
+- Alcance: T001, tras las correcciones de la ronda 2
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code con contexto nuevo, el mismo de las rondas anteriores
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `specs/029-panel-y-telemetria/` y los diffs de 005a4aab3a43, 988810e932c9 y el commit revisado
+- Commit revisado: bfadedfedf71
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD solo registra la solicitud, posterior al revisado. Árbol limpio antes de escribir esta ronda |
+| `git diff 988810e bfadedf` y lectura del recorrido de `private` | Comprueba cada tramo, sigue enlaces de archivos y carpetas, resuelve `..` sobre la carpeta física y limita los enlaces encadenados |
+| Los 25 módulos `tests/test_*.py`, en procesos simultáneos con datos y raíz temporales | 699 pruebas, 1 omitida, 0 fallos |
+| `tests/test_tools.py` actual frente a `core/common.py` de 988810e932c9, en una copia temporal | Falla la prueba de permisos: detecta los defectos corregidos |
+| `node --check web/app.js` | Correcto |
+| `panel_overview`, `panel_reasoning` y `panel_creation`, en los cuatro anchos y los dos idiomas | 24 ejecuciones correctas |
+| Sondas propias con hogares temporales: carpeta inmediata y de destino en 1777, enlace de carpeta que atraviesa una en 0777, enlace relativo con `..`, enlace intermedio en una carpeta adhesiva, bucle y carpeta superior adhesiva | Se rechazan los casos inseguros y se aceptan el enlace relativo y la carpeta superior adhesiva |
+| `PATH` de la unidad antigua sobre el equipo, solo lectura | Encuentra `claude`, `node`, `codex` y `opencode`; Claude Code y Codex disponibles |
+| `python3 tests/vigencia.py` | Señala los artefactos como candidatos. La decisión y su motivo constan en las aclaraciones de `spec.md` |
+
+FR-001, FR-002, FR-003 y NFR-003 se cumplen, y con ellos AC-001, AC-002, AC-003 y AC-021, con la interpretación de «otros pueden modificarlos» registrada en las aclaraciones. Se está de acuerdo en conservar la aprobación de la especificación: los cambios son los que pidió esa revisión o precisan la comprobación sin alterar el alcance ni las tareas, y la excepción del bit adhesivo no permite que otros sustituyan ningún tramo de la ruta.
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 a R1-07 | Corregidos | Sin cambios desde la ronda 2 que los reabran; sus pruebas pasan |
+| R2-01 | Corregido | La carpeta que contiene el ejecutable o un enlace de archivo ya no admite la excepción, con prueba en 1777 y 1775 |
+| R2-02 | Corregido | El recorrido pasa por las carpetas superiores al destino de un enlace de carpeta, con prueba |
+| R2-03 | Corregido | La excepción y la decisión de vigencia constan en las aclaraciones y la documentación describe la excepción |
+
+### Hallazgos
+
+Ninguno nuevo.
+
+### Limitaciones
+
+- No se ha ejecutado `claude --version` dentro del aislamiento ni ninguna sesión de agente. No bloquea.
+- Los propietarios y grupos ajenos se han simulado: no se crearon usuarios ni grupos.
+- No se ha ejecutado `./custodia test` como una sola orden, sino todos sus módulos en paralelo.
+- El campo `Commit` de T001 todavía no incluye bfadedfedf71: debe añadirse al registrar este resultado.
+
+- Veredicto: APPROVED

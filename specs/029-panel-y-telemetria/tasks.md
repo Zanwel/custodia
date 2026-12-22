@@ -6,9 +6,9 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 
 ## Implementación
 
-### [ ] T001 — Encontrar los agentes instalados
+### [x] T001 — Encontrar los agentes instalados
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-029-FR-001, SPEC-029-FR-002, SPEC-029-FR-003, SPEC-029-NFR-003
 - Criterios asociados: SPEC-029-AC-001, SPEC-029-AC-002, SPEC-029-AC-003, SPEC-029-AC-021
 - Dependencias: ninguna
@@ -18,7 +18,7 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 - Validación: `./custodia test`, `node --check web/app.js` y `PYTHONPATH=. python3 tests/panel_overview.py` con Playwright en `NODE_PATH`.
 - Evidencias: resultados en el mensaje del commit.
 - Commit: 005a4aa, 988810e, bfadedf
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Medir la velocidad del momento
 
