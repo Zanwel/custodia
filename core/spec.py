@@ -69,10 +69,32 @@ def inside(work, rel):
     return path
 
 
-def sections(text):
-    """Secciones Markdown indexadas por identificador: ### RF-001 · Título."""
+def lines(text):
+    """Líneas numeradas desde 1 que indican si pertenecen a un bloque de código, vallas incluidas."""
+    fence = None
+    for number, line in enumerate((text or "").splitlines(), 1):
+        mark = re.match(r"\s*(`{3,}|~{3,})(.*)", line)
+        if fence:
+            yield number, line, True
+            if mark and mark[1].startswith(fence) and not mark[2].strip():
+                fence = None
+        else:
+            fence = mark[1] if mark else None
+            yield number, line, bool(mark)
+
+
+def sections(text, fences=False):
+    """Secciones Markdown indexadas por identificador: ### RF-001 · Título.
+
+    Con fences, una almohadilla dentro de un bloque de código no corta la sección. Las huellas no lo usan
+    para no invalidar tareas ya aprobadas.
+    """
     out, key, buf = {}, None, []
-    for line in (text or "").splitlines():
+    for _, line, code in lines(text):
+        if fences and code:
+            if key:
+                buf.append(line)
+            continue
         m = re.match(r"#{2,4}\s+((?:RF|RNF|DEC|T|M)-?[0-9]{1,3})\b", line)
         if m or re.match(r"#{1,2}\s", line):
             if key:
@@ -368,6 +390,11 @@ def tasks(m, *, adopt=False):
     return out
 
 
+def budget(window):
+    """Caracteres de especificación que recibe el implementador según la ventana de su modelo."""
+    return min(32000, max(9000, window * 2 // 5))
+
+
 def context(work, task, limit=9000, dedupe=False):
     """Solo las secciones de especificación que cita la tarea, no la documentación entera.
 
@@ -379,8 +406,8 @@ def context(work, task, limit=9000, dedupe=False):
     pool = {}
     for key in ("requirements", "architecture", "design"):
         rel = DOCS.get(key) or OPTIONAL.get(key)
-        pool.update(sections(safe_read(work / rel) or ""))
-    own = sections(safe_read(work / DOCS["tasks"]) or "").get(task["id"])
+        pool.update(sections(safe_read(work / rel) or "", True))
+    own = sections(safe_read(work / DOCS["tasks"]) or "", True).get(task["id"])
     if own:
         blocks.append(own)
     for r in refs:
@@ -433,89 +460,6 @@ SCHEMA = r"""{
     "check": "python3 -m unittest -v test_duracion && python3 -c \"from duracion import formatear as f; assert f(6000) == '100:00'\""
   }
 }"""
-
-
-def authoring_prompt(project, request, agent, errors=(), images=False):
-    """Encargo para Claude Code, Codex u OpenCode: estructura exacta y reglas del contrato."""
-    art = (
-        "Si el producto necesita recursos gráficos (sprites, texturas, iconos, fondos, ilustraciones), "
-        "GENÉRALOS con tu herramienta de generación de imágenes, cópialos a /work/assets/ con nombres "
-        "estables y regístralos en assets con source \"generated\". Respeta un estilo coherente descrito en "
-        "spec/design.md (paleta, tamaños en píxeles, transparencias)."
-        if images
-        else "Si el producto necesita recursos gráficos, crea en /work/assets/ los que puedas como SVG "
-        "(source \"svg\") y especifica el resto en spec/design.md con tamaño, estilo y uso, con "
-        "source \"pending\": el implementador los creará de forma procedimental o como SVG."
-    )
-    fix = ""
-    if errors:
-        fix = (
-            "\n\nVALIDACIÓN FALLIDA. Custodia comprobó la documentación y encontró estos problemas. "
-            "Corrígelos todos sin rehacer lo que ya es correcto:\n" + "\n".join("- " + e for e in errors[:60])
-        )
-    return f"""Eres el arquitecto de especificaciones de Custodia ({agent}). Tu trabajo es documentar por completo el
-proyecto descrito abajo siguiendo Spec-Driven Development, para que un modelo local con
-herramientas (leer, editar, shell) lo implemente durante muchas horas sin supervisión humana y sin poder
-preguntarte nada. No implementes el producto: escribe la especificación, el plan y los recursos.
-
-Trabajas en /work, el repositorio del proyecto. Git lo gestiona Custodia: no hagas commits.
-Si /work ya contiene documentación de un intento anterior (quizá de otro agente), léela, consérvala
-si es correcta y complétala: no empieces de cero.
-Si quieres comprobar algo con código (fórmulas, APIs, rendimiento), hazlo en /tmp: no dejes prototipos,
-código de producto ni carpetas auxiliares en /work. En /work solo van la documentación y los recursos.
-
-PETICIÓN DEL USUARIO
-{request.strip()}
-
-Nombre del proyecto: {project["name"]}
-
-ARCHIVOS DEL CONTRATO {CONTRACT}
-Cada Markdown obligatorio debe tener al menos 80 caracteres de contenido.
-- AGENTS.md: instrucciones para el implementador. Cómo está organizada la especificación, convenciones de
-  código, comandos de instalación, prueba y ejecución, y la regla de trabajar solo en la tarea asignada.
-- spec/overview.md: visión, usuarios, alcance y fuera de alcance, glosario, riesgos y "Definición de terminado".
-- spec/requirements.md: una sección por requisito con encabezado exacto "### RF-001 · Título" o
-  "### RNF-001 · Título": descripción, reglas, casos límite y criterios de aceptación CA-xxx observables.
-- spec/architecture.md: stack con versiones, estructura de carpetas, módulos y sus contratos (tipos,
-  funciones, eventos, formatos de datos) y decisiones "### DEC-001 · Título" con contexto, decisión y
-  alternativas descartadas.
-- spec/testing.md: estrategia de pruebas (unidad, integración, navegador o visuales si aplica), comandos
-  exactos y cómo se verifica cada tipo de criterio.
-- spec/tasks.md: hitos y una sección "### T001 · Título" por tarea con objetivo, pasos concretos, archivos,
-  interfaces a crear o tocar, pruebas que añadir y criterios de aceptación.
-- spec/design.md (si hay interfaz, juego o recursos): estilo visual, paleta, tipografía, pantallas,
-  medidas, animaciones y lista de recursos gráficos.
-- spec/custodia.json: manifiesto que Custodia interpreta. Adapta el ejemplo al proyecto solicitado,
-  incluidos los criterios y comandos. Para cada recurso de assets indica path, purpose y source.
-{SCHEMA}
-
-REGLAS DEL PLAN
-1. Tareas atómicas: cada una cabe en una sesión del modelo local (unos cientos de líneas de cambio), deja
-   el proyecto compilando y con pruebas en verde, y aporta algo verificable. Prefiere 30-150 tareas
-   para proyectos grandes; más pequeñas cuanto más difícil sea la parte.
-2. Identificadores T001, T002… en orden de ejecución recomendado; depends solo con tareas que de verdad
-   deben ir antes. weight de 1 (trivial) a 8 (muy compleja) según esfuerzo estimado.
-3. accept: criterios observables y comprobables por una persona o por pruebas, nunca "funciona bien".
-4. check: comando bash que falla si la tarea no está hecha. Se ejecuta SIN Internet sobre una copia
-   del directorio de trabajo sin .custodia, así que T001 debe preparar las dependencias en el proyecto
-   (node_modules, .venv…) si hacen falta. Incluye pruebas reales de la tarea además de la compilación.
-5. Cada requisito "must" debe estar cubierto por al menos una tarea (campo requirements).
-6. visual: true en tareas con resultado visible (interfaz, render, juego); su revisión usará navegador
-   y capturas. Pon project.display a true si hacen falta navegador o WebGL. Diseña las pruebas para usar
-   CUSTODIA_SCREENSHOTS_DIR para capturas de diagnóstico cuando exista y un directorio temporal propio
-   fuera de Custodia. Conserva los recursos del producto y las referencias visuales en sus rutas previstas.
-7. Nada de secretos, cuentas externas, pagos ni servicios que el implementador no pueda usar sin
-   credenciales. Prefiere bibliotecas maduras y documentadas. El acceso a Context7 es opcional.
-8. El encargo del implementador incluye su tarea y las secciones que cite (requirements, decisions).
-   Haz cada sección autosuficiente y precisa con nombres de archivos, firmas, formatos y valores concretos.
-
-RECURSOS GRÁFICOS
-{art}
-
-ANTES DE TERMINAR
-Relee el manifiesto: JSON válido, todos los identificadores definidos y referenciados existen, sin ciclos
-de dependencias y con todos los requisitos "must" cubiertos. Custodia validará esto automáticamente y te
-devolverá los errores si los hay. Termina con un resumen breve de lo creado.{fix}"""
 
 
 def progress_file(work, rel):

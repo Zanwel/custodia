@@ -31,7 +31,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-025 | Comprobaciones largas sin cortes ni repeticiones | VERIFIED | Funcionalidad | ninguna | [spec.md](025-comprobaciones-largas/spec.md) | [revisión final](025-comprobaciones-largas/reviews/final-review.md) |
 | SPEC-026 | Límite de una herramienta con el reloj de un equipo recién arrancado | VERIFIED | Corrección | SPEC-025 | [spec.md](026-reloj-reciente/spec.md) | [revisión final](026-reloj-reciente/reviews/final-review.md) |
 | SPEC-027 | Internet permanente para el modelo local | VERIFIED | Seguridad | ninguna | [spec.md](027-internet-permanente/spec.md) | [revisión final](027-internet-permanente/reviews/final-review.md) |
-| SPEC-028 | Creación guiada y documentación sin decisiones abiertas | READY | Funcionalidad | SPEC-027 | [spec.md](028-creacion-guiada/spec.md) | — |
+| SPEC-028 | Creación guiada y documentación sin decisiones abiertas | IN_PROGRESS | Funcionalidad | SPEC-027 | [spec.md](028-creacion-guiada/spec.md) | — |
 
 ## Notas
 

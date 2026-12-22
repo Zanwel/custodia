@@ -22,7 +22,7 @@ from collections import namedtuple
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
-from . import agents, artifacts, legacy, reasoning, sandbox, spec, stream
+from . import agents, artifacts, authoring, legacy, reasoning, sandbox, spec, stream
 from .common import (
     BASE,
     DATA,
@@ -2113,7 +2113,7 @@ class Office:
                 and not git(work, "status", "--porcelain")):
             repair = evidence["outcome"]
         online = conf.get("internet", True)
-        context = (spec.context(work, t, dedupe=ordinary_review(p, t))
+        context = (spec.context(work, t, limit=spec.budget(conf["window"]), dedupe=ordinary_review(p, t))
                    if p["mode"] == "spec" and not session else "")
         prompt = (
             nudge(p, t, "QA_LIMIT" if guidance else t.get("reason", "SILENT"),
@@ -2522,19 +2522,24 @@ class Office:
         if not (work / ".git").is_dir():
             raise Halt("No se encuentra el repositorio gestionado.")
         exclude(work)
-        request = doc["prompt"] + ("\n\nInstrucciones adicionales del usuario:\n" + doc["extra"] if doc.get("extra") else "")
         errors = doc.get("errors") or []
         agent = doc["agent"]
+        with self.mu:
+            conf = self.conf.copy()
         session = doc.get("session") if errors and doc.get("session") else None
         if session:
-            prompt = (
-                "Custodia validó la documentación y encontró estos problemas. Corrígelos todos:\n"
-                + "\n".join("- " + e for e in errors[:60])
-            )
+            prompt = authoring.fix_prompt(errors)
             if doc.get("pending_extra"):
                 prompt += "\n\nInstrucciones adicionales del usuario:\n" + doc["pending_extra"]
         else:
-            prompt = spec.authoring_prompt(p, request, agents.LABEL[agent], errors, images=agent == "codex")
+            prompt = authoring.authoring_prompt(
+                p, conf, agents.LABEL[agent], survey=authoring.survey(work) if doc.get("kind") == "feature" else None,
+                errors=errors, images=agent == "codex",
+            )
+        try:
+            prompt = authoring.deliver(work, prompt)
+        except (Fault, OSError) as e:
+            raise Halt("No se puede entregar el encargo · " + str(e))
         if agent in agents.CLOUD:
             out = agents.run(agent, work, path, prompt, self.stopper(p), self.agent(p, agent), session, images=agent == "codex")
         else:
@@ -2546,7 +2551,7 @@ class Office:
                 self.meter, running["activity"],
             )
         if out["result"] != "STOP":
-            errs, warns, m = spec.validate(work)
+            errs, warns, m = authoring.problems(work, doc, conf)
             out.update(errors=errs, warnings=warns)
             if not errs:
                 out["head"] = checkpoint(work, f"Custodia · documentación SDD · {agents.LABEL[agent]}")

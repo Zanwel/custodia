@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from test_core import Base, repo, sample, write_spec
+from test_core import Base, repo, sample, write_authored, write_spec
 
 from core import agents, sandbox, spec
 from core.common import BASE, DEFAULT, Fault, Occupied, git, lock, now
@@ -119,11 +119,16 @@ class Review(Base):
                                  agent="opencode", prompt="crear", start=True))
 
         def author(work, *args):
-            write_spec(work, tasks=[dict(id="T001", title="Base", requirements=["RF-001", "RF-002"],
-                                         weight=8, accept=["a"], done=True)])
+            task = dict(id="T001", title="Base", requirements=["RF-001", "RF-002"], accept=["a"])
+            rejected = self.item(pid)["doc"].get("errors")
+            write_authored(work, tasks=[task if rejected else dict(task, done=True)])
             return dict(result="OK")
 
         with patch("core.office.sandbox.invoke", side_effect=author):
+            self.assertTrue(self.o.cycle())
+            p = self.item(pid)
+            self.assertEqual((p["stage"], p["tasks"], len(p["doc"]["errors"])), ("docs", [], 1))
+            self.assertIn('T001: retira "done": true', p["doc"]["errors"][0])
             self.assertTrue(self.o.cycle())
         p = self.item(pid)
         self.assertEqual((p["status"], self.o.progress(p)["percent"]), ("paused", 0))
@@ -535,7 +540,10 @@ class Actions(Base):
 
         def fake(work, log, conf, message, *args):
             prompts.append(message)
-            write_spec(work, assets=1 if len(prompts) == 1 else [])
+            if len(prompts) == 1:
+                write_spec(work, assets=1)
+            else:
+                write_authored(work)
             return dict(result="OK", session="one")
 
         with patch("core.office.sandbox.invoke", side_effect=fake):

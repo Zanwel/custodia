@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from core import agents, legacy, providers, sandbox, spec, telemetry
+from core import agents, authoring, legacy, providers, sandbox, spec, telemetry
 from core.common import BASE, DEFAULT, VERSION, Fault, git, lock, now, settings, validate
 from core.httpd import LocalServer
 from core.office import Office, brief, checkpoint, notes, safe_folder
@@ -31,6 +31,35 @@ def sample(slug, **extra):
 
 def job(p):
     return next((t for t in p["tasks"] if t["status"] != "done"), None)
+
+
+DETAIL = {
+    "Objetivo": "Crear la pieza indicada en el título.", "Leer antes": "- `spec/architecture.md`, sección DEC-001.",
+    "Pasos": "1. Crea el archivo indicado.\n2. Añade su prueba.", "Interfaces": "`def pieza() -> int`",
+    "Casos límite": "Sin entradas: devuelve `0`.", "Pruebas": "`test_pieza`: comprueba el valor `0`.",
+    "Fuera de la tarea": "La interfaz.",
+}
+
+
+def section(tid, title, **changes):
+    """Sección de spec/tasks.md con todos los apartados que exige la documentación generada."""
+    parts = DETAIL | changes
+    return f"### {tid} · {title}\n\n" + "\n\n".join(f"#### {k}\n{v}" for k, v in parts.items() if v is not None) + "\n"
+
+
+def write_authored(work, tasks=None, **changes):
+    """Como write_spec, con el detalle que Custodia exige a la documentación que genera un agente."""
+    m = write_spec(work, tasks, **changes)
+    for t in m["tasks"]:
+        t.setdefault("files", ["archivo"])
+        t.setdefault("check", "test -s archivo")
+        t.setdefault("milestone", "M1")
+        t["weight"] = min(5, t.get("weight", 1))
+    path = work / "spec/overview.md"
+    path.write_text(path.read_text() + "\n## Supuestos\n- Se usa Python porque ya está instalado.\n")
+    (work / "spec/tasks.md").write_text("# Tareas\n\n" + "\n".join(section(t["id"], t["title"]) for t in m["tasks"]))
+    (work / "spec/custodia.json").write_text(json.dumps(m))
+    return m
 
 
 def write_spec(work, tasks=None, **changes):
@@ -934,7 +963,7 @@ class SpecContract(Base):
         guide = (BASE / "docs/reference/managed-sdd-contract.md").read_text()
         example = guide.split("```json\n", 1)[1].split("\n```", 1)[0]
         self.assertEqual(json.loads(example), json.loads(spec.SCHEMA))
-        prompt = spec.authoring_prompt({"name": "Ejemplo"}, "Crear un cronómetro", "OpenCode")
+        prompt = authoring.authoring_prompt(dict(name="Ejemplo", doc=dict(prompt="Crear un cronómetro")), DEFAULT, "OpenCode")
         self.assertIn(spec.SCHEMA, prompt)
 
         work = self.root / "ejemplo"
@@ -1083,7 +1112,7 @@ class SpecContract(Base):
             if len(calls) == 1:
                 write_spec(w, contract="mal")
             else:
-                write_spec(w)
+                write_authored(w)
             return dict(result="OK", note="hecho", session="s-1", tokens_in=10, tokens_out=5)
 
         with patch("core.office.agents.run", side_effect=fake):

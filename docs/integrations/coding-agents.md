@@ -66,7 +66,9 @@ Con `LIMIT`, `quota_retry` espera hasta un minuto después del reinicio indicado
 
 ## Documentación
 
-`Office.document` abre una sesión del agente elegido con el encargo de `spec.authoring_prompt`. Tras cada sesión, `spec.validate` comprueba el contrato [`custodia-sdd/1`](../reference/managed-sdd-contract.md). Si hay errores, la siguiente sesión recibe la lista y continúa con el identificador anterior. El límite es de ocho intentos (`DOC_ATTEMPTS`). La [guía de SDD](../guides/spec-driven-development.md) describe el uso desde el panel.
+`Office.document` abre una sesión del agente elegido con el encargo de `authoring.authoring_prompt`. El encargo reúne la petición y sus indicaciones, los límites reales del modelo que implementará, el plan previo y, en una ampliación, el mapa del repositorio de `authoring.survey`. Si supera 100.000 bytes, `authoring.deliver` lo deja en `.custodia/encargo.md`, fuera de Git, porque Linux limita el tamaño de un argumento.
+
+Tras cada sesión, `authoring.problems` comprueba tres cosas: el contrato [`custodia-sdd/1`](../reference/managed-sdd-contract.md) con `spec.validate`, que solo hayan cambiado archivos de documentación y recursos nuevos, y que las tareas nuevas no dejen huecos de decisión. Si hay errores, la siguiente sesión recibe la lista y continúa con el identificador anterior. El límite es de ocho intentos (`DOC_ATTEMPTS`). La [guía de SDD](../guides/spec-driven-development.md) describe el uso desde el panel.
 
 ## Supervisor de escalado
 
