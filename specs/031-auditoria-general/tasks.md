@@ -1,0 +1,49 @@
+# Tareas · SPEC-031
+
+## Orden y paralelismo
+
+Las tres tareas son independientes. T002 y T003 comparten `tests/test_general_audit.py`, así que se hacen en orden.
+
+## Implementación
+
+### [ ] T001 — Mostrar todas las tareas y ajustar las acciones y cifras del panel
+
+- Estado: PENDING
+- Requisitos: SPEC-031-FR-001, SPEC-031-FR-002, SPEC-031-FR-003, SPEC-031-FR-004, SPEC-031-NFR-001, SPEC-031-NFR-002
+- Criterios asociados: SPEC-031-AC-001, SPEC-031-AC-002, SPEC-031-AC-003, SPEC-031-AC-004, SPEC-031-AC-010
+- Dependencias: ninguna
+- Archivos: `web/app.js`, `tests/panel_overview.cjs`, `tests/panel_overview.py`, `docs/architecture/frontend.md`, `README.md`, `README.en.md`
+- Implementación: puntos 1 a 4 del diseño de `plan.md`.
+- Aceptación: el recorrido ampliado falla con el `web/app.js` anterior y pasa con el nuevo.
+- Validación: `./custodia test`, `node --check web/app.js` y los tres recorridos del panel.
+- Evidencias: resultados en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T002 — Corregir el reintento, el escalado retirado y la pausa de los demás proyectos
+
+- Estado: PENDING
+- Requisitos: SPEC-031-FR-005, SPEC-031-FR-007, SPEC-031-FR-008, SPEC-031-NFR-001
+- Criterios asociados: SPEC-031-AC-005, SPEC-031-AC-007, SPEC-031-AC-008, SPEC-031-AC-010
+- Dependencias: ninguna
+- Archivos: `core/office.py`, `tests/test_general_audit.py`, `tests/test_core.py`, `tests/test_extend.py`, `docs/architecture/recovery.md`, `docs/reference/api.md`, `docs/reference/configuration.md`, `docs/reference/agent-environment.md`
+- Implementación: puntos 5, 7 y 8 del diseño de `plan.md`.
+- Aceptación: las pruebas nuevas fallan con el `core/office.py` anterior y pasan con el nuevo.
+- Validación: `./custodia test`
+- Evidencias: resultados en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T003 — Validar los títulos de los hitos y admitir modelos con varias barras
+
+- Estado: PENDING
+- Requisitos: SPEC-031-FR-006, SPEC-031-FR-009, SPEC-031-NFR-001
+- Criterios asociados: SPEC-031-AC-006, SPEC-031-AC-009, SPEC-031-AC-010
+- Dependencias: T002
+- Archivos: `core/spec.py`, `core/common.py`, `tests/test_general_audit.py`, `docs/reference/api.md`, `docs/reference/configuration.md`, `docs/reference/managed-sdd-contract.md`
+- Implementación: puntos 6 y 9 del diseño de `plan.md`.
+- Aceptación: las pruebas nuevas fallan con el código anterior y pasan con el nuevo.
+- Validación: `./custodia test`
+- Evidencias: resultados en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
