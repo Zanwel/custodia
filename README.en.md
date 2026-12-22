@@ -67,7 +67,7 @@ Create a folder or select an existing one, for example under your home directory
 
 Generated plans start with no approvals. When [importing an existing specification](docs/guides/spec-driven-development.md#importar-una-especificación-existente), review tasks marked as complete before adopting them. When you [reload the plan](docs/guides/spec-driven-development.md#releer-una-especificación), Custodia rechecks affected tasks and their dependents.
 
-For manual and SDD plans, Custodia runs the check offline on a temporary copy of the working directory, saves a Git checkpoint and asks a separate session to review the result. It checks the result again after review. Progress reflects the weight of approved tasks. In watch mode you can supply a Markdown checklist and an optional validation command.
+For manual and SDD plans, Custodia saves a Git checkpoint, runs the check offline on a temporary copy of the working directory and asks a separate session to review the result. It checks the result again after review, unless a long check has already passed on the same commit within the last 24 hours. The final audit always runs it again. Progress reflects the weight of approved tasks. In watch mode you can supply a Markdown checklist and an optional validation command.
 
 Diagnostic screenshots have a temporary directory. The history for each development or correction turn reports images included in its checkpoint. [Screenshots and checkpoints](docs/architecture/orchestration.md#imágenes-versionadas-por-checkpoint).
 

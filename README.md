@@ -67,7 +67,7 @@ Puedes crear una carpeta o trabajar en una existente, por ejemplo bajo tu carpet
 
 Un plan generado empieza sin aprobaciones. Si [importas una especificación existente](docs/guides/spec-driven-development.md#importar-una-especificación-existente), revisa las tareas marcadas como terminadas antes de adoptarlas. Al [releer el plan](docs/guides/spec-driven-development.md#releer-una-especificación), Custodia vuelve a verificar las tareas afectadas por los cambios y sus dependientes.
 
-En los planes manuales y SDD, Custodia ejecuta el comando de comprobación sin red en una copia temporal del directorio de trabajo, guarda un checkpoint Git y pide a otra sesión que revise la entrega. Tras la revisión comprueba de nuevo el resultado. El porcentaje cuenta el peso de las tareas aprobadas. En vigilancia puedes indicar un archivo Markdown con casillas de avance y un comando de comprobación opcional.
+En los planes manuales y SDD, Custodia guarda un checkpoint Git, ejecuta el comando de comprobación sin red en una copia temporal del directorio de trabajo y pide a otra sesión que revise la entrega. Tras la revisión comprueba de nuevo el resultado, salvo que una comprobación larga ya haya pasado sobre el mismo commit en las últimas 24 horas. La auditoría final siempre la repite. El porcentaje cuenta el peso de las tareas aprobadas. En vigilancia puedes indicar un archivo Markdown con casillas de avance y un comando de comprobación opcional.
 
 Las capturas de diagnóstico disponen de un directorio efímero. El historial de cada turno de desarrollo o corrección avisa cuando su checkpoint incorpora imágenes. [Capturas y checkpoints](docs/architecture/orchestration.md#imágenes-versionadas-por-checkpoint).
 

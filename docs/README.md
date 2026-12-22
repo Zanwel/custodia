@@ -11,7 +11,7 @@ Cada documento tiene una única responsabilidad. Cuando un dato aparece en vario
 | [Arquitectura](architecture/overview.md) | Módulos del supervisor y función de cada uno |
 | [Panel](architecture/frontend.md) | Archivos del panel, vistas, sondeos, flujo de una acción y validaciones |
 | [Cola](architecture/scheduling-and-concurrency.md) | Orden de la cola, carriles, proyectos simultáneos y elección de la siguiente tarea |
-| [Ciclo de una tarea](architecture/orchestration.md) | Pasos de una entrega: sesión, recibo, comprobación aislada, checkpoint y revisión independiente |
+| [Ciclo de una tarea](architecture/orchestration.md) | Pasos de una entrega: sesión, recibo, checkpoint, comprobación aislada y revisión independiente |
 | [Vigilancia y recuperación](architecture/recovery.md) | Vigilante de sesión, rondas de recuperación, contexto, interrupciones y reinicios |
 | [Razonamiento del modelo local](architecture/reasoning.md) | Niveles de razonamiento, modo adaptativo y generación prolongada |
 | [Telemetría](architecture/telemetry.md) | Medidores de Prefill y Decode, historial del motor y consumo por proyecto |
