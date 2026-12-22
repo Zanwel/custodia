@@ -75,11 +75,16 @@ def lines(text):
     Una valla sin cierre no abre un bloque: es preferible leer código como prosa que perder el resto del documento.
     """
     rows = (text or "").splitlines()
-    end = 0
+    end, unclosed = 0, {}
     for i, line in enumerate(rows):
-        if i >= end and (fence := re.match(r"\s*(`{3,}(?=[^`]*$)|~{3,})", line)):
+        if i >= end and (fence := re.match(r"\s*(`{3,}(?=[^`]*$)|~{3,})", line)) and (
+            len(fence[1]) < unclosed.get(fence[1][0], len(fence[1]) + 1)
+        ):
             close = re.compile(r"\s*" + re.escape(fence[1]) + fence[1][0] + r"*\s*$")
             end = next((n + 1 for n in range(i + 1, len(rows)) if close.match(rows[n])), i)
+            if end == i:
+                # Más abajo tampoco habrá cierre para una valla igual o más larga: no se vuelve a buscar.
+                unclosed[fence[1][0]] = len(fence[1])
         yield i + 1, line, i < end
 
 

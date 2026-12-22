@@ -120,7 +120,8 @@ class Review(Base):
 
         def author(work, *args):
             task = dict(id="T001", title="Base", requirements=["RF-001", "RF-002"], accept=["a"])
-            rejected = self.item(pid)["doc"].get("errors")
+            doc = self.item(pid)["doc"]
+            rejected = doc.get("errors") or doc.get("review")
             write_authored(work, tasks=[task if rejected else dict(task, done=True)])
             return dict(result="OK")
 
@@ -129,6 +130,7 @@ class Review(Base):
             p = self.item(pid)
             self.assertEqual((p["stage"], p["tasks"], len(p["doc"]["errors"])), ("docs", [], 1))
             self.assertIn('T001: retira "done": true', p["doc"]["errors"][0])
+            self.assertTrue(self.o.cycle())
             self.assertTrue(self.o.cycle())
         p = self.item(pid)
         self.assertEqual((p["status"], self.o.progress(p)["percent"]), ("paused", 0))
@@ -549,6 +551,7 @@ class Actions(Base):
         with patch("core.office.sandbox.invoke", side_effect=fake):
             self.o.cycle()
             self.assertEqual(self.item(pid)["doc"]["status"], "invalid")
+            self.o.cycle()
             self.o.cycle()
         self.assertIn("assets", prompts[1])
         self.assertEqual(self.item(pid)["doc"]["status"], "valid")

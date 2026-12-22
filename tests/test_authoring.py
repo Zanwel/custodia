@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -219,12 +220,14 @@ class Gaps(Case):
     def test_open_decisions(self):
         for phrase in ("El color queda por decidir.", "Usa una caché o similar.", "Elige el nombre a tu criterio.", "Valor: TBD.",
                        "Añade un índice si lo consideras necesario.", "El implementador decide el orden.", "Colores según convenga.",
-                       "El orden se decidirá más adelante.", "La paleta se elegirá.", "Tamaño: a determinar"):
+                       "El orden se decidirá más adelante.", "La paleta se elegirá.", "Tamaño: a determinar",
+                       "| Color | a definir |", "El color se elegirá por el implementador."):
             with self.subTest(phrase):
                 write_tasks(self.work, dict(T001=section("T001", "Base", Objetivo="Crear la pieza.\n" + phrase), T002=section("T002", "Vista")))
                 self.expect("spec/tasks.md:7", "decisión abierta")
         for phrase in ("Muestra «por decidir» en la lista.", "Devuelve `TBD`.", '```\n# por decidir\n```', "La lista de TODO se ordena.",
-                       "La palabra se elegirá al azar de la lista.", "El ganador se determinará por la puntuación mayor.",
+                       "La palabra se elegirá al azar de la lista.",
+                       "El ganador se determinará después de cada ronda.", "El ganador se determinará por la puntuación mayor.",
                        "El botón ayuda a determinar el ganador.", "Borra lo que creas durante la prueba.",
                        "Acepta un nombre igual o similar.", "```npm test``` ejecuta las pruebas."):
             with self.subTest(phrase):
@@ -244,6 +247,11 @@ class Gaps(Case):
                 text = spec.context(self.work, dict(id="T002", refs=[]))
                 self.assertIn("#### Fuera de la tarea", text)
                 self.assertNotIn("### T001", text)
+
+    def test_many_open_fences_are_read_quickly(self):
+        start = time.monotonic()
+        self.assertEqual(len(spec.sections("```bash\n" * 20000 + "### T001 · Base\nTexto\n")), 1)
+        self.assertLess(time.monotonic() - start, 5)
 
     def test_invalid_contract_comes_first(self):
         self.m["tasks"][0]["requirements"] = ["RF-999"]

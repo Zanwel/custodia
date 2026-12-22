@@ -174,6 +174,7 @@ def make_tasks(rows, start=0, taken=(), *, from_spec=False):
             files=[d for d in r.get("files") or [] if isinstance(d, str)][:30],
             visual=r.get("visual") is True,
             audit=r.get("audit") is True,
+            milestone=r["milestone"] if isinstance(r.get("milestone"), str) else "",
         )
         if done:
             t.update(status="done", phase="QA", note="Completada antes de la adopción.")
@@ -184,9 +185,20 @@ def make_tasks(rows, start=0, taken=(), *, from_spec=False):
 
 
 def migrate_task(t):
-    for k, v in dict(weight=1, deps=[], refs=[], files=[], visual=False, retry=0, same=0, rounds=0, retries=0).items():
+    for k, v in dict(weight=1, deps=[], refs=[], files=[], visual=False, retry=0, same=0, rounds=0, retries=0, milestone="").items():
         t.setdefault(k, copy.copy(v))
     return t
+
+
+DOCS_COMMIT = "Custodia · documentación SDD · "
+UNDO_COMMIT = "Custodia · ampliación cancelada"
+
+
+def authoring_details(d):
+    """Indicaciones opcionales para el agente que documenta."""
+    names = dict(stack="Tecnologías", must="Imprescindible", avoid="Límites", style="Estilo")
+    found = {k: optional(d.get(k), name, 4000) for k, name in names.items()}
+    return {k: v for k, v in found.items() if v}
 
 
 def exclude(work):
@@ -1154,6 +1166,14 @@ class Office:
                     found = None
                 if found:
                     out.update(file=found, percent=percent(found["done"], found["total"]))
+        stones = []
+        for stone in p.get("milestones") or []:
+            rows = [t for t in tasks if t.get("milestone") == stone["id"]]
+            if rows:
+                part, whole = weight(rows, True), weight(rows, None)
+                stones.append(dict(stone, done=sum(t["status"] == "done" for t in rows), total=len(rows),
+                                   weight_done=part, weight_total=whole, percent=percent(part, whole)))
+        out["milestones"] = stones
         st = p.get("stats") or {}
         if st.get("done_weight") and done < total and st.get("done_count", 0) >= 2:
             out["eta_ms"] = round(st.get("build_ms", st["active_ms"]) / st["done_weight"] * (total - done))
@@ -1272,9 +1292,14 @@ class Office:
         return self.data / "agents" / p["id"] / role
 
     # Alta de proyectos
-    def inspect(self, raw):
-        """Vista previa de una carpeta antes de añadirla. Solo lee."""
-        path = safe_folder(raw, self.managed(), (self.root,))
+    def inspect(self, d):
+        """Vista previa de una carpeta antes de añadirla o de un proyecto antes de ampliarlo. Solo lee."""
+        if d.get("id"):
+            path = next((self.path(p) for p in self.items if p["id"] == d["id"]), None)
+            if path is None:
+                raise Fault("Este proyecto no admite cambios desde este panel.")
+        else:
+            path = safe_folder(d.get("path"), self.managed(), (self.root,))
         out = dict(path=str(path), exists=path.is_dir())
         if not out["exists"]:
             out["parent"] = path.parent.is_dir()
@@ -1286,6 +1311,7 @@ class Office:
             except Fault:
                 out["head"] = None
             out["dirty"] = bool(git(path, "status", "--porcelain")) if out["head"] else None
+        out["survey"] = {k: v for k, v in authoring.survey(path).items() if k in ("files", "code", "tests", "languages")}
         out["docs"] = [n for n in ("AGENTS.md", "CLAUDE.md", "README.md", "docs", "spec") if (path / n).exists()]
         if spec.present(path):
             errors, warnings, m = spec.validate(path)
@@ -1403,6 +1429,7 @@ class Office:
             if agent and agent not in ("claude", "codex", "opencode"):
                 raise Fault("Agente de documentación no válido.")
             request = optional(d.get("prompt") or d.get("goal"), "Descripción", 20000)
+            details = authoring_details(d)
             if agent and not request:
                 raise Fault("Describe el proyecto que debe documentar el agente.")
             if not agent:
@@ -1428,7 +1455,8 @@ class Office:
         if mode == "spec" and agent:
             p.update(stage="docs", goal=request[:4000])
             p["doc"] = dict(
-                agent=agent, prompt=request, status="draft", attempts=0, errors=[], warnings=[], session=None
+                agent=agent, prompt=request, status="draft", attempts=0, errors=[], warnings=[], session=None,
+                kind="new", details=details,
             )
             record(p, "create", f"Proyecto creado. Documentación con {agents.LABEL[agent]} pendiente de autorizar.")
             if flag(d.get("start"), False):
@@ -1438,6 +1466,10 @@ class Office:
                 self.copy_from(p, src, path, name)
         else:
             p["head"] = self.prepare(path, d, name)
+        if mode == "spec" and agent and authoring.survey(path)["code"]:
+            p["doc"]["kind"] = "feature"
+        if mode == "spec" and agent and (base := authoring.baseline(path)):
+            p["doc"].update(base=base, adopt=True)
         if mode == "spec" and not agent:
             with lock(path, False):
                 self.import_spec(p, path, adopt=True)
@@ -1461,11 +1493,97 @@ class Office:
                 raise Fault("Destino ocupado")
             work.rename(dest)
 
+    def extend(self, p, d):
+        """Documenta una ampliación. El plan, el modo y el estado actuales se conservan hasta importarla."""
+        if p["stage"] != "build" or p["status"] not in ("paused", "blocked", "done") or p["id"] in self.busy:
+            raise Fault("Pausa el proyecto y espera a que termine su sesión antes de ampliarlo.")
+        if (p.get("assist") or {}).get("status") in ("queued", "running"):
+            raise Fault("El supervisor de escalado tiene una consulta pendiente en este proyecto.")
+        agent = d.get("agent")
+        self.documenter(agent)
+        doc = dict(
+            agent=agent, prompt=text(d.get("prompt"), "Descripción", 20000), status="draft", attempts=0, errors=[],
+            warnings=[], session=None, kind="feature", details=authoring_details(d),
+        )
+        work = self.path(p)
+        if not (work / ".git").is_dir():
+            raise Fault("No se encuentra el repositorio del proyecto.")
+        if p["mode"] == "spec":
+            doc["base"] = authoring.baseline(work, p["tasks"])
+            saved = {t["id"]: t.get("fingerprint") for t in p["tasks"] if t["status"] == "done" and not t.get("audit")}
+            if not doc["base"] or doc["base"]["done"] != saved:
+                raise Fault("La especificación del repositorio ya no coincide con el plan importado. Pulsa Releer "
+                            "especificación antes de ampliar el proyecto.")
+        elif p["mode"] == "plan":
+            doc["plan"] = [{k: t[k] for k in ("id", "title", "status", "accept")} for t in p["tasks"]]
+        head = self.prepare(work, dict(baseline=d.get("baseline")), p["name"])
+        doc["previous"] = dict(doc=p.get("doc") or None, head=head)
+        p.update(head=head, stage="docs", doc=doc)
+        record(p, "create", f"Ampliación preparada. Documentación con {agents.LABEL[agent]} pendiente de autorizar.")
+        if flag(d.get("start"), True):
+            self.queue_docs(p)
+
+    def discard(self, p):
+        """Cancela una ampliación. El borrador queda en git stash o en el historial, que no se reescribe."""
+        doc = p.get("doc") or {}
+        if p["stage"] != "docs" or "previous" not in doc or p["id"] in self.busy:
+            raise Fault("Detén la documentación de la ampliación antes de cancelarla.")
+        start = doc["previous"]["head"]
+        work = self.path(p)
+        with lock(work, False):
+            try:
+                git(work, "merge-base", "--is-ancestor", start, "HEAD")
+                own = all(label.startswith((DOCS_COMMIT, UNDO_COMMIT))
+                          for label in git(work, "log", "--format=%s", f"{start}..HEAD").splitlines())
+            except Fault:
+                own = False
+            if not own:
+                raise Fault("El repositorio tiene commits ajenos a la documentación. Revísalo antes de cancelar.")
+            if git(work, "status", "--porcelain"):
+                git(work, "stash", "push", "--quiet", "--include-untracked", "-m", "Custodia · borrador de la ampliación")
+            if git(work, "rev-parse", "HEAD^{tree}") != git(work, "rev-parse", start + "^{tree}"):
+                git(work, "read-tree", "-m", "-u", "HEAD", start)
+                git(work, "commit", "-qm", UNDO_COMMIT)
+            head = git(work, "rev-parse", "HEAD")
+        p.update(head=head, stage="build")
+        if doc["previous"]["doc"]:
+            p["doc"] = doc["previous"]["doc"]
+        else:
+            p.pop("doc")
+        record(p, "pause", "Ampliación cancelada. El borrador se conserva en Git.")
+
+    def import_docs(self, p):
+        """Importa la documentación terminada. Si falla, el proyecto queda como estaba."""
+        doc = p["doc"]
+        work = self.path(p)
+        before = {k: copy.deepcopy(p[k]) for k in ("mode", "tasks", "history", "status") if k in p}
+        try:
+            if p["mode"] != "spec":
+                done = [dict(id=t["id"], title=t["title"]) for t in p["tasks"] if t["status"] == "done"]
+                if p["mode"] == "plan" and done:
+                    p["history"] = done
+                p.update(mode="spec", tasks=[])
+            self.import_spec(p, work, adopt=bool(doc.get("adopt")))
+        except Fault:
+            p.pop("history", None)
+            p.update(before)
+            raise
+        if p["status"] == "blocked":
+            p["status"] = "paused"
+        m = spec.validate(work)[2]
+        doc.pop("previous", None)
+        doc.update(
+            summary={k: len(m.get(k) or []) for k in ("requirements", "decisions", "milestones", "tasks")},
+            assumptions=authoring.assumptions(work)[:4000],
+        )
+
     def import_spec(self, p, work, *, adopt=False):
         errors, warnings, m = spec.validate(work)
         if errors:
             raise Fault("La especificación no es válida: " + " ".join(errors[:4]))
         rows = spec.tasks(m, adopt=adopt)
+        if (p.get("doc") or {}).get("kind") == "feature":
+            authoring.release(rows[-1], m, authoring.superseded(work, m))
         fingerprints = spec.fingerprints(work, m)
         old = {t["id"]: t for t in p["tasks"]}
         tasks = make_tasks([dict(r, accept=r["accept"] or "-") for r in rows], from_spec=True)
@@ -1475,7 +1593,8 @@ class Office:
             t["fingerprint"] = fingerprints[t["id"]]
             if prev and prev.get("fingerprint") == t["fingerprint"]:
                 # Una relectura sin cambios conserva también QA, sesiones y esperas pendientes.
-                t.update(prev, check=t["check"], weight=t["weight"], refs=t["refs"], deps=t["deps"], files=t["files"])
+                t.update(prev, check=t["check"], weight=t["weight"], refs=t["refs"], deps=t["deps"], files=t["files"],
+                         milestone=t["milestone"], accept=t["accept"])
             elif prev:
                 if prev.get("escalated"):
                     t.update(escalated=True, rounds=prev.get("rounds", 0))
@@ -1499,6 +1618,7 @@ class Office:
             check=m["project"]["check"][:1000],
             stage="build",
             display=p.get("display") or bool(m["project"].get("display")),
+            milestones=[dict(id=x["id"], title=x["title"].strip()[:200]) for x in m.get("milestones") or []],
         )
         p.setdefault("doc", {})["warnings"] = warnings[:20]
         record(
@@ -1507,15 +1627,19 @@ class Office:
             f"Especificación válida: {len(tasks)} tareas, peso total {weight(tasks, None)}.",
         )
 
-    def queue_docs(self, p, extra="", agent=None):
-        doc = p["doc"]
-        if agent is None:
-            agent = doc["agent"]
+    def documenter(self, agent):
+        """Comprueba que el agente puede documentar en este equipo."""
         if agent not in ("claude", "codex", "opencode"):
             raise Fault("Agente de documentación desconocido.")
         available = self.clouds if agent in agents.CLOUD else self.deps
         if not available.get(agent):
             raise Fault(f"{agents.LABEL[agent]} no está disponible en este equipo.")
+
+    def queue_docs(self, p, extra="", agent=None):
+        doc = p["doc"]
+        if agent is None:
+            agent = doc["agent"]
+        self.documenter(agent)
         if agent != doc["agent"]:
             doc.update(agent=agent, session=None)
         if doc["status"] == "failed":
@@ -1523,6 +1647,8 @@ class Office:
         if extra:
             doc["extra"] = (doc.get("extra", "") + "\n" + extra).strip()[-6000:]
             doc["pending_extra"] = (doc.get("pending_extra", "") + "\n" + extra).strip()[-6000:]
+            if doc.get("review") == "passed":
+                doc["review"] = "pending"
         doc.update(status="queued", retry=0)
         p["stage"] = "docs"
         record(p, "queue", f"Documentación en cola con {agents.LABEL[doc['agent']]}")
@@ -1591,7 +1717,7 @@ class Office:
                 self.deps = dependencies()
                 ans = True
             elif action == "inspect":
-                return self.inspect(d.get("path"))
+                return self.inspect(d)
             else:
                 ans = self.project_action(action, d)
             self.persist()
@@ -1647,9 +1773,15 @@ class Office:
             raise Fault("Este proyecto no admite cambios desde este panel.")
         status = p["status"]
         doc = p.get("doc") or {}
-        if p["id"] in self.busy and action in ("forget", "reload", "document", "edit", "display"):
+        if p["id"] in self.busy and action in ("forget", "reload", "document", "edit", "display", "extend", "discard"):
             raise Fault("Espera al cierre de la sesión de este proyecto.")
-        if action == "document" and p["stage"] == "docs" and doc.get("agent"):
+        if p["stage"] == "docs" and action in ("append", "edit", "unblock", "reload"):
+            raise Fault("El plan no se puede cambiar durante la fase de documentación.")
+        if action == "extend":
+            self.extend(p, d)
+        elif action == "discard":
+            self.discard(p)
+        elif action == "document" and p["stage"] == "docs" and doc.get("agent"):
             self.queue_docs(p, optional(d.get("extra"), "Instrucciones", 6000), d.get("agent"))
         elif action == "stopdocs" and doc.get("status") in ("queued", "running", "invalid", "limit"):
             if doc["status"] == "running":
@@ -2523,18 +2655,19 @@ class Office:
             raise Halt("No se encuentra el repositorio gestionado.")
         exclude(work)
         errors = doc.get("errors") or []
+        review = not errors and doc.get("review") in ("pending", "passed")
         agent = doc["agent"]
         with self.mu:
             conf = self.conf.copy()
-        session = doc.get("session") if errors and doc.get("session") else None
+        session = doc.get("session") if errors or review else None
         if session:
-            prompt = authoring.fix_prompt(errors)
+            prompt = authoring.fix_prompt(errors) if errors else authoring.review_prompt(conf, doc)
             if doc.get("pending_extra"):
                 prompt += "\n\nInstrucciones adicionales del usuario:\n" + doc["pending_extra"]
         else:
             prompt = authoring.authoring_prompt(
                 p, conf, agents.LABEL[agent], survey=authoring.survey(work) if doc.get("kind") == "feature" else None,
-                errors=errors, images=agent == "codex",
+                errors=errors, images=agent == "codex", review=review,
             )
         try:
             prompt = authoring.deliver(work, prompt)
@@ -2552,9 +2685,10 @@ class Office:
             )
         if out["result"] != "STOP":
             errs, warns, m = authoring.problems(work, doc, conf)
-            out.update(errors=errs, warnings=warns)
-            if not errs:
-                out["head"] = checkpoint(work, f"Custodia · documentación SDD · {agents.LABEL[agent]}")
+            passed = (review and out["result"] == "OK") or (not review and doc.get("review") == "passed")
+            out.update(errors=errs, warnings=warns, reviewed=review, passed=passed)
+            if passed and not errs:
+                out["head"] = checkpoint(work, DOCS_COMMIT + agents.LABEL[agent])
         return out
 
     def finish_docs(self, snapshot, out):
@@ -2574,6 +2708,13 @@ class Office:
             result = out["result"]
             if result == "OK":
                 doc.pop("pending_extra", None)
+            if out.get("passed"):
+                doc["review"] = "passed"
+            if "errors" in out:
+                doc["errors"] = out["errors"][:60]
+            first = "errors" in out and not out["errors"] and not out.get("reviewed") and not out.get("passed")
+            if first:
+                doc["review"] = "pending"
             if doc["status"] == "stopping":
                 doc["status"] = "draft"
                 if out.get("head"):
@@ -2586,18 +2727,21 @@ class Office:
             elif result == "HALT":
                 doc["status"] = "failed"
                 record(p, "error", "Documentación detenida · " + out.get("note", ""))
-            elif "errors" in out and not out["errors"]:
+            elif "errors" in out and not out["errors"] and out.get("passed"):
                 p["head"] = out["head"]
                 try:
-                    self.import_spec(p, self.path(p))
+                    self.import_docs(p)
                     doc.update(status="valid", errors=[], warnings=out["warnings"][:20], finished=now())
                 except Fault as e:
                     doc.update(status="invalid", errors=[str(e)])
+            elif first and result not in ("LIMIT", "RETRY"):
+                doc.update(status="queued", retry=0)
+                record(p, "queue", "Documentación completa. Falta el repaso de los huecos de decisión.")
             else:
-                doc["attempts"] = doc.get("attempts", 0) + 1
-                doc["errors"] = (out.get("errors") or [out.get("note", "Sin resultado")])[:60]
+                doc["attempts"] = doc.get("attempts", 0) + int(not first)
+                reason = (doc["errors"] or [out.get("note") or "Sin resultado"])[0]
                 if result == "LIMIT":
-                    doc["attempts"] -= 1
+                    doc["attempts"] -= int(not first)
                     wait = quota_retry(out.get("reset"))
                     doc.update(status="queued", retry=wait)
                     record(p, "error", "Límite de uso de " + agents.LABEL.get(doc["agent"], "") + ". Se retomará a las "
@@ -2609,7 +2753,8 @@ class Office:
                     doc["status"] = "invalid"
                     if result == "RETRY":
                         doc["retry"] = now() + min(600, 30 * 2 ** doc["attempts"]) * 1000
-                    record(p, "error", f"Validación: {len(doc['errors'])} problemas. Se pide corregirlos · " + doc["errors"][0])
+                    record(p, "error", (f"Validación: {len(doc['errors'])} problemas. Se pide corregirlos · " if doc["errors"]
+                                        else "La sesión no terminó y se repetirá · ") + reason)
 
     def assist(self, p):
         a = p["assist"]

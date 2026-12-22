@@ -28,7 +28,7 @@ El proyecto conserva `mode`, `tasks`, `status`, `goal` y `check` mientras dura l
 | `create` | Los actuales y, en modo `spec` con agente, `stack`, `must`, `avoid` y `style`, de hasta 4.000 caracteres cada uno | Identificador |
 | `extend` | `id`, `agent`, `prompt` (1 a 20.000 caracteres), las cuatro indicaciones, `start` (predeterminado verdadero), `baseline` | Identificador |
 | `discard` | `id` | Identificador |
-| `inspect` | `path` | Los campos actuales y, si la carpeta existe, `survey`: `{files, code, tests, languages}`. `languages` es una lista de `[nombre, archivos]`. Cuenta los archivos versionados y los nuevos no ignorados. Sin Git recorre la carpeta sin seguir enlaces ni entrar en directorios ocultos o de dependencias |
+| `inspect` | `path`, o `id` de un proyecto gestionado | Los campos actuales y, si la carpeta existe, `survey`: `{files, code, tests, languages}`. `languages` es una lista de `[nombre, archivos]`. Cuenta los archivos versionados y los nuevos no ignorados. Sin Git recorre la carpeta sin seguir enlaces ni entrar en directorios ocultos o de dependencias |
 
 `/api/state` añade `progress.milestones`: lista de `{id, title, done, total, weight_done, weight_total, percent}`.
 

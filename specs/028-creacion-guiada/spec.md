@@ -200,6 +200,8 @@ Se comprueban en las tareas, requisitos y decisiones que no pertenecen al plan p
 - 2026-12-22. Tras la ronda 1: un requisito sustituido se declara en el Markdown y no en el manifiesto, para no cambiar el contrato. Custodia solo lo interpreta en ampliaciones que documenta.
 - 2026-12-22. Tras la ronda 1: las tareas de un plan manual no tienen requisitos ni huella, así que no pueden formar parte de un manifiesto. Se conservan como historial y su código queda cubierto por la nueva `AUDIT`.
 - 2026-12-22. Los otros tres puntos de partida se mantienen como secundarios para no retirar funciones que nadie ha pedido quitar.
+- 2026-12-22. Al ampliar un plan manual se ignora un manifiesto anterior del repositorio: el plan manual es el que Custodia ejecutaba, y exigir los dos a la vez no tendría salida.
+- 2026-12-22. `inspect` acepta también el identificador de un proyecto gestionado, para que el asistente pida guardar sus cambios antes de ampliarlo solo si los tiene. Sigue siendo una lectura limitada a la lista propia.
 
 ## Suposiciones
 

@@ -1124,6 +1124,8 @@ class SpecContract(Base):
             self.assertTrue(self.o.cycle("cloud"))
             self.assertEqual(self.item(pid)["doc"]["status"], "invalid")
             self.assertTrue(self.o.cycle("cloud"))
+            self.assertEqual(self.item(pid)["doc"]["review"], "pending")
+            self.assertTrue(self.o.cycle("cloud"))
         p = self.item(pid)
         self.assertEqual((p["doc"]["status"], p["stage"], p["status"]), ("valid", "build", "paused"))
         self.assertIn("Un juego de cartas", calls[0][2])

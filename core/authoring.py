@@ -56,10 +56,10 @@ FIRST = re.compile(r"^(AGENTS|CLAUDE|README[^/]*|CONTRIBUTING[^/]*)\.md$", re.I)
 OPEN = re.compile(
     r"\bTBD\b|\bFIXME\b"
     r"|\bpor (?:decidir|determinar|definir|concretar)\b"
-    r"|(?:\b(?:queda|quedan|está|están)|:)\s+a (?:definir|determinar|concretar|decidir)\b"
+    r"|(?:\b(?:queda|quedan|está|están)|[:|])\s+a (?:definir|determinar|concretar|decidir)\b"
     r"|\bpendientes? de (?:decidir|definir|determinar|concretar|decisión)\b"
     r"|\bse (?:decidirá|definirá|determinará|concretará|elegirá)n?"
-    r"(?=\s*[.;]?\s*$|\s+(?:más adelante|después|luego|durante (?:el desarrollo|la implementación)|en la implementación|al implementar))"
+    r"(?=\s*[.;]?\s*$|\s+(?:más adelante|(?:después|luego)(?! de)|por (?:el|la) (?:implementador|desarrollador|modelo local)|durante (?:el desarrollo|la implementación)|en la implementación|al implementar))"
     r"|\bsegún (?:convenga|se prefiera|prefieras|veas|consideres)\b|\bcomo (?:prefieras|convenga)\b"
     r"|\bsi (?:lo )?(?:consideras|crees|ves) (?:necesario|oportuno|conveniente)\b"
     r"|\ba (?:criterio|elección|discreción) del (?:implementador|desarrollador|modelo local)\b|\ba tu (?:criterio|elección)\b"
@@ -288,6 +288,17 @@ def superseded(work, m):
         for line in re.findall(r"^[^\w\n]*Sustituye a[^\w\n]*:(.+)$", text.get(r["id"], ""), re.M | re.I):
             out.update({old: r["id"] for old in re.findall(r"\bR(?:NF|F)-\d{3}\b", line) if old != r["id"]})
     return out
+
+
+def release(audit, m, old):
+    """La auditoría deja de exigir los requisitos sustituidos y sabe cuál vale ahora."""
+    gone = [r["id"] for r in m["requirements"] if r["id"] in old and r.get("priority", "must") == "must"]
+    if not gone:
+        return
+    musts = [r["id"] for r in m["requirements"] if r.get("priority", "must") == "must" and r["id"] not in old]
+    note = "\nSustituidos, no los exijas: " + ", ".join(f"{r} (por {old[r]})" for r in gone)
+    text = m["done"]["definition"].strip() + "\nRequisitos obligatorios: " + ", ".join(musts)
+    audit.update(accept=text[: ACCEPT_LIMIT - len(note)] + note, refs=musts[:40])
 
 
 def replacements(work, m, base):
