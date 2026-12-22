@@ -6,7 +6,7 @@ Los controles de orden mueven únicamente los proyectos de **En espera**, inclui
 
 - En **SDD**, una tarea puede avanzar si todas sus dependencias están verificadas. Mientras otra tarea espera o está bloqueada, el plan puede seguir por una rama independiente.
 - En **plan manual**, se atiende la primera tarea pendiente. En **vigilancia**, el agente elige el próximo trabajo a partir del plan del repositorio.
-- Si no hay trabajo listo en un proyecto, el carril busca el siguiente. Si un proyecto queda bloqueado, **Si un proyecto se bloquea** permite seguir con el siguiente, que es el valor predeterminado, o pausar los demás proyectos en cola.
+- Si no hay trabajo listo en un proyecto, el carril busca el siguiente. Si un proyecto queda bloqueado, **Si un proyecto se bloquea** permite seguir con el siguiente, que es el valor predeterminado, o pausar los demás, tanto los que esperan como los que están en ejecución.
 
 La implementación solo entra en la cola cuando la autorizas. Un proyecto documentado puede esperar en pausa todo el tiempo que quieras.
 

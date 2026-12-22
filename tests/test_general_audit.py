@@ -94,6 +94,25 @@ class Retry(Base):
             self.assertEqual(self.item(pid)["status"], "blocked")
             self.o.change(dict(action="resume", id=pid))
 
+    def test_linked_folder_still_blocks(self):
+        pid = self.create()
+        (self.root / "uno").rename(self.root / "otro")
+        (self.root / "uno").symlink_to(self.root / "otro")
+        for _ in range(2):
+            self.o.cycle()
+            self.assertEqual(self.item(pid)["status"], "blocked")
+            self.o.change(dict(action="resume", id=pid))
+            self.assertEqual(self.item(pid)["status"], "queued")
+
+    def test_paused_project_with_a_blocked_task_continues(self):
+        pid = self.create()
+        previous = self.item(pid)["head"]
+        self.item(pid)["tasks"][0]["status"] = "blocked"
+        self.o.change(dict(action="pause", id=pid))
+        head = self.commit(self.root / "uno")
+        self.o.change(dict(action="resume", id=pid))
+        self.adopted(pid, previous, head)
+
 
 class Escalation(Base):
     def setUp(self):
@@ -139,6 +158,17 @@ class Stop(Base):
         p = self.item(b)
         self.assertEqual((p["status"], job(p)["session"], job(p)["resume"]), ("paused", "ses_1", True))
         self.assertIsNone(self.claim())
+
+    def test_requested_pause_is_not_repeated(self):
+        self.o.conf = dict(DEFAULT, after_block="stop", parallel=2)
+        self.create()
+        b = self.create("dos")
+        first = self.claim()
+        self.claim()
+        self.o.change(dict(action="pause", id=b))
+        events = len(self.item(b)["events"])
+        self.done(first, "HALT", "motivo")
+        self.assertEqual(len(self.item(b)["events"]), events)
 
     def test_unavailable_folder_also_stops_the_queue(self):
         self.o.conf = dict(DEFAULT, after_block="stop", parallel=2)

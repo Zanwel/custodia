@@ -22,7 +22,7 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 
 ### [ ] T002 — Corregir el reintento, el escalado retirado y la pausa de los demás proyectos
 
-- Estado: CHANGES_REQUESTED
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-031-FR-005, SPEC-031-FR-007, SPEC-031-FR-008, SPEC-031-NFR-001
 - Criterios asociados: SPEC-031-AC-005, SPEC-031-AC-007, SPEC-031-AC-008, SPEC-031-AC-010
 - Dependencias: ninguna

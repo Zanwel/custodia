@@ -1792,7 +1792,11 @@ class Office:
 
     def adopt_head(self, p):
         """Al reintentar un proyecto bloqueado se continúa desde los commits hechos fuera de Custodia."""
-        work = self.path(p)
+        try:
+            work = self.path(p)
+        except Fault:
+            # El turno siguiente bloquea el proyecto con su motivo.
+            return
         if (work / ".git").is_symlink() or not (work / ".git").is_dir():
             return
         with lock(work, False):
