@@ -34,9 +34,9 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Commit: 8241e31, cc7b37a, 39393af
 - QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Asistente de alta y ficha del proyecto
+### [x] T003 — Asistente de alta y ficha del proyecto
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-028-FR-001, SPEC-028-FR-016, SPEC-028-FR-017, SPEC-028-FR-018, SPEC-028-FR-019, SPEC-028-FR-020, SPEC-028-NFR-003, SPEC-028-NFR-004
 - Criterios asociados: SPEC-028-AC-001, SPEC-028-AC-016, SPEC-028-AC-017, SPEC-028-AC-018, SPEC-028-AC-019, SPEC-028-AC-022, SPEC-028-AC-023, SPEC-028-AC-026
 - Dependencias: T002
@@ -46,11 +46,11 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Validación: `./custodia test`, `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_creation.py` y `PYTHONPATH=. python3 tests/panel_reasoning.py`, estas dos con Playwright en `NODE_PATH`.
 - Evidencias: resultados en el mensaje del commit.
 - Commit: b288fdc, 043ce8e
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
 
 ### [ ] T004 — Guía, referencia y README
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-028-FR-019
 - Criterios asociados: SPEC-028-AC-019
 - Dependencias: T003

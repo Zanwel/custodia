@@ -45,3 +45,54 @@ Criterios del alcance: SPEC-028-AC-001, AC-016, AC-017, AC-018, AC-022, AC-023 y
 - Fuera del alcance de T003: una carpeta que es un worktree de Git (`.git` es un archivo) se anuncia como «sin Git» y el alta falla al escribir en `.git/info`. Procede de `inspect`, `prepare` y `exclude`, no del asistente. Conviene anotarlo en el roadmap.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-028
+- Alcance: T003, con las correcciones de la ronda 1
+- Fecha: 2026-12-22
+- Revisor: Claude Code, subagente con contexto nuevo, el mismo de la ronda 1
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `specs/028-creacion-guiada/spec.md`, `plan.md`, `tasks.md`; `web/app.js`, `tests/panel_creation.py`, `tests/panel_creation.cjs`
+- Commit revisado: 043ce8e391d5
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD HEAD~1`, `git status --short`, `git diff --stat b288fdc HEAD` | HEAD es `d475f3a9f0d0` y HEAD~1 es el commit revisado. Árbol limpio antes de escribir este informe |
+| Lectura del diff de `043ce8e` | Cambian `web/app.js`, los recorridos y el estado en `tasks.md`. No se rebaja ninguna comprobación anterior: los dos errores 400 provocados se apartan y se cuentan |
+| Los 24 módulos `tests/test_*.py`, en procesos simultáneos con datos temporales propios | 687 pruebas, 1 omitida, 0 fallos |
+| `node --check web/app.js` | Correcto |
+| `panel_creation.check` en Chromium, `es` y `en` a 320, 360, 390 y 1280 px | Las ocho combinaciones pasan |
+| `PYTHONPATH=. python3 tests/panel_reasoning.py` | Pasa en los dos idiomas y los cuatro anchos |
+| Sondeo propio a 320 px: examinar con el teclado una ruta con enlace simbólico | El motivo se lee dentro del diálogo y el foco vuelve a **Examinar** |
+| Sondeo propio a 320 px: cancelación rechazada por un commit ajeno | El motivo se lee dentro del diálogo y el foco vuelve a **Cancelar ampliación** |
+| Sondeo propio: ampliar un proyecto gestionado sin código y con cambios sin confirmar | El examen dice «se documentará como proyecto nuevo», pero el botón dice **Documentar la ampliación** y el proyecto queda con `doc.kind` igual a `feature` (R2-01) |
+
+### Hallazgos
+
+Estado de los hallazgos anteriores:
+
+| Id | Estado | Evidencia |
+| --- | --- | --- |
+| R1-01 | Corregido | `fail` escribe el error dentro del diálogo abierto. Comprobado en el examen y en la cancelación, con cobertura en el recorrido |
+| R1-02 | Corregido | Las tareas sin hito van a **Sin hito** y **Cierre** solo recibe la auditoría. El recorrido comprueba los tres grupos |
+| R1-03 | Corregido | Con una carpeta ajena sin código, el examen lo avisa y el botón final dice **Crear y documentar** |
+| R1-04 | Corregido | `release` devuelve el foco al botón. Comprobado con el teclado y en el recorrido |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `web/app.js:1367`, `web/app.js:1389` | SPEC-028-FR-018 | El aviso de R1-03 depende solo de `origin` y de `survey.code`, así que también aparece al ampliar un proyecto gestionado sin código, por ejemplo uno documentado y aún sin implementar. En ese caso es falso: `extend` crea siempre una ampliación. Se ve en el paso 2 si falta marcar una casilla o al volver con **Atrás** | Mostrar el aviso solo cuando el lugar es una carpeta (`place` igual a `existing`), como ya hace el texto del botón |
+
+R2-01 no afecta a la acción que se ejecuta ni a ningún criterio de aceptación. Puede aceptarse como deuda. Si se corrige dentro de T003 después de esta ronda, la aprobación debe revisarse sobre el nuevo commit.
+
+Los requisitos MUST y los criterios del alcance comprobados en la ronda 1 se siguen cumpliendo. De SPEC-028-AC-019 solo corresponde a T003 la ayuda del panel.
+
+### Limitaciones
+
+Se mantienen las de la ronda 1. Las cuatro mutaciones de los arreglos que declara el mensaje del commit no se han repetido. No bloquea.
+
+- Veredicto: APPROVED
