@@ -44,3 +44,52 @@ Los criterios AC-007 a AC-011, AC-013, AC-022 (parte del encargo), AC-025 y AC-0
 - No se usaron agentes reales ni inferencia, así que no se midió la eficacia del encargo. No bloquea.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-028
+- Alcance: T001
+- Fecha: 2026-12-22
+- Revisor: Claude Code, subagente con contexto nuevo (el mismo de la ronda 1)
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: specs/028-creacion-guiada/ (spec, plan, data-model, tasks), core/authoring.py, core/spec.py, tests/test_authoring.py, docs/architecture/orchestration.md, docs/architecture/overview.md y docs/reference/managed-sdd-contract.md
+- Commit revisado: 457ca3908a64
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | HEAD es f1dca75, que sobre el commit revisado solo cambia tasks.md. Árbol limpio antes de esta ronda |
+| Todos los módulos de `tests/` en procesos simultáneos, con datos temporales | 23 módulos correctos: 658 pruebas, 1 omitida y 0 fallos |
+| `git diff da31183 457ca39` sobre `core/net.py`, `core/sandbox.py` y `core/agents.py` | Sin cambios |
+| `git show 457ca39` | Los cambios se ajustan a los hallazgos. `sections` sin `fences`, `validate`, `fingerprints` y `SCHEMA` conservan su resultado. El cambio de `data-model.md` (huella de los supuestos) es un detalle de persistencia que no altera requisitos ni criterios |
+| Sondas con repositorios sintéticos temporales | Repetidos los casos de la ronda 1 y medidos los tiempos de `spec.sections` con vallas sin cierre |
+
+### Estado de los hallazgos de la ronda 1
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | Con 8.793 caracteres previos, el texto igual se rechaza y al añadir una línea se acepta |
+| R1-02 | Corregido | El código en línea y una valla sin cierre ya no ocultan la sección de T002 |
+| R1-03 | Corregido | Con plan manual no se aplican reglas del manifiesto anterior: desaparece la contradicción y la tarea nueva T002 sí se comprueba |
+| R1-04 | Corregido | Las cuatro frases de la ronda 1 ya no se rechazan y las fórmulas que cita la especificación se siguen detectando. Queda el residuo R2-02 |
+| R1-05 | Corregido | Los tres documentos describen el límite y la ubicación actuales |
+| R1-06 | Corregido | Un sustituto suelto se reemplaza y un FIFO previo se borra antes de crear el archivo |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `core/spec.py:80-83` | NFR-001, principio III.4 | Cada valla sin cierre recorre el resto del documento, así que el coste es cuadrático, también con `fences=False`. Con 160.000 caracteres de líneas que abren sin cerrar, `sections` tarda 17,6 s, y se llama desde la validación y las huellas. Solo ocurre con un contenido patológico | Buscar los cierres en una sola pasada, por ejemplo anotando de antemano las líneas que pueden cerrar y su longitud |
+| R2-02 | LOW | `core/authoring.py:57-67` | SPEC-028-FR-012 | Quedan casos límite en `OPEN`: rechaza «El ganador se determinará después de cada ronda», que no aplaza nada, y por el mismo anclaje a fin de línea rechazaría una frase partida tras «se elegirá». No detecta «a definir» en una celda de tabla ni «El color se elegirá por el implementador» | Aceptable como deuda: es una heurística, el mensaje permite reescribir la frase y el repaso cubre lo que no se detecta |
+| R2-03 | LOW | `core/authoring.py:391-392`; `plan.md`, apartados 2 y 4 del diseño | SPEC-028-FR-020 | La regla «con plan manual se ignora el manifiesto anterior» es coherente con FR-020, pero no figura en `plan.md` ni en las aclaraciones de `spec.md`, que siguen describiendo la conservación de `base` | Anotarlo como aclaración o en el plan al avanzar T002 |
+
+Sin hallazgos CRITICAL, HIGH ni MEDIUM. Los tres LOW no afectan a la aceptación y se aceptan como deuda técnica. Los criterios asociados a T001 se cumplen en su alcance.
+
+### Limitaciones
+
+- `Office` sigue sin asignar `kind`, `base` ni `plan`, que corresponden a T002, así que las ampliaciones solo se han probado sobre `core/authoring.py`. No bloquea.
+- Ruff no está disponible en este entorno. No bloquea.
+- No se usaron agentes reales ni inferencia. No bloquea.
+
+- Veredicto: APPROVED

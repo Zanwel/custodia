@@ -6,9 +6,9 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 
 ## Implementación
 
-### [ ] T001 — Encargo, mapa y comprobación de la documentación
+### [x] T001 — Encargo, mapa y comprobación de la documentación
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-028-FR-007, SPEC-028-FR-008, SPEC-028-FR-009, SPEC-028-FR-010, SPEC-028-FR-011, SPEC-028-FR-012, SPEC-028-FR-013, SPEC-028-FR-015, SPEC-028-FR-022, SPEC-028-NFR-001, SPEC-028-NFR-003, SPEC-028-NFR-006
 - Criterios asociados: SPEC-028-AC-007, SPEC-028-AC-008, SPEC-028-AC-009, SPEC-028-AC-010, SPEC-028-AC-011, SPEC-028-AC-012, SPEC-028-AC-013, SPEC-028-AC-015, SPEC-028-AC-020, SPEC-028-AC-022, SPEC-028-AC-025, SPEC-028-AC-028
 - Dependencias: ninguna
@@ -18,15 +18,15 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Validación: `./custodia test`.
 - Evidencias: resultado en el mensaje del commit.
 - Commit: 577e4d8, 457ca39
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Ampliaciones, repaso, cancelación e hitos
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-028-FR-002, SPEC-028-FR-003, SPEC-028-FR-004, SPEC-028-FR-005, SPEC-028-FR-006, SPEC-028-FR-007, SPEC-028-FR-014, SPEC-028-FR-016, SPEC-028-FR-017, SPEC-028-FR-018, SPEC-028-FR-020, SPEC-028-FR-021, SPEC-028-NFR-002, SPEC-028-NFR-005
 - Criterios asociados: SPEC-028-AC-002, SPEC-028-AC-003, SPEC-028-AC-004, SPEC-028-AC-005, SPEC-028-AC-006, SPEC-028-AC-007, SPEC-028-AC-014, SPEC-028-AC-016, SPEC-028-AC-017, SPEC-028-AC-018, SPEC-028-AC-021, SPEC-028-AC-024, SPEC-028-AC-026, SPEC-028-AC-027
 - Dependencias: T001
-- Archivos: `core/office.py`, `tests/test_authoring.py`, `tests/test_audit.py`, `tests/test_core.py`
+- Archivos: `core/office.py`, `core/authoring.py`, `core/spec.py`, `tests/test_extend.py`, `tests/test_authoring.py`, `tests/test_audit.py`, `tests/test_core.py`
 - Implementación: apartados 5, 6 y 8 del diseño y los datos de [data-model.md](data-model.md).
 - Aceptación: una ampliación simulada conserva las tareas aprobadas, pasa por el repaso y queda en pausa. Su cancelación recupera el estado anterior, también con la documentación ya confirmada.
 - Validación: `./custodia test`.
