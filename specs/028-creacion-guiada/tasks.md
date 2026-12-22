@@ -2,7 +2,7 @@
 
 ## Orden y paralelismo
 
-T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resultado. Todas comparten archivos con la anterior, así que no avanzan en paralelo.
+T001 → T002 → T003 → T004 → T005. T003 usa la API de T002 y T004 describe el resultado. Todas comparten archivos con la anterior, así que no avanzan en paralelo.
 
 ## Implementación
 
@@ -61,3 +61,17 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Evidencias: resultado en el mensaje del commit.
 - Commit: 1591ddf
 - QA: [revisión](reviews/T004-review.md)
+
+### [ ] T005 — Hallazgos de la auditoría final
+
+- Estado: IN_PROGRESS
+- Requisitos: SPEC-028-FR-018, SPEC-028-FR-020, SPEC-028-NFR-003
+- Criterios asociados: SPEC-028-AC-018, SPEC-028-AC-026
+- Dependencias: T004
+- Archivos: `core/authoring.py`, `core/office.py`, `core/spec.py`, `web/app.js`, `tests/test_authoring.py`, `tests/test_extend.py`, `tests/panel_creation.py`, `tests/panel_creation.cjs`, `docs/reference/api.md`, `docs/architecture/state-and-persistence.md`, `specs/028-creacion-guiada/data-model.md`
+- Implementación: reservar en toda ampliación posterior los identificadores de un plan manual sustituido (R1-01), leer los archivos del proyecto sin esperar a un FIFO (R1-02) y pedir la inicialización de Git solo en carpetas con contenido (R1-03).
+- Aceptación: las tres sondas de la [auditoría](reviews/final-review.md) dan el resultado correcto.
+- Validación: `./custodia test`, `node --check web/app.js`, `PYTHONPATH=. python3 tests/panel_creation.py` y `PYTHONPATH=. python3 tests/panel_reasoning.py`, estas dos con Playwright en `NODE_PATH`.
+- Evidencias: resultados en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
