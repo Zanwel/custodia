@@ -22,7 +22,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T002 — Separar los límites de silencio y duración de una comprobación
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-025-FR-005
 - Criterios asociados: SPEC-025-AC-007
 - Dependencias: T001
@@ -31,7 +31,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Aceptación: los cuatro casos de AC-007 terminan con su resultado y su motivo. Un lector de nube sin acciones se corta con su propio límite aunque reciba eventos.
 - Validación: `PYTHONPATH=tests python3 -m unittest test_core test_audit` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: bcb14c0
 - QA: pendiente
 
 ### [x] T003 — Guardar la evidencia de la comprobación superada
@@ -50,7 +50,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T004 — Reutilizar la comprobación en la revisión ordinaria
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-025-FR-007, SPEC-025-FR-008, SPEC-025-FR-009, SPEC-025-NFR-002
 - Criterios asociados: SPEC-025-AC-009, SPEC-025-AC-010, SPEC-025-AC-015
 - Dependencias: T003
@@ -59,7 +59,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Aceptación: con evidencia válida la tarea se aprueba sin llamar a `sandbox.check` y el historial cita el registro y la duración. En los demás casos la comprobación se ejecuta y decide.
 - Validación: `PYTHONPATH=tests python3 -m unittest test_long_checks test_qa_recovery` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: ffd499b
 - QA: pendiente
 
 ### [ ] T005 — Avisar al revisor de la comprobación ya superada
