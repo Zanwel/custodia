@@ -11,7 +11,7 @@ Campos de `checked`:
 
 | Campo | Tipo | Contenido |
 | --- | --- | --- |
-| `head` | cadena | Commit del checkpoint cuyo árbol coincide con el contenido comprobado |
+| `head` | cadena | Commit del checkpoint comprobado |
 | `command` | cadena | Comando de comprobación ejecutado |
 | `display` | booleano | Si se usó la pantalla virtual |
 | `version` | cadena | `VERSION` de Custodia al comprobar |
@@ -42,7 +42,7 @@ No hay contrato ejecutable nuevo. La estructura anterior la comprueba `valid_che
 
 | Suceso | Efecto en `checked` |
 | --- | --- |
-| Turno DEV o FIX con resultado `OK` en modo `plan` o `spec`, comprobación superada y contenido igual al del checkpoint | Se sustituye |
+| Turno DEV o FIX con resultado `OK` en modo `plan` o `spec`, comprobación superada y sin cambios versionables posteriores al checkpoint | Se sustituye |
 | Cualquier otro final de un turno DEV o FIX | Se elimina |
 | Acción `edit` sobre la tarea | Se elimina |
 | Relectura de la especificación con la misma huella | Se conserva. El comando se vuelve a comparar al reutilizar |
@@ -52,7 +52,7 @@ No hay contrato ejecutable nuevo. La estructura anterior la comprueba `valid_che
 
 ## Migraciones
 
-Ninguna. Las tareas existentes empiezan sin evidencia. Una versión anterior de Custodia ignora el campo.
+Ninguna. Las tareas existentes empiezan sin evidencia. Una versión anterior de Custodia ignora el campo. `/api/state` lo devuelve con el resto de la tarea.
 
 ## Integridad
 

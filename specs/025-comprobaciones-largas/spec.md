@@ -45,6 +45,7 @@ El problema 1 ya cuesta una suite completa por corte. El 2 bloquearía el proyec
 - Ampliar los permisos de los agentes. Permitir `external_directory` exige una especificación de Seguridad según el principio III.7.
 - Traducir o corregir las llamadas con nombres inexistentes en la pasarela.
 - Los límites de Claude Code y Codex, y las sesiones de documentación y de escalado.
+- El umbral de CPU y los 15 minutos de inactividad, aunque cambia qué procesos se miden.
 - La configuración de estos límites en el panel, la CLI o la API.
 - El tamaño de las suites de los proyectos gestionados, el orden y el peso de sus tareas.
 - La forma de ver capturas con `read` fijada por SPEC-009.
@@ -65,18 +66,18 @@ El problema 1 ya cuesta una suite completa por corte. El 2 bloquearía el proyec
 
 ## Requisitos funcionales
 
-- **SPEC-025-FR-001** (MUST) El tiempo en que una sesión de OpenCode está en estado «herramienta» no cuenta para el límite de 40 minutos sin acciones nuevas.
+- **SPEC-025-FR-001** (MUST) El tiempo en que una sesión de OpenCode está en estado «herramienta» no cuenta para el límite de 40 minutos sin acciones nuevas, salvo que la sesión ya haya emitido un recibo.
 - **SPEC-025-FR-002** (MUST) Mientras OpenCode espera trabajos en segundo plano anunciados con `background_wait`, el límite sin pedir nada al modelo es de 4 horas en lugar de 60 minutos. Al terminar la espera, el límite de 60 minutos se cuenta desde ese momento.
 - **SPEC-025-FR-003** (MUST) El tiempo de esa espera no cuenta para el relevo de la sesión a las dos horas.
-- **SPEC-025-FR-004** (MUST) Una sesión sin peticiones ni actividad de CPU se corta a los 15 minutos, también durante una espera en segundo plano.
+- **SPEC-025-FR-004** (MUST) Una sesión sin peticiones, eventos ni CPU de sus herramientas se corta a los 15 minutos, también durante una espera en segundo plano. La CPU del propio OpenCode no cuenta como actividad. La de los procesos hijos ya terminados de una herramienta sí.
 - **SPEC-025-FR-005** (MUST) Una comprobación se corta tras 60 minutos sin salida nueva o tras 4 horas en total, con un motivo distinto para cada caso. Se conserva el corte a los 15 minutos sin salida ni CPU.
-- **SPEC-025-FR-006** (MUST) Al superar la comprobación de una entrega de desarrollo o corrección, Custodia guarda en la tarea la evidencia de esa comprobación solo si el contenido comprobado es el del checkpoint resultante.
+- **SPEC-025-FR-006** (MUST) Custodia guarda el checkpoint de una entrega de desarrollo o corrección antes de comprobarla. Al superar la comprobación, conserva en la tarea su evidencia solo si no hubo cambios versionables desde ese checkpoint.
 - **SPEC-025-FR-007** (MUST) Tras un dictamen favorable de una revisión ordinaria, Custodia da por superada la comprobación sin ejecutarla si existe una [evidencia reutilizable](#definición-de-evidencia-reutilizable).
 - **SPEC-025-FR-008** (MUST) Si falta cualquiera de las condiciones de la evidencia reutilizable, Custodia ejecuta la comprobación como hasta ahora.
 - **SPEC-025-FR-009** (MUST) El historial anota cada reutilización con el registro de la comprobación original y su duración.
 - **SPEC-025-FR-010** (SHOULD) Con una evidencia reutilizable, el encargo y la continuación de la revisión informan de que Custodia ya superó el comando completo sobre ese commit y piden pruebas focalizadas en lugar de repetirlo entero.
 - **SPEC-025-FR-011** (MUST) El encargo de las sesiones locales de implementación y revisión indica que las herramientas de archivos solo alcanzan `/work` y que para `/tmp` se usa `shell`.
-- **SPEC-025-FR-012** (SHOULD) Ese encargo enumera los nombres exactos de las herramientas y pide usarlos sin prefijos.
+- **SPEC-025-FR-012** (SHOULD) Ese encargo pide llamar a cada herramienta con el nombre exacto con que la sesión la anuncia y cita los de archivos y `shell`.
 
 ### Definición de evidencia reutilizable
 
@@ -92,7 +93,7 @@ Una evidencia es reutilizable si se cumplen todas estas condiciones:
 
 - **SPEC-025-NFR-001** (MUST) No cambian los permisos, los montajes, la red ni las credenciales de los agentes y de las comprobaciones.
 - **SPEC-025-NFR-002** (MUST) Un estado sin la evidencia o con una evidencia mal formada se carga sin error y se comporta como si no existiera.
-- **SPEC-025-NFR-003** (MUST) Un fallo al identificar el contenido comprobado no altera el resultado de la comprobación: solo impide guardar la evidencia.
+- **SPEC-025-NFR-003** (MUST) Adelantar el checkpoint conserva los avisos de crecimiento y de imágenes de SPEC-006 y SPEC-009 y la recuperación tras un corte.
 
 ## Invariantes
 
@@ -102,19 +103,22 @@ Una evidencia es reutilizable si se cumplen todas estas condiciones:
 
 ## Casos límite
 
-- El trabajo en segundo plano termina o se cuelga: sin CPU se aplica el límite de 15 minutos.
+- El trabajo en segundo plano se cuelga: sin CPU se aplica el límite de 15 minutos.
+- Una herramienta en primer plano sin CPU ni eventos, como una espera de red larga: se aplica el mismo límite de 15 minutos, que ya estaba documentado y el consumo propio de OpenCode retrasaba.
 - El modelo consulta una y otra vez el mismo trabajo: siguen vigentes las ocho llamadas idénticas y los 40 minutos, que cuentan el tiempo de inferencia y de espera sin CPU.
 - `background_wait` llega sin trabajos o con otra forma: se ignora.
+- La sesión ya emitió un recibo y deja un trabajo en segundo plano, como un servidor de desarrollo: OpenCode espera a que termine. No se amplía ningún límite y se aplican los actuales, incluido el de 40 minutos.
 - La comprobación modifica archivos: lo hace en su copia, que se descarta, y no afecta a la identidad del contenido.
 - El usuario modifica el repositorio durante la comprobación: el contenido no coincide con el checkpoint y no hay evidencia.
 - La entrega no cambia el contenido versionado, pero sí archivos ignorados por Git: la evidencia no los identifica. Es una limitación aceptada en [Suposiciones](#suposiciones).
+- La comprobación consulta el estado de Git: en desarrollo, corrección y QA encuentra ahora el mismo árbol limpio y el mismo commit.
 - Un proyecto pausado durante días se reanuda en QA: la evidencia ha caducado y la comprobación se ejecuta.
 
 ## Escenarios de error
 
-- Git falla al identificar el contenido: la entrega sigue su curso sin evidencia.
+- La comprobación falla: el checkpoint ya está guardado, como ocurre hoy con las entregas fallidas, y la tarea no conserva evidencia.
 - El servicio se reinicia entre el desarrollo y la revisión: la evidencia persiste con la tarea.
-- El servicio se reinicia antes de guardar el resultado de desarrollo: la recuperación existente vuelve a verificar la entrega.
+- El servicio se reinicia durante la comprobación de desarrollo: la recuperación existente adopta el checkpoint y vuelve a verificar la entrega.
 - Una comprobación supera un límite: el resultado es un fallo técnico con reintento, como ahora.
 
 ## Criterios de aceptación
@@ -122,24 +126,26 @@ Una evidencia es reutilizable si se cumplen todas estas condiciones:
 - **SPEC-025-AC-001** (SPEC-025-FR-001) Given una sesión sin acciones nuevas cuyo proceso consume CPU sin peticiones al modelo, When pasa más tiempo que el límite de falta de acciones, Then la sesión no se corta por ese motivo.
 - **SPEC-025-AC-002** (SPEC-025-FR-001) Given una sesión sin acciones nuevas que sigue generando, When pasa el límite de falta de acciones, Then se corta con el motivo actual.
 - **SPEC-025-AC-003** (SPEC-025-FR-002) Given un `background_wait` con un trabajo y un proceso que consume CPU, When pasan más de 60 minutos y menos de 4 horas sin peticiones, Then la sesión continúa, también justo después de terminar la espera y antes de la siguiente petición. When pasan más de 4 horas, Then se corta con un motivo que cita ese límite.
-- **SPEC-025-AC-004** (SPEC-025-FR-002) Given un `background_wait` seguido de otro evento, o uno sin trabajos, When una herramienta pasa 60 minutos sin peticiones, Then se aplica el límite de 60 minutos.
+- **SPEC-025-AC-004** (SPEC-025-FR-001, SPEC-025-FR-002) Given un `background_wait` seguido de otro evento, o uno sin trabajos, When una herramienta pasa 60 minutos sin peticiones, Then se aplica el límite de 60 minutos. Given un `background_wait` con trabajos tras un recibo, When pasan 40 minutos sin acciones nuevas, Then la sesión se corta por ese motivo.
 - **SPEC-025-AC-005** (SPEC-025-FR-003) Given una sesión con 30 minutos de trabajo y una espera de dos horas en segundo plano, When termina un paso que no cierra la respuesta, Then no se releva. Given más de dos horas de trabajo sin contar la espera, Then se releva.
-- **SPEC-025-AC-006** (SPEC-025-FR-004) Given un `background_wait` con un trabajo que no consume CPU, When pasan 15 minutos sin peticiones, Then la sesión se corta por falta de actividad.
-- **SPEC-025-AC-007** (SPEC-025-FR-005) Given una comprobación que escribe salida de forma periódica, When supera el límite sin salida en tiempo total pero no el total, Then termina con su propio código. Given una que consume CPU sin escribir, When supera el límite sin salida, Then se corta con ese motivo. Given una que escribe sin terminar, When supera el total, Then se corta con el motivo del total.
-- **SPEC-025-AC-008** (SPEC-025-FR-006) Given una entrega de desarrollo o de corrección que supera la comprobación, When se guarda el checkpoint con el mismo contenido, Then la tarea conserva commit, comando, pantalla, versión, momento, duración y registro. Given un archivo versionable modificado mientras corre la comprobación, Then la tarea no conserva evidencia.
+- **SPEC-025-AC-006** (SPEC-025-FR-004) Given un `background_wait` con un trabajo que no consume CPU y un proceso OpenCode con picos de consumo propio, When pasan 15 minutos sin peticiones, Then la sesión se corta por falta de actividad. Given un trabajo formado por procesos cortos sucesivos, Then se reconoce como activo.
+- **SPEC-025-AC-007** (SPEC-025-FR-005) Given una comprobación que escribe salida de forma periódica, When supera el límite sin salida en tiempo total pero no el total, Then termina con su propio código. Given una que consume CPU sin escribir, When supera el límite sin salida, Then se corta con ese motivo. Given una que escribe sin terminar, When supera el total, Then se corta con el motivo del total. Given una sin salida ni CPU, When pasan 15 minutos, Then se corta por falta de actividad.
+- **SPEC-025-AC-008** (SPEC-025-FR-006) Given una entrega de desarrollo o de corrección, When Custodia la comprueba, Then el checkpoint ya existe y la copia comprobada tiene ese HEAD y el árbol limpio. When supera la comprobación sin cambios posteriores, Then la tarea conserva commit, comando, pantalla, versión, momento, duración y registro. Given un archivo versionable modificado mientras corre la comprobación, Then la tarea no conserva evidencia.
 - **SPEC-025-AC-009** (SPEC-025-FR-007, SPEC-025-FR-009) Given una evidencia reutilizable y un dictamen `OK`, When termina la revisión, Then la tarea queda aprobada, `sandbox.check` no se ejecuta y el historial cita el registro y la duración originales.
 - **SPEC-025-AC-010** (SPEC-025-FR-008) Given una evidencia que incumple una sola condición, para cada una de ellas, When QA da un dictamen `OK`, Then `sandbox.check` se ejecuta sobre una copia limpia y decide el resultado.
 - **SPEC-025-AC-011** (SPEC-025-FR-008) Given una tarea con evidencia cuyo criterio se edita o cuya siguiente entrega falla, When se inspecciona la tarea, Then la evidencia anterior ya no está.
 - **SPEC-025-AC-012** (SPEC-025-FR-010) Given una evidencia reutilizable, When se compone el encargo o la continuación de la revisión, Then ambos la mencionan. Given que no lo es, Then ninguno la menciona.
-- **SPEC-025-AC-013** (SPEC-025-FR-011, SPEC-025-FR-012) Given una sesión local de desarrollo, corrección, revisión o auditoría, When se compone su encargo, Then indica el alcance de las herramientas de archivos, el uso de `shell` para `/tmp` y los nombres exactos.
+- **SPEC-025-AC-013** (SPEC-025-FR-011, SPEC-025-FR-012) Given una sesión local de desarrollo, corrección, revisión o auditoría, When se compone su encargo, Then indica el alcance de las herramientas de archivos, el uso de `shell` para `/tmp` y la petición de usar los nombres anunciados. Los nombres citados existen en OpenCode instalado.
 - **SPEC-025-AC-014** (SPEC-025-NFR-001) Given el cambio completo, When se compara con la base, Then no hay diferencias en `sandbox.profile`, `sandbox.isolated` ni `core/net.py`.
 - **SPEC-025-AC-015** (SPEC-025-NFR-002) Given un estado sin evidencia y otros con valores de tipo incorrecto, When se cargan y QA da un dictamen `OK`, Then no hay error y la comprobación se ejecuta.
-- **SPEC-025-AC-016** (SPEC-025-NFR-003) Given un fallo de Git al identificar el contenido, When la comprobación se supera, Then la entrega pasa a QA sin evidencia.
+- **SPEC-025-AC-016** (SPEC-025-NFR-003) Given una entrega `OK` con comando que añade más de 128 MiB o imágenes, When se guarda, Then el historial muestra los avisos de crecimiento y de imágenes. Given un corte durante la comprobación, When Custodia arranca de nuevo, Then adopta el checkpoint y la tarea sigue en su fase.
 
 ## Compatibilidad
 
-- CLI, API del panel, configuración y `custodia-sdd/1`: sin cambios.
+- CLI, configuración y `custodia-sdd/1`: sin cambios.
+- API del panel: `/api/state` devuelve las tareas completas, así que añade el campo opcional `checked`. El panel no lo usa.
 - Archivos de estado: un campo opcional nuevo en la tarea, descrito en [data-model.md](data-model.md). No requiere migración y una versión anterior lo ignora.
+- Los checkpoints de las entregas comprobadas llevan siempre el resultado del recibo. Antes, una entrega fallida se etiquetaba `GATE`. El resultado de la comprobación sigue en el historial.
 - Los textos del historial incorporan un aviso nuevo. No forman parte de un contrato.
 
 ## Aclaraciones
@@ -151,6 +157,10 @@ Una evidencia es reutilizable si se cumplen todas estas condiciones:
 2026-12-22. El tope de 60 minutos de `sandbox.check` no estaba en la petición. Se incluye porque es el mismo defecto y habría bloqueado el mismo proyecto.
 
 2026-12-22. La reutilización se limita a comprobaciones de 10 minutos o más. Las cortas se siguen repitiendo, porque la segunda ejecución detecta pruebas inestables y cuesta poco.
+
+2026-12-22. La ronda 1 de revisión cambió el diseño de la evidencia: se guarda el checkpoint antes de comprobar, en lugar de calcular el árbol aparte.
+
+2026-12-22. Cerrar la sesión con el recibo ya emitido, sin esperar al trabajo en segundo plano, queda fuera de alcance: ese trabajo puede cambiar el dictamen.
 
 ## Suposiciones
 

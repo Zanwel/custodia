@@ -35,6 +35,21 @@ T002 depende de T001, T004 de T003, T005 de T004 y T007 de T001, T002, T003, T00
 | AN-03 | LOW | T003 y T007 citaban criterios sin citar todos sus requisitos | Corregido en `tasks.md` |
 | AN-04 | LOW | Los archivos ignorados por Git no forman parte de la identidad del contenido | Aceptado en las suposiciones y en los riesgos del plan |
 
+Ronda 1 de revisión:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| R1-01 | El checkpoint se guarda antes de comprobar y la medida del almacén, antes del checkpoint. Desaparece `tree_id`. NFR-003 y AC-016 exigen conservar los avisos |
+| R1-02 | Dos medidas nuevas de 18 minutos confirmaron el hallazgo y atribuyeron los picos al proceso `opencode`. FR-004 y el plan lo excluyen de la medida y cuentan los hijos ya terminados. AC-006 incluye los picos |
+| R1-03 | Con un recibo emitido no se amplía ningún límite. Lo recogen FR-001, AC-004 y los casos límite. Cerrar antes la sesión queda fuera de alcance |
+| R1-04 | FR-012, AC-013 y `TOOLS_ORDER` piden el nombre con que se anuncia cada herramienta |
+| R1-05 | Alternativas evaluadas de nuevo. Se elige comprobar después del checkpoint, con un prototipo |
+| R1-06 | Resuelto: desarrollo y QA comprueban el mismo commit con el árbol limpio |
+| R1-07 | `/api/state` declarado en la compatibilidad, el plan y el modelo de datos |
+| R1-08 | AC-007 incluye el corte a los 15 minutos. T002 añade la prueba de los agentes de nube en `tests/test_audit.py` |
+
+Al repetir el análisis se corrigieron además las órdenes de validación de `tasks.md`, que no encontraban los módulos de apoyo de las pruebas.
+
 ## Resultado
 
 Sin hallazgos CRITICAL ni HIGH. Puede pasar a revisión de especificación.

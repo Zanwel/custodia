@@ -16,7 +16,14 @@ Tres cambios independientes, sin dependencias ni configuración nuevas:
 - `core/agents.py:151` llama a `run` con `reply` y sin `activity`. No debe cambiar.
 - `Office.execute` llama a `check_delivery` (`core/office.py:1912`) antes de `checkpoint` (`:542`) en DEV y FIX, y tras el dictamen en QA. `Office.finish` aplica el resultado y persiste.
 
-Una prueba con OpenCode 2.6.6 y un modelo simulado confirmó el comportamiento. Una orden lanzada en segundo plano produce `background_wait` con la lista `jobs`, el proceso sigue vivo y, al acabar el trabajo, OpenCode abre otro paso. Con un trabajo activo se midieron unos 1.000 tics de CPU cada 10 s. Con uno dormido la medida bajó a entre 1 y 4 tras unos 40 s, por debajo del umbral de 5 del vigilante.
+Unas sondas con OpenCode 2.6.6 y un modelo simulado confirmaron el comportamiento. Una orden lanzada en segundo plano produce `background_wait` con la lista `jobs`, el proceso sigue vivo y, al acabar el trabajo, OpenCode abre otro paso. La CPU se midió cada 10 s:
+
+| Trabajo en segundo plano | Resultado con la medida actual |
+| --- | --- |
+| Dormido durante 18 min, dos ejecuciones | 14 y 13 muestras superan el umbral de 5 tics. El hueco máximo entre ellas es de 231 s, así que el corte de 15 min no llega. Todos los picos son del proceso `opencode`. El resto suma como máximo 2 tics por muestra |
+| 280 procesos cortos sucesivos, 5 min | Una sola muestra supera el umbral, también por `opencode`. `cpu_ticks` no cuenta los hijos ya terminados y el trabajo parece inactivo |
+
+Un prototipo del apartado 1 del diseño repitió las sondas. Los dos trabajos dormidos se cortaron a los 901 s por falta de actividad, pese a 8 y 6 picos de `opencode` por encima del umbral. El de procesos cortos contó como «herramienta» en todas las muestras y terminó con un recibo `OK`. Las pruebas actuales del ciclo de trabajo y de transporte pasaron con el prototipo.
 
 ## Comprobación de la constitución
 
@@ -39,9 +46,8 @@ Una prueba con OpenCode 2.6.6 y un modelo simulado confirmó el comportamiento. 
 | Componente | Cambio |
 | --- | --- |
 | `core/sandbox.py` | `Reply`, `Watchdog`, `run` y `check`. Constantes `WAIT_CAP`, `CHECK_SILENCE` y `CHECK_CAP` |
-| `core/common.py` | `tree_id`, que identifica el contenido versionable con un índice temporal |
 | `core/office.py` | `valid_checked`, `reusable_check`, `check_delivery`, `execute`, `finish`, la acción `edit`, `brief`, `nudge`, `QA_ORDER` y `TOOLS_ORDER` |
-| `tests/test_core.py`, `tests/test_transport.py`, `tests/test_qa_recovery.py`, `tests/test_long_checks.py` (nuevo) | Pruebas de cada criterio |
+| `tests/test_core.py`, `tests/test_transport.py`, `tests/test_audit.py`, `tests/test_qa_recovery.py`, `tests/test_long_checks.py` (nuevo) | Pruebas de cada criterio |
 | `docs/architecture/recovery.md`, `docs/architecture/orchestration.md`, `docs/integrations/coding-agents.md`, `docs/reference/agent-environment.md`, `docs/development/testing.md`, `docs/development/validation.md` | Límites, reutilización, herramientas y registro de la validación |
 
 ## Diseño propuesto
@@ -53,7 +59,9 @@ Una prueba con OpenCode 2.6.6 y un modelo simulado confirmó el comportamiento. 
 - En `run`, tras procesar las líneas de cada bloque, `dog.follow(reply)` copia el estado. Si la espera acaba de cerrarse, asigna `resumed = time.monotonic()`. `follow` tolera lectores sin `waiting`, como el de los agentes de nube.
 - En el estado «herramienta», el tiempo se mide desde `max(a.last_request, self.resumed)`. Durante la espera el límite es `wait_cap` y el motivo «Un trabajo en segundo plano lleva más de 4 h sin terminar.». Fuera de ella se conservan `tool_cap` y su texto. `resumed` evita un corte falso entre el final de una espera larga y la siguiente petición.
 - `Watchdog.check` devuelve `True` solo en el estado «herramienta». `run` guarda el instante de la vuelta anterior y, si `check` devuelve `True`, suma a `mark` el tiempo transcurrido, sin superar el instante actual. Los demás estados siguen contando.
-- El límite de 15 minutos no cambia: sin CPU durante 30 s el estado pasa a «esperando» y se aplica `idle`.
+- `cpu_ticks` omite el consumo de los procesos cuyo nombre empieza por `opencode`, pero sigue recorriendo sus hijos. En los demás suma también el tiempo de los hijos ya recogidos, `cutime` y `cstime` de `/proc/<pid>/stat`. El umbral de 5 tics cada 10 s no cambia. La medida nueva sirve para todas las sesiones y comprobaciones. En las de nube y en las comprobaciones, que no ejecutan OpenCode, solo añade los hijos terminados.
+- El límite `idle` no cambia: sin CPU durante 30 s el estado pasa a «esperando» y se cuentan los 15 minutos.
+- Si al llegar `background_wait` la sesión ya cerró un paso con una línea `CUS|`, `Reply` marca `delivered` en lugar de abrir la espera. Con esa marca, `Watchdog.check` no devuelve `True` y siguen vigentes los límites de 40 y 60 minutos. El evento siguiente la retira.
 
 ### 2. Límites de la comprobación (FR-005)
 
@@ -63,11 +71,12 @@ Una prueba con OpenCode 2.6.6 y un modelo simulado confirmó el comportamiento. 
 
 ### 3. Evidencia (FR-006, NFR-002, NFR-003)
 
-- `common.tree_id(folder, temp)` copia el índice de Git a un archivo temporal, ejecuta `git add -A -- .` y `git write-tree` con `GIT_INDEX_FILE` apuntando a esa copia y devuelve el identificador del árbol. Usa `_git_command` y no modifica el índice real. Los objetos que añade son los mismos que guardaría el checkpoint.
-- En `check_delivery`, solo si la fase es DEV o FIX, el modo es `plan` o `spec` y el resultado es `OK`, calcula el árbol justo antes de copiar. Un `OSError`, `Fault` o `subprocess.SubprocessError` deja el árbol en `None`.
-- Mide `sandbox.check` con `time.monotonic()`. Si se supera y hay árbol, asigna `out["checked"]` con los campos de [data-model.md](data-model.md) y, en lugar de `head`, el árbol en `tree`.
-- En `execute`, después del `checkpoint`, compara `tree` con `git rev-parse <head>^{tree}`. Si coinciden, sustituye `tree` por `head`. Si no, o si Git falla, elimina `out["checked"]`.
+- En `execute`, una entrega DEV o FIX con recibo `OK` o `DONE` y comando mide `before = store_bytes(work)` y guarda el `checkpoint` antes de llamar a `check_delivery`, con la etiqueta actual y el resultado del recibo. El identificador queda en `delivered`.
+- El `checkpoint` del final de `execute` se conserva. Si nadie cambió nada durante la comprobación, no crea otro commit y devuelve el mismo HEAD. Si hubo cambios, los guarda como hoy. La medida `before` no se repite, de modo que el aviso de crecimiento incluye todo lo que añadió la entrega. El aviso de imágenes compara `p["head"]` con el HEAD final y no cambia.
+- `check_delivery` mide `sandbox.check` con `time.monotonic()`. Si se supera en DEV o FIX en modo `plan` o `spec`, asigna `out["checked"]` con los campos de [data-model.md](data-model.md), salvo `head`. `execute` añade `head` si `delivered == out["head"]`. En otro caso elimina `out["checked"]`.
 - En `finish`, todo turno DEV o FIX elimina primero `t["checked"]`. Si el resultado final es `OK` y `out["checked"]` es válido, lo guarda. Al aprobar la tarea se elimina. La acción `edit` también lo elimina.
+
+Un prototipo de este orden superó las pruebas del ciclo de trabajo, de las copias y de transporte. Solo falló `test_lock_during_independent_check_qa_and_checkpoint`, de `tests/test_audit.py`, que fija el orden anterior. T003 la actualiza.
 
 ### 4. Reutilización (FR-007 a FR-009)
 
@@ -77,7 +86,7 @@ Una prueba con OpenCode 2.6.6 y un modelo simulado confirmó el comportamiento. 
 
 ### 5. Encargo (FR-010 a FR-012)
 
-- `TOOLS_ORDER`, incluido en todos los encargos de `brief`: «Las herramientas de archivos (read, write, edit, grep y glob) solo alcanzan /work. Para leer o escribir en /tmp usa shell. Llama a cada herramienta por su nombre exacto, sin prefijos ni sufijos.».
+- `TOOLS_ORDER`, incluido en todos los encargos de `brief`: «Las herramientas de archivos (read, write, edit, grep y glob) solo alcanzan /work. Para leer o escribir en /tmp usa shell. Llama a cada herramienta por su nombre exacto, tal como la sesión la anuncia.».
 - `QA_ORDER` cambia «Escribe sondas en /tmp.» por «Escribe las sondas en /tmp con shell.».
 - `reuse_order(p, t)` devuelve una cadena vacía o el aviso: «Custodia ya superó el comando de comprobación completo sobre este mismo commit (43 min). No lo repitas entero, salvo que el criterio exija una evidencia que esa ejecución no cubre. Donde se te pida ejecutar la comprobación, usa pruebas focalizadas del criterio y de las regresiones probables.». `brief` y `nudge` lo incluyen. El recibo `OK` sin comandos ejecutados se sigue rechazando.
 
@@ -88,10 +97,11 @@ sequenceDiagram
     participant E as Office.execute
     participant C as check_delivery
     participant F as Office.finish
-    E->>C: DEV o FIX con OK
-    C->>C: tree_id, copia y sandbox.check
-    C-->>E: out.checked con el árbol
-    E->>E: checkpoint y comparación del árbol
+    E->>E: DEV o FIX con OK: checkpoint
+    E->>C: comprobación
+    C->>C: copia y sandbox.check
+    C-->>E: out.checked
+    E->>E: checkpoint final y comparación del HEAD
     E->>F: out.checked con el commit
     F->>F: guarda t.checked
     Note over E,F: Turno de QA
@@ -105,13 +115,12 @@ sequenceDiagram
 
 ## Interfaces y contratos
 
-Sin cambios de CLI, API, configuración ni `custodia-sdd/1`. El campo de estado está en [data-model.md](data-model.md).
+Sin cambios de CLI, configuración ni `custodia-sdd/1`. `/api/state` añade el campo opcional de [data-model.md](data-model.md) en cada tarea.
 
 ## Archivos relevantes
 
 - `core/sandbox.py`: vigilante, lector de eventos y comprobación.
 - `core/office.py`: ciclo de la tarea y encargos.
-- `core/common.py`: órdenes de Git con entorno limpio.
 - `tests/test_transport.py`: modelo simulado con OpenCode instalado.
 
 ## Dependencias
@@ -124,10 +133,12 @@ Ninguna externa ni de otras especificaciones. `background_wait` procede de OpenC
 | --- | --- |
 | Subir `stagnant` de 40 minutos a varias horas | Dejaría de detectar a un modelo que genera sin actuar |
 | Contar `background_wait` como una acción nueva | Solo aplaza el corte 40 minutos |
+| Medir la CPU en una ventana de varios minutos | Un trabajo dormido suma unos 3 tics cada 10 s por el consumo de OpenCode y uno ligero unos 3,5: no se distinguen |
 | Hacer configurables los límites | Añade superficie en el panel, la CLI y la API sin una necesidad demostrada |
 | Reutilizar siempre, sin duración mínima | Quita la segunda ejecución de las suites cortas, que detecta pruebas inestables y cuesta poco |
-| Preparar el índice real antes de comprobar | Si la comprobación falla, el agente dejaría de ver sus cambios con `git diff` |
-| Comprobar después del checkpoint | Cambia el orden de los puntos de control y guardaría como entregas las que no superan la comprobación |
+| Calcular el árbol con un índice temporal y conservar el orden actual | Más código. Escribe los objetos antes de medir el crecimiento y oculta el aviso de SPEC-006. La comprobación de desarrollo seguiría viendo un estado de Git distinto del de QA |
+| Comparar `git status` antes y después de comprobar | No detecta un segundo cambio en un archivo ya modificado |
+| Cerrar la sesión en cuanto hay recibo y un trabajo pendiente | El resultado de ese trabajo puede cambiar el dictamen |
 | Permitir `external_directory` para `/tmp` | Amplía permisos (III.7). `shell` ya cubre la necesidad |
 | Corregir `read.read` en la pasarela | Alteraría las respuestas del modelo y ocultaría sus errores |
 
@@ -139,7 +150,7 @@ T001 y T002 cambian `core/sandbox.py`. T003, T004 y T005 forman una cadena en `c
 
 - Unitarias con reloj simulado o límites reducidos para el vigilante, `Reply` y `check`. Ninguna espera tiempos reales largos.
 - Ciclo completo con `sandbox.invoke` y `sandbox.check` simulados para guardar, reutilizar y descartar la evidencia, con un caso por condición.
-- `tree_id` con repositorios temporales: archivo nuevo, modificado, borrado e ignorado, índice real intacto y fallo de Git.
+- Orden de los puntos de control con repositorios temporales: HEAD y árbol limpio de la copia comprobada, cambio durante la comprobación, avisos de crecimiento y de imágenes con una entrega `OK` y corte antes de `finish`.
 - Transporte con OpenCode instalado y el modelo simulado: un trabajo breve en segundo plano y la lista de herramientas anunciadas.
 - Sin inferencia real ni cambios en `web/`, por lo que no hay prueba de navegador.
 
@@ -153,7 +164,7 @@ La evidencia guarda el comando, que ya está en el estado, y un nombre de regist
 
 ## Rendimiento
 
-`tree_id` reutiliza la información del índice y solo lee los archivos cambiados, que el checkpoint leería después. A cambio se evita una ejecución completa por revisión aprobada cuando la suite dura 10 minutos o más.
+El checkpoint final sin cambios cuesta un `git add` sobre un índice actualizado. A cambio se evita una ejecución completa por revisión aprobada cuando la suite dura 10 minutos o más.
 
 ## Concurrencia
 
@@ -165,10 +176,10 @@ El turno conserva el bloqueo del repositorio durante la comprobación y el check
 
 ## Recuperación
 
-- Un corte antes de `finish` pierde la evidencia candidata. `recover` puede adoptar el checkpoint, que vuelve a verificarse.
+- Un corte durante la comprobación deja el checkpoint guardado. `recover` lo adopta por su etiqueta y su padre, y la entrega vuelve a verificarse. Si el usuario cambió archivos a la vez y ya había un segundo checkpoint, el HEAD no se adopta y se aplica el bloqueo actual por cambios externos.
 - Un reinicio durante QA conserva la evidencia y la revisión se repite.
 - Evaluar `reusable_check` varias veces no tiene efectos. Si caduca durante la revisión, la comprobación se ejecuta.
-- Tras un fallo al identificar el contenido, el turno sigue sin evidencia.
+- Un fallo del primer checkpoint tiene el mismo tratamiento que hoy el del único.
 
 ## Compatibilidad
 
@@ -189,6 +200,7 @@ Revertir los commits. Un `checked` que quede en el estado se ignora.
 | Una prueba inestable pasa una vez y ya no se repite en QA | El umbral de 10 minutos, las pruebas focalizadas del revisor, la auditoría final completa y la caducidad de 24 horas |
 | La comprobación dependía de archivos ignorados que después cambian | Aceptado en las suposiciones, con la caducidad y la auditoría final como límite |
 | Un trabajo colgado que consume CPU ocupa el turno hasta 4 horas | Límite finito, y el responsable puede pausar o abortar |
-| El consumo de fondo de OpenCode supera el umbral de CPU y oculta un trabajo dormido | La medida previa quedó por debajo. Aun así, el límite de 4 horas acota la espera |
+| OpenCode cambia el nombre de su proceso y su consumo vuelve a contar | El límite de 4 horas acota la espera y una prueba de transporte comprueba el nombre con la versión instalada |
+| Una herramienta útil sin CPU, como una descarga muy lenta, se corta a los 15 minutos | Es el límite ya documentado. La sesión se reanuda tras el corte |
 | El revisor confía en la evidencia y prueba menos | El aviso exige pruebas focalizadas y un `OK` sin comandos se rechaza |
 | Las instrucciones nuevas no reducen los nombres inexistentes | FR-012 es SHOULD. Se medirá con los registros antes de proponer otra medida |

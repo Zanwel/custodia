@@ -11,11 +11,11 @@
 
 ## Completitud
 
-- [x] CHK-004 Se cubren los trabajos colgados, los eventos mal formados, los cambios durante la comprobación, los reinicios, la caducidad, los archivos ignorados y los estados anteriores.
+- [x] CHK-004 Se cubren los trabajos colgados, los recibos con trabajos pendientes, los eventos mal formados, los cambios durante la comprobación, los reinicios, la caducidad, los archivos ignorados y los estados anteriores.
 
 ## Viabilidad
 
-- [x] CHK-005 `background_wait` y la medida de CPU se comprobaron con OpenCode 2.6.6 y un modelo simulado. El resto usa funciones existentes y Git.
+- [x] CHK-005 `background_wait`, la medida de CPU por proceso y el orden del checkpoint se comprobaron con prototipos, OpenCode 2.6.6 y un modelo simulado. El resto usa funciones existentes y Git.
 
 ## Verificabilidad
 
