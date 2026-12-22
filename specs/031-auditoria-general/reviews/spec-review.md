@@ -42,3 +42,48 @@
 - No se usaron el motor local, los agentes de nube ni proyectos reales.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-031
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`, y los hallazgos de la ronda 1
+- Fecha: 2026-12-22
+- Revisor: el mismo subagente de Claude Code de la ronda 1, que no ha participado en las correcciones
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los cinco del alcance y su diff desde a609f9ff7979
+- Commit revisado: b4a12be1a5d3
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` y `git diff --stat a609f9f HEAD` | HEAD en el commit revisado y árbol limpio. Solo cambian `spec.md`, `plan.md`, `tasks.md` y el informe de la ronda 1 |
+| Suite en el commit revisado, con los archivos de `tests/test_*.py` repartidos en ocho procesos | 721 pruebas en 26 archivos, todos `OK` |
+| Prototipo de los puntos 1 a 3, 5 y 8 del diseño y del título del punto 4, en un clon temporal con la misma suite | 26 archivos `OK`. Los puntos 6, 7 y 9 no han cambiado y se probaron en la ronda 1 |
+| FR-008 con Git real y sesiones simuladas | Tras un bloqueo en `finish` o en `claim`, el proyecto en espera queda en pausa y el que está en ejecución recibe la señal. Al cerrar el turno queda en pausa con su sesión reanudable. Una pausa ya pedida no repite el evento, un reinicio con la marca deja el proyecto en pausa, una consulta de escalado en curso se cierra igual que con **Pausar** y la política `next` no cambia |
+| Chromium con el panel sintético en inglés a 320 y 1280 px | Al abrir se ven 142 filas con el botón del resto. **Todas**, recién abierta la ficha o desde otro filtro, muestra 225. Un desplegable cerrado sigue cerrado tras un refresco. **Editar criterio** y **Desbloquear** no aparecen en documentación y sí en implementación. **Desbloquear** no aparece en un supervisor externo. El contador indica 2 con dos proyectos en la vista |
+| Cadenas del aviso de un proyecto inexistente en `EN` | Faltan las dos en el código actual, como indica la especificación |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado |
+| --- | --- |
+| R1-01 | Corregido. El diseño llama a `sift()` después de `render()` y AC-001 cubre la ficha recién abierta. Comprobado en Chromium |
+| R1-02 | Corregido. FR-008, AC-008 y el punto 8 incluyen el bloqueo por no poder reservar la carpeta |
+| R1-03 | Corregido. FR-002, AC-002 y el punto 2 incluyen los supervisores externos |
+| R1-04 | Corregido. FR-008 usa la misma pausa que el botón, así que el turno se cierra y no queda una espera sin control. La decisión está en las aclaraciones |
+| R1-05 | Corregido. El plan cita VII.3 y Compatibilidad analiza el efecto. Es correcto: todos los caminos de importación ya fallaban sin ese título |
+| R1-06 | Corregido. T001 incluye `docs/development/validation.md` |
+| R1-07 | Corregido en `plan.md` y `tasks.md` |
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `specs/031-auditoria-general/analysis.md:1` | — | El flujo pide repetir el análisis tras corregir los artefactos, pero `analysis.md` no ha cambiado y no deja constancia de ello. Su contenido sigue siendo correcto: se mantienen los recuentos, la cobertura y las dependencias. No impide aprobar | Anotar la repetición cuando se vuelva a editar el análisis. Se acepta como deuda porque no cambia ninguna conclusión |
+
+### Limitaciones
+
+- El prototipo es del revisor y no sustituye las pruebas de las tareas.
+- No se ejecutaron los tres recorridos completos del panel porque el commit no cambia código. Corresponden a T001 y a la auditoría final. No bloquea la aceptación.
+- No se usaron el motor local, los agentes de nube ni proyectos reales.
+
+- Veredicto: APPROVED

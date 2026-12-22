@@ -1,7 +1,7 @@
 # SPEC-031 · Correcciones de la auditoría general
 
 - Identificador: SPEC-031
-- Estado: IN_SPEC_REVIEW
+- Estado: IN_PROGRESS
 - Tipo: Corrección
 - Creada: 2026-12-22
 - Dependencias: SPEC-029
