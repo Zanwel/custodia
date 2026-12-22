@@ -18,7 +18,7 @@ Correcciones pequeñas en el punto donde nace cada fallo: el panel (`web/app.js`
 | IV. Aislamiento de proyectos | Sin cambios. Pruebas con repositorios temporales |
 | V. Resiliencia e integridad | El HEAD solo se adopta con el bloqueo del repositorio y tras una acción del usuario |
 | VI. Verificación independiente | Revisión de especificación, de cada tarea y auditoría final |
-| VII. Compatibilidad | Se conservan los contratos |
+| VII. Compatibilidad | Se conservan los contratos. FR-006 precisa `custodia-sdd/1` con su análisis en la sección de compatibilidad de `spec.md`, como pide VII.3 |
 | VIII. Calidad y pruebas | Una regresión por fallo |
 | IX. Trazabilidad | Las tareas citan requisitos y criterios |
 | X. Autonomía controlada | No necesita autorizaciones |
@@ -35,14 +35,14 @@ Correcciones pequeñas en el punto donde nace cada fallo: el panel (`web/app.js`
 
 ## Diseño propuesto
 
-1. **Todas.** En `sift()`, el valor predeterminado de un desplegable pasa a ser abierto. Los grupos sin filas visibles ya se ocultan, así que solo afecta a **Todas**, **Aprobadas** y la búsqueda. Al pulsar un filtro del plan, `showAll` toma el valor verdadero si es **Todas**. `folds` sigue guardando lo que cierre el usuario.
-2. **Acciones.** `detail()` e `inspect()` añaden la condición `p.stage !== 'docs'`.
+1. **Todas.** En `sift()`, el valor predeterminado de un desplegable pasa a ser abierto. Los grupos sin filas visibles ya se ocultan, así que solo afecta a **Todas**, **Aprobadas** y la búsqueda. Al pulsar un filtro del plan, `showAll` toma el valor verdadero si es **Todas**, y se llama a `sift()` después de `render()`, porque `swap()` no hace nada si el HTML es el mismo. `folds` sigue guardando lo que cierre el usuario.
+2. **Acciones.** `detail()` e `inspect()` añaden la condición `p.stage !== 'docs'`. `inspect()` añade también `!p.external`.
 3. **Contador.** Una función `turns()` devuelve los proyectos activos y en espera. La usan `queue()` y `side()`.
-4. **Título.** `t('Proyecto')`. Se retira el bloque vacío que rodea a `swap($('#bar'), bar0)`.
+4. **Textos.** `t('Proyecto')` y las dos cadenas del aviso en `EN`. Se retira el bloque vacío que rodea a `swap($('#bar'), bar0)`.
 5. **Reintentar.** Un método `adopt_head(p)`, llamado por `resume` antes de cambiar las tareas si el proyecto o alguna tarea está bloqueada. Si existe `.git`, toma `lock(work, False)`, lee el HEAD y, si es distinto, llama a `import_spec` en los proyectos SDD, actualiza `p["head"]` y registra un evento `git` con los 8 primeros caracteres de cada commit. Un `Fault` sale sin haber cambiado nada, porque `import_spec` valida antes de escribir.
 6. **Hitos.** `validate` añade `{id} necesita title.` si `title` no es `str`.
 7. **Escalado.** Un método `revoke(p)`, llamado por `claim` para cada proyecto sin turno. Si la consulta está en cola y su agente no es `conf["escalate"]`, pasa a `stopped`, pone `retry=0` y `escalated=False` en la tarea, registra el evento y guarda el estado.
-8. **Pausar los demás.** `settle` marca `pause` en los proyectos en ejecución, sin activar su señal de parada. Al cerrar su turno, `settle` ya convierte esa marca en pausa.
+8. **Pausar los demás.** Un método `suspend(p, reason)` reúne lo que hace hoy la acción `pause`: con una sesión activa marca `pause` y activa la señal de parada, y sin ella deja el proyecto en pausa. Un método `stop_queue(p)` lo aplica a los demás proyectos en cola o en ejecución que no tengan ya la pausa pedida. Lo llaman `settle` y la rama de `claim` que bloquea un proyecto cuando no puede reservar su carpeta.
 9. **Modelo.** La expresión pasa a `[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._:@-]+)+`.
 
 ## Flujo de datos
@@ -71,12 +71,12 @@ SPEC-029, verificada.
 | Quitar el límite de 40 al abrir la ficha | Aleja el resto de la ficha en un móvil |
 | Adoptar el HEAD en cualquier reanudación | El usuario no se enteraría de un commit que no esperaba |
 | Retirar la consulta al guardar la configuración | No cubre un `motor.json` cambiado con Custodia detenida |
-| Interrumpir los turnos en ejecución con `stop` | Descarta trabajo válido de otro proyecto |
+| Dejar terminar los turnos en ejecución con `stop` | La ficha diría «Pausando…» sin límite de tiempo y sin botón para interrumpir |
 | Usar el identificador del hito cuando falta el título | Oculta un error del manifiesto que su autor puede corregir |
 
 ## Estrategia de implementación
 
-T001 (panel), T002 (cola) y T003 (validaciones) son independientes. Se hacen en ese orden.
+T001 (panel) es independiente. T003 (validaciones) depende de T002 (cola), que crea el archivo de pruebas que amplía.
 
 ## Estrategia de pruebas
 
@@ -96,7 +96,7 @@ FR-007 evita un envío a la nube que el usuario había desactivado.
 
 ## Concurrencia
 
-`resume` se ejecuta con el cerrojo de la oficina y toma el del repositorio sin esperar, como `reload`. `revoke` y `settle` se ejecutan con el cerrojo de la oficina.
+`resume` se ejecuta con el cerrojo de la oficina y toma el del repositorio sin esperar, como `reload`. `revoke`, `stop_queue` y `settle` se ejecutan con el cerrojo de la oficina.
 
 ## Persistencia
 
