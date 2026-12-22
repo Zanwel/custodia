@@ -261,6 +261,9 @@ class Gaps(Case):
         reader.start()
         reader.join(10)
         self.assertEqual(result, [{}])
+        (self.work / "package.json").unlink()
+        (self.work / "package.json").mkdir()
+        self.assertEqual(authoring.survey(self.work)["scripts"], {})
 
     def test_many_open_fences_are_read_quickly(self):
         start = time.monotonic()

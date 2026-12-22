@@ -15,7 +15,7 @@ Por defecto, la raíz de proyectos es la carpeta superior a Custodia. `CUSTODIA_
 
 ## Documentación y ampliaciones
 
-El campo `doc` de cada proyecto guarda el agente, la petición y el estado de la documentación. Durante una ampliación incluye el plan previo (`base` o `plan`) y lo necesario para cancelarla (`previous`). Al importar se retira `previous` y se añaden los recuentos y los supuestos. `milestones` guarda los hitos del plan importado `history`, las tareas completadas de un plan manual sustituido, y `retired`, todos sus identificadores, que las ampliaciones posteriores no pueden reutilizar. Todos son opcionales, así que las fichas de versiones anteriores siguen siendo válidas. El [modelo de datos](../../specs/028-creacion-guiada/data-model.md) detalla los campos.
+El campo `doc` de cada proyecto guarda el agente, la petición y el estado de la documentación. Durante una ampliación incluye el plan previo (`base` o `plan`) y lo necesario para cancelarla (`previous`). Al importar se retira `previous` y se añaden los recuentos y los supuestos. `milestones` guarda los hitos del plan importado, `history`, las tareas completadas de un plan manual sustituido, y `retired`, todos sus identificadores, que las ampliaciones posteriores no pueden reutilizar. Todos son opcionales, así que las fichas de versiones anteriores siguen siendo válidas. El [modelo de datos](../../specs/028-creacion-guiada/data-model.md) detalla los campos.
 
 ## Productividad
 
