@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 3.2.0 · 2026-12-22
+
+- Incremento: MINOR
+- Especificaciones: SPEC-029
+
+- [SPEC-029](specs/029-panel-y-telemetria/spec.md) mejora el panel, las velocidades y la detección de agentes. `005a4aa` encuentra Claude Code, Codex, OpenCode y Node en sus carpetas de instalación habituales aunque el servicio arranque con un `PATH` antiguo, y distingue un agente ausente de uno sin sesión iniciada. `988810e` y `bfadedf` rechazan los ejecutables que otros usuarios puedan modificar. `a2bd077` mide Prefill y Decode en los últimos 2 segundos de cómputo con los tiempos que envía el servidor, y descarta las peticiones diminutas. `8c26cb4` permite pausar y reanudar el proyecto en pantalla desde **Resumen**, elegirlo y ver lo que está bloqueado. `dd315b0` ordena la ficha por lo pendiente y le añade un buscador, conserva el foco y los desplegables al refrescar, resume Telemetría en una fila por proyecto, agrupa Actividad por días y mejora el contraste. `ea12378`, `05ebb11`, `1ed3bee` y `03f396e` corrigen los fallos hallados en las revisiones. El comportamiento con NInfer y llama.cpp reales está por comprobar.
+
 ## 3.1.0 · 2026-12-22
 
 - Incremento: MINOR
