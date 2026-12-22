@@ -123,7 +123,7 @@ const EN = {
   'Cancelar ampliación': 'Cancel extension', 'Ampliación cancelada': 'Extension cancelled', 'Ampliación': 'Extension',
   'El proyecto volverá al plan que tenía. El borrador se conserva en Git, en un stash o en un commit anterior.':
     'The project will go back to its previous plan. The draft is kept in Git, in a stash or in an earlier commit.',
-  'Cierre': 'Closing', 'Tareas completadas del plan anterior': 'Completed tasks from the previous plan',
+  'Cierre': 'Closing', 'Sin hito': 'No milestone', 'sin código: se documentará como proyecto nuevo': 'no code: it will be documented as a new project', 'Tareas completadas del plan anterior': 'Completed tasks from the previous plan',
   'Lo que el agente ha supuesto': 'What the agent assumed', 'requisito': 'requirement', 'requisitos': 'requirements',
   'decisión': 'decision', 'decisiones': 'decisions', 'hito': 'milestone', 'hitos': 'milestones',
   'avisos': 'warnings', 'Petición': 'Request', 'Qué debe implementar el agente': 'What the agent must implement',
@@ -356,6 +356,24 @@ function toast(s) {
   clearTimeout(lastToast);
   lastToast = setTimeout(() => el.classList.remove('show'), 3800);
 }
+// Un diálogo modal tapa los avisos flotantes: el error se escribe dentro de él.
+function fail(err) {
+  if (!dialog.open) return toast(err.message);
+  let box = dialog.querySelector('.err');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'err';
+    box.setAttribute('role', 'alert');
+    dialog.querySelector('.modalbody').insertBefore(box, dialog.querySelector('footer'));
+  }
+  box.textContent = err.message;
+  box.scrollIntoView({ block: 'nearest' });
+}
+// Deshabilitar un botón le quita el foco. Al terminar lo recupera si nadie más lo ha tomado.
+function release(button) {
+  button.disabled = false;
+  if (button.isConnected && document.activeElement === document.body) button.focus();
+}
 function empty(ic, title, hint, extra = '') {
   return '<div class="empty"><span class="ico">' + icon(ic, 25) + '</span><h3>' + esc(t(title)) + '</h3><p>' +
     esc(t(hint)) + '</p>' + extra + '</div>';
@@ -575,8 +593,11 @@ function taskGroups(p, tasks) {
     return rows && '<section class="milestone" data-milestone="' + esc(m.id) + '"><header><h3>' + esc(title) + '</h3><b>' + num(m.done) + ' / ' +
       num(m.total) + ' · ' + percentage(m.percent) + '</b></header>' + bar(m.percent, title) + rows + '</section>';
   });
-  const rest = taskRows(p, tasks.filter((x) => !known.has(x.milestone)));
-  return groups.join('') + (rest && '<section class="milestone"><header><h3>' + esc(t('Cierre')) + '</h3></header>' + rest + '</section>');
+  const loose = (title, rule) => {
+    const rows = taskRows(p, tasks.filter((x) => !known.has(x.milestone) && rule(x)));
+    return rows && '<section class="milestone"><header><h3>' + esc(t(title)) + '</h3></header>' + rows + '</section>';
+  };
+  return groups.join('') + loose('Sin hito', (x) => !x.audit) + loose('Cierre', (x) => x.audit);
 }
 function historyList(p) {
   if (!p.history?.length) return '';
@@ -1343,11 +1364,12 @@ function syncWizard() {
     if (+el.dataset.mark === step) el.setAttribute('aria-current', 'step');
     else el.removeAttribute('aria-current');
   }
-  $('#inspection').textContent = state.seen ? inspectionText(state.seen) : '';
+  $('#inspection').textContent = state.seen ? inspectionText(state.seen, state.origin === 'extend') : '';
   f.querySelector('[data-do=back]').hidden = step === 1;
+  const fresh = state.origin === 'new' || (state.place === 'existing' && state.seen?.survey?.code === 0);
   const start = f.querySelector('[name=start][type=checkbox]').checked;
   f.querySelector('button.primary').textContent = t(step < last ? 'Siguiente' : last === 2 ? 'Crear en pausa'
-    : state.origin === 'new' ? (start ? 'Crear y documentar' : 'Crear en pausa') : start ? 'Documentar la ampliación' : 'Guardar como borrador');
+    : fresh ? (start ? 'Crear y documentar' : 'Crear en pausa') : start ? 'Documentar la ampliación' : 'Guardar como borrador');
   if (step === 3) $('#briefing').innerHTML = icon('book') + '<div><strong>' + esc(t('El agente recibirá')) + '</strong><ul>' +
     briefing(state).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
 }
@@ -1361,9 +1383,10 @@ function briefing({ origin, target, seen }) {
 }
 const surveyText = (x) => amount(x.files, 'archivo', 'archivos') + (x.languages.length ? ' · ' + x.languages.slice(0, 4).map(([name, n]) => name + ' ' + num(n)).join(', ') : '') +
   ' · ' + (x.tests ? t('con pruebas') : t('sin pruebas'));
-function inspectionText(r) {
+function inspectionText(r, extending) {
   if (!r.exists) return t('La carpeta no existe.');
   return [surveyText(r.survey), r.git ? 'Git' : t('sin Git'), r.dirty ? t('con cambios sin confirmar') : '',
+    extending && !r.survey.code ? t('sin código: se documentará como proyecto nuevo') : '',
     r.spec ? 'spec/custodia.json ' + (r.spec.valid ? '✓ ' + amount(r.spec.tasks, 'tarea', 'tareas') : '✗ ' + (r.spec.errors[0] || '')) : ''].filter(Boolean).join(' · ');
 }
 function forgetInspection(f) {
@@ -1545,10 +1568,11 @@ document.addEventListener('click', async (e) => {
     } else if (a === 'back') showStep($('#editor'), +$('#editor').dataset.step - 1);
     else if (a === 'inspect') {
       b.disabled = true;
+      $('#editor .err').textContent = '';
       try {
         await examine($('#editor'));
       } finally {
-        b.disabled = false;
+        release(b);
       }
     } else if (a === 'usemodel') {
       const m = S.models[id];
@@ -1587,7 +1611,7 @@ document.addEventListener('click', async (e) => {
         dialog.close();
         toast('Ampliación cancelada');
       } finally {
-        b.disabled = false;
+        release(b);
       }
     } else if (a === 'haltProject' || a === 'launch') {
       b.disabled = true;
@@ -1623,7 +1647,7 @@ document.addEventListener('click', async (e) => {
       }
     }
   } catch (err) {
-    toast(err.message);
+    fail(err);
   }
 });
 document.addEventListener('input', (e) => {
@@ -1695,9 +1719,10 @@ document.addEventListener('submit', async (e) => {
     nav('detail', pid);
     toast('Plan actualizado');
   } catch (err) {
-    f.querySelector('.err').textContent = err.message;
+    if (f.id === 'editor') fail(err);
+    else f.querySelector('.err').textContent = err.message;
   } finally {
-    submit.disabled = false;
+    release(submit);
   }
 });
 $('#veil').onclick = () => document.body.classList.remove('navopen');

@@ -1,6 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const [url, width, lang, root, gate, manual] = process.argv.slice(2);
 const en = lang === 'en';
 const L = (es, english) => (en ? english : es);
@@ -10,9 +11,10 @@ const spanish = /[áéíóúñ¿¡]|\b(el|la|los|las|una|con|para|que|del|proyec
 async function check(browser) {
   const page = await browser.newPage({ viewport: { width: Number(width), height: 844 } });
   const errors = [];
+  const refused = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text());
+    if (msg.type() === 'error') (msg.text().includes('400 (Bad Request)') ? refused : errors).push(msg.text());
   });
   page.setDefaultTimeout(7500);
   await page.addInitScript((value) => localStorage.setItem('custodia.lang', value), lang);
@@ -171,6 +173,14 @@ async function check(browser) {
   await locate('#page [data-do=discard]').click();
   await translated('dialog', ['Contador']);
   await fits();
+  // El motivo de un rechazo se lee dentro del diálogo, que tapa los avisos flotantes.
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.invalid', ...args], { cwd: root + '/contador' });
+  git('commit', '-q', '--allow-empty', '-m', 'trabajo propio');
+  await locate('[data-do=discardFeature]').click();
+  await page.waitForFunction(() => document.querySelector('dialog .err')?.textContent.includes('commits ajenos'));
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.do), 'discardFeature');
+  await fits();
+  git('reset', '-q', '--hard', 'HEAD~1');
   await locate('[data-do=discardFeature]').click();
   await until((p) => p.stage === 'build' && p.tasks.length === 5, first);
 
@@ -197,7 +207,13 @@ async function check(browser) {
   await primary.click();
   await step(2);
   await locate('[name=target]').selectOption('other');
+  await fill('path', root + '/.oculta');
+  await locate('[data-do=inspect]').click();
+  await page.waitForFunction(() => document.querySelector('#editor .err').textContent);
+  assert.ok(await locate('#editor .err').evaluate((x) => x.getBoundingClientRect().bottom <= innerHeight));
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.do), 'inspect');
   for (const [folder, box, text] of [
+    ['notas', [], L('sin código: se documentará como proyecto nuevo', 'no code: it will be documented as a new project')],
     ['limpio', [], L('2 archivos · Python 2 · con pruebas · Git', '2 files · Python 2 · with tests · Git')],
     ['sin-git', ['init'], L('1 archivo · HTML 1 · sin pruebas · sin Git', '1 file · HTML 1 · no tests · no Git')],
     ['sucio', ['baseline'], L('con cambios sin confirmar', 'uncommitted changes')],
@@ -208,11 +224,20 @@ async function check(browser) {
     await page.waitForFunction(() => document.querySelector('#inspection').textContent);
     assert.ok((await locate('#inspection').innerText()).includes(text), await locate('#inspection').innerText());
     assert.deepEqual(await boxes(), box);
+    assert.equal(await locate('#editor .err').innerText(), '');
+    assert.equal((await locate('#inspection').innerText()).includes(L('proyecto nuevo', 'new project')), folder === 'notas');
     await translated('dialog', [root]);
     await fits();
   }
-  await fill('name', 'sucio');
   await fill('prompt', 'Añade enemigos');
+  await fill('path', root + '/notas');
+  await primary.click();
+  await step(3);
+  assert.equal(await primary.innerText(), L('Crear y documentar', 'Create and document'));
+  await visible('[data-do=back]').click();
+  await step(2);
+  await fill('path', root + '/sucio');
+  await fill('name', 'sucio');
   await primary.click();
   await page.waitForTimeout(250);
   await step(2);
@@ -237,6 +262,8 @@ async function check(browser) {
   await fill('name', 'con-plan');
   await primary.click();
   await created('con-plan');
+  assert.deepEqual(await locate('.milestone').evaluateAll((all) => all.map((x) => [x.querySelector('h3').textContent, x.querySelectorAll('.job').length])),
+    [['M1 · Base', 1], [L('Sin hito', 'No milestone'), 2], [L('Cierre', 'Closing'), 1]]);
 
   await open('watch');
   await primary.click();
@@ -287,6 +314,8 @@ async function check(browser) {
   await fits();
   await missing();
   assert.deepEqual(errors, []);
+  // Solo los dos rechazos provocados: la carpeta oculta y la cancelación con un commit ajeno.
+  assert.equal(refused.length, 2);
 }
 
 (async () => {

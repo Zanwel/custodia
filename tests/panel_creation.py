@@ -64,7 +64,10 @@ def folders(root):
     (root / "sin-git").mkdir()
     (root / "sin-git/index.html").write_text("<p>\n")
     repo(root / "con-plan", {"main.py": "print()\n"})
-    write_spec(root / "con-plan")
+    m = write_spec(root / "con-plan")
+    m["tasks"][0]["milestone"] = "M1"
+    (root / "con-plan" / spec.MANIFEST).write_text(json.dumps(m))
+    repo(root / "notas", {"idea.md": "Un juego de cartas\n"})
     git(root / "con-plan", "add", "-A")
     git(root / "con-plan", "commit", "-qm", "plan")
 
