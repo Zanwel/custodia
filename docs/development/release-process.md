@@ -39,7 +39,7 @@ La actualización de un servicio ya instalado se prueba en clones temporales, co
 
 ## Versión
 
-La constante `VERSION` de [core/common.py](../../core/common.py) se muestra en el panel y en la orden `serve`. Cada especificación declara el incremento y recibe su versión SemVer en el commit de primera convergencia. Si `main` avanzó antes de integrar, aplica el procedimiento de [versionado](../../specs/workflow.md#versionado) y vuelve a comprobar la coherencia.
+La constante `VERSION` de [core/common.py](../../core/common.py) se muestra en el panel y en la orden `serve`. Cada especificación declara el incremento y recibe su versión SemVer en el commit de primera convergencia. Las que aún no se han publicado comparten versión, sección del registro y release, como explica [Versiones compartidas](../../specs/workflow.md#versiones-compartidas). Si `main` avanzó antes de integrar, aplica el procedimiento de [versionado](../../specs/workflow.md#versionado) y vuelve a comprobar la coherencia.
 
 `custodia update` sigue la referencia de `main` e identifica el commit instalado con sus diez primeros caracteres.
 

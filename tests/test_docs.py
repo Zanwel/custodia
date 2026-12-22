@@ -797,9 +797,16 @@ def check_release_specs(root, names, sections):
                 spec_version, spec_increment = headers[ident]
                 if spec_version != version:
                     problems.append(f"{label}: Versión de cabecera {spec_version or 'ausente'}, sección {version}")
-                if spec_increment != increment:
+                if (spec_increment not in INCREMENTS or increment not in INCREMENTS
+                        or INCREMENTS.index(spec_increment) > INCREMENTS.index(increment)):
                     problems.append(f"{label}: Incremento de cabecera {spec_increment or 'ausente'}, "
                                     f"sección {increment or 'ausente'}")
+        declared = [headers[ident][1] if ident in headers else None for ident in refs]
+        if increment in INCREMENTS and declared and all(value in INCREMENTS for value in declared):
+            greatest = max(declared, key=INCREMENTS.index)
+            if INCREMENTS.index(greatest) < INCREMENTS.index(increment):
+                problems.append(f"CHANGELOG.md, {version}: Incremento {increment}, "
+                                f"el mayor de sus especificaciones es {greatest}")
     for ident, expected in HISTORY.items():
         found = [version for version, _, refs in sections if ident in refs]
         if found != [expected]:
@@ -1335,6 +1342,38 @@ class Detection(unittest.TestCase):
         self.edit("CHANGELOG.md", "Incremento: MINOR", "Incremento: PATCH")
         self.assertDetects(check_versions(self.root, self.names()),
                            "SPEC-001: Incremento de cabecera MINOR, sección PATCH")
+
+    def test_shared_release_takes_the_greatest_increment(self):
+        self.assign_example_version()
+        first, second = "specs/001-ejemplo/spec.md", "specs/003-otra/spec.md"
+        patch = read(self.root, first).replace("Incremento: MINOR", "Incremento: PATCH")
+        self.write(second, patch.replace("SPEC-001", "SPEC-003"))
+        self.edit("CHANGELOG.md", "Especificaciones: SPEC-001\n", "Especificaciones: SPEC-001, SPEC-003\n")
+        self.assertEqual(check_versions(self.root, self.names()), [])
+        shared = read(self.root, "CHANGELOG.md")
+        section = "- Incremento: MINOR\n- Especificaciones: SPEC-001, SPEC-003"
+        self.write("CHANGELOG.md", shared.replace(section, section.replace("MINOR", "PATCH")))
+        problems = check_versions(self.root, self.names())
+        self.assertDetects(problems, "2.2.0, SPEC-001: Incremento de cabecera MINOR, sección PATCH")
+        self.assertFalse(any("SPEC-003: Incremento" in p for p in problems), problems)
+        self.write("CHANGELOG.md", shared.replace(section, section.partition("\n")[2]))
+        self.assertDetects(check_versions(self.root, self.names()),
+                           "2.2.0, SPEC-003: Incremento de cabecera PATCH, sección ausente")
+        self.write("CHANGELOG.md", shared)
+        self.write(first, patch)
+        self.assertDetects(check_versions(self.root, self.names()),
+                           "CHANGELOG.md, 2.2.0: Incremento MINOR, el mayor de sus especificaciones es PATCH")
+        self.write(first, patch.replace("- Incremento: PATCH\n", ""))
+        self.assertDetects(check_versions(self.root, self.names()),
+                           "2.2.0, SPEC-001: Incremento de cabecera ausente, sección MINOR")
+
+    def test_shared_release_with_a_legacy_spec(self):
+        self.assign_example_version()
+        self.edit("specs/001-ejemplo/spec.md", "Incremento: MINOR", "Incremento: PATCH")
+        self.edit("CHANGELOG.md", "Especificaciones: SPEC-001\n", "Especificaciones: SPEC-001, SPEC-002\n")
+        self.edit("CHANGELOG.md", "- Especificaciones: SPEC-002\n", "- Especificaciones: SPEC-004\n")
+        problems = check_versions(self.root, self.names())
+        self.assertFalse(any("Incremento" in p for p in problems), problems)
 
     def test_configuration_matches_product_version(self):
         config = "docs/reference/configuration.md"
