@@ -8,7 +8,7 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 
 ### [ ] T001 — Encargo, mapa y comprobación de la documentación
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-028-FR-007, SPEC-028-FR-008, SPEC-028-FR-009, SPEC-028-FR-010, SPEC-028-FR-011, SPEC-028-FR-012, SPEC-028-FR-013, SPEC-028-FR-015, SPEC-028-FR-022, SPEC-028-NFR-001, SPEC-028-NFR-003, SPEC-028-NFR-006
 - Criterios asociados: SPEC-028-AC-007, SPEC-028-AC-008, SPEC-028-AC-009, SPEC-028-AC-010, SPEC-028-AC-011, SPEC-028-AC-012, SPEC-028-AC-013, SPEC-028-AC-015, SPEC-028-AC-020, SPEC-028-AC-022, SPEC-028-AC-025, SPEC-028-AC-028
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Aceptación: cada hueco introducido por separado se detecta y el ejemplo del encargo no contiene ninguno.
 - Validación: `./custodia test`.
 - Evidencias: resultado en el mensaje del commit.
-- Commit: pendiente
+- Commit: 577e4d8
 - QA: pendiente
 
 ### [ ] T002 — Ampliaciones, repaso, cancelación e hitos
