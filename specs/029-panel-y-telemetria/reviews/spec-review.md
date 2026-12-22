@@ -50,3 +50,63 @@ Trazabilidad por identificadores, dependencias, numeración, incremento `MINOR`,
 - No se ha ejecutado `./custodia test` como una sola orden, sino todos sus módulos en paralelo.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-029
+- Alcance: todos los artefactos de la especificación, tras las correcciones de la ronda 1
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code con contexto nuevo, el mismo de la ronda 1
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `specs/029-panel-y-telemetria/` y `specs/index.md`, en el commit revisado
+- Commit revisado: 79a930d9f783
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | Es el commit indicado y el árbol estaba limpio antes de escribir esta ronda |
+| `git diff f58b8cb HEAD` sobre los artefactos y lectura de `spec.md` y `plan.md` corregidos | Base del estado de cada hallazgo. La ronda 1 no se ha alterado |
+| Los 24 módulos `tests/test_*.py`, en procesos simultáneos con datos y raíz temporales | 690 pruebas correctas, una omitida. Incluye `tests/test_docs.py` |
+| `node --check web/app.js` | Correcto |
+| `python3 tests/vigencia.py` | SPEC-029 sin aprobación vigente, como corresponde antes de esta ronda |
+| Búsqueda de `shutil.which` y de las órdenes `opencode`, `node`, `claude` y `codex` en `core/` y `custodia` | El plan cubre los lectores que afectan al montaje y a la disponibilidad. `legacy.py` y `environment()` quedan sin cambios, como declara |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | El `PATH` del proceso no cambia. Fuera de él, Node solo sale de una versión de `~/.nvm` con el destino dentro de ella, y los agentes se montan como archivo o paquete. NFR-003 y AC-021 lo recogen |
+| R1-02 | Corregido | FR-007, el plan y AC-007 ignoran los `timings` del progreso y cierran Prefill con el primer fragmento útil o token generado |
+| R1-03 | Corregido | FR-009 y FR-013 aplican los mínimos a `/metrics` y apartan el tramo de las peticiones propias. AC-009 lo comprueba con y sin `/metrics` |
+| R1-04 | Corregido | Se retiran los cambios del `PATH` y de `environment()` |
+| R1-05 | Corregido | El plan y Compatibilidad conservan `live[].speed.streaming` con su significado |
+| R1-06 | Corregido | La ventana retrocede hasta 8 tokens y dos puntos, los mínimos son de la petición y AC-007 añade el caso lento |
+| R1-07 | Corregido | `refresh()` solo se aplaza en Configuración, el selector va en la cabecera y AC-005 y AC-016 exigen la vista actualizada |
+| R1-08 | Corregido | FR-015 fija el grupo de en curso y bloqueadas, el orden y el límite. AC-015 cubre planes con hitos y sin ellos |
+| R1-09 | Corregido | FR-001 y el plan exigen propietario propio o `root` y limitan la escritura de grupo |
+| R1-10 | Corregido | AC-005, AC-006, AC-008, AC-012, AC-013, AC-015 y AC-020 cubren las obligaciones citadas |
+| R1-11 | Corregido | FR-004 usa la puesta en cola del plan actual, con el campo `begun`, y AC-004 incluye el proyecto adoptado y el ampliado |
+| R1-12 | Corregido | Se retiran `~/.claude/local` y `~/.bun/bin` y se declaran fuera de alcance |
+| R1-13 | Corregido | Las cifras están en FR-006, FR-007, FR-013 y FR-014 |
+| R1-14 | Corregido | FR-003 y AC-003 incluyen **Documentar** |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `specs/029-panel-y-telemetria/spec.md` (FR-007, FR-012, FR-013), `plan.md` (§2, `Meter`) | SPEC-029-FR-012, FR-013, AC-013 | La definición de lectura viva exige una fase en curso y puntos, que una lectura de `/metrics` no tiene. No queda dicho si la de otra aplicación es viva, qué `fresh` y `age` lleva ni si entra en la gráfica: el plan añade «las lecturas vivas», que antes define como las de los flujos, mientras FR-013 pide las de cualquier fuente | En T002, tratar como viva la lectura del contador que supera los mínimos, con su antigüedad, e incluirla en la gráfica, que es la lectura que cumple AC-013 y FR-013. Registrarlo en `plan.md` y probarlo |
+| R2-02 | LOW | `specs/029-panel-y-telemetria/plan.md` (§1) | SPEC-029-FR-001 | No se dice si `trusted` se aplica también a lo que devuelve `shutil.which`. FR-001 lo redacta para cualquier ejecutable y el apartado Seguridad también | Fijarlo en T001 y probarlo. Si se excluye el `PATH`, acotar FR-001 |
+| R2-03 | LOW | `specs/029-panel-y-telemetria/spec.md` (Compatibilidad, AC-004) | SPEC-029-FR-004, NFR-004 | La regla para proyectos sin `begun` no tiene criterio, y «su último plan venga de una ampliación» no dice cómo se reconoce: `doc.kind` vale `feature` también en un proyecto nuevo sobre código existente. El error posible solo afecta a la etiqueta, hacia **Poner en cola** | Concretar la detección en T003 y probar un estado guardado por la versión anterior |
+| R2-04 | LOW | `specs/029-panel-y-telemetria/spec.md` (AC-021) | SPEC-029-NFR-003 | La orden de referencia, con un `PATH` que ya contenía `~/.local/bin` con `node`, monta hoy `~/.local`. El criterio solo se puede cumplir si «ningún montaje abarca» se refiere a la orden obtenida por la búsqueda ampliada | En T001, comprobar esa orden y que no tiene montajes que la de la búsqueda anterior no tuviera, salvo el ejecutable encontrado y la versión de `~/.nvm` |
+
+No quedan hallazgos CRITICAL ni HIGH. R2-01 a R2-04 no requieren cambiar requisitos ni criterios: se resuelven al implementar, con la interpretación indicada, y se comprueban en la revisión de cada tarea. Esa es la justificación para no pedir otra ronda. No se necesita ninguna autorización reservada al responsable según lo declarado en las aclaraciones.
+
+### Limitaciones
+
+- NInfer no está en marcha: su respuesta a los campos nuevos sigue como suposición declarada. No bloquea.
+- No se ha repetido la lectura del código de llama.cpp de la ronda 1 ni se ha ejecutado ningún servidor.
+- No hay recorrido en navegador: es una revisión de especificación.
+- No se ha ejecutado `./custodia test` como una sola orden, sino todos sus módulos en paralelo.
+
+- Veredicto: APPROVED
