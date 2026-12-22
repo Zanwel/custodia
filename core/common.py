@@ -357,30 +357,38 @@ def places(name, home):
 
 
 def private(path):
-    """Solo el usuario, su grupo principal o root pueden cambiar la ruta o cualquiera de sus carpetas."""
-    for item in (path, *path.parents):
-        info = item.stat()
-        if {item.lstat().st_uid, info.st_uid} - {0, os.getuid()}:
-            return False
+    """Recorre la ruta y sus enlaces: solo el usuario, su grupo principal o root pueden cambiar algún tramo."""
+    def allowed(info, sticky=False):
         # En una carpeta con el bit adhesivo, como /tmp, nadie puede sustituir lo que es de otro.
-        if item != path and info.st_mode & stat.S_ISVTX:
+        shared = info.st_mode & 0o002 or (info.st_mode & 0o020 and info.st_gid != os.getgid())
+        return info.st_uid in (0, os.getuid()) and (not shared or sticky and info.st_mode & stat.S_ISVTX)
+
+    here, rest, links = Path("/"), list(reversed(path.absolute().parts[1:])), 0
+    while rest:
+        name = rest.pop()
+        if name == "..":
+            here = here.parent
             continue
-        if info.st_mode & 0o002 or (info.st_mode & 0o020 and info.st_gid != os.getgid()):
+        # La carpeta que contiene el ejecutable, o un enlace hacia él, no admite la excepción.
+        item, info = here / name, (here / name).lstat()
+        if not allowed(here.stat(), sticky=bool(rest)):
             return False
-    return True
+        if stat.S_ISLNK(info.st_mode):
+            links += 1
+            target = Path(os.readlink(item))
+            if info.st_uid not in (0, os.getuid()) or links > 40:
+                return False
+            here = Path("/") if target.is_absolute() else here
+            rest += reversed([x for x in target.parts if x != "/"])
+        else:
+            here = item
+    return allowed(here.stat())
 
 
 def trusted(path):
-    """Comprueba el ejecutable y cada enlace que lleva hasta él."""
     try:
         real = path.resolve(strict=True)
-        if not real.is_file() or not os.access(real, os.X_OK) or not private(real):
-            return False
-        while path.is_symlink():
-            if not private(path):
-                return False
-            path = path.parent / os.readlink(path)
-        return private(path)
+        return real.is_file() and os.access(real, os.X_OK) and private(path)
     except (OSError, RuntimeError):
         return False
 

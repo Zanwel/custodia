@@ -20,7 +20,7 @@ Los agentes de nube (`agents.CLOUD`) no implementan tareas. El código del proye
 2. Para Claude Code, Codex y OpenCode, `~/.local/bin`, `~/.opencode/bin` y `~/.npm-global/bin`.
 3. Para los tres agentes y Node, las versiones de `~/.nvm`, de la más reciente a la más antigua.
 
-Fuera del `PATH` solo se acepta un ejecutable si él, los enlaces que llevan hasta él y todas sus carpetas pertenecen al usuario o a `root` y nadie más puede modificarlos. La escritura del grupo se admite solo para el grupo principal del usuario. El `PATH` del proceso no cambia y el resto de ejecutables se busca únicamente en él. No se buscan lanzadores como los de Volta, asdf, mise o Bun, porque apuntan a rutas que no existen en el aislamiento.
+Fuera del `PATH` solo se acepta un ejecutable si él, los enlaces que llevan hasta él y todas sus carpetas pertenecen al usuario o a `root` y nadie más puede modificarlos. La escritura del grupo se admite solo para el grupo principal del usuario. Una carpeta compartida con el bit adhesivo, como `/tmp`, solo se admite por encima de la que contiene el ejecutable o un enlace hacia él. El `PATH` del proceso no cambia y el resto de ejecutables se busca únicamente en él. No se buscan lanzadores como los de Volta, asdf, mise o Bun, porque apuntan a rutas que no existen en el aislamiento.
 
 El panel muestra **Disponible**, **Sin sesión iniciada** si falta la carpeta de sesión o **No instalado**. Una sesión caducada no se detecta hasta que el agente falla.
 

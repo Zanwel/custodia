@@ -98,6 +98,11 @@ class Search(Home):
             self.assertIsNotNone(self.found("claude"), item)
             with patch("core.common.os.getgid", return_value=os.getgid() + 1):
                 self.assertIsNone(self.found("claude"), item)
+            for shared in (0o1777, 0o1775):
+                # El bit adhesivo solo vale por encima de las carpetas que contienen el ejecutable o su enlace.
+                item.chmod(shared)
+                with patch("core.common.os.getgid", return_value=os.getgid() + 1):
+                    (self.assertIsNotNone if item in (self.home, self.home / ".local") else self.assertIsNone)(self.found("claude"), item)
             item.chmod(mode)
         with patch("core.common.os.getuid", return_value=os.getuid() + 1):
             self.assertIsNone(self.found("claude"))
@@ -126,6 +131,15 @@ class Search(Home):
         middle.symlink_to(path)
         link.unlink()
         link.symlink_to(middle)
+        self.assertIsNotNone(self.found("claude"))
+        middle.parent.chmod(0o777)
+        self.assertIsNone(self.found("claude"))
+        middle.parent.chmod(0o755)
+        # Una carpeta enlazada: también cuentan las que están por encima de su destino.
+        link.unlink()
+        link.parent.rmdir()
+        program(self.home / "abierta/bin/claude")
+        link.parent.symlink_to("../abierta/bin")
         self.assertIsNotNone(self.found("claude"))
         middle.parent.chmod(0o777)
         self.assertIsNone(self.found("claude"))
