@@ -8,7 +8,7 @@ T001 y T002 son independientes y no comparten archivos.
 
 ### [ ] T001 — Agrupar en una versión las especificaciones sin publicar
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-030-FR-001, SPEC-030-FR-002, SPEC-030-FR-003, SPEC-030-FR-004, SPEC-030-FR-005, SPEC-030-FR-006, SPEC-030-FR-007, SPEC-030-FR-010, SPEC-030-FR-011, SPEC-030-NFR-001
 - Criterios asociados: SPEC-030-AC-001, SPEC-030-AC-002, SPEC-030-AC-003, SPEC-030-AC-004, SPEC-030-AC-005, SPEC-030-AC-006, SPEC-030-AC-009, SPEC-030-AC-010, SPEC-030-AC-011
 - Dependencias: ninguna
@@ -22,7 +22,7 @@ T001 y T002 son independientes y no comparten archivos.
 
 ### [ ] T002 — Retirar las instrucciones históricas que se cargan como vigentes
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-030-FR-008, SPEC-030-FR-009, SPEC-030-NFR-001
 - Criterios asociados: SPEC-030-AC-007, SPEC-030-AC-008, SPEC-030-AC-009
 - Dependencias: ninguna
@@ -31,5 +31,5 @@ T001 y T002 son independientes y no comparten archivos.
 - Aceptación: `borradores/` no tiene `AGENTS.md` y el de SPEC-001 describe un registro.
 - Validación: `./custodia test`, `git diff -M --summary` contra el padre del commit y `git ls-files borradores`.
 - Evidencias: resultado de las órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: 2c37c10
 - QA: pendiente
