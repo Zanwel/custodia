@@ -101,3 +101,44 @@ Con las correcciones, AC-015 a AC-020 se cumplen.
 - Ninguna limitación bloquea la aceptación. Los dos hallazgos LOW no la afectan.
 
 - Veredicto: APPROVED
+
+## Ronda 3 · 2026-12-22
+
+- Especificación: SPEC-029
+- Alcance: T004
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code con contexto nuevo (el de las rondas anteriores)
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `tasks.md`, diff de `866ee30` a `a09d23f` (`web/app.js`, `tests/panel_overview.*`), junto con `dd315b0` y `1ed3bee`
+- Commit revisado: 03f396e4babd03b25ae2478d5063541b7c6bd0ca
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | `a09d23f`, que sobre `03f396e` solo registra la solicitud. Árbol limpio antes de escribir |
+| Módulos de `tests/` en procesos simultáneos | 719 pruebas, 1 omitida, sin fallos |
+| `node --check web/app.js` | Correcto |
+| Los tres recorridos del panel, a 320, 360, 390 y 1280 px en es y en | Las 24 combinaciones pasan |
+| `panel_overview` a 390 px en es, en una copia temporal con el `web/app.js` de `866ee30` | Falla con «auto» en lugar del nivel elegido: la prueba detecta la regresión |
+| Sonda de la ronda 2: otro modelo, nivel propio, cambio de estado y de tema | El nivel y sus opciones se conservan |
+| Diff de las rondas anteriores del informe | Sin líneas eliminadas |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado |
+| --- | --- |
+| R1-01 a R1-07 | Corregidos |
+| R2-01 | Corregido: `refill()` rehace las opciones del modelo antes de reponer el nivel, y al guardar `dirty` se retira antes de volver a componer la vista |
+| R2-02 | Corregido: percentil 25 por lado, y el recorrido pasa en las ocho combinaciones |
+
+### Hallazgos
+
+Sin hallazgos nuevos. AC-015 a AC-020 se cumplen.
+
+### Limitaciones
+
+- Solo se ha usado Chromium, sin lector de pantalla ni motor o agentes reales.
+- Ninguna limitación bloquea la aceptación.
+
+- Veredicto: APPROVED
