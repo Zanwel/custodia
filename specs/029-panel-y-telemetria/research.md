@@ -11,7 +11,8 @@
 | Alternativa | Ventajas | Inconvenientes |
 | --- | --- | --- |
 | Reescribir la unidad de systemd al actualizar | Corrige el `PATH` en origen | No cubre el arranque manual ni una instalación posterior de un agente, y toca un archivo que el usuario puede haber editado |
-| Ampliar el `PATH` del proceso con directorios conocidos | Funciona sin reinstalar y al pulsar **Comprobar** | Hay que mantener una lista |
+| Ampliar el `PATH` del proceso con directorios conocidos | Funciona sin reinstalar y al pulsar **Comprobar** | Cambia qué `node` se encuentra: uno en `~/.local/bin` haría montar todo `~/.local` en el aislamiento |
+| Buscar cada agente en una lista de directorios si no está en el `PATH` | Lo anterior sin tocar el resto de ejecutables | Hay que mantener una lista |
 | Contar fragmentos como tokens para estimar Decode | Da cifra con cualquier servidor | Falso con decodificación especulativa o fragmentos agrupados |
 | Usar los tiempos acumulados de cada fragmento | Medición del propio servidor | Requiere pedirlos y tolerar un rechazo |
 
@@ -19,7 +20,7 @@
 
 - **Detección.** La unidad instalada contiene `PATH=<opencode>:<node>:/usr/local/bin:/usr/bin:/bin`, generado por `environment()` en `custodia`. El instalador oficial de Claude Code deja un enlace en `~/.local/bin/claude`. `/api/state` devuelve `agents.claude: false` y `command -v claude` lo encuentra en la terminal.
 - **Contadores.** En `tools/server/server-context.cpp` de llama.cpp, `metrics_on_prediction` se llama desde `callback_on_reset`, al liberar la petición, y suma entonces todos los tokens generados. Los de entrada se vuelcan cuando el lote produce salida.
-- **Tiempos por fragmento.** Con `timings_per_token`, cada fragmento lleva `predicted_n`, `predicted_ms` y `predicted_per_second` acumulados desde el inicio. Con `return_progress`, los fragmentos durante la lectura llevan `prompt_progress` con `total`, `cache`, `processed` y `time_ms`, en un evento con el rol y `content` nulo. El ejemplo de su README muestra una entrada en caché con un token nuevo en 30,958 ms: 32 tok/s.
+- **Tiempos por fragmento.** Con `timings_per_token`, cada fragmento lleva `predicted_n`, `predicted_ms` y `predicted_per_second` acumulados desde el inicio. Con `return_progress`, los fragmentos durante la lectura llevan `prompt_progress` con `total`, `cache`, `processed` y `time_ms`, en un evento con el rol y `content` nulo. Si se piden las dos cosas, esos eventos llevan también `timings`, con `predicted_n` a 0. El ejemplo de su README muestra una entrada en caché con un token nuevo en 30,958 ms: 32 tok/s.
 - **Primer token.** `Stream.feed` toma como primer token cualquier fragmento que contenga `"content"`, incluido el del rol.
 - **Media.** `Activity.count` suma velocidades y el panel las divide entre el número de peticiones, así que una petición de un token pesa igual que una de 9000.
 
@@ -54,7 +55,7 @@ Capturas de las ocho vistas con cinco proyectos sintéticos, a 1440 y 390 px, en
 
 ## Decisión
 
-Ampliar el `PATH` del proceso, pedir tiempos y progreso con una repetición de respaldo, y calcular ventanas sobre los contadores acumulados del servidor.
+Buscar los agentes en directorios conocidos, pedir tiempos y progreso con una repetición de respaldo, y calcular ventanas sobre los contadores acumulados del servidor.
 
 ## Justificación
 

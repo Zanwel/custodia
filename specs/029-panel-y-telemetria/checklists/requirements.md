@@ -2,12 +2,12 @@
 
 ## Claridad
 
-- [x] CHK-001 Los umbrales están en cifras: 2 s de cómputo, 256 y 16 tokens, 40 tareas, 4,5:1 y 3:1.
+- [x] CHK-001 Los umbrales están en cifras: 2 s de cómputo, 8 tokens por ventana, 256 y 16 por petición, 40 tareas, 4,5:1 y 3:1.
 - [x] CHK-002 «Viva», «última medida» y «proyecto en pantalla» tienen una definición única en FR-005, FR-007 y FR-012.
 
 ## Consistencia
 
-- [x] CHK-003 FR-004 no contradice la pausa inicial: **Reanudar** exige una autorización anterior y las dos etiquetas ejecutan la misma acción.
+- [x] CHK-003 FR-004 no contradice la pausa inicial: **Reanudar** exige que el usuario haya puesto en cola ese plan y las dos etiquetas ejecutan la misma acción.
 - [x] CHK-004 FR-012 sustituye la caducidad de cinco segundos y Compatibilidad lo declara.
 
 ## Completitud
@@ -21,4 +21,4 @@
 
 ## Verificabilidad
 
-- [x] CHK-008 Cada criterio da una entrada y un valor o texto observable.
+- [x] CHK-008 Cada criterio da una entrada y un valor o texto observable, y cada obligación de un requisito compuesto aparece en alguno.

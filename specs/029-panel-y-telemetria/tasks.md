@@ -12,7 +12,7 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 - Requisitos: SPEC-029-FR-001, SPEC-029-FR-002, SPEC-029-FR-003, SPEC-029-NFR-003
 - Criterios asociados: SPEC-029-AC-001, SPEC-029-AC-002, SPEC-029-AC-003, SPEC-029-AC-021
 - Dependencias: ninguna
-- Archivos: `core/common.py`, `core/office.py`, `custodia`, `web/app.js`, `tests/test_tools.py`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `.github/workflows/suite.yml`, `docs/integrations/coding-agents.md`, `docs/operations/service-management.md`, `docs/reference/configuration.md`, `docs/reference/cli.md`, `docs/guides/troubleshooting.md`, `docs/development/testing.md`
+- Archivos: `core/common.py`, `core/agents.py`, `core/sandbox.py`, `web/app.js`, `tests/test_tools.py`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `.github/workflows/suite.yml`, `docs/integrations/coding-agents.md`, `docs/operations/service-management.md`, `docs/reference/configuration.md`, `docs/reference/cli.md`, `docs/guides/troubleshooting.md`, `docs/development/testing.md`
 - Implementación: [Detección](plan.md#1-detección).
 - Aceptación: con el `PATH` de la unidad antigua, Claude Code instalado en `~/.local/bin` aparece disponible.
 - Validación: `./custodia test`, `node --check web/app.js` y `PYTHONPATH=. python3 tests/panel_overview.py` con Playwright en `NODE_PATH`.
@@ -40,8 +40,8 @@ T001 → T002 → T003 → T004. T003 usa la telemetría de T002, y T004 rehace 
 - Requisitos: SPEC-029-FR-004, SPEC-029-FR-005, SPEC-029-FR-006, SPEC-029-FR-010, SPEC-029-FR-012, SPEC-029-FR-013, SPEC-029-FR-014, SPEC-029-NFR-001
 - Criterios asociados: SPEC-029-AC-004, SPEC-029-AC-005, SPEC-029-AC-006, SPEC-029-AC-010, SPEC-029-AC-012, SPEC-029-AC-013, SPEC-029-AC-014, SPEC-029-AC-020
 - Dependencias: T002
-- Archivos: `web/app.js`, `web/style.css`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `tests/panel_reasoning.cjs`, `tests/panel_creation.cjs`, `docs/architecture/telemetry.md`, `docs/architecture/frontend.md`, ambos README
-- Implementación: `mainAction`, `onScreen`, `alerts` y los medidores de [Panel](plan.md#3-panel).
+- Archivos: `core/office.py`, `web/app.js`, `web/style.css`, `tests/test_core.py`, `tests/test_extend.py`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `tests/panel_reasoning.cjs`, `tests/panel_creation.cjs`, `docs/architecture/telemetry.md`, `docs/architecture/frontend.md`, `docs/architecture/state-and-persistence.md`, ambos README
+- Implementación: `begun`, `mainAction`, `onScreen`, `alerts` y los medidores de [Panel](plan.md#3-panel).
 - Aceptación: pausar y reanudar desde Resumen, con el proyecto fijo en pantalla.
 - Validación: `./custodia test`, `node --check web/app.js` y los tres recorridos `tests/panel_*.py` con Playwright en `NODE_PATH`.
 - Evidencias: resultados en el mensaje del commit.
