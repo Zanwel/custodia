@@ -86,3 +86,45 @@ No hay hallazgos CRITICAL, MEDIUM ni LOW nuevos. R2-01 impide aprobar: AC-012 ex
 - Ruff no está disponible en este entorno, así que no se comprobó la cifra del mensaje del commit. No bloquea.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-22
+
+- Especificación: SPEC-028
+- Alcance: T002
+- Fecha: 2026-12-22
+- Revisor: Claude Code, subagente con contexto nuevo (el mismo de las rondas 1 y 2)
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: specs/028-creacion-guiada/ (spec, plan, data-model, tasks), core/authoring.py, core/office.py y tests/test_extend.py. La ronda cubre los commits 8241e3147c6b, cc7b37a9ff91 y 39393af15950
+- Commit revisado: 39393af15950
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | HEAD es 42e6395, que sobre 39393af solo cambia tasks.md. Árbol limpio antes de esta ronda |
+| Todos los módulos de `tests/` en procesos simultáneos, con datos temporales | 24 módulos correctos: 687 pruebas, 1 omitida y 0 fallos |
+| `git show 39393af` | Cambios limitados a `kept`, a `tests/test_extend.py` y al estado en `tasks.md` |
+| Mutación sobre una copia: sin la comprobación nueva | La detectan las pruebas de `create` y de `extend` de vigilancia |
+| Sonda de la ronda 2: el agente borra la marca, con `create` y con `extend` de vigilancia | La documentación se rechaza, nombra T001 y no se importa nada |
+| Lectura de `kept` para una tarea marcada que se elimina o cambia en una carpeta adoptada | La rechaza la comparación de `base.done`, que en ese caso coincide con las marcadas |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | Comprobado en la ronda 2. Sigue cubierto por la prueba de vigilancia |
+| R1-02 | Corregido | Comprobado en la ronda 2 |
+| R1-03 | Corregido | Comprobado en la ronda 2 |
+| R2-01 | Corregido | `kept` exige `"done": true` en las tareas de `base.marked` al adoptar. La sonda, las pruebas y la mutación lo confirman |
+
+### Hallazgos
+
+No hay hallazgos nuevos. Los criterios del alcance se cumplen en lo que corresponde a `core/`.
+
+### Limitaciones
+
+- La parte de panel de AC-016, AC-017 y AC-018 corresponde a T003. No bloquea.
+- No se usaron agentes reales ni inferencia. No bloquea.
+- Ruff no está disponible en este entorno. No bloquea.
+
+- Veredicto: APPROVED

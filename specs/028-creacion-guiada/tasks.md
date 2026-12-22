@@ -20,9 +20,9 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Commit: 577e4d8, 457ca39
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Ampliaciones, repaso, cancelación e hitos
+### [x] T002 — Ampliaciones, repaso, cancelación e hitos
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-028-FR-002, SPEC-028-FR-003, SPEC-028-FR-004, SPEC-028-FR-005, SPEC-028-FR-006, SPEC-028-FR-007, SPEC-028-FR-014, SPEC-028-FR-016, SPEC-028-FR-017, SPEC-028-FR-018, SPEC-028-FR-020, SPEC-028-FR-021, SPEC-028-NFR-002, SPEC-028-NFR-005
 - Criterios asociados: SPEC-028-AC-002, SPEC-028-AC-003, SPEC-028-AC-004, SPEC-028-AC-005, SPEC-028-AC-006, SPEC-028-AC-007, SPEC-028-AC-014, SPEC-028-AC-016, SPEC-028-AC-017, SPEC-028-AC-018, SPEC-028-AC-021, SPEC-028-AC-024, SPEC-028-AC-026, SPEC-028-AC-027
 - Dependencias: T001
@@ -32,11 +32,11 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Validación: `./custodia test`.
 - Evidencias: resultado en el mensaje del commit.
 - Commit: 8241e31, cc7b37a, 39393af
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
 ### [ ] T003 — Asistente de alta y ficha del proyecto
 
-- Estado: PENDING
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-028-FR-001, SPEC-028-FR-016, SPEC-028-FR-017, SPEC-028-FR-018, SPEC-028-FR-019, SPEC-028-FR-020, SPEC-028-NFR-003, SPEC-028-NFR-004
 - Criterios asociados: SPEC-028-AC-001, SPEC-028-AC-016, SPEC-028-AC-017, SPEC-028-AC-018, SPEC-028-AC-019, SPEC-028-AC-022, SPEC-028-AC-023, SPEC-028-AC-026
 - Dependencias: T002
