@@ -34,3 +34,32 @@ Ninguno.
 - No se probaron vLLM, LM Studio ni OpenCode reales con un modelo de varias barras. Se comprobó la configuración que genera Custodia. No bloquea la aceptación.
 
 - Veredicto: APPROVED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-031
+- Alcance: T003 (validaciones), commit 8a7701f. Se repite porque fb25d37 cambia `tests/test_general_audit.py`
+- Fecha: 2026-12-22
+- Revisor: el mismo subagente de Claude Code de la ronda 1, que no ha participado en las correcciones
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: `core/spec.py`, `core/common.py`, `tests/test_general_audit.py`, `docs/reference/` y el diff desde 839f60b9ebd7
+- Commit revisado: 3878191c740b
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD en el commit revisado y árbol limpio |
+| `./custodia test` | 736 pruebas, `OK` |
+| Diff desde 8a7701f de `core/spec.py`, `core/common.py` y `docs/reference/` | Sin cambios |
+| Diff de `tests/test_general_audit.py` desde la ronda 1 | Solo añade tres pruebas de T002. Las de títulos y modelos no cambian y pasan |
+
+### Hallazgos
+
+La ronda 1 no dejó hallazgos y no hay nuevos.
+
+### Limitaciones
+
+- Las de la ronda 1. No bloquean la aceptación.
+
+- Veredicto: APPROVED

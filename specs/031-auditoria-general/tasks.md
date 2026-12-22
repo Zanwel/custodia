@@ -6,9 +6,9 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 
 ## Implementación
 
-### [ ] T001 — Mostrar todas las tareas y ajustar las acciones y cifras del panel
+### [x] T001 — Mostrar todas las tareas y ajustar las acciones y cifras del panel
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-031-FR-001, SPEC-031-FR-002, SPEC-031-FR-003, SPEC-031-FR-004, SPEC-031-NFR-001, SPEC-031-NFR-002
 - Criterios asociados: SPEC-031-AC-001, SPEC-031-AC-002, SPEC-031-AC-003, SPEC-031-AC-004, SPEC-031-AC-010
 - Dependencias: ninguna
@@ -18,11 +18,11 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 - Validación: `./custodia test`, `node --check web/app.js` y los tres recorridos del panel.
 - Evidencias: resultados en el mensaje del commit.
 - Commit: 5b00f91, 9dd13d2
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Corregir el reintento, el escalado retirado y la pausa de los demás proyectos
+### [x] T002 — Corregir el reintento, el escalado retirado y la pausa de los demás proyectos
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-031-FR-005, SPEC-031-FR-007, SPEC-031-FR-008, SPEC-031-NFR-001
 - Criterios asociados: SPEC-031-AC-005, SPEC-031-AC-007, SPEC-031-AC-008, SPEC-031-AC-010
 - Dependencias: ninguna
@@ -32,11 +32,11 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
 - Commit: 9a55842, fb25d37
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Validar los títulos de los hitos y admitir modelos con varias barras
+### [x] T003 — Validar los títulos de los hitos y admitir modelos con varias barras
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-031-FR-006, SPEC-031-FR-009, SPEC-031-NFR-001
 - Criterios asociados: SPEC-031-AC-006, SPEC-031-AC-009, SPEC-031-AC-010
 - Dependencias: T002
@@ -46,4 +46,4 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
 - Commit: 8a7701f
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)

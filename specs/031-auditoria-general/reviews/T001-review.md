@@ -40,3 +40,39 @@
 - Las variantes con un cambio revertido se ejecutaron solo en inglés a 1280 px. No bloquea la aceptación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-031
+- Alcance: T001 (panel), commits 5b00f91 y 9dd13d2, y los hallazgos de la ronda 1
+- Fecha: 2026-12-22
+- Revisor: el mismo subagente de Claude Code de la ronda 1, que no ha participado en las correcciones
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: `web/app.js`, `tests/panel_overview.cjs` y el diff desde 839f60b9ebd7
+- Commit revisado: 3878191c740b
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD en el commit revisado y árbol limpio |
+| `./custodia test` | 736 pruebas, `OK` |
+| `node --check web/app.js` | Correcto |
+| `panel_overview`, `panel_creation` y `panel_reasoning` en Chromium, en español e inglés a 320, 360, 390 y 1280 px | Pasan las 24 combinaciones |
+| `panel_overview` con cuatro variantes de `web/app.js`, en inglés a 1280 px | Las detecta todas: la expresión anterior del contador, un contador que solo omite la documentación, otro que solo suma los externos y los desplegables cerrados |
+| Diff de `web/app.js` desde la ronda 1 | Solo cambia un comentario, así que siguen valiendo las sondas de AC-001 a AC-004 de la ronda 1 |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado |
+| --- | --- |
+| R1-01 | Corregido. Cada caso se comprueba por separado, con el contador y con el número de proyectos de la vista. El recorrido falla con la expresión anterior |
+| R1-02 | Corregido. El comentario describe los desplegables sin decir que están plegados |
+
+No hay hallazgos nuevos.
+
+### Limitaciones
+
+- Datos sintéticos y Chromium, como en la ronda 1. No bloquea la aceptación.
+
+- Veredicto: APPROVED

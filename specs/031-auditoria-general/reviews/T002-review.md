@@ -41,3 +41,41 @@
 - Las variantes se contrastaron con `tests/test_general_audit.py`, no con la suite completa.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-031
+- Alcance: T002 (cola), commits 9a55842 y fb25d37, y los hallazgos de la ronda 1
+- Fecha: 2026-12-22
+- Revisor: el mismo subagente de Claude Code de la ronda 1, que no ha participado en las correcciones
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: `core/office.py`, `tests/test_general_audit.py`, `docs/architecture/scheduling-and-concurrency.md`, los cambios de `plan.md` y `tasks.md` y el diff desde 839f60b9ebd7
+- Commit revisado: 3878191c740b
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD en el commit revisado y árbol limpio |
+| `./custodia test` | 736 pruebas, `OK` |
+| Sonda propia con la carpeta sustituida por un enlace y con la carpeta sin permisos | En los dos casos **Reintentar** devuelve el proyecto a la cola. Con la carpeta enlazada, la suite comprueba que el turno siguiente lo bloquea otra vez |
+| `tests/test_general_audit.py` con tres variantes de `core/office.py`, cada una con una condición revertida | Las detecta todas: adoptar solo con el proyecto bloqueado, repetir la pausa ya pedida y no tratar la ruta no válida |
+| Resto de las sondas de la ronda 1 | Mismos resultados |
+| AC-010: diff de la rama desde 2382c2d | No cambian `core/sandbox.py`, `core/net.py`, `core/bridge.py` ni `core/agents.py` |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado |
+| --- | --- |
+| R1-01 | Corregido. El documento dice que se pausan tanto los que esperan como los que están en ejecución, y figura en `plan.md` y en `Archivos` de T002 |
+| R1-02 | Corregido. Si la ruta no es válida, `adopt_head` no hace nada y el turno siguiente bloquea el proyecto con su motivo. No se oculta el error |
+| R1-03 | Corregido. Hay una prueba para cada condición, y cada una falla al retirarla |
+
+No hay hallazgos nuevos.
+
+### Limitaciones
+
+- Los agentes son simulados, como en la ronda 1. No bloquea la aceptación.
+- `tests/vigencia.py` señala los cambios de `plan.md` y `tasks.md` como candidatos para la revisión de especificación. Solo añaden un documento a las listas de archivos y no cambian requisitos, criterios ni diseño. El coordinador debe dejar constancia de esa valoración.
+
+- Veredicto: APPROVED
