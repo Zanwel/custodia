@@ -422,6 +422,7 @@ async function check(browser) {
 
   async function settingsPage() {
     await simulate('agent', { name: 'codex', installed: false, session: false });
+    await simulate('models', { levels: ['medium'] });
     await go('gear');
     const names = await locate('.checks dt > span').allInnerTexts();
     assert.equal(new Set(names).size, names.length);
@@ -438,18 +439,30 @@ async function check(browser) {
     // Mientras hay cambios, un refresco no toca el formulario. Descartar los retira.
     await page.evaluate(() => { document.activeElement.blur(); return refresh(); });
     assert.equal(await locate('#settings [name=after_block]').inputValue(), 'stop');
-    // Tampoco se pierden al cambiar el tema o el idioma.
+    // Tampoco se pierden al cambiar el tema o el idioma, ni el nivel propio de otro modelo.
+    await locate('[data-do=usemodel]').click();
+    await locate('#settings [name=reasoning_effort]').selectOption('medium');
     await simulate('engine', { ok: false });
     await page.evaluate(() => refresh());
     for (const [button, times] of [['theme', 3], ['lang', 2]]) for (let i = 0; i < times; i += 1) {
       await page.evaluate((x) => document.querySelector(`[data-do=${x}]`).click(), button);
       assert.equal(await locate('#settings [name=after_block]').inputValue(), 'stop');
+      assert.equal(await locate('#settings [name=model]').inputValue(), 'local/otro');
+      assert.equal(await locate('#settings [name=reasoning_effort]').inputValue(), 'medium');
       assert.ok(await locate('#unsaved').isVisible());
     }
     await simulate('engine', { ok: true });
     await locate('[data-do=undo]').click();
     assert.equal(await locate('#settings [name=after_block]').inputValue(), 'next');
     assert.ok(await locate('#unsaved').isHidden());
+    // Al guardar se ve lo que ha aceptado el servidor.
+    const endpoint = await locate('#settings [name=endpoint]').inputValue();
+    await locate('#settings [name=endpoint]').fill(endpoint + '/');
+    await locate('#settings button.primary').click();
+    await locate('#unsaved').waitFor({ state: 'hidden' });
+    await page.waitForFunction((x) => document.querySelector('#settings [name=endpoint]').value === x, endpoint, { timeout: 600 });
+    await simulate('models', { levels: null });
+    await simulate('engine', { ok: true });
     if (width > 745) for (const [a, b] of await locate('.formrow').evaluateAll((all) => all.map((x) => [...x.querySelectorAll('input,select')].map((y) => Math.round(y.getBoundingClientRect().top))))) assert.equal(a, b);
     await fits();
   }
@@ -601,7 +614,7 @@ function survey(root) {
       const at = ((i % 6) + 0.5) / 6;
       return [[r.left + r.width * at, r.top - out], [r.left + r.width * at, r.bottom + out], [r.left - out, r.top + r.height * at], [r.right + out, r.top + r.height * at]][Math.floor(i / 6)].map(Math.round);
     });
-    for (let i = 0; i < 24; i += 6) rings.push({ about: 'foco de ' + name.trim().slice(0, 40), need: 3, rank: 0.5, color: parse(style.outlineColor), points: points.slice(i, i + 6) });
+    for (let i = 0; i < 24; i += 6) rings.push({ about: 'foco de ' + name.trim().slice(0, 40), need: 3, rank: 0.25, color: parse(style.outlineColor), points: points.slice(i, i + 6) });
   }
   document.activeElement.blur();
   return { texts, rings, problems };

@@ -69,6 +69,10 @@ class Stage(Office):
             for i, x in enumerate(p["tasks"][:200]):
                 x["milestone"] = "M1" if i < 120 else "M2"
 
+    def set_models(self, levels):
+        self.conf["reasoning_levels"] = ["low"] if levels else []
+        self.models = [dict(model="local/otro", endpoint=self.conf["endpoint"], reasoning_levels=levels, source="Demo")] if levels else []
+
     def set_measures(self, name, inference):
         self.item(self.set_project(name, tasks=["pending"], sessions=3))["stats"].update(
             active_ms=9_400_000, tokens_in=8_400_000, tokens_out=512_000, inference=inference)

@@ -1873,12 +1873,16 @@ document.addEventListener('keydown', (e) => {
 // Los cambios sin guardar sobreviven al cambio de tema o de idioma y a la detección de modelos.
 const fields = () => $$('#settings :is(input:not([type=hidden]), select)');
 function refill(draft) {
-  fields().forEach((el, i) => {
+  const form = $('#settings');
+  const put = () => fields().forEach((el, i) => {
     if (el.type === 'checkbox') el.checked = draft[i].checked;
     else if (el.type !== 'select-one' || [...el.options].some((o) => o.value === draft[i].value)) el.value = draft[i].value;
   });
-  const form = $('#settings');
+  put();
   form.querySelector('.engine-fields').disabled = form.querySelector('[name=auto][type=checkbox]').checked;
+  // Los niveles de razonamiento dependen del modelo: se rehacen antes de recuperar el elegido.
+  syncReasoning(form);
+  put();
   syncReasoning(form, false);
   touched();
 }
@@ -1956,8 +1960,9 @@ document.addEventListener('submit', async (e) => {
     if (f.id === 'settings') {
       data.reasoning_policy = data.reasoning_effort === 'adaptive' ? 'adaptive' : 'configured';
       if (data.reasoning_policy === 'adaptive') data.reasoning_effort = S.config.reasoning_effort || 'auto';
-      await action({ ...data, action: 'configure' });
+      await request('action', { ...data, action: 'configure' });
       touched(false);
+      await refresh(true);
       toast(S.projects.some((p) => p.live?.lane === 'local') ? 'Se aplicará en el siguiente intento.' : 'Configuración guardada');
       setTimeout(() => refresh(true), 850);
       return;
