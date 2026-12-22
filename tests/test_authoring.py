@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -164,6 +165,11 @@ class Prompt(Case):
         self.assertIn(authoring.ORDER, short)
         self.assertEqual((self.work / authoring.ORDER).read_text(), text)
         self.assertEqual(git(self.work, "status", "--porcelain"), "")
+        (self.work / authoring.ORDER).unlink()
+        os.mkfifo(self.work / authoring.ORDER)
+        authoring.deliver(self.work, text + "\ud800")
+        self.assertEqual((self.work / authoring.ORDER).read_text(), text + "?")
+        self.assertEqual(authoring.deliver(self.work, "a\ud800"), "a?")
 
 
 class Gaps(Case):
@@ -212,11 +218,15 @@ class Gaps(Case):
 
     def test_open_decisions(self):
         for phrase in ("El color queda por decidir.", "Usa una caché o similar.", "Elige el nombre a tu criterio.", "Valor: TBD.",
-                       "Añade un índice si lo consideras necesario.", "El implementador decide el orden.", "Colores según convenga."):
+                       "Añade un índice si lo consideras necesario.", "El implementador decide el orden.", "Colores según convenga.",
+                       "El orden se decidirá más adelante.", "La paleta se elegirá.", "Tamaño: a determinar"):
             with self.subTest(phrase):
                 write_tasks(self.work, dict(T001=section("T001", "Base", Objetivo="Crear la pieza.\n" + phrase), T002=section("T002", "Vista")))
                 self.expect("spec/tasks.md:7", "decisión abierta")
-        for phrase in ("Muestra «por decidir» en la lista.", "Devuelve `TBD`.", '```\n# por decidir\n```', "La lista de TODO se ordena."):
+        for phrase in ("Muestra «por decidir» en la lista.", "Devuelve `TBD`.", '```\n# por decidir\n```', "La lista de TODO se ordena.",
+                       "La palabra se elegirá al azar de la lista.", "El ganador se determinará por la puntuación mayor.",
+                       "El botón ayuda a determinar el ganador.", "Borra lo que creas durante la prueba.",
+                       "Acepta un nombre igual o similar.", "```npm test``` ejecuta las pruebas."):
             with self.subTest(phrase):
                 write_tasks(self.work, dict(T001=section("T001", "Base", Objetivo="Crear.\n" + phrase), T002=section("T002", "Vista")))
                 self.assertEqual(self.problems(), [])
@@ -225,6 +235,15 @@ class Gaps(Case):
         for text in ("# Visión" + FILLER, "# Visión" + FILLER + "\n## Supuestos\n\n## Otra\nTexto."):
             (self.work / "spec/overview.md").write_text(text)
             self.expect("## Supuestos")
+
+    def test_inline_code_and_open_fences_hide_nothing(self):
+        for line in ("```npm test``` ejecuta las pruebas.", "```bash", "~~~", "````\ntexto\n```"):
+            with self.subTest(line):
+                write_tasks(self.work, dict(T001=section("T001", "Base", Pruebas=line), T002=section("T002", "Vista")))
+                self.assertEqual(self.problems(), [])
+                text = spec.context(self.work, dict(id="T002", refs=[]))
+                self.assertIn("#### Fuera de la tarea", text)
+                self.assertNotIn("### T001", text)
 
     def test_invalid_contract_comes_first(self):
         self.m["tasks"][0]["requirements"] = ["RF-999"]
@@ -289,8 +308,12 @@ class PreviousPlan(Case):
         self.assertEqual(self.problems(), [])
 
     def test_assumptions_must_be_new(self):
-        self.doc["base"]["assumptions"] = authoring.assumptions(self.work)
+        path = self.work / "spec/overview.md"
+        path.write_text(path.read_text() + "- Dato previo.\n" * 500)
+        self.doc["base"]["assumptions"] = authoring.digest(authoring.assumptions(self.work))
         self.assertEqual(len(self.problems()), 1)
+        path.write_text(path.read_text() + "- Dato nuevo.\n")
+        self.assertEqual(self.problems(), [])
 
     def test_replacement(self):
         path = self.work / "spec/requirements.md"
@@ -310,9 +333,15 @@ class PreviousPlan(Case):
         self.assertTrue(any("RF-044" in e for e in self.problems()))
 
     def test_reserved_ids(self):
-        self.doc.update(base=None, plan=[dict(id="T001", title="Vieja", status="done", accept="a"),
+        self.doc.update(plan=[dict(id="T001", title="Vieja", status="done", accept="a"),
                                          dict(id="T002", title="Otra", status="pending", accept="Suma dos números")])
-        self.assertTrue(any("T001 pertenece al plan anterior" in e for e in self.problems()))
+        found = self.problems()
+        self.assertTrue(any("T001 pertenece al plan anterior" in e for e in found))
+        self.assertFalse(any("no puede desaparecer" in e or "ya está completada" in e for e in found))
+        # Lo que no figura en el plan manual es nuevo aunque lo nombrara el manifiesto anterior.
+        self.doc["plan"].pop()
+        self.assertTrue(any(e.startswith("T002: faltan") for e in self.problems()))
+        self.doc["plan"].append(dict(id="T002", title="Otra", status="pending", accept="Suma dos números"))
         text = self.prompt()
         for expected in ("T001 · completada", "T002 · pendiente · Otra. Criterio: Suma dos números", "Empieza las tareas en T003"):
             self.assertIn(expected, text)

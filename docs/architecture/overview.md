@@ -9,7 +9,8 @@ El supervisor usa la biblioteca estándar de Python y ejecuta procesos externos 
 | `core/httpd.py` | Panel en loopback. Rutas permitidas, token por proceso, validación de origen y host |
 | `core/office.py` | Proyectos, cola, carriles de trabajo, ciclo de tareas, recuperación y checkpoints |
 | `core/reasoning.py` | Selección de esfuerzo por intento, detección de generación prolongada y cobertura de las mediciones |
-| `core/spec.py` | Contrato SDD: validación, importación, contexto por tarea y encargo de documentación |
+| `core/spec.py` | Contrato SDD: validación, importación y contexto por tarea |
+| `core/authoring.py` | Documentación generada: encargo del agente, mapa del repositorio y comprobación de huecos de decisión |
 | `core/agents.py` | Claude Code y Codex: órdenes, análisis de eventos y límites de uso |
 | `core/sandbox.py`, `core/bridge.py` | Bubblewrap, pasarela de inferencia, vigilante de sesión y pantalla virtual |
 | `core/net.py` | Proxy hacia destinos públicos y pasarela de Context7 |

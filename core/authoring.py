@@ -5,6 +5,7 @@ solo se aplican a la documentación que genera Custodia: buscan los huecos que o
 modelo local a decidir por su cuenta.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -53,16 +54,18 @@ FIRST = re.compile(r"^(AGENTS|CLAUDE|README[^/]*|CONTRIBUTING[^/]*)\.md$", re.I)
 
 # Fórmulas que trasladan una decisión al implementador. Se buscan fuera del código y de las citas.
 OPEN = re.compile(
-    r"\bTBD\b|\bFIXME\b|\?\?\?"
-    r"|\bpor (?:decidir|determinar|definir|concretar)\b|\ba (?:definir|determinar|concretar)\b"
+    r"\bTBD\b|\bFIXME\b"
+    r"|\bpor (?:decidir|determinar|definir|concretar)\b"
+    r"|(?:\b(?:queda|quedan|está|están)|:)\s+a (?:definir|determinar|concretar|decidir)\b"
     r"|\bpendientes? de (?:decidir|definir|determinar|concretar|decisión)\b"
-    r"|\bse (?:decidirá|definirá|determinará|concretará|elegirá)\b"
+    r"|\bse (?:decidirá|definirá|determinará|concretará|elegirá)n?"
+    r"(?=\s*[.;]?\s*$|\s+(?:más adelante|después|luego|durante (?:el desarrollo|la implementación)|en la implementación|al implementar))"
     r"|\bsegún (?:convenga|se prefiera|prefieras|veas|consideres)\b|\bcomo (?:prefieras|convenga)\b"
     r"|\bsi (?:lo )?(?:consideras|crees|ves) (?:necesario|oportuno|conveniente)\b"
-    r"|\ba (?:tu )?(?:criterio|elección|discreción) del? (?:implementador|desarrollador|agente|modelo)\b|\ba tu (?:criterio|elección)\b"
-    r"|\bel (?:implementador|desarrollador|modelo local) (?:decide|decidirá|elige|elegirá|puede (?:decidir|elegir))\b"
-    r"|\blo que (?:consideres|prefieras|creas)\b|\bo (?:algo )?similar(?:es)?\b|\bo equivalentes?\b"
-    r"|\bto be (?:decided|defined|determined)\b|\bas (?:needed|appropriate)\b|\bor similar\b",
+    r"|\ba (?:criterio|elección|discreción) del (?:implementador|desarrollador|modelo local)\b|\ba tu (?:criterio|elección)\b"
+    r"|\bel (?:implementador|modelo local) (?:decide|decidirá|elige|elegirá|puede (?:decidir|elegir))\b"
+    r"|\blo que (?:consideres|prefieras)\b|(?<!igual )\bo (?:algo )?similar(?:es)?\b|\bo equivalentes?\b"
+    r"|\bto be (?:decided|defined|determined)\b|(?<!same )\bor similar\b",
     re.I,
 )
 QUOTED = re.compile(r"`[^`]*`|«[^»]*»|“[^”]*”|\"[^\"]*\"")
@@ -108,12 +111,16 @@ Leer la entrada del usuario, admitir decimales y mostrar horas."""
 
 def plain(value, limit=200):
     """Dato del repositorio en una sola línea: no puede abrir apartados ni bloques en el encargo."""
-    return re.sub(r"[\x00-\x1f\x7f-\x9f\u2028\u2029`]", "?", str(value))[:limit]
+    return re.sub(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff`]", "?", str(value))[:limit]
 
 
 def entries(work, *args):
     """Registros de una orden de Git con -z, sin recortar: el primer carácter puede ser un espacio significativo."""
     return [x for x in git(work, *args, raw=True).decode(errors="replace").split("\0") if x]
+
+
+def digest(text):
+    return hashlib.sha256(text.encode(errors="replace")).hexdigest()
 
 
 def listing(work):
@@ -204,7 +211,7 @@ def baseline(work, tasks=None):
         done={tid: marks[tid] for tid, state in status.items() if state == "done"},
         marked=[t["id"] for t in m["tasks"] if t.get("done") is True],
         tasks=[dict(id=t["id"], title=t["title"].strip()[:200], status=status[t["id"]]) for t in m["tasks"]],
-        assumptions=assumptions(work),
+        assumptions=digest(assumptions(work)),
     )
 
 
@@ -266,10 +273,11 @@ def parts(section):
     return out
 
 
-def assumptions(work, limit=4000):
+def assumptions(work):
+    """Sección «## Supuestos» completa. Quien la muestre decide cuánto recorta."""
     text = spec.safe_read(work / spec.DOCS["overview"]) or ""
     found = re.search(r"^##\s+Supuestos\s*$(.*?)(?=^#{1,2}\s|\Z)", text, re.M | re.S | re.I)
-    return found[1].strip()[:limit] if found else ""
+    return found[1].strip() if found else ""
 
 
 def superseded(work, m):
@@ -337,7 +345,7 @@ def gaps(work, m, base, window):
     if len(done + "\nRequisitos obligatorios: " + musts) > ACCEPT_LIMIT:
         errors.append(f"done.definition: con la lista de requisitos supera {ACCEPT_LIMIT} caracteres. Resúmela.")
     found = assumptions(work)
-    if base and found and found == base.get("assumptions"):
+    if base and found and digest(found) == base.get("assumptions"):
         errors.append(f"{spec.DOCS['overview']}: añade a «## Supuestos» las decisiones de esta ampliación, o di que no hay ninguna.")
     if not found:
         errors.append(f"{spec.DOCS['overview']}: falta la sección «## Supuestos» con las decisiones que has tomado por el usuario.")
@@ -351,10 +359,9 @@ def gaps(work, m, base, window):
     return errors
 
 
-def kept(work, m, doc):
+def kept(work, m, doc, base):
     """Las tareas completadas del plan previo siguen iguales y nadie da trabajo por hecho."""
     errors = []
-    base = doc.get("base")
     reserved = {t["id"] for t in doc.get("plan") or []}
     for t in m["tasks"]:
         if t["id"] in reserved:
@@ -381,8 +388,9 @@ def problems(work, doc, conf):
             "crear este archivo. Bórralo." if new else
             "cambiar este archivo. Devuélvelo a su contenido original con git show HEAD:RUTA."))
     if valid:
-        base = doc.get("base")
-        errors += kept(work, m, doc) + replacements(work, m, base) + gaps(work, m, base, conf["window"])
+        # Un plan manual se sustituye entero: un manifiesto anterior del repositorio no obliga a nada.
+        base = None if doc.get("plan") else doc.get("base")
+        errors += kept(work, m, doc, base) + replacements(work, m, base) + gaps(work, m, base, conf["window"])
     return errors, warnings, m
 
 
@@ -637,12 +645,16 @@ Conserva las reglas y el formato del encargo. Termina con un resumen breve de lo
 
 def deliver(work, prompt):
     """Encargo que cabe en un argumento. Si es mayor, lo deja en un archivo fuera de Git."""
-    if len(prompt.encode()) < PROMPT_LIMIT:
-        return prompt
+    data = prompt.encode(errors="replace")
+    if len(data) < PROMPT_LIMIT:
+        return data.decode()
     path = work / ORDER
-    if path.parent.is_symlink() or path.is_symlink():
+    if path.parent.is_symlink():
         raise Fault("La carpeta .custodia del proyecto no puede ser un enlace.")
     path.parent.mkdir(exist_ok=True)
-    path.write_text(prompt)
+    # Se crea siempre de nuevo: ni un enlace ni un FIFO anteriores reciben el contenido.
+    path.unlink(missing_ok=True)
+    with path.open("xb") as f:
+        f.write(data)
     return (f"Tu encargo está en /work/{ORDER} porque es muy largo. Léelo entero, por partes, antes de hacer nada, y síguelo "
             "como si estuviera escrito aquí. No lo modifiques ni lo cites en la documentación.")

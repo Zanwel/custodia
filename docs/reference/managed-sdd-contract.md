@@ -18,7 +18,7 @@ Los archivos se guardan en la raíz del proyecto gestionado. El Markdown explica
 | `spec/design.md` | Opcional para el validador. Describe la interfaz y los recursos visuales cuando corresponda |
 | `assets/` | Recursos del proyecto, si los hay |
 
-Usa un encabezado por identificador. Al abrir una sesión de implementación, Custodia incluye en el encargo la sección de la tarea y las secciones que esta cita, hasta 9.000 caracteres en total. El agente puede abrir los documentos completos en el proyecto.
+Usa un encabezado por identificador. Al abrir una sesión de implementación, Custodia incluye en el encargo la sección de la tarea y las secciones que esta cita, hasta un límite total que depende de la ventana del modelo: dos quintas partes de sus tokens, entre 9.000 y 32.000 caracteres. El agente puede abrir los documentos completos en el proyecto.
 
 El desarrollo del propio Custodia no usa este contrato. Sus especificaciones siguen el [flujo de trabajo](../../specs/workflow.md). Las carpetas 001 a 004 de [specs/](../../specs/) conservan el formato de este contrato porque son anteriores a esa adopción.
 

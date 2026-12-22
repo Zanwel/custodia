@@ -70,17 +70,17 @@ def inside(work, rel):
 
 
 def lines(text):
-    """Líneas numeradas desde 1 que indican si pertenecen a un bloque de código, vallas incluidas."""
-    fence = None
-    for number, line in enumerate((text or "").splitlines(), 1):
-        mark = re.match(r"\s*(`{3,}|~{3,})(.*)", line)
-        if fence:
-            yield number, line, True
-            if mark and mark[1].startswith(fence) and not mark[2].strip():
-                fence = None
-        else:
-            fence = mark[1] if mark else None
-            yield number, line, bool(mark)
+    """Líneas numeradas desde 1 que indican si pertenecen a un bloque de código, vallas incluidas.
+
+    Una valla sin cierre no abre un bloque: es preferible leer código como prosa que perder el resto del documento.
+    """
+    rows = (text or "").splitlines()
+    end = 0
+    for i, line in enumerate(rows):
+        if i >= end and (fence := re.match(r"\s*(`{3,}(?=[^`]*$)|~{3,})", line)):
+            close = re.compile(r"\s*" + re.escape(fence[1]) + fence[1][0] + r"*\s*$")
+            end = next((n + 1 for n in range(i + 1, len(rows)) if close.match(rows[n])), i)
+        yield i + 1, line, i < end
 
 
 def sections(text, fences=False):
