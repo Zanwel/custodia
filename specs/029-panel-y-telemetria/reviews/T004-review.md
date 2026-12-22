@@ -48,3 +48,56 @@ Criterios: AC-015, AC-017 y AC-018 se cumplen. AC-016 se cumple en los casos que
 - Ninguna limitación bloquea la evaluación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-22
+
+- Especificación: SPEC-029
+- Alcance: T004
+- Fecha: 2026-12-22
+- Revisor: subagente de Claude Code con contexto nuevo (el de la ronda 1)
+- Modelo: Claude Sonnet 5.6
+- Documentos evaluados: `tasks.md`, diff de `ad70936` a `866ee30` (`web/`, `tests/panel_overview.*`, `docs/architecture/frontend.md`), junto con `dd315b0`
+- Commit revisado: 1ed3bee742034c8acb1a791538fee2bc67794a40
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` | `866ee30`, que sobre `1ed3bee` solo registra la solicitud. Árbol limpio antes de escribir |
+| Módulos de `tests/` en procesos simultáneos | 719 pruebas, 1 omitida, sin fallos |
+| `node --check web/app.js` | Correcto |
+| Los tres recorridos del panel, a 320, 360, 390 y 1280 px en es y en | Las 24 combinaciones pasan |
+| Sonda: foco en «Importar JSON» y en los filtros del plan, con captura | Contorno completo y visible |
+| Sonda: filas «Sin mediciones» a 320, 360, 390, 745, 746, 960 y 1280 px en los dos idiomas | Sin solapes |
+| Sonda: elegir otro modelo y un nivel de razonamiento, cambiar el estado del motor y el tema | El nivel elegido se pierde (R2-01) |
+| Sonda: guardar un servidor que el backend normaliza, sin monitor del motor | El campo sigue con el texto escrito hasta que cambia la vista (R2-01) |
+| Recorrido de vistas en una copia temporal, con el umbral del contorno en el percentil 25 por lado | Las 8 combinaciones pasan (R2-02) |
+
+### Estado de los hallazgos anteriores
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido: `.file:focus-within`, y el recorrido mide el control |
+| R1-02 | Corregido: contorno interior en las pestañas, medición por lado y comprobación de recorte |
+| R1-03 | Corregido: `data-at` en los eventos y foco al desplegable o al filtro, con pruebas |
+| R1-04 | Corregido: una sola columna en móvil, con prueba |
+| R1-05 | Corregido |
+| R1-06 | Corregido |
+| R1-07 | Corregido en el caso descrito. Queda un caso límite, en R2-01 |
+
+### Hallazgos
+
+Con las correcciones, AC-015 a AC-020 se cumplen.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `web/app.js:1875` (`refill`) | SPEC-029-FR-019 (A-08) | `refill()` llama a `syncReasoning(form, false)`, que no rehace las opciones: tras elegir otro modelo con «Usar» y un nivel que el modelo configurado no admite, cambiar el tema deja «auto» sin avisar. Además, al guardar, `refill()` repone lo escrito sobre la respuesta del servidor hasta el siguiente cambio de la vista, que en el servicio llega al comprobar el motor. | Rehacer las opciones del modelo antes de reponer el nivel y marcar `dirty` como falso al enviar la configuración (restaurándolo si falla). Puede quedar como deuda: requiere una secuencia poco habitual y el segundo efecto es pasajero. |
+| R2-02 | LOW | `tests/panel_overview.cjs:604` | VIII.4 | El contorno se mide ahora por lado, pero con el percentil 50, que admite la mitad de los puntos de cada lado sin contraste, frente al 25 % global de antes. El recorrido pasa también con el percentil 25 por lado, así que la holgura no hace falta. | Usar `rank: 0.25` por lado. |
+
+### Limitaciones
+
+- Solo se ha usado Chromium, sin lector de pantalla ni motor o agentes reales.
+- Los dos casos de R2-01 se reprodujeron con respuestas de estado sintéticas y sin monitor del motor.
+- Ninguna limitación bloquea la aceptación. Los dos hallazgos LOW no la afectan.
+
+- Veredicto: APPROVED
