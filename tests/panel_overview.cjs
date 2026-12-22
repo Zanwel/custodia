@@ -512,14 +512,20 @@ async function check(browser) {
     await simulate('speed', { live: { name: 'Largo', speed: { prefill: 4200, decode: 64, fresh: { decode: true }, age: { prefill: 9, decode: 0 }, phase: 'decode' } }, now: {}, phase: 'decode' });
     await go('queue');
     const pause = locate('.turn [data-do=pause]');
-    // El contador incluye la documentación en espera y omite los supervisores externos.
+    // El contador incluye la documentación en espera y omite los supervisores externos. Cada caso va
+    // por separado, porque los dos errores se compensarían.
+    const counted = async (change) => {
+      await page.evaluate(() => refresh(true));
+      const listed = await locate('#page .turn, #page .queueitem').count();
+      assert.equal(await locate('#side a[href="#queue"] b').textContent(), String(listed));
+      assert.equal(listed, before + change);
+    };
+    const before = await locate('#page .turn, #page .queueitem').count();
     await simulate('project', { name: 'Doc', stage: 'docs', doc: { status: 'queued', prompt: 'x', attempts: 0, kind: 'new' }, tasks: [] });
-    await simulate('external', { status: 'running' });
-    await page.evaluate(() => refresh(true));
-    const listed = await locate('#page .turn, #page .queueitem').count();
-    assert.match(await locate('#page').innerText(), /Doc/);
-    assert.equal(await locate('#side a[href="#queue"] b').textContent(), String(listed));
+    await counted(1);
     await simulate('remove', { name: 'Doc' });
+    await simulate('external', { status: 'running' });
+    await counted(0);
     // Con una ampliación en documentación, el plan no se puede cambiar.
     for (const stage of ['docs', 'build']) {
       await simulate('project', { name: 'Fases', stage, status: 'blocked', tasks: ['done', 'blocked'], doc: { status: 'draft', prompt: 'x', attempts: 0, kind: 'feature' } });

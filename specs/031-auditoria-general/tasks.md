@@ -8,7 +8,7 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 
 ### [ ] T001 — Mostrar todas las tareas y ajustar las acciones y cifras del panel
 
-- Estado: CHANGES_REQUESTED
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-031-FR-001, SPEC-031-FR-002, SPEC-031-FR-003, SPEC-031-FR-004, SPEC-031-NFR-001, SPEC-031-NFR-002
 - Criterios asociados: SPEC-031-AC-001, SPEC-031-AC-002, SPEC-031-AC-003, SPEC-031-AC-004, SPEC-031-AC-010
 - Dependencias: ninguna
@@ -26,7 +26,7 @@ T001 no depende de ninguna tarea. T003 depende de T002, que crea `tests/test_gen
 - Requisitos: SPEC-031-FR-005, SPEC-031-FR-007, SPEC-031-FR-008, SPEC-031-NFR-001
 - Criterios asociados: SPEC-031-AC-005, SPEC-031-AC-007, SPEC-031-AC-008, SPEC-031-AC-010
 - Dependencias: ninguna
-- Archivos: `core/office.py`, `tests/test_general_audit.py`, `tests/test_core.py`, `tests/test_extend.py`, `docs/architecture/recovery.md`, `docs/reference/api.md`, `docs/reference/configuration.md`, `docs/reference/agent-environment.md`
+- Archivos: `core/office.py`, `tests/test_general_audit.py`, `tests/test_core.py`, `tests/test_extend.py`, `docs/architecture/recovery.md`, `docs/architecture/scheduling-and-concurrency.md`, `docs/reference/api.md`, `docs/reference/configuration.md`, `docs/reference/agent-environment.md`
 - Implementación: puntos 5, 7 y 8 del diseño de `plan.md`.
 - Aceptación: las pruebas nuevas fallan con el `core/office.py` anterior y pasan con el nuevo.
 - Validación: `./custodia test`

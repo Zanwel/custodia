@@ -733,7 +733,7 @@ function taskRows(p, tasks, mini = false) {
       '</strong></span>' + (mini ? '<span class="sr">' + esc(t(status[x.status] || x.status)) + '</span>' : pill(x.status)) + icon('right', 16) + '</button>')
     .join('');
 }
-// Primero lo que está en marcha o bloqueado, después lo pendiente por hitos y al final lo aprobado, plegado.
+// Primero lo que está en marcha o bloqueado, después lo pendiente por hitos y al final lo aprobado, en desplegables.
 function taskGroups(p) {
   const stones = p.progress?.milestones || [];
   const known = new Set(stones.map((m) => m.id));

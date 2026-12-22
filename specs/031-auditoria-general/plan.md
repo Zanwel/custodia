@@ -57,7 +57,7 @@ La API conserva sus acciones. `resume` puede responder ahora con los errores de 
 
 - `web/app.js`, `tests/panel_overview.cjs` y `tests/panel_overview.py`.
 - `core/office.py`, `core/spec.py`, `core/common.py` y `tests/test_general_audit.py`, que es nuevo.
-- `docs/architecture/frontend.md`, `docs/architecture/recovery.md`, `docs/reference/api.md`, `docs/reference/configuration.md`, `docs/reference/managed-sdd-contract.md`, `docs/reference/agent-environment.md`, `docs/development/validation.md`, `README.md` y `README.en.md`.
+- `docs/architecture/frontend.md`, `docs/architecture/recovery.md`, `docs/architecture/scheduling-and-concurrency.md`, `docs/reference/api.md`, `docs/reference/configuration.md`, `docs/reference/managed-sdd-contract.md`, `docs/reference/agent-environment.md`, `docs/development/validation.md`, `README.md` y `README.en.md`.
 
 ## Dependencias
 
