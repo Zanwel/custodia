@@ -11,9 +11,9 @@ Todos los campos son opcionales. Su ausencia equivale al comportamiento anterior
 | Tarea | `milestone` | Identificador del hito, o cadena vacía |
 | Documentación (`doc`) | `kind` | `new` o `feature`. Sin el campo se trata como `new` |
 | | `details` | Diccionario con las indicaciones no vacías: `stack`, `must`, `avoid`, `style` |
-| | `base` | Plan previo: `{ids, done, tasks, assumptions}`. `ids` reúne los identificadores de requisitos, decisiones, hitos y tareas. `done` relaciona cada tarea completada con su huella. `tasks` es una lista de `{id, title, status}`. `assumptions` es la sección `## Supuestos` anterior. Ausente si no había manifiesto válido |
+| | `base` | Plan previo: `{ids, done, marked, tasks, assumptions}`. `ids` reúne los identificadores de requisitos, decisiones, hitos y tareas. `done` relaciona cada tarea completada con su huella. `marked` lista las que ya declaraban `"done": true`. `tasks` es una lista de `{id, title, status}`. `assumptions` es la sección `## Supuestos` anterior. Ausente si no había manifiesto válido |
 | | `plan` | Solo al ampliar un plan manual: lista de `{id, title, status, accept}` de sus tareas |
-| | `adopt` | `true` si la carpeta tenía plan previo pero Custodia no la gestionaba. La importación adopta entonces las tareas de `base.done` |
+| | `adopt` | `true` si la carpeta tenía plan previo pero Custodia no la gestionaba. Entonces `done` contiene exactamente las tareas de `marked`, y la importación las adopta |
 | | `review` | Ausente hasta la primera validación correcta, `pending` hasta que una sesión de repaso termina con `OK`, `passed` desde entonces |
 | | `summary` | `{requirements, decisions, milestones, tasks}`: recuentos del plan importado |
 | | `assumptions` | Texto de `## Supuestos`, hasta 4.000 caracteres |
@@ -35,7 +35,7 @@ El proyecto conserva `mode`, `tasks`, `status`, `goal` y `check` mientras dura l
 ## Restricciones
 
 - `extend` exige `stage` igual a `build`, estado `paused`, `blocked` o `done` y ninguna sesión activa ni escalado pendiente. En un proyecto SDD, además, un manifiesto válido cuyas huellas coincidan con las de las tareas completadas.
-- `discard` exige `stage` igual a `docs`, la clave `previous` y un estado de documentación distinto de `running` y `stopping`. Los commits posteriores a `previous.head` deben ser de documentación de Custodia.
+- `discard` exige `stage` igual a `docs`, la clave `previous` y un estado de documentación distinto de `running` y `stopping`. Los commits posteriores a `previous.head` deben ser de documentación o de cancelación de Custodia.
 - `append`, `edit`, `unblock` y `reload` se rechazan en la fase de documentación.
 
 ## Compatibilidad

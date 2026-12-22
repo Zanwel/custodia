@@ -1,7 +1,7 @@
 # SPEC-028 · Creación guiada y documentación sin decisiones abiertas
 
 - Identificador: SPEC-028
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-22
 - Dependencias: SPEC-027
@@ -80,7 +80,7 @@ El responsable quiere que un modelo de frontera deje la documentación tan cerra
 
 - **SPEC-028-FR-001** (MUST) El asistente ofrece como opciones principales **Proyecto nuevo** y **Ampliar un proyecto**, y como secundarias importar una especificación, vigilar un proyecto y escribir un plan manual.
 - **SPEC-028-FR-002** (MUST) La acción `create` con agente trata como ampliación un repositorio que ya contiene código y como proyecto nuevo el que no lo contiene.
-- **SPEC-028-FR-003** (MUST) La acción `extend` inicia una ampliación en un proyecto gestionado de cualquier modo que esté en fase de implementación, sin sesión activa y en pausa, bloqueado o completado.
+- **SPEC-028-FR-003** (MUST) La acción `extend` inicia una ampliación en un proyecto gestionado de cualquier modo que esté en fase de implementación, sin sesión activa ni consulta de escalado pendiente y en pausa, bloqueado o completado.
 - **SPEC-028-FR-004** (MUST) Durante una ampliación de un proyecto gestionado, su plan, su modo y su estado anteriores se conservan hasta que la documentación nueva se importa.
 - **SPEC-028-FR-005** (MUST) La ampliación de un proyecto SDD conserva la aprobación de las tareas completadas. Custodia rechaza la documentación que las elimina o altera, y rechaza `extend` si el manifiesto no es válido o si las tareas completadas ya no coinciden con lo que se aprobó.
 - **SPEC-028-FR-006** (MUST) La acción `discard` cancela una ampliación detenida, recupera el estado anterior y el contenido anterior del repositorio sin reescribir el historial. El borrador queda en `git stash` o, si ya tenía commit, en el historial.
@@ -103,7 +103,7 @@ El responsable quiere que un modelo de frontera deje la documentación tan cerra
 
 ### Huecos detectables
 
-Se comprueban en las tareas, requisitos y decisiones que no pertenecen al plan previo:
+Se comprueban en las tareas, requisitos y decisiones que no pertenecen al plan previo, salvo «Trabajo dado por hecho» y «Sustitución incorrecta», que se comprueban en todo el manifiesto:
 
 | Hueco | Regla |
 | --- | --- |
@@ -113,7 +113,7 @@ Se comprueban en las tareas, requisitos y decisiones que no pertenecen al plan p
 | Texto recortado | Las secciones que recibirá el implementador caben en su límite, los criterios caben en 2.800 caracteres, los archivos no pasan de 30 y la definición de terminado cabe en la auditoría |
 | Expresión abierta | Fuera del código y de las citas no aparecen fórmulas como «por decidir», «a criterio del implementador», «o similar», «si lo consideras necesario» o «TBD» |
 | Supuestos ausentes | `spec/overview.md` tiene una sección `## Supuestos` con contenido. Si hay plan previo, distinta de la anterior |
-| Trabajo dado por hecho | Ninguna tarea declara `"done": true` salvo las que ya constaban como completadas en el manifiesto de una carpeta adoptada |
+| Trabajo dado por hecho | Ninguna tarea declara `"done": true` si no lo declaraba ya el manifiesto antes de la sesión |
 | Sustitución incorrecta | `Sustituye a:` cita requisitos que existían, el nuevo tiene al menos la misma prioridad y ninguna tarea sin completar cita el sustituido |
 
 ## Requisitos no funcionales
@@ -158,18 +158,18 @@ Se comprueban en las tareas, requisitos y decisiones que no pertenecen al plan p
 
 - **SPEC-028-AC-001** (SPEC-028-FR-001) Given el asistente abierto, When se muestra el primer paso, Then hay dos opciones principales y las otras tres están en un desplegable, y cada una lleva a sus propios campos.
 - **SPEC-028-AC-002** (SPEC-028-FR-002) Given un repositorio con un archivo de código y otro solo con Markdown e imágenes, When se crean con agente, Then el primero queda como ampliación y el segundo como proyecto nuevo.
-- **SPEC-028-AC-003** (SPEC-028-FR-003) Given proyectos SDD, de vigilancia y de plan manual, When se envía `extend`, Then se acepta en pausa, bloqueado y completado, y se rechaza en cola, en ejecución, con sesión activa y en fase de documentación.
+- **SPEC-028-AC-003** (SPEC-028-FR-003) Given proyectos SDD, de vigilancia y de plan manual, When se envía `extend`, Then se acepta en pausa, bloqueado y completado, y se rechaza en cola, en ejecución, con sesión activa, con un escalado pendiente y en fase de documentación.
 - **SPEC-028-AC-004** (SPEC-028-FR-004) Given una ampliación en curso de un proyecto de plan manual, When se consulta su estado y se intenta añadir o editar tareas, Then conserva modo, tareas y estado, y la modificación se rechaza. Al importar la documentación pasa a modo SDD.
 - **SPEC-028-AC-005** (SPEC-028-FR-005) Given un proyecto SDD con T001 completada, When la ampliación añade T004, Then T001 sigue completada y T004 y `AUDIT` quedan pendientes. When la documentación elimina T001 o cambia sus condiciones, Then Custodia la rechaza y nombra T001. When `spec/` cambió las condiciones de T001 después de aprobarla o el manifiesto no es válido, Then `extend` se rechaza, pide releer la especificación y no modifica el proyecto.
 - **SPEC-028-AC-026** (SPEC-028-FR-020) Given un plan manual con T001 completada y T002 pendiente, When se amplía, Then el encargo lista ambas, pide incluir T002 y da T003 como primer identificador libre. Al importar, T001 figura en el historial de la ficha y no en las tareas. Una documentación que reutiliza T001 se rechaza.
 - **SPEC-028-AC-027** (SPEC-028-FR-021) Given una ampliación en la que RF-004 declara `Sustituye a: RF-001`, When se importa, Then `AUDIT` no incluye RF-001 entre los obligatorios ni en sus referencias, indica que RF-004 lo sustituye, y la tarea completada que citaba RF-001 sigue completada. Releer la especificación da el mismo resultado. La misma línea en una especificación importada sin documentar con Custodia no cambia `AUDIT`.
-- **SPEC-028-AC-006** (SPEC-028-FR-006) Given una ampliación detenida con archivos a medias, When se envía `discard`, Then el proyecto recupera fase, modo, tareas, estado y documentación anteriores, el árbol queda limpio y `git stash list` contiene el borrador. Given un corte entre el commit y la importación, una importación fallida o una detención cuando el commit ya existía, When se envía `discard`, Then un commit nuevo devuelve los archivos a su contenido inicial, `head` coincide con `HEAD` y una tarea pendiente puede empezar. Con la sesión en ejecución, con commits ajenos o en un proyecto nuevo se rechaza.
+- **SPEC-028-AC-006** (SPEC-028-FR-006) Given una ampliación detenida con archivos a medias, When se envía `discard`, Then el proyecto recupera fase, modo, tareas, estado y documentación anteriores, el árbol queda limpio y `git stash list` contiene el borrador. Given un corte entre el commit y la importación, una importación fallida o una detención cuando el commit ya existía, When se envía `discard`, Then un commit nuevo devuelve los archivos a su contenido inicial, `head` coincide con `HEAD` y una tarea pendiente puede empezar. Repetir `discard` tras un corte posterior al commit de cancelación termina la cancelación sin crear otro commit. Con la sesión en ejecución, con commits ajenos o en un proyecto nuevo se rechaza.
 - **SPEC-028-AC-007** (SPEC-028-FR-007) Given un alta con las cuatro indicaciones y otra sin ninguna, When se genera el encargo, Then el primero contiene un apartado con el texto de cada una y el segundo no contiene apartados vacíos.
 - **SPEC-028-AC-008** (SPEC-028-FR-008) Given una configuración con un modelo, ventana, salida e imágenes conocidos, When se genera el encargo, Then contiene esos valores, el límite de caracteres que se aplicará, el carácter independiente y sin red de las comprobaciones y sus límites de tiempo.
 - **SPEC-028-AC-009** (SPEC-028-FR-009) Given un repositorio con código, `package.json`, pruebas, documentos e historial, When se genera el encargo, Then incluye carpetas, lenguajes, archivos de configuración, órdenes de `package.json`, pruebas, documentos y últimos commits, y pide estudiar el código y documentar solo lo nuevo.
 - **SPEC-028-AC-010** (SPEC-028-FR-010) Given un plan previo con T001 completada, T002 pendiente, RF-003 y M2, When se genera el encargo, Then lista las dos tareas con su estado, indica T003, RF-004 y M3 como identificadores libres y prohíbe cambiar T001.
 - **SPEC-028-AC-011** (SPEC-028-FR-011) Given el ejemplo de tarea del encargo junto con el manifiesto de ejemplo, When se comprueban los huecos, Then no se detecta ninguno.
-- **SPEC-028-AC-012** (SPEC-028-FR-012) Given una documentación válida según el contrato, When se introduce cada hueco de la lista por separado, Then Custodia devuelve un problema que nombra la tarea o el archivo y dice cómo resolverlo. Los elementos del plan previo no producen esos problemas.
+- **SPEC-028-AC-012** (SPEC-028-FR-012) Given una documentación válida según el contrato, When se introduce cada hueco de la lista por separado, Then Custodia devuelve un problema que nombra la tarea o el archivo y dice cómo resolverlo. Los elementos del plan previo no producen esos problemas, salvo marcar como hecha una tarea que no lo estaba: se rechaza en una carpeta adoptada, en un proyecto gestionado y en uno nuevo. En la carpeta adoptada, las tareas que ya estaban marcadas quedan completadas al importar y las demás pendientes.
 - **SPEC-028-AC-013** (SPEC-028-FR-013) Given una sesión de documentación que modifica un archivo de código, crea otro fuera de `spec/`, o escribe un `.rb` en `spec/`, When termina, Then Custodia la rechaza y nombra esos archivos. También rechaza un `.js` nuevo en `assets/`, un `.py` declarado como recurso y un recurso existente modificado. `AGENTS.md`, los Markdown de `spec/`, `spec/custodia.json` y las imágenes nuevas se aceptan.
 - **SPEC-028-AC-014** (SPEC-028-FR-014) Given una primera sesión válida, When termina, Then no se importan tareas ni se crea un commit y la documentación vuelve a la cola para el repaso en la misma sesión. When el repaso termina con éxito, Then se crea un único commit y se importa el plan. When el repaso agota la cuota o falla sin dejar problemas, Then no se importa y la siguiente sesión vuelve a pedir el repaso. When el repaso termina con `OK` y deja problemas, Then la siguiente sesión pide corregirlos y al resolverse se importa. When cambia el agente antes del repaso, Then el nuevo recibe el encargo con la orden de repasar.
 - **SPEC-028-AC-028** (SPEC-028-FR-022) Given un encargo con 400 tareas previas y textos del tamaño máximo, When se inicia la sesión, Then el argumento ocupa menos de 100.000 bytes y remite a un archivo de `.custodia/` con el encargo íntegro, que Git no ve. Un encargo normal viaja completo en el argumento.

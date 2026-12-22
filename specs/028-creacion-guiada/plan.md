@@ -127,14 +127,14 @@ La importación hace, en este orden, `checkpoint`, `import_spec`, `summary` y `a
 
 ### 6. Alta y ampliación
 
-- `create`: tras `prepare` o `copy_from`, si hay agente, asigna `kind = "feature"` si `survey(path)["code"]` es mayor que cero y `new` en otro caso, y `base` y `adopt` si hay plan previo. `finish_docs` importa con `adopt` solo en ese caso, y `problems` ya ha garantizado que las únicas tareas marcadas son las de `base.done`.
+- `create`: tras `prepare` o `copy_from`, si hay agente, asigna `kind = "feature"` si `survey(path)["code"]` es mayor que cero y `new` en otro caso, y `base` y `adopt` si hay plan previo. `finish_docs` importa con `adopt` solo en ese caso, y `problems` ya ha garantizado que las únicas tareas marcadas son las de `base.marked`, que en una carpeta adoptada son las de `base.done`. En un proyecto gestionado, la importación ignora las marcas, como ahora.
 - `extend(p, d)`: valida estado, agente, textos y plan previo, llama a `prepare` (que exige un árbol limpio o `baseline`), actualiza `p["head"]`, crea el `doc` nuevo con `kind = "feature"` y `previous`, pasa a `stage = "docs"` y encola salvo `start` falso. Las comprobaciones que pueden fallar se hacen antes de modificar `p`.
 - Importación de una ampliación: si el modo no era `spec`, cambia a `spec`, guarda las completadas del plan manual en `history` y vacía las tareas antes de `import_spec`. Si falla, recupera el estado. Un proyecto bloqueado pasa a pausa.
 - `import_spec`: si `doc.kind` es `feature`, aplica `superseded` a la fila de `AUDIT`: retira los requisitos sustituidos de su lista y sus referencias y añade «Sustituidos, no los exijas: RF-001 (por RF-004)». `spec.tasks` no cambia. Como depende solo de `doc.kind` y del repositorio, `reload` da el mismo resultado.
 - `discard(p)`, con el repositorio reservado:
-  1. Comprueba que `previous.head` es antecesor de `HEAD` y que los commits intermedios tienen el asunto de documentación de Custodia. Si no, rechaza la acción.
+  1. Comprueba que `previous.head` es antecesor de `HEAD` y que los commits intermedios tienen el asunto de documentación o de cancelación de Custodia. Si no, rechaza la acción.
   2. Si el árbol no está limpio, `git stash push --include-untracked`.
-  3. Si `HEAD` no es `previous.head`, `git read-tree -m -u HEAD <previous.head>` y un commit «Custodia · ampliación cancelada». No reescribe historial.
+  3. Si el árbol de `HEAD` no es el de `previous.head`, `git read-tree -m -u HEAD <previous.head>` y un commit «Custodia · ampliación cancelada». No reescribe historial.
   4. Actualiza `p["head"]`, `stage = "build"` y `doc = previous.doc`, o sin `doc` si no había.
 
 ### 7. Texto del implementador
@@ -232,7 +232,7 @@ Campos opcionales de [data-model.md](data-model.md), guardados con el reemplazo 
 
 - Reinicio durante una pasada: el estado `running` vuelve a `queued`, como ahora, y `review` indica qué pasada toca.
 - Corte entre el commit y la importación: el proyecto conserva `head` anterior y `review = "pending"`. La siguiente sesión repasa de nuevo y `checkpoint` guarda sus cambios o devuelve el commit existente. `problems` examina el árbol de trabajo, donde solo están los cambios de esa sesión. `discard` deshace el commit intermedio.
-- `discard` repetido se rechaza porque `previous` ya no existe. Si falla una orden de Git, el proyecto conserva su estado y la acción puede repetirse.
+- Un corte durante `discard` deja `previous` guardado: al repetirlo, los pasos ya hechos no tienen efecto, porque el árbol está limpio y coincide con el inicial, y se completa el resto. Una vez terminado, otro `discard` se rechaza. Si falla una orden de Git, el proyecto conserva su estado y la acción puede repetirse.
 
 ## Compatibilidad
 
