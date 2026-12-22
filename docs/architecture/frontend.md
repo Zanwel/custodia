@@ -25,9 +25,9 @@ La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el 
 
 ### Refresco
 
-`swap()` conserva lo que el usuario tiene entre manos al sustituir el HTML: el control con el foco, el texto y el cursor del buscador y los desplegables que haya abierto o cerrado. `mark()` identifica el control por sus atributos (`data-do`, `data-id`, `data-task`, `name`) y `folds` recuerda cada `details` con `data-key`. Un desplegable que no se ha tocado sigue el valor de la plantilla. Un campo o un desplegable nuevo necesita uno de esos atributos.
+`swap()` conserva lo que el usuario tiene entre manos al sustituir el HTML: el control con el foco, el texto y el cursor del buscador y los desplegables que haya abierto o cerrado. `mark()` identifica el control por sus atributos (`data-do`, `data-id`, `data-task`, `data-at`, `name`) y `folds` recuerda cada `details` con `data-key`. Un desplegable que no se ha tocado sigue el valor de la plantilla. Un campo o un desplegable nuevo necesita uno de esos atributos. Si el control queda oculto, por ejemplo una tarea recién aprobada, el foco pasa a su desplegable.
 
-Solo dos casos aplazan la vista: el formulario de Configuración con cambios sin guardar o un campo enfocado, y una composición de texto a medias, como la de un acento.
+Solo dos casos aplazan la vista: el formulario de Configuración con cambios sin guardar o un campo enfocado, y una composición de texto a medias, como la de un acento. Si la vista se sustituye por otro motivo, como cambiar el tema o el idioma, `refill()` recupera los cambios sin guardar.
 
 ### Plan de trabajo
 

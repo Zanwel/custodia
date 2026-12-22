@@ -73,9 +73,10 @@ class Stage(Office):
         self.item(self.set_project(name, tasks=["pending"], sessions=3))["stats"].update(
             active_ms=9_400_000, tokens_in=8_400_000, tokens_out=512_000, inference=inference)
 
-    def set_events(self, name, events):
+    def set_events(self, name, events, keep=False):
+        old = {e["text"]: e["at"] for x in self.items if x["name"] == name and keep for e in x["events"]}
         self.item(self.set_project(name, tasks=["pending"]))["events"] = [
-            dict(kind=kind, text=text, at=now() - 86_400_000 * days) for kind, text, days in events]
+            dict(kind=kind, text=text, at=old.get(text) or now() - 86_400_000 * days) for kind, text, days in events]
 
     def set_external(self, status):
         self.extra = [dict(id="ext-fuera", name="Fuera", path="fuera", external=True, status=status, head="", active=None,

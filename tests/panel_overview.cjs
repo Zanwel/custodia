@@ -344,20 +344,26 @@ async function check(browser) {
     await fold('done-M1').locator('summary').focus();
     await advance(102);
     assert.equal(await page.evaluate(() => document.activeElement.parentElement.dataset.key), 'done-M1');
+    // Si la tarea enfocada se aprueba, el foco va al desplegable que la recoge.
+    await fold('done-M1').locator('summary').click();
+    await locate('#plan .job[data-task=T103]').focus();
+    await advance(103);
+    assert.equal(await page.evaluate(() => document.activeElement.parentElement.dataset.key), 'done-M1');
+    await fold('done-M1').locator('summary').click();
     await locate('#search').fill('tarea 11');
     await locate('#search').evaluate((x) => x.setSelectionRange(3, 5));
-    await advance(103);
+    await advance(104);
     assert.deepEqual(await page.evaluate(() => [document.activeElement.id, document.activeElement.value, document.activeElement.selectionStart, document.activeElement.selectionEnd]),
       ['search', 'tarea 11', 3, 5]);
     assert.equal(await rows('').count(), 11);
     // Una composición de texto aplaza la vista hasta que termina.
     await locate('#search').dispatchEvent('compositionstart');
-    await simulate('plan', { name: 'Largo', stones: true, done: 104 });
-    await page.evaluate(() => refresh());
-    assert.equal(await locate('#plan .tabs [data-id=done] b').innerText(), '103');
-    await locate('#search').dispatchEvent('compositionend');
+    await simulate('plan', { name: 'Largo', stones: true, done: 105 });
     await page.evaluate(() => refresh());
     assert.equal(await locate('#plan .tabs [data-id=done] b').innerText(), '104');
+    await locate('#search').dispatchEvent('compositionend');
+    await page.evaluate(() => refresh());
+    assert.equal(await locate('#plan .tabs [data-id=done] b').innerText(), '105');
     await locate('#search').fill('');
     assert.deepEqual(await states(), [true, false, false]);
     await open('Manual');
@@ -367,7 +373,7 @@ async function check(browser) {
   async function reports() {
     await simulate('measures', { name: 'Medido', inference: { requests: 2, cached: 10, prefill: { count: 2, total: 8400, peak: 5200, tokens: 8400, ms: 2000 },
       decode: { count: 2, total: 120, peak: 71, tokens: 640, ms: 10000 } } });
-    await simulate('project', { name: 'Sin datos', tasks: ['pending'] });
+    await simulate('project', { name: 'Sin datos', status: 'running', tasks: ['pending'] });
     await go('gauge');
     const line = locate('.report').filter({ hasText: 'Medido' });
     const head = await line.locator('summary').innerText();
@@ -383,6 +389,10 @@ async function check(browser) {
     // Las cifras largas no se salen de su columna.
     assert.ok(await line.locator('summary > span').evaluateAll((all) => all.every((x) => x.scrollWidth <= x.clientWidth + 1 || !x.clientWidth)));
     assert.equal(await none.locator('summary').count(), 0);
+    assert.ok(await none.evaluate((x) => {
+      const [pill, hint] = [x.querySelector('.pill'), x.querySelector('.hint')].map((y) => y.getBoundingClientRect());
+      return pill.right <= hint.left || pill.bottom <= hint.top;
+    }), 'la píldora tapa el texto');
     await fits();
     for (const name of ['Medido', 'Sin datos']) await simulate('remove', { name });
   }
@@ -395,6 +405,12 @@ async function check(browser) {
     const shown = () => locate('.day').evaluateAll((all) => all.map((x) => [x.querySelector('h3').textContent, ...[...x.querySelectorAll('.event strong')].map((y) => y.textContent)]));
     const [today, yesterday] = [L('Hoy', 'Today'), L('Ayer', 'Yesterday')];
     assert.deepEqual(await shown(), [[today, 'Segundo'], [yesterday, 'Primero', 'Roto']]);
+    // Un evento nuevo no mueve el foco a otro.
+    await locate('.event').filter({ hasText: 'Primero' }).focus();
+    await simulate('events', { name: 'Ayuda', events: [['run', 'Primero', 1], ['error', 'Roto', 1], ['run', 'Segundo', 0], ['run', 'Tercero', 0]], keep: true });
+    await page.evaluate(() => refresh());
+    assert.equal(await locate('.event').count(), 4);
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /Primero/);
     await locate('[data-do=filter][data-id=error]').click();
     assert.deepEqual(await shown(), [[yesterday, 'Roto']]);
     await page.evaluate(() => refresh());
@@ -422,6 +438,15 @@ async function check(browser) {
     // Mientras hay cambios, un refresco no toca el formulario. Descartar los retira.
     await page.evaluate(() => { document.activeElement.blur(); return refresh(); });
     assert.equal(await locate('#settings [name=after_block]').inputValue(), 'stop');
+    // Tampoco se pierden al cambiar el tema o el idioma.
+    await simulate('engine', { ok: false });
+    await page.evaluate(() => refresh());
+    for (const [button, times] of [['theme', 3], ['lang', 2]]) for (let i = 0; i < times; i += 1) {
+      await page.evaluate((x) => document.querySelector(`[data-do=${x}]`).click(), button);
+      assert.equal(await locate('#settings [name=after_block]').inputValue(), 'stop');
+      assert.ok(await locate('#unsaved').isVisible());
+    }
+    await simulate('engine', { ok: true });
     await locate('[data-do=undo]').click();
     assert.equal(await locate('#settings [name=after_block]').inputValue(), 'next');
     assert.ok(await locate('#unsaved').isHidden());
@@ -482,15 +507,24 @@ async function check(browser) {
     const long = await page.evaluate(() => S.projects.find((p) => p.name === 'Largo').id);
     for (const theme of ['light', 'dark']) {
       await page.evaluate((x) => { window.eval('theme = ' + JSON.stringify(x)); applyTheme(); }, theme);
-      for (const view of ['home', 'folder', 'detail/' + long, 'queue', 'gauge', 'pulse', 'gear', 'help', 'dialog']) {
-        if (view === 'dialog') {
+      for (const view of ['home', 'folder', 'detail/' + long, 'queue', 'gauge', 'pulse', 'gear', 'help', 'dialog', 'dialog plan']) {
+        const modal = view.startsWith('dialog');
+        // Con la ventana alta, un diálogo largo cabe entero en la captura.
+        await page.setViewportSize({ width: Number(width), height: modal ? 2600 : 844 });
+        if (modal) {
           await go('folder');
           await locate('#bar [data-do=new]').click();
+          if (view === 'dialog plan') {
+            await locate('#editor summary').first().click();
+            await locate('#editor [name=origin][value=plan]').check({ force: true });
+            await locate('#editor button.primary').click();
+            await locate('#editor .file').waitFor();
+          }
         } else {
           await go(view);
           await page.evaluate(() => pulse());
         }
-        const root = view === 'dialog' ? 'dialog' : 'body';
+        const root = modal ? 'dialog' : 'body';
         await page.keyboard.press('Tab');
         const { texts, rings, problems } = await page.evaluate(survey, root);
         const style = await page.addStyleTag({ content: `*, *::before, *::after { text-shadow: none !important; outline: none !important }
@@ -501,7 +535,7 @@ async function check(browser) {
         assert.ok(texts.length > 5 && rings.length > 0, where);
         const low = (await contrast(lab, png, [...texts, ...rings])).map((x) => `${x.about}: ${x.ratio.toFixed(2)} (${x.color} sobre ${x.back})`);
         found.push(...[...problems, ...low].map((x) => where + ' · ' + x));
-        if (view === 'dialog') await closed();
+        if (modal) await closed();
       }
     }
     await lab.close();
@@ -544,23 +578,30 @@ function survey(root) {
   }
   for (const el of scope.querySelectorAll('.pill, .dot, .chip')) if (seen(el) && !(el.closest('.job') || el).textContent.trim()) problems.push('sin texto: ' + el.className);
   for (const el of scope.querySelectorAll('button, a, input, select, textarea, summary')) {
-    if (!seen(el)) continue;
+    // Un archivo o una opción se dibujan en su etiqueta, que también recibe el contorno.
+    const box = el.matches('.file input, .choice input') ? el.closest('label') : el;
+    if (!seen(box) || el.disabled) continue;
     const name = el.getAttribute('aria-label') || (el.matches('input, select, textarea') ? el.labels?.[0]?.textContent : el.textContent) || el.title;
     if (!name?.trim()) problems.push('sin nombre: ' + el.outerHTML.slice(0, 90));
     if (el.matches('select, input:not([type=checkbox], [type=radio], [type=file])')) add(el, el.name + '=' + el.value, el.getBoundingClientRect(), getComputedStyle(el).color);
-    if (el.matches('[type=file]')) continue;
     el.focus({ preventScroll: true });
-    const style = getComputedStyle(el), width = parseFloat(style.outlineWidth), offset = parseFloat(style.outlineOffset);
+    const style = getComputedStyle(box), width = parseFloat(style.outlineWidth), offset = parseFloat(style.outlineOffset);
     if (style.outlineStyle !== 'solid' || width < 2) {
       problems.push('sin contorno: ' + el.outerHTML.slice(0, 90));
       continue;
     }
-    const r = el.getBoundingClientRect(), out = offset + width + 1;
+    const r = box.getBoundingClientRect(), edge = offset + width, out = offset < 0 ? offset - 1 : edge + 1;
+    for (let c = box.parentElement; c && c !== document.body; c = c.parentElement) {
+      if (getComputedStyle(c).overflowX === 'visible') continue;
+      const o = c.getBoundingClientRect(), x = r.left - o.left - c.clientLeft + c.scrollLeft, y = r.top - o.top - c.clientTop + c.scrollTop;
+      if (x - edge < -0.6 || y - edge < -0.6 || x + r.width + edge > c.scrollWidth + 0.6 || y + r.height + edge > c.scrollHeight + 0.6)
+        problems.push('contorno recortado: ' + name.trim().slice(0, 40));
+    }
     const points = Array.from({ length: 24 }, (_, i) => {
       const at = ((i % 6) + 0.5) / 6;
       return [[r.left + r.width * at, r.top - out], [r.left + r.width * at, r.bottom + out], [r.left - out, r.top + r.height * at], [r.right + out, r.top + r.height * at]][Math.floor(i / 6)].map(Math.round);
     });
-    rings.push({ about: 'foco de ' + name.trim().slice(0, 40), need: 3, rank: 0.25, color: parse(style.outlineColor), points });
+    for (let i = 0; i < 24; i += 6) rings.push({ about: 'foco de ' + name.trim().slice(0, 40), need: 3, rank: 0.5, color: parse(style.outlineColor), points: points.slice(i, i + 6) });
   }
   document.activeElement.blur();
   return { texts, rings, problems };

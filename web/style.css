@@ -111,7 +111,8 @@ button:disabled {
   cursor: progress;
 }
 :is(button, a, summary):focus-visible,
-:is(input, textarea, select):focus {
+:is(input, textarea, select):focus,
+.file:focus-within {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -850,6 +851,10 @@ details,
   gap: 2px;
   overflow: auto;
   padding-bottom: 8px;
+}
+/* El contorno va por dentro: la barra se desplaza y recortaría uno exterior. */
+.tabs button:focus-visible {
+  outline-offset: -2px;
 }
 .tabs button {
   padding: 6px 10px;
@@ -1646,6 +1651,7 @@ fieldset.engine-fields:disabled { opacity: 0.6; }
   .choices, .choices.two { grid-template-columns: 1fr; }
   .counters, .report-data { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .report > summary { grid-template-columns: repeat(2, minmax(0, 1fr)); position: relative; }
+  .report.bare { grid-template-columns: minmax(0, 1fr); }
   .report > summary > svg { position: absolute; right: 0; top: 18px; }
   .report > summary > .report-name { grid-column: 1 / -1; padding-right: 24px; }
   .turn { flex-wrap: wrap; padding-bottom: 14px; }

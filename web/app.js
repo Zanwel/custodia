@@ -406,7 +406,7 @@ function mark(el) {
   if (el.id) return '#' + CSS.escape(el.id);
   const fold = el.matches('summary') && el.parentElement.dataset.key;
   if (fold) return '[data-key="' + CSS.escape(fold) + '"] > summary';
-  return (el.hasAttribute('data-main') ? ['data-main', 'data-id'] : ['data-do', 'data-id', 'data-task', 'name', 'href'])
+  return (el.hasAttribute('data-main') ? ['data-main', 'data-id'] : ['data-do', 'data-id', 'data-task', 'data-at', 'name', 'href'])
     .filter((name) => el.hasAttribute(name)).map((name) => '[' + name + '="' + CSS.escape(el.getAttribute(name)) + '"]').join('');
 }
 // Sustituye el contenido solo si cambia y conserva el foco, el texto y el cursor.
@@ -425,8 +425,10 @@ function swap(box, html) {
   if (selector) {
     const found = box.querySelectorAll(selector);
     const el = found[place] || found[0];
-    el?.focus({ preventScroll: true });
-    if (el && cursor) el.setSelectionRange(...cursor);
+    // Una tarea aprobada pasa a un desplegable cerrado o queda fuera del filtro: el foco va a lo que la contiene.
+    const target = [el, el?.closest('details')?.firstElementChild, el && $('#plan [aria-pressed=true]')].find((x) => x?.checkVisibility());
+    target?.focus({ preventScroll: true });
+    if (cursor && el && target === el) el.setSelectionRange(...cursor);
   }
   return true;
 }
@@ -511,7 +513,7 @@ function route() {
     focusId = '';
   }
   filter = query = only = '';
-  showAll = false;
+  showAll = dirty = false;
   if (dialog.open) dialog.close();
   if (S) render();
   document.body.classList.remove('navopen');
@@ -707,7 +709,7 @@ function timeline(projects, n, kind = '', byDay = false) {
   if (!entries.length)
     return kind === 'error' ? empty('check', 'Sin errores recientes', 'No hay fallos en los eventos conservados.')
       : empty('pulse', 'Sin actividad', 'Aquí quedarán los eventos de ejecución.');
-  const row = (e) => '<button class="event" data-do="detail" data-id="' + esc(e.p.id) + '"><span class="ico ' + esc(e.kind) + '">' +
+  const row = (e) => '<button class="event" data-do="detail" data-id="' + esc(e.p.id) + '" data-at="' + esc(e.at) + '"><span class="ico ' + esc(e.kind) + '">' +
     icon(eventIcon[e.kind] || 'pulse', 15) + '</span><span><strong>' + esc(eventText(e)) + '</strong><small>' + esc(e.p.name) +
     (byDay ? '' : ' · ' + date(e.at)) + (kind === 'error' ? ' · #' + esc(e.p.id) : '') + '</small></span><time>' + time(e.at) + '</time></button>';
   if (!byDay) return '<div class="timeline">' + entries.map(row).join('') + '</div>';
@@ -836,7 +838,7 @@ function productivityStats(data, cell) {
   const start = Number.isFinite(+since)
     ? esc(since.toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }))
     : '—';
-  const first = fmt(ratios.first_pct, ' %') +
+  const first = percentage(ratios.first_pct) +
     (data.eligible_first ? ' (' + fraction(data.first, data.eligible_first) + ')' : '');
   const summary = [
     cell('Medición desde', start), cell('Aprobaciones', fmt(data.approved)),
@@ -846,7 +848,7 @@ function productivityStats(data, cell) {
     cell('Salida por aprobación', fmt(ratios.output, ' tokens')),
     cell('Aprobadas en la primera QA', first),
     cell('Vueltas a corrección por aprobación', fmt(ratios.fixes)),
-    cell('Salida QA descartada por cambios en la copia', fmt(ratios.dirty_pct, ' %')),
+    cell('Salida QA descartada por cambios en la copia', percentage(ratios.dirty_pct)),
     cell('Ciclos completos', fraction(data.eligible_first, data.approved)),
     cell('Entrada global medida', fraction(total('known_in'), total('requests'))),
     cell('Salida global medida', fraction(total('known_out'), total('requests'))),
@@ -928,7 +930,7 @@ function detail(p) {
       ? '<div class="note">' + icon('lock') + esc(t('El supervisor propio del repositorio decide tareas, revisiones y commits. Custodia lo lanza y lo detiene, y muestra su estado en solo lectura.')) + '</div>'
       : '<p class="goal">' + esc(p.goal) + '</p>') +
     '<div class="twocol detail"><div>' + (p.stage === 'docs' ? docCard(p) : '') + '<section class="card" id="plan"><div class="heading"><h2>' +
-    esc(t('Plan de trabajo')) + '</h2><b>' + n + ' / ' + total + (pc != null ? ' · ' + percentage(pc) : '') + '</b></div>' + bar(pc) + projectRates(p) +
+    esc(t('Plan de trabajo')) + '</h2><b>' + num(n) + ' / ' + num(total) + (pc != null ? ' · ' + percentage(pc) : '') + '</b></div>' + bar(pc) + projectRates(p) +
     (p.tasks.length ? planTools(p) + '<p class="hint" id="nohits" role="status" hidden>' + esc(t('No hay tareas que coincidan.')) + '</p>' + taskGroups(p)
       : empty('check', 'Sin tareas', p.stage === 'docs' ? 'Las tareas aparecerán al validar la documentación.' : 'Añade tareas al plan para empezar.')) + historyList(p) +
     '</section></div><div>' + (p.external ? '' : statsCard(p)) + (p.stage !== 'docs' && p.doc?.agent ? docCard(p) : '') +
@@ -1396,8 +1398,9 @@ function render() {
   if (view === 'gear') html = settings();
   if (view === 'help') html = help();
   const previous = $('.hero');
+  const draft = dirty && fields();
   if (swap($('#page'), html)) {
-    dirty = false;
+    if (draft) refill(draft);
     const hero = $('.hero');
     const before = previous?.querySelector('.track div')?.style.width;
     const fill = hero?.querySelector('.track div');
@@ -1758,6 +1761,7 @@ document.addEventListener('click', async (e) => {
       sift();
       first?.focus();
     } else if (a === 'undo') {
+      dirty = false;
       $('#page')._html = '';
       render();
     } else if (a in pages || a === 'detail') nav(a, id);
@@ -1866,6 +1870,18 @@ document.addEventListener('compositionend', () => { composing = false; });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') document.body.classList.remove('navopen');
 });
+// Los cambios sin guardar sobreviven al cambio de tema o de idioma y a la detección de modelos.
+const fields = () => $$('#settings :is(input:not([type=hidden]), select)');
+function refill(draft) {
+  fields().forEach((el, i) => {
+    if (el.type === 'checkbox') el.checked = draft[i].checked;
+    else if (el.type !== 'select-one' || [...el.options].some((o) => o.value === draft[i].value)) el.value = draft[i].value;
+  });
+  const form = $('#settings');
+  form.querySelector('.engine-fields').disabled = form.querySelector('[name=auto][type=checkbox]').checked;
+  syncReasoning(form, false);
+  touched();
+}
 // La barra de guardado queda a la vista mientras haya cambios.
 function touched(on = true) {
   dirty = on;
