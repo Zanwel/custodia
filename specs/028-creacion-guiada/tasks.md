@@ -48,9 +48,9 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Commit: b288fdc, 043ce8e
 - QA: [revisión](reviews/T003-review.md)
 
-### [ ] T004 — Guía, referencia y README
+### [x] T004 — Guía, referencia y README
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-028-FR-019
 - Criterios asociados: SPEC-028-AC-019
 - Dependencias: T003
@@ -60,4 +60,4 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 - Validación: `./custodia test`.
 - Evidencias: resultado en el mensaje del commit.
 - Commit: 1591ddf
-- QA: pendiente
+- QA: [revisión](reviews/T004-review.md)
