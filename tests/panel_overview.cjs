@@ -53,6 +53,15 @@ async function check(browser) {
     await fits();
     await closed();
   }
+  for (const installed of [false, true]) {
+    await simulate('agent', { name: 'opencode', installed, session: true });
+    await go('folder');
+    await locate('#bar [data-do=new]').click();
+    const card = locate('#editor label.choice').filter({ has: page.locator('[name=agent][value=opencode]') });
+    assert.equal(await card.locator('input').isDisabled(), !installed);
+    assert.equal((await card.locator('small').textContent()) === L('No instalado', 'Not installed'), !installed);
+    await closed();
+  }
   assert.deepEqual(errors, []);
 }
 

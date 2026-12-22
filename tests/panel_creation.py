@@ -81,6 +81,7 @@ def check(width, language):
         folders(root)
         office = Office(root, root / ".state", dict(DEFAULT))
         office.clouds = dict(claude=True, codex=False)
+        office.deps["opencode"] = True
         office.change(sample("Activo"))
         office.change(dict(action="resume", id=office.items[0]["id"]))
         manual = sample("Manual")

@@ -74,13 +74,23 @@ class Search(Home):
         link.symlink_to(real)
         self.assertIsNone(self.found("node"))
 
+    def test_a_linked_version_is_rejected(self):
+        versions = self.home / ".nvm/versions/node"
+        versions.mkdir(parents=True)
+        program(self.home / ".local/bin/node")
+        program(self.home / "bin/node")
+        for target in (self.home / ".local", self.home):
+            (versions / "v99.0.0").symlink_to(target)
+            self.assertIsNone(self.found("node"), target)
+            (versions / "v99.0.0").unlink()
+
     def test_untrusted_files(self):
         path = program(self.home / ".local/share/claude/versions/2")
         link = self.home / ".local/bin/claude"
         link.parent.mkdir(parents=True)
         link.symlink_to(path)
         self.assertEqual(self.found("claude"), "home/.local/bin/claude")
-        for item in (path, path.parent, link.parent):
+        for item in (path, path.parent, link.parent, self.home / ".local", self.home):
             mode = item.stat().st_mode & 0o777
             item.chmod(mode | 0o002)
             self.assertIsNone(self.found("claude"), item)
@@ -91,6 +101,34 @@ class Search(Home):
             item.chmod(mode)
         with patch("core.common.os.getuid", return_value=os.getuid() + 1):
             self.assertIsNone(self.found("claude"))
+        # Un enlace ajeno, aunque su destino sea del usuario.
+        real, foreign = Path.lstat, os.getuid() + 1
+
+        def lstat(item):
+            info = real(item)
+            return os.stat_result((*info[:4], foreign, *info[5:])) if item == link else info
+
+        with patch.object(Path, "lstat", lstat):
+            self.assertIsNone(self.found("claude"))
+        self.assertIsNotNone(self.found("claude"))
+        # El grupo de root tampoco puede escribir si no es el grupo principal del usuario.
+        real_stat, path_mode = Path.stat, path.stat().st_mode
+
+        def root_group(item, **kw):
+            info = real_stat(item, **kw)
+            return os.stat_result((path_mode | 0o020, *info[1:5], 0, *info[6:])) if item == path else info
+
+        with patch.object(Path, "stat", root_group), patch("core.common.os.getgid", return_value=1000):
+            self.assertIsNone(self.found("claude"))
+        # Una cadena de enlaces se comprueba entera.
+        middle = self.home / "abierta/claude"
+        middle.parent.mkdir()
+        middle.symlink_to(path)
+        link.unlink()
+        link.symlink_to(middle)
+        self.assertIsNotNone(self.found("claude"))
+        middle.parent.chmod(0o777)
+        self.assertIsNone(self.found("claude"))
         path.chmod(0o644)
         self.assertIsNone(self.found("claude"))
         path.unlink()

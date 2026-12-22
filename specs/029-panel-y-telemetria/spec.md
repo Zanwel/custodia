@@ -66,7 +66,7 @@ Son los fallos que el responsable encuentra al usar el panel a diario.
 
 ### Detección
 
-- **SPEC-029-FR-001** (MUST) Custodia busca Claude Code, Codex y OpenCode en el `PATH` y, si no están, en `~/.local/bin`, `~/.opencode/bin`, `~/.npm-global/bin` y las versiones de Node de `~/.nvm`, la más reciente primero. Node solo se busca, además del `PATH`, en esas versiones de `~/.nvm`. Se descarta un ejecutable si él, su destino o sus directorios pertenecen a alguien distinto del usuario o `root`, o si otros pueden modificarlos. La escritura del grupo solo se admite para el grupo principal del usuario. El `PATH` del proceso no cambia.
+- **SPEC-029-FR-001** (MUST) Custodia busca Claude Code, Codex y OpenCode en el `PATH` y, si no están, en `~/.local/bin`, `~/.opencode/bin`, `~/.npm-global/bin` y las versiones de Node de `~/.nvm`, la más reciente primero. Node solo se busca, además del `PATH`, en esas versiones de `~/.nvm`. Fuera del `PATH`, se descarta un ejecutable si él, su destino o sus directorios pertenecen a alguien distinto del usuario o `root`, o si otros pueden modificarlos. La escritura del grupo solo se admite para el grupo principal del usuario. El `PATH` del proceso no cambia.
 - **SPEC-029-FR-002** (MUST) La búsqueda se repite al arrancar, al pulsar **Comprobar** y al iniciar cada sesión, sin reinstalar el servicio. `doctor` muestra el mismo resultado.
 - **SPEC-029-FR-003** (MUST) Configuración, el asistente y el diálogo **Documentar** distinguen «Disponible», «Sin sesión iniciada» (con la orden que hay que ejecutar) y «No instalado».
 

@@ -8,6 +8,7 @@ import os
 import re
 import selectors
 import shutil
+import stat
 import subprocess
 import tempfile
 import time
@@ -345,27 +346,43 @@ AGENTS = ("claude", "codex", "opencode")
 
 def places(name, home):
     """Carpetas de usuario donde buscar un agente o Node cuando no están en el PATH del servicio."""
-    nvm = [p for p in (home / ".nvm/versions/node").glob("v*") if re.fullmatch(r"v\d+(\.\d+)*", p.name)]
+    nvm = [
+        p for p in (home / ".nvm/versions/node").glob("v*")
+        # Una versión enlazada podría llevar a cualquier carpeta, y el aislamiento la montaría entera.
+        if re.fullmatch(r"v\d+(\.\d+)*", p.name) and not p.is_symlink()
+    ]
     nvm.sort(key=lambda p: [int(n) for n in p.name[1:].split(".")], reverse=True)
     own = [home / ".local/bin", home / ".opencode/bin", home / ".npm-global/bin"] if name in AGENTS else []
     return own + [p / "bin" for p in nvm]
 
 
+def private(path):
+    """Solo el usuario, su grupo principal o root pueden cambiar la ruta o cualquiera de sus carpetas."""
+    for item in (path, *path.parents):
+        info = item.stat()
+        if {item.lstat().st_uid, info.st_uid} - {0, os.getuid()}:
+            return False
+        # En una carpeta con el bit adhesivo, como /tmp, nadie puede sustituir lo que es de otro.
+        if item != path and info.st_mode & stat.S_ISVTX:
+            continue
+        if info.st_mode & 0o002 or (info.st_mode & 0o020 and info.st_gid != os.getgid()):
+            return False
+    return True
+
+
 def trusted(path):
-    """Solo el usuario, su grupo principal o root pueden modificar el ejecutable y sus carpetas."""
+    """Comprueba el ejecutable y cada enlace que lleva hasta él."""
     try:
         real = path.resolve(strict=True)
-        if not real.is_file() or not os.access(real, os.X_OK):
+        if not real.is_file() or not os.access(real, os.X_OK) or not private(real):
             return False
-        for item in (real, real.parent, path.parent):
-            info = item.stat()
-            if info.st_uid not in (0, os.getuid()) or info.st_mode & 0o002:
+        while path.is_symlink():
+            if not private(path):
                 return False
-            if info.st_mode & 0o020 and info.st_gid not in (0, os.getgid()):
-                return False
+            path = path.parent / os.readlink(path)
+        return private(path)
     except (OSError, RuntimeError):
         return False
-    return True
 
 
 def tool(name, home=None):

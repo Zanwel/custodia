@@ -1292,9 +1292,9 @@ function wizard(p) {
   const agents = [
     ['claude', 'Claude Code', S.agents.claude ? 'Usa la nube y puede crear recursos SVG.' : agentState('claude')[1], 'globe', !S.agents.claude],
     ['codex', 'Codex', S.agents.codex ? 'Usa la nube y puede generar imágenes.' : agentState('codex')[1], 'globe', !S.agents.codex],
-    ['opencode', 'OpenCode', 'Usa el modelo local para documentar.', 'chip', false],
+    ['opencode', 'OpenCode', S.deps.opencode ? 'Usa el modelo local para documentar.' : agentState('opencode')[1], 'chip', !S.deps.opencode],
   ];
-  const first = agents.find((a) => !a[4])[0];
+  const first = agents.find((a) => !a[4])?.[0];
   const managed = S.projects.filter((x) => !x.external);
   const option = ([k, [title, hint, ic]]) => choice('origin', k, title, hint, ic, k === (p ? 'extend' : 'new'));
   const all = Object.entries(origins);
