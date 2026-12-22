@@ -8,7 +8,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T001 — Vigilar las esperas activas sin cortarlas
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-025-FR-001, SPEC-025-FR-002, SPEC-025-FR-003, SPEC-025-FR-004
 - Criterios asociados: SPEC-025-AC-001, SPEC-025-AC-002, SPEC-025-AC-003, SPEC-025-AC-004, SPEC-025-AC-005, SPEC-025-AC-006
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Aceptación: con reloj simulado, una espera activa supera los límites de 40 y 60 minutos, una dormida con picos de `opencode` se corta a los 15 y la inferencia sin acciones y la espera tras un recibo se cortan a los 40. Un trabajo de procesos cortos cuenta como activo. La prueba de transporte comprueba que el consumo de OpenCode instalado queda fuera de la medida.
 - Validación: `PYTHONPATH=tests python3 -m unittest test_core test_transport` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: ca13674
 - QA: pendiente
 
 ### [ ] T002 — Separar los límites de silencio y duración de una comprobación
@@ -36,7 +36,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T003 — Guardar la evidencia de la comprobación superada
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-025-FR-006, SPEC-025-FR-008, SPEC-025-NFR-003
 - Criterios asociados: SPEC-025-AC-008, SPEC-025-AC-011, SPEC-025-AC-016
 - Dependencias: ninguna
@@ -45,7 +45,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Aceptación: DEV y FIX comprueban una copia limpia del checkpoint y guardan los siete campos. Un cambio durante la comprobación, la acción `edit` y una entrega posterior fallida dejan la tarea sin evidencia. Los avisos de crecimiento y de imágenes se conservan, y un corte durante la comprobación adopta el checkpoint. Tras un fallo posterior al primer checkpoint, el HEAD registrado coincide con el del repositorio y el turno siguiente llega a QA.
 - Validación: `PYTHONPATH=tests python3 -m unittest test_long_checks test_audit test_qa_copies` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: e6db69b
 - QA: pendiente
 
 ### [ ] T004 — Reutilizar la comprobación en la revisión ordinaria
@@ -79,7 +79,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 
 ### [ ] T006 — Precisar las herramientas en el encargo
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-025-FR-011, SPEC-025-FR-012
 - Criterios asociados: SPEC-025-AC-013
 - Dependencias: ninguna
@@ -88,7 +88,7 @@ T001 no depende de ninguna tarea. T002 depende de T001 porque ambas cambian `run
 - Aceptación: los encargos de DEV, FIX, QA y auditoría contienen las tres indicaciones y los nombres citados están entre los anunciados.
 - Validación: `PYTHONPATH=tests python3 -m unittest test_core test_transport` y `./custodia test`
 - Evidencias: salida de las dos órdenes en el mensaje del commit.
-- Commit: pendiente
+- Commit: 9059053
 - QA: pendiente
 
 ### [ ] T007 — Validar el conjunto y registrar los límites
