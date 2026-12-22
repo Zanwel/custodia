@@ -8,7 +8,7 @@ Una sola tarea, sin dependencias.
 
 ### [ ] T001 — Distinguir la ausencia de esperas de cualquier instante del reloj
 
-- Estado: READY
+- Estado: IN_PROGRESS
 - Requisitos: SPEC-026-FR-001, SPEC-026-NFR-001
 - Criterios asociados: SPEC-026-AC-001, SPEC-026-AC-002
 - Dependencias: ninguna
