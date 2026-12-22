@@ -8,7 +8,7 @@
 ## Consistencia
 
 - [x] CHK-003 FR-012 y NFR-001 no se contradicen: las reglas de detalle se aplican a la documentación que genera Custodia y no a la importada.
-- [x] CHK-004 FR-005 y la adopción de tareas con `"done": true` son compatibles: solo se admite en tareas del plan previo de una carpeta que Custodia no gestionaba.
+- [x] CHK-004 FR-005 y la adopción de tareas con `"done": true` son compatibles: solo cuentan las marcas que ya tenía el manifiesto de una carpeta que Custodia no gestionaba. El agente no puede añadir otras.
 - [x] CHK-005 X.3 se conserva con NFR-002.
 
 ## Completitud
@@ -20,7 +20,7 @@
 ## Viabilidad
 
 - [x] CHK-009 `claim` no depende del modo del proyecto en la fase de documentación, así que un proyecto de vigilancia o manual puede documentarse sin cambiar de modo. Comprobado en `core/office.py`.
-- [x] CHK-010 Las huellas actuales bastan para detectar cambios en tareas completadas.
+- [x] CHK-010 Las huellas guardadas en las tareas completadas son la referencia única: `extend` exige que coincidan con el repositorio y `problems` compara con ellas.
 
 ## Verificabilidad
 

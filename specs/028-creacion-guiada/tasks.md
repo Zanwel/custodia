@@ -9,8 +9,8 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 ### [ ] T001 — Encargo, mapa y comprobación de la documentación
 
 - Estado: PENDING
-- Requisitos: SPEC-028-FR-007, SPEC-028-FR-008, SPEC-028-FR-009, SPEC-028-FR-010, SPEC-028-FR-011, SPEC-028-FR-012, SPEC-028-FR-013, SPEC-028-FR-015, SPEC-028-NFR-001, SPEC-028-NFR-003, SPEC-028-NFR-006
-- Criterios asociados: SPEC-028-AC-007, SPEC-028-AC-008, SPEC-028-AC-009, SPEC-028-AC-010, SPEC-028-AC-011, SPEC-028-AC-012, SPEC-028-AC-013, SPEC-028-AC-015, SPEC-028-AC-020, SPEC-028-AC-022, SPEC-028-AC-025
+- Requisitos: SPEC-028-FR-007, SPEC-028-FR-008, SPEC-028-FR-009, SPEC-028-FR-010, SPEC-028-FR-011, SPEC-028-FR-012, SPEC-028-FR-013, SPEC-028-FR-015, SPEC-028-FR-022, SPEC-028-NFR-001, SPEC-028-NFR-003, SPEC-028-NFR-006
+- Criterios asociados: SPEC-028-AC-007, SPEC-028-AC-008, SPEC-028-AC-009, SPEC-028-AC-010, SPEC-028-AC-011, SPEC-028-AC-012, SPEC-028-AC-013, SPEC-028-AC-015, SPEC-028-AC-020, SPEC-028-AC-022, SPEC-028-AC-025, SPEC-028-AC-028
 - Dependencias: ninguna
 - Archivos: `core/authoring.py`, `core/spec.py`, `core/office.py`, `tests/test_authoring.py`, `tests/test_core.py`, `docs/integrations/coding-agents.md`
 - Implementación: apartados 1 a 4 y 7 del [diseño](plan.md#diseño-propuesto). `Office.document` usa el encargo y la comprobación nuevos con una sola pasada, y `Office.execute` el límite nuevo.
@@ -23,12 +23,12 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 ### [ ] T002 — Ampliaciones, repaso, cancelación e hitos
 
 - Estado: PENDING
-- Requisitos: SPEC-028-FR-002, SPEC-028-FR-003, SPEC-028-FR-004, SPEC-028-FR-005, SPEC-028-FR-006, SPEC-028-FR-007, SPEC-028-FR-014, SPEC-028-FR-016, SPEC-028-FR-017, SPEC-028-FR-018, SPEC-028-NFR-002, SPEC-028-NFR-005
-- Criterios asociados: SPEC-028-AC-002, SPEC-028-AC-003, SPEC-028-AC-004, SPEC-028-AC-005, SPEC-028-AC-006, SPEC-028-AC-007, SPEC-028-AC-014, SPEC-028-AC-016, SPEC-028-AC-017, SPEC-028-AC-018, SPEC-028-AC-021, SPEC-028-AC-024
+- Requisitos: SPEC-028-FR-002, SPEC-028-FR-003, SPEC-028-FR-004, SPEC-028-FR-005, SPEC-028-FR-006, SPEC-028-FR-007, SPEC-028-FR-014, SPEC-028-FR-016, SPEC-028-FR-017, SPEC-028-FR-018, SPEC-028-FR-020, SPEC-028-FR-021, SPEC-028-NFR-002, SPEC-028-NFR-005
+- Criterios asociados: SPEC-028-AC-002, SPEC-028-AC-003, SPEC-028-AC-004, SPEC-028-AC-005, SPEC-028-AC-006, SPEC-028-AC-007, SPEC-028-AC-014, SPEC-028-AC-016, SPEC-028-AC-017, SPEC-028-AC-018, SPEC-028-AC-021, SPEC-028-AC-024, SPEC-028-AC-026, SPEC-028-AC-027
 - Dependencias: T001
 - Archivos: `core/office.py`, `tests/test_authoring.py`, `tests/test_audit.py`, `tests/test_core.py`
 - Implementación: apartados 5, 6 y 8 del diseño y los datos de [data-model.md](data-model.md).
-- Aceptación: una ampliación simulada conserva las tareas aprobadas, pasa por el repaso y queda en pausa. Su cancelación recupera el estado anterior.
+- Aceptación: una ampliación simulada conserva las tareas aprobadas, pasa por el repaso y queda en pausa. Su cancelación recupera el estado anterior, también con la documentación ya confirmada.
 - Validación: `./custodia test`.
 - Evidencias: resultado en el mensaje del commit.
 - Commit: pendiente
@@ -37,8 +37,8 @@ T001 → T002 → T003 → T004. T003 usa la API de T002 y T004 describe el resu
 ### [ ] T003 — Asistente de alta y ficha del proyecto
 
 - Estado: PENDING
-- Requisitos: SPEC-028-FR-001, SPEC-028-FR-016, SPEC-028-FR-017, SPEC-028-FR-018, SPEC-028-FR-019, SPEC-028-NFR-003, SPEC-028-NFR-004
-- Criterios asociados: SPEC-028-AC-001, SPEC-028-AC-016, SPEC-028-AC-017, SPEC-028-AC-018, SPEC-028-AC-019, SPEC-028-AC-022, SPEC-028-AC-023
+- Requisitos: SPEC-028-FR-001, SPEC-028-FR-016, SPEC-028-FR-017, SPEC-028-FR-018, SPEC-028-FR-019, SPEC-028-FR-020, SPEC-028-NFR-003, SPEC-028-NFR-004
+- Criterios asociados: SPEC-028-AC-001, SPEC-028-AC-016, SPEC-028-AC-017, SPEC-028-AC-018, SPEC-028-AC-019, SPEC-028-AC-022, SPEC-028-AC-023, SPEC-028-AC-026
 - Dependencias: T002
 - Archivos: `web/app.js`, `web/style.css`, `tests/panel_creation.py`, `tests/panel_creation.cjs`, `tests/panel_reasoning.cjs`, `.github/workflows/suite.yml`
 - Implementación: apartado 9 del diseño y la ayuda del panel en los dos idiomas.

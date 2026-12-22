@@ -6,10 +6,10 @@ Medidas obtenidas con `python3 -m unittest tests.test_docs`, que falla si un req
 
 | Medida | Resultado |
 | --- | --- |
-| Requisitos | 25: 19 funcionales y seis no funcionales |
-| Requisitos con criterio de aceptación | 25 de 25 |
-| Requisitos con tarea | 25 de 25 |
-| Criterios con tarea | 25 de 25 |
+| Requisitos | 28: 22 funcionales y seis no funcionales |
+| Requisitos con criterio de aceptación | 28 de 28 |
+| Requisitos con tarea | 28 de 28 |
+| Criterios con tarea | 28 de 28 |
 | Tareas sin requisitos o sin criterios | 0 |
 | Referencias a identificadores inexistentes | 0 |
 | Criterios que no se pueden verificar | 0 |
@@ -29,8 +29,11 @@ SPEC-028 depende de SPEC-027. Entre tareas: T001 → T002 → T003 → T004, sin
 | Id | Severidad | Hallazgo | Resolución |
 | --- | --- | --- | --- |
 | AN-01 | MEDIUM | Las huellas conservan la extracción que corta en una almohadilla dentro de un bloque de código: un cambio posterior al bloque en una tarea aprobada no se detecta | Aceptado: corregirlo invalidaría aprobaciones de proyectos en marcha. Se registra en el roadmap (T004) |
+| AN-03 | HIGH | Requisitos sustituidos en `AUDIT`, tareas de planes manuales, huellas de referencia y cancelación con commit (R1-01 a R1-04) | Corregido: FR-005, FR-006, FR-020 y FR-021, sus criterios y los apartados 2, 5 y 6 del diseño |
+| AN-04 | MEDIUM | Marcas `done`, estados del repaso, recursos, carpetas sin Git y tamaño del encargo (R1-05 a R1-09) | Corregido: huecos detectables, FR-013, FR-014 y FR-022, y tablas de estados del plan |
+| AN-05 | LOW | R1-10 a R1-13 | Corregido en el encargo, el mapa, los supuestos y AC-016 |
 | AN-02 | LOW | La eficacia del encargo con Claude Code o Codex reales no se mide | Aceptado: exige cuota externa (VIII.5). Se documenta como límite de la validación |
 
 ## Resultado
 
-Sin hallazgos CRITICAL ni HIGH. Puede pasar a revisión de especificación.
+Análisis repetido tras la ronda 1. Sin hallazgos CRITICAL ni HIGH abiertos. Puede pasar a revisión de especificación.

@@ -23,7 +23,7 @@
 | III. Seguridad y privacidad | Las acciones nuevas validan objeto, estado y campos. Los datos del repositorio se presentan como datos y se limpian. El panel escapa todo texto dinámico. No cambian permisos |
 | IV. Aislamiento de proyectos | El mapa usa solo órdenes de lectura de Git con la función `git` actual, sin ganchos ni configuración del repositorio. No se ejecutan órdenes del proyecto fuera de Bubblewrap |
 | V. Resiliencia e integridad | Estado persistido con reemplazo atómico en cada transición. Ver [Recuperación](#recuperación). No cambia el turno de inferencia |
-| VI. Verificación independiente | Las tareas nuevas y `AUDIT` pasan por comprobación y QA. Solo el plan previo de una carpeta adoptada admite trabajo ya hecho, como en la importación actual |
+| VI. Verificación independiente | Las tareas nuevas y `AUDIT` pasan por comprobación y QA. Ningún agente puede dar trabajo por hecho: solo se adoptan las marcas que ya tenía el manifiesto antes de la sesión, como en la importación actual |
 | VII. Compatibilidad | `custodia-sdd/1` no cambia. Campos y acciones nuevos y opcionales |
 | VIII. Calidad y pruebas | Pruebas por criterio y recorrido en navegador en cuatro anchos y dos idiomas |
 | IX. Trazabilidad | Requisitos, criterios y tareas enlazados |
@@ -34,7 +34,7 @@
 
 | Componente | Cambio |
 | --- | --- |
-| `core/authoring.py` (nuevo) | `survey`, `baseline`, `authoring_prompt`, `review_prompt`, `problems` y `assumptions` |
+| `core/authoring.py` (nuevo) | `survey`, `baseline`, `authoring_prompt`, `review_prompt`, `deliver`, `problems`, `superseded` y `assumptions` |
 | `core/spec.py` | Sale `authoring_prompt`. `sections` acepta `fences`. `context` lo usa. Función `budget`. `tasks` no cambia |
 | `core/office.py` | `create`, `inspect`, `import_spec`, `queue_docs`, `project_action`, `document`, `finish_docs`, `execute`, `progress`, `make_tasks` y las funciones nuevas `extend` y `discard` |
 | `web/app.js`, `web/style.css` | Asistente, ficha, hitos, ayuda y traducciones |
@@ -45,7 +45,7 @@
 
 ### 1. Mapa del repositorio (`survey`)
 
-`survey(work)` lee `git ls-files -z` y clasifica las rutas sin abrir su contenido, salvo `package.json` en la raíz.
+`survey(work)` parte de `git ls-files -z --cached --others --exclude-standard` o, sin Git, de un recorrido de hasta 20.000 archivos que no sigue enlaces ni entra en directorios ocultos, `node_modules`, `venv`, `target`, `build` ni `dist`. Clasifica las rutas sin abrir su contenido, salvo `package.json` en la raíz.
 
 | Dato | Regla |
 | --- | --- |
@@ -59,11 +59,11 @@
 | `largest` | Los 10 archivos de código con más bytes, con su tamaño |
 | `commits` | Los 10 últimos asuntos |
 
-Se examinan como máximo 20.000 rutas. `plain(texto, límite)` sustituye los caracteres de control y las comillas invertidas y recorta cada dato. Las extensiones de datos y recursos (`.json`, `.md`, `.png`, `.yml`…) no cuentan como código. `.html`, `.css`, `.sql`, `.sh` y `.gd` sí.
+`files`, `code` y `languages` cuentan todas las rutas. El resto del mapa usa las primeras 20.000. `plain(texto, límite)` sustituye los caracteres de control y las comillas invertidas y recorta cada dato. Las extensiones de datos y recursos (`.json`, `.md`, `.png`, `.yml`…) no cuentan como código. `.html`, `.css`, `.sql`, `.sh` y `.gd` sí.
 
 ### 2. Plan previo (`baseline`)
 
-`baseline(work, tasks=None)` devuelve `None` sin un manifiesto válido. Con `tasks`, las del proyecto gestionado, el estado procede de ellas. Sin `tasks`, una tarea consta como completada si el manifiesto declara `"done": true`. Las huellas se calculan con el repositorio tal como está al empezar, para comparar solo lo que cambie el agente.
+`baseline(work, tasks=None)` devuelve `None` sin un manifiesto válido. Con `tasks`, las del proyecto gestionado, el estado procede de ellas. Sin `tasks`, una tarea consta como completada si el manifiesto declara `"done": true`. En un proyecto gestionado, `extend` exige antes que la huella actual de cada tarea completada sea la guardada en `p.tasks`, que es la que compara `import_spec`. Así ambas comprobaciones coinciden. Si difieren o el manifiesto no es válido, rechaza la acción y pide **Releer especificación**, que aplica las reglas actuales.
 
 ### 3. Encargo (`authoring_prompt`)
 
@@ -73,7 +73,9 @@ Firma: `authoring_prompt(p, conf, agent, *, survey=None, errors=(), images=False
 2. `PETICIÓN DEL USUARIO` y un apartado por indicación: `TECNOLOGÍAS Y PLATAFORMAS`, `IMPRESCINDIBLE PARA DARLO POR TERMINADO`, `LÍMITES` y `ESTILO Y REFERENCIAS`. Las instrucciones adicionales, después.
 3. `QUIÉN LO IMPLEMENTARÁ`: modelo, ventana, salida, imágenes, sesión nueva por tarea, texto exacto que recibe y su límite (`spec.budget`), herramientas, red, comprobación en una copia sin red con un máximo de 4 horas y de 60 minutos sin salida, y revisión independiente.
 4. `REPOSITORIO ACTUAL`, si hay código, delimitado como datos y no como instrucciones, y el procedimiento de estudio: leer las instrucciones del proyecto, localizar los puntos de cambio con rutas y símbolos reales, y ejecutar las pruebas actuales sobre una copia en `/tmp`.
-5. `PLAN EXISTENTE`, si hay plan previo: tareas con estado, identificadores libres y reglas. Una funcionalidad que cambia un requisito cumplido crea otro que declara a cuál sustituye.
+5. `PLAN EXISTENTE`, si hay plan previo: tareas con estado, identificadores libres y reglas. Una funcionalidad que cambia un requisito cumplido crea otro con la línea `Sustituye a: RF-xxx` en su sección, y sus tareas actualizan las pruebas del comportamiento anterior. En un plan manual, el apartado lista sus tareas, pide incluir las pendientes y reserva sus identificadores. No hay instrucción para marcar tareas como hechas.
+
+   También en este apartado, o en el del repositorio si no hay plan: `AGENTS.md` y los Markdown existentes se amplían sin borrar su contenido.
 6. `DECISIONES QUE DEBES CERRAR`: nombres, rutas, firmas, tipos, unidades, formatos, valores por defecto, límites, mensajes, estados vacío, de carga y de error, controles, medidas, colores, bibliotecas con versión, persistencia y rendimiento. El agente elige y anota en `## Supuestos` lo que el usuario no pidió de forma expresa.
 7. `ARCHIVOS DEL CONTRATO`, con el manifiesto de ejemplo (`spec.SCHEMA`), y `FORMATO DE CADA TAREA` con los siete apartados y el ejemplo `TASK_EXAMPLE`, que corresponde a T001 de ese manifiesto.
 8. `REGLAS DEL PLAN`: las actuales, con peso de 1 a 5, `files`, `check` y `milestone` obligatorios, una extensión orientativa de 30 a 120 líneas por tarea y sin copiar la implementación completa.
@@ -81,37 +83,59 @@ Firma: `authoring_prompt(p, conf, agent, *, survey=None, errors=(), images=False
 
 La red del agente se indica como establece SPEC-027.
 
+`deliver(work, prompt)` devuelve el mismo texto si ocupa menos de 100.000 bytes en UTF-8. Si no, lo escribe en `/work/.custodia/encargo.md`, que Git excluye, con las mismas protecciones ante enlaces que las notas de tarea, y devuelve una orden de leerlo entero por partes y seguirlo. Cada problema de validación se recorta a 400 caracteres.
+
 ### 4. Comprobación (`problems`)
 
 `problems(work, p, conf)` devuelve `(errores, avisos, manifiesto)`:
 
 1. Llama a `spec.validate`.
-2. Añade los archivos ajenos: `git status --porcelain=v1 -z --untracked-files=all --no-renames`. Se admiten `AGENTS.md`, `spec/custodia.json`, `spec/**/*.md`, los archivos nuevos bajo `assets/` o declarados en `assets` y, solo en un proyecto nuevo, `README.md` y `.gitignore`. El mensaje pide devolver cada archivo a su contenido de `HEAD` o borrarlo si es nuevo.
-3. Si no hay errores, añade los [huecos detectables](spec.md#huecos-detectables) y la conservación de las tareas completadas de `base`.
+2. Añade los archivos ajenos: `git status --porcelain=v1 -z --untracked-files=all --no-renames`. Se admiten `AGENTS.md`, `spec/custodia.json`, `spec/**/*.md`, los archivos nuevos bajo `assets/` o declarados en `assets` si su extensión es de imagen, fuente, audio o modelo 3D (`.txt` y `.md` solo bajo `assets/`, para licencias) y, solo en un proyecto nuevo, `README.md` y `.gitignore`. El mensaje pide devolver cada archivo a su contenido de `HEAD` o borrarlo si es nuevo.
+3. Si no hay errores, añade los [huecos detectables](spec.md#huecos-detectables), la conservación de las tareas completadas de `base` y los identificadores reservados de `plan`.
+
+`superseded(work, m)` devuelve `{antiguo: nuevo}` a partir de las líneas `Sustituye a:` de las secciones de requisitos.
 
 Para las expresiones abiertas se recorren `requirements.md`, `architecture.md` y `tasks.md` línea a línea con el identificador de su sección, y se omiten los bloques de código, el código en línea y el texto entre comillas. Se omiten las secciones del plan previo. `overview.md`, `testing.md` y `design.md` solo se comprueban sin plan previo. El mensaje cita archivo, línea y expresión.
 
 ### 5. Dos pasadas (`document` y `finish_docs`)
 
-| Situación | Mensaje | Sesión |
-| --- | --- | --- |
-| Primera pasada, o cambio de agente | Encargo completo | Nueva |
-| Hay errores | Lista de errores e instrucciones pendientes | La guardada, o nueva con el encargo y los errores |
-| Repaso | `review_prompt` e instrucciones pendientes | La guardada, o nueva con el encargo y el repaso |
+`doc.errors` contiene solo problemas de la documentación. El motivo de un fallo de sesión queda en `doc.note` y en el historial.
 
-- Primera pasada válida: `doc.review = "pending"`, estado `queued`, sin errores ni commit. Si el resultado fue `LIMIT`, se programa la espera de cuota. No consume intento.
-- Repaso con resultado `OK` y sin problemas: `checkpoint`, `import_spec`, `review = "done"`, `summary` y `assumptions`.
-- Repaso con problemas o con resultado distinto de `OK`: las reglas actuales de errores, cuota, reintento y ocho intentos. `review` sigue en `pending`.
-- `queue_docs` con instrucciones adicionales conserva `review`: las instrucciones se incluyen en el mensaje siguiente.
+El mensaje depende del estado al empezar:
 
-`review_prompt` pide ejecutar mentalmente cada tarea con solo su texto y el de las secciones citadas, anotar cada pregunta y resolverla en el documento, contrastar rutas y símbolos con el repositorio, comprobar que cada `check` falla antes y puede pasar después, y repasar la petición frase a frase. Prohíbe añadir alcance.
+| `doc.errors` | `doc.review` | Mensaje | Con sesión guardada | Sin ella o con otro agente |
+| --- | --- | --- | --- | --- |
+| Vacío | Ausente | Encargo | Sesión nueva con el encargo | Encargo |
+| Con problemas | Cualquiera | Corrección | Lista de problemas | Encargo y lista de problemas |
+| Vacío | `pending` | Repaso | `review_prompt` | Encargo y `review_prompt` |
+
+Las instrucciones pendientes del usuario se añaden a cualquiera de ellos. El resultado se aplica así, una vez descartados `STOP` y `HALT`, que conservan las reglas actuales:
+
+| Problemas al terminar | Mensaje enviado | Resultado de la sesión | Efecto |
+| --- | --- | --- | --- |
+| Sí | Cualquiera | Cualquiera | `errors` los guarda. Si era un repaso con `OK`, `review` pasa a `passed`. Reglas actuales de intentos, cuota y espera |
+| No | Encargo o corrección, con `review` distinto de `passed` | Cualquiera | `review = "pending"` y a la cola. No consume intento. Con `LIMIT` o `RETRY` se programa la espera |
+| No | Repaso | `OK` | `review = "passed"` e importación |
+| No | Repaso | Otro | `review` sigue en `pending`. Consume intento, salvo `LIMIT`, y se programa la espera |
+| No | Corrección, con `review = "passed"` | Cualquiera | Importación |
+
+La importación hace, en este orden, `checkpoint`, `import_spec`, `summary` y `assumptions`. `document` hace el checkpoint solo cuando el efecto es importar. Si `import_spec` falla, `errors` guarda el motivo.
+
+`queue_docs` con instrucciones adicionales devuelve `review` de `passed` a `pending`. Cambiar de agente no altera `review`.
+
+`review_prompt` pide ejecutar mentalmente cada tarea con solo su texto y el de las secciones citadas, anotar cada pregunta y resolverla en el documento, contrastar rutas y símbolos con el repositorio, comprobar que cada `check` falla antes y puede pasar después, y repasar la petición frase a frase. Prohíbe añadir alcance. Exige validar el manifiesto con `python3 -m json.tool`, de modo que una sesión de OpenCode ejecuta al menos una orden y su recibo es válido.
 
 ### 6. Alta y ampliación
 
-- `create`: tras `prepare` o `copy_from`, si hay agente, asigna `kind = "feature"` si `survey(path)["code"]` es mayor que cero y `new` en otro caso, y `base` y `adopt` si hay plan previo.
-- `extend(p, d)`: valida agente y textos, llama a `prepare` (que exige un árbol limpio o `baseline`), actualiza `p["head"]`, crea el `doc` nuevo con `kind = "feature"` y `previous`, pasa a `stage = "docs"` y encola salvo `start` falso. Las comprobaciones que pueden fallar se hacen antes de modificar `p`.
-- `finish_docs` al importar una ampliación: si el modo no era `spec`, cambia a `spec` y vacía las tareas antes de `import_spec`, y los recupera si falla. Un proyecto bloqueado pasa a pausa.
-- `discard(p)`: con el repositorio reservado, `git stash push --include-untracked` si el árbol no está limpio, `stage = "build"` y `doc = previous.doc`, o sin `doc` si no había.
+- `create`: tras `prepare` o `copy_from`, si hay agente, asigna `kind = "feature"` si `survey(path)["code"]` es mayor que cero y `new` en otro caso, y `base` y `adopt` si hay plan previo. `finish_docs` importa con `adopt` solo en ese caso, y `problems` ya ha garantizado que las únicas tareas marcadas son las de `base.done`.
+- `extend(p, d)`: valida estado, agente, textos y plan previo, llama a `prepare` (que exige un árbol limpio o `baseline`), actualiza `p["head"]`, crea el `doc` nuevo con `kind = "feature"` y `previous`, pasa a `stage = "docs"` y encola salvo `start` falso. Las comprobaciones que pueden fallar se hacen antes de modificar `p`.
+- Importación de una ampliación: si el modo no era `spec`, cambia a `spec`, guarda las completadas del plan manual en `history` y vacía las tareas antes de `import_spec`. Si falla, recupera el estado. Un proyecto bloqueado pasa a pausa.
+- `import_spec`: si `doc.kind` es `feature`, aplica `superseded` a la fila de `AUDIT`: retira los requisitos sustituidos de su lista y sus referencias y añade «Sustituidos, no los exijas: RF-001 (por RF-004)». `spec.tasks` no cambia. Como depende solo de `doc.kind` y del repositorio, `reload` da el mismo resultado.
+- `discard(p)`, con el repositorio reservado:
+  1. Comprueba que `previous.head` es antecesor de `HEAD` y que los commits intermedios tienen el asunto de documentación de Custodia. Si no, rechaza la acción.
+  2. Si el árbol no está limpio, `git stash push --include-untracked`.
+  3. Si `HEAD` no es `previous.head`, `git read-tree -m -u HEAD <previous.head>` y un commit «Custodia · ampliación cancelada». No reescribe historial.
+  4. Actualiza `p["head"]`, `stage = "build"` y `doc = previous.doc`, o sin `doc` si no había.
 
 ### 7. Texto del implementador
 
@@ -165,6 +189,8 @@ SPEC-027, porque el encargo da por hecho que el implementador tiene red. Ninguna
 | Añadir campos al manifiesto para pasos, interfaces y pruebas | Cambia `custodia-sdd/1` y duplica en JSON lo que el implementador lee mejor en Markdown |
 | Aplicar las reglas nuevas en `spec.validate` | Rompería la importación de especificaciones ya escritas |
 | Repaso con otro proveedor | Exige dos cuentas y pierde el contexto de la primera sesión |
+| Retirar del manifiesto el requisito sustituido o rebajar su prioridad | Cambia la huella de las tareas aprobadas que lo citan |
+| Convertir las tareas de un plan manual en tareas del manifiesto | Obliga al agente a inventar requisitos para trabajo ya hecho, y a Custodia a dar por aprobada una tarea con otro criterio |
 | Restaurar solo los archivos ajenos | Podría descartar un cambio que el usuario hizo durante la sesión |
 | Una acción `document` que también amplíe | Mezcla reintentar la misma documentación con empezar otra, y sus condiciones son distintas |
 | Copia separada del repositorio para documentar | Duplica repositorios grandes y complica la recuperación. La comprobación de archivos ajenos da la garantía necesaria |
@@ -205,8 +231,8 @@ Campos opcionales de [data-model.md](data-model.md), guardados con el reemplazo 
 ## Recuperación
 
 - Reinicio durante una pasada: el estado `running` vuelve a `queued`, como ahora, y `review` indica qué pasada toca.
-- Corte entre el commit y la importación: el proyecto conserva `head` anterior y `review = "pending"`. La siguiente sesión repasa de nuevo, el árbol está limpio y `checkpoint` devuelve el commit existente. Por eso `problems` compara con el árbol de trabajo y no con `p["head"]`.
-- `discard` repetido se rechaza porque `previous` ya no existe. Si falla `git stash`, el proyecto no cambia.
+- Corte entre el commit y la importación: el proyecto conserva `head` anterior y `review = "pending"`. La siguiente sesión repasa de nuevo y `checkpoint` guarda sus cambios o devuelve el commit existente. `problems` examina el árbol de trabajo, donde solo están los cambios de esa sesión. `discard` deshace el commit intermedio.
+- `discard` repetido se rechaza porque `previous` ya no existe. Si falla una orden de Git, el proyecto conserva su estado y la acción puede repetirse.
 
 ## Compatibilidad
 
