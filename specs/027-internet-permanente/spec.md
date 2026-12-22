@@ -1,7 +1,7 @@
 # SPEC-027 · Internet permanente para el modelo local
 
 - Identificador: SPEC-027
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Seguridad
 - Creada: 2026-12-22
 - Dependencias: ninguna
@@ -54,7 +54,7 @@ El responsable quiere que el modelo local tenga siempre esas capacidades y ha pe
 
 ## Requisitos funcionales
 
-- **SPEC-027-FR-001** (MUST) Toda sesión de OpenCode que inicia Custodia con su configuración dispone del proxy, `webfetch` y Context7. Su encargo lo indica tanto al documentar como al desarrollar, corregir, revisar y auditar, y también al continuar una sesión guardada.
+- **SPEC-027-FR-001** (MUST) Toda sesión de OpenCode que inicia Custodia con su configuración dispone del proxy, `webfetch` y Context7. Su encargo lo indica tanto al documentar como al desarrollar, corregir, revisar y auditar, y también al continuar una sesión guardada, salvo en el mensaje que solo corrige el formato del recibo, que prohíbe usar herramientas.
 - **SPEC-027-FR-002** (MUST) El panel no ofrece ningún control para desactivar la red del modelo local.
 - **SPEC-027-FR-003** (MUST) `configure` ignora el campo `internet`. No se guarda en `motor.json` ni figura en la configuración de `/api/state`.
 - **SPEC-027-FR-004** (MUST) Una configuración guardada con `internet` desactivado se carga sin error, conserva sus demás campos y deja la red activa.
@@ -82,7 +82,7 @@ El responsable quiere que el modelo local tenga siempre esas capacidades y ha pe
 
 ## Criterios de aceptación
 
-- **SPEC-027-AC-001** (SPEC-027-FR-001) Given una configuración validada, When se genera el perfil y se inicia una sesión, Then el perfil permite `webfetch` y `context7_*`, declara el servidor de Context7, la sesión recibe el proxy. Los encargos de desarrollo, corrección, revisión y auditoría, el de documentación con OpenCode y los mensajes de continuación contienen «Tienes Internet». El mensaje que solo corrige el formato del recibo queda exento porque prohíbe usar herramientas.
+- **SPEC-027-AC-001** (SPEC-027-FR-001) Given una configuración validada, When se genera el perfil y se inicia una sesión, Then el perfil permite `webfetch` y `context7_*` y declara el servidor de Context7, y la sesión recibe el proxy. Los encargos de desarrollo, corrección, revisión y auditoría, el de documentación con OpenCode y los mensajes de continuación contienen «Tienes Internet». El mensaje que corrige el formato del recibo no la contiene, y el de documentación no contiene la orden de dejar dependencias en `/work`.
 - **SPEC-027-AC-002** (SPEC-027-FR-002) Given el panel en Configuración, en español e inglés, en escritorio y en móvil, When se muestra el formulario, Then no hay ningún campo `internet` y el diagnóstico de Context7 solo distingue «Con clave» y «Anónimo».
 - **SPEC-027-AC-003** (SPEC-027-FR-003) Given una acción `configure` con `internet` a `0` y otro campo cambiado, When se guarda, Then el otro campo cambia y ni `motor.json` ni la configuración de `/api/state` contienen `internet`.
 - **SPEC-027-AC-004** (SPEC-027-FR-004) Given un `motor.json` con `internet` a `false` y campos personalizados, When Custodia lo carga, Then conserva los campos personalizados y el perfil resultante permite la red.

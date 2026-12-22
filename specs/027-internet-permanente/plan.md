@@ -42,10 +42,11 @@
 
 1. En `core/common.py` se elimina `"internet"` de `POLICY` y la línea `internet=flag(...)` de `validate`. Nada más distingue el campo: `configure` combina los datos recibidos con la configuración anterior y `validate` descarta lo que no conoce.
 2. En `core/sandbox.py`, un comentario junto a `online` explica que solo las pruebas pasan `internet=False` y que ninguna configuración validada contiene el campo.
-3. En `core/office.py`, la frase que ya usa `brief` con red pasa a la constante `NETWORK`:
-   - `brief` la conserva sin cambiar el texto.
+3. En `core/office.py`, la indicación de red se comparte sin copiar las órdenes de implementación:
+   - `NETWORK` contiene el acceso: «Tienes Internet mediante un proxy HTTP y HTTPS hacia destinos públicos, y la herramienta Context7 con documentación actual de bibliotecas: consúltala antes de usar una API que no domines. No hay acceso al equipo anfitrión ni a su red local.».
+   - `brief` usa `NETWORK` seguida de la frase actual sobre la comprobación sin Internet y las dependencias en `/work`. Su texto no cambia.
    - `nudge` recibe `online=True` y añade «Tienes Internet mediante un proxy y la herramienta Context7.» si es verdadero. `receipt_prompt` no cambia.
-   - `document`, solo con OpenCode, añade `NETWORK` al mensaje, tanto en la sesión nueva como al continuar, junto al recibo que ya añade. Si la configuración en memoria trae `internet=False`, usa «No hay acceso a Internet.», como `brief`.
+   - `document`, solo con OpenCode, añade `NETWORK` al mensaje, tanto en la sesión nueva como al continuar, junto al recibo que ya añade. No incluye la frase de las dependencias, que contradiría que en `/work` solo van la documentación y los recursos. Si la configuración en memoria trae `internet=False`, usa «No hay acceso a Internet.», como `brief`.
 4. En `web/app.js`:
    - Se retiran `toggle('Internet y Context7 para OpenCode', …)`, la nota «Claude Code y Codex conservan el acceso a la nube aunque desactives esta opción.» y sus traducciones.
    - En su lugar, una nota fija: «El modelo local siempre dispone de Internet y Context7 mediante un proxy que solo alcanza sitios públicos.».
