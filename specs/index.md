@@ -37,7 +37,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-031 | Correcciones de la auditoría general | VERIFIED | Corrección | SPEC-029 | [spec.md](031-auditoria-general/spec.md) | [revisión final](031-auditoria-general/reviews/final-review.md) |
 | SPEC-032 | Revisión antes de las comprobaciones largas | VERIFIED | Funcionalidad | SPEC-025 | [spec.md](032-revision-antes-de-comprobar/spec.md) | [revisión final](032-revision-antes-de-comprobar/reviews/final-review.md) |
 | SPEC-033 | Lectura de las capturas temporales | VERIFIED | Seguridad | SPEC-032 | [spec.md](033-lectura-de-capturas/spec.md) | [revisión final](033-lectura-de-capturas/reviews/final-review.md) |
-| SPEC-034 | Entrega con la suite completa pendiente | IN_SPEC_REVIEW | Corrección | SPEC-032 | [spec.md](034-entrega-con-suite-pendiente/spec.md) | — |
+| SPEC-034 | Entrega con la suite completa pendiente | READY | Corrección | SPEC-032 | [spec.md](034-entrega-con-suite-pendiente/spec.md) | — |
 
 ## Notas
 

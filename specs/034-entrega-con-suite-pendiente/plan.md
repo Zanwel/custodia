@@ -39,8 +39,8 @@ Una frase condicionada en el recibo, una comparación entre dos commits al termi
 3. `only_tracking(work, before, after)` lee `git diff --raw -z --no-renames --no-abbrev --ignore-submodules=none before after`. Devuelve `True` si hay cambios y todos son de estado `M`, con el mismo modo de archivo regular en los dos lados y una extensión de `TRACKING`. Ante un error de Git devuelve `False`.
 4. `Office.execute` calcula `out["tracking"]` después del último checkpoint de una sesión de desarrollo o corrección que termina con `YIELD`, tiene comando y cambió el HEAD. Así la lectura de Git queda fuera de la sección crítica de `finish`.
 5. En `finish`, un `YIELD` cuenta como avance si `changed` y no `out.get("tracking")`. `ROTATE` conserva `changed`.
-6. En ese caso, en desarrollo y corrección, `finish` guarda en `t["note"]` el resultado de `stalled_note(note, saved)`: el aviso seguido de la nota del agente. `brief` ya la muestra en «Continuidad o defecto anterior», `escalate` la conserva y cualquier turno posterior la sustituye. El historial y el relevo registran la nota original.
-   - Con trabajo guardado (`t["wip"]`): «Ese relevo no cambió código ni pruebas. Si el criterio está cumplido, haz una comprobación breve y entrega con OK. Si falta algo, complétalo en esta sesión.».
+6. Tras un `YIELD` sin avance, con comando o sin él, en desarrollo y corrección, `finish` guarda en `t["note"]` el resultado de `stalled_note(note, saved)`: el aviso seguido de la nota del agente. `brief` ya la muestra en «Continuidad o defecto anterior», `escalate` la conserva y cualquier turno posterior la sustituye. El historial y el relevo registran la nota original.
+   - Con trabajo guardado (`t["wip"]`): «Ese relevo no cambió código ni pruebas. Si el criterio está cumplido, no cambies de estrategia: haz una comprobación breve y entrega con OK. Si falta algo, complétalo en esta sesión.».
    - Sin él: «Ese relevo no cambió código ni pruebas. Completa en esta sesión lo que falte del criterio.». Un `OK` sin cambios acabaría en `NOCHANGE`.
 
 ## Flujo de datos
@@ -71,7 +71,7 @@ SPEC-032, que introdujo el aviso.
 
 ## Estrategia de implementación
 
-Dos tareas: el texto y el recuento. La segunda parte de la primera, porque las dos modifican `brief`.
+Dos tareas: el texto y el recuento. La segunda parte de la primera, porque las dos modifican `core/office.py` y el ensayo final las cubre juntas.
 
 ## Estrategia de pruebas
 
@@ -120,5 +120,6 @@ Revertir los commits de las tareas.
 
 | Riesgo | Mitigación |
 | --- | --- |
+| Tras abrir una ronda, el aviso convive con `RECOVERY`, que pide cambiar de estrategia | El aviso dice que no se cambie si el criterio está cumplido |
 | El modelo entrega con `OK` trabajo a medias | Lo contrastan la comprobación y QA. El recibo reserva `YIELD` para ese caso |
 | Una tarea que solo edita documentos entra en recuperación | Espera acotada, y crear archivos cuenta como avance |

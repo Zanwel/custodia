@@ -39,3 +39,5 @@ Ronda 1 de revisión, con cambios solicitados:
 | R1-07 | `--ignore-submodules=none` en el punto 3 |
 | R1-08 | Sin trabajo guardado, el aviso no menciona `OK` |
 | R1-09 | O2 se ajusta al alcance |
+
+Ronda 2, aprobada. R2-01 a R2-03 se corrigen al pasar a `READY`: el guion imprime toda la evidencia, el plan y las tareas precisan sus condiciones, y el aviso prevalece sobre el cambio de estrategia de la recuperación. No cambian requisitos ni criterios.

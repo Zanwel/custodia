@@ -46,3 +46,60 @@
 - El caso de `REFOCUS` de R1-02 se dedujo de la lectura de `Office.finish`. Los demás casos se ejecutaron con agentes simulados.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-23
+
+- Especificación: SPEC-034
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `quickstart.md`, `checklists/requirements.md` y los hallazgos de la ronda 1
+- Fecha: 2026-12-23
+- Revisor: subagente de Claude Code con contexto nuevo, el mismo de la ronda 1
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los del alcance. Como contraste, `core/office.py`, `core/sandbox.py`, `core/common.py` y `docs/development/testing.md`
+- Commit revisado: ec2031d700f2
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` y diff desde 31996c535b6b | Commit esperado, árbol limpio y cambios solo en la carpeta de la especificación |
+| Suite completa, repartida por módulos en procesos paralelos | 770 pruebas, 0 fallos |
+| Prototipo de los puntos 1 a 6 del plan corregido en un worktree temporal, ya retirado, con la suite completa | Ninguna prueba existente falla |
+| Prototipo: cinco `YIELD` de desarrollo que solo editan un documento versionado, con un reinicio | El tercero abre la recuperación. Las sesiones 2 a 5 reciben el aviso, también la que sigue a la ronda. El historial y el relevo guardan la nota original |
+| Prototipo: `YIELD` y `FAIL` de QA, y `YIELD` sin avance seguido de `SILENT` o de una comprobación fallida | El encargo siguiente no lleva el aviso |
+| Prototipo: corrección con `YIELD` sin cambios tras un rechazo | El aviso pide completar lo que falte y no menciona `OK` |
+| Prototipo: archivo nuevo, permiso de ejecución, sustitución por un enlace y borrado | Cada uno pone el recuento a cero |
+| Guion de `quickstart.md` con `sandbox.invoke` y la configuración simulados, en sus dos variantes | Funciona con las firmas actuales. La variante con relevo recibe el aviso de `stalled_note` |
+| Lectura de `sandbox.invoke` | Un corte por tiempo devuelve `STOP` y no lanza `Stop` (R2-01) |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 1:
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido. El aviso va en la nota, que `escalate` conserva. Queda un matiz sobre su convivencia con `RECOVERY` (R2-03) |
+| R1-02 | Corregido. Cada turno sustituye la nota. FR-005, AC-004 y los casos límite lo recogen |
+| R1-03 | Corregido en el plan y en T002 |
+| R1-04 | Corregido. `quickstart.md` fija el proyecto, el guion y las reglas de recuento, y el ensayo se repite tras T002 |
+| R1-05 | Corregido. El recibo admite `YIELD` si falta algo externo |
+| R1-06 | Corregido. La indicación exige que el comando dure 10 minutos o más |
+| R1-07 | Corregido con `--ignore-submodules=none` |
+| R1-08 | Corregido. Sin trabajo guardado, el aviso no invita a entregar |
+| R1-09 | Corregido. O2 coincide con FR-003 |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `specs/034-entrega-con-suite-pendiente/quickstart.md:88` | SPEC-034-AC-005 | Las reglas citan `TIEMPO`, pero `sandbox.invoke` captura el corte y devuelve `STOP`. Además, el guion solo imprime las líneas de evidencia que nombran CA-3 o la suite: si el estado está en la línea siguiente a un encabezado, la lectura daría la sesión por fallida sin serlo | Contar como no entregada cualquier sesión sin `OK` e imprimir `evidencia.md` completo |
+| R2-02 | LOW | `specs/034-entrega-con-suite-pendiente/plan.md:42` | SPEC-034-FR-005 | «En ese caso» sigue a la frase sobre `ROTATE` y no aclara que se refiere a un `YIELD` sin avance. El plan y `tasks.md:5` aún dicen que las dos tareas modifican `brief`, y T002 ya no lo hace. T002 cubre AC-005 sin citar FR-001 | Precisar la condición, actualizar el motivo de la dependencia y añadir FR-001 a T002 |
+| R2-03 | LOW | `specs/034-entrega-con-suite-pendiente/plan.md:42` | SPEC-034-FR-005 | Tras abrir una ronda, el encargo lleva el aviso y también `RECOVERY`, que pide cambiar de estrategia y escribir primero la versión mínima. Para una tarea terminada son indicaciones opuestas, y el plan no lo menciona | Registrarlo como riesgo aceptado o indicar cuál prevalece |
+
+Los tres pueden corregirse durante la implementación o aceptarse como deuda: no cambian requisitos ni criterios.
+
+### Limitaciones
+
+- No se ejecutó el ensayo con un modelo real, porque el encargo excluye el motor local. No bloquea esta revisión: AC-005 se comprueba en T002.
+- Las cifras del problema y del prototipo anterior con modelo real no se pudieron contrastar.
+
+- Veredicto: APPROVED
