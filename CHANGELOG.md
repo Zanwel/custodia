@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 3.3.1 · 2026-12-23
+
+- Incremento: PATCH
+- Especificaciones: SPEC-034
+
+- [SPEC-034](specs/034-entrega-con-suite-pendiente/spec.md) corrige un atasco de la 3.3.0: con una comprobación larga o de duración desconocida, un modelo podía terminar el trabajo y no entregarlo nunca. `b8f7043` aclara en el recibo que la ejecución pendiente de Custodia no impide entregar. `c2c18d5` cuenta como relevo sin avance el que solo retoca documentos o imágenes ya versionados, de modo que el tercero seguido abre una ronda de recuperación, y avisa de ello a la sesión siguiente. En un ensayo sintético con un modelo real, las sesiones que entregan pasan de 2 de 7 a 10 de 10.
+
 ## 3.3.0 · 2026-12-23
 
 - Incremento: MINOR

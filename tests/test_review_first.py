@@ -448,6 +448,7 @@ class Stalled(Turns):
                     self.assertEqual((self.task["stalls"], self.task["rounds"]), (turn % 3, turn // 3))
                     self.assertIn(self.NOTICE, self.prompt())
                     self.assertIn(self.DELIVER, self.prompt())
+                    self.assertTrue(self.task["note"].endswith("Nota de la sesión: Listo"))
                 self.assertTrue(self.task["recovery"])
                 self.assertGreater(self.task["retry"], 0)
                 self.assertEqual(self.task["status"], "pending")
@@ -472,6 +473,7 @@ class Stalled(Turns):
             borrado=lambda work: (work / "nueva.md").unlink(),
             permiso=lambda work: (work / "evidencia.md").chmod(0o755),
             texto=lambda work: (work / "guion.sh").write_text("1"),
+            renombrado=lambda work: (work / "captura.PNG").rename(work / "otra.PNG"),
             enlace=link,
             destino=lambda work: [(work / "evidencia.md").unlink(), (work / "evidencia.md").symlink_to("guion.sh")],
         )

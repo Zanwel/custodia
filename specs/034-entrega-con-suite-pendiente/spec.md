@@ -1,13 +1,13 @@
 # SPEC-034 · Entrega con la suite completa pendiente
 
 - Identificador: SPEC-034
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-23
 - Dependencias: SPEC-032
 - Relacionadas: SPEC-025, SPEC-033
 - Incremento: PATCH
-- Versión: pendiente
+- Versión: 3.3.1
 
 ## Contexto
 
