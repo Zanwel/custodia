@@ -22,7 +22,7 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 
 ### [ ] T002 — Explicar el reparto de pruebas y exigir revisiones completas en los encargos
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-032-FR-006, SPEC-032-FR-007, SPEC-032-FR-008, SPEC-032-FR-009, SPEC-032-FR-010, SPEC-032-NFR-001
 - Criterios asociados: SPEC-032-AC-006, SPEC-032-AC-007, SPEC-032-AC-008, SPEC-032-AC-011
 - Dependencias: T001
@@ -36,7 +36,7 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 
 ### [ ] T003 — Evitar avisos repetidos o causados por la pausa
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-032-FR-011, SPEC-032-FR-012, SPEC-032-NFR-002
 - Criterios asociados: SPEC-032-AC-009, SPEC-032-AC-010, SPEC-032-AC-011
 - Dependencias: T001
@@ -45,5 +45,5 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Aceptación: las pruebas nuevas fallan con el código anterior y pasan con el nuevo.
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: abfd0af
 - QA: pendiente
