@@ -259,6 +259,107 @@ class Memory(Turns):
         self.assertEqual(office.review_first(self.project, dict(self.task, phase="DEV")), LONG)
 
 
+class Orders(Turns):
+    """T002: reparto de las pruebas y revisión completa en el encargo y en la continuación."""
+
+    FOCUSED = "usa pruebas focalizadas"
+    WHOLE = "Custodia ejecuta el comando de comprobación completo sobre tu entrega"
+    PENDING = "si tu dictamen es favorable"
+    REUSED = "Custodia ya superó el comando"
+    DETAILED = "o 1800 en un FAIL"
+
+    def prompts(self, ms=LONG, mode="plan", kinds=("SILENT", "GATE", "RETRY", "STOP"), **task):
+        """Encargo y continuaciones de una tarea con esa duración recordada."""
+        t = dict(self.task, **task)
+        p = dict(self.project, mode=mode)
+        command = t.get("check") or p.get("check")
+        p["check_times"] = {office.check_key(command, t["id"]): ms} if command and ms is not None else {}
+        texts = [office.brief(p, t, True)] + [office.nudge(p, t, kind, "Motivo") for kind in kinds]
+        return [" ".join(text.split()) for text in texts]
+
+    def every(self, prompts, present=(), absent=()):
+        for text in prompts:
+            for part in present:
+                self.assertIn(part, text)
+            for part in absent:
+                self.assertNotIn(part, text)
+
+    def test_development_and_correction_know_who_runs_the_suite(self):
+        cases = [dict(phase="DEV"), dict(phase="FIX"), dict(phase="FIX", audit=True), dict(phase="DEV", mode="watch")]
+        for case in cases:
+            with self.subTest(case):
+                common = (self.WHOLE, self.FOCUSED, "nunca superadas", "no hagas otro trabajo",
+                          "prevalece sobre las decisiones anteriores")
+                self.every(self.prompts(**case), (*common, "duró 51 min: no lo ejecutes entero",
+                                                  "donde se te pida ejecutar la comprobación"), (self.PENDING, self.DETAILED))
+                for ms in (None, 3 * MINUTE):
+                    self.every(self.prompts(ms, **case), (*common, "Si dura 10 minutos o más, no lo ejecutes entero",
+                                                          "donde se te pida ejecutar la comprobación"), ("La última vez duró",))
+
+    def test_without_a_command_nothing_is_announced(self):
+        self.project["check"] = ""
+        for phase in ("DEV", "FIX", "QA"):
+            with self.subTest(phase):
+                self.every(self.prompts(phase=phase, check=""), ("no hagas otro trabajo",),
+                           ("Custodia ejecuta", self.REUSED))
+
+    def test_the_reviewer_knows_the_check_is_pending(self):
+        prompts = self.prompts(phase="QA", kinds=("SILENT", "QA_LIMIT", "STOP"))
+        self.every(prompts, ("de unos 51 min", self.PENDING, "ni rechaces la entrega porque esté pendiente",
+                             "donde se te pida ejecutar la comprobación, " + self.FOCUSED, "no hagas otro trabajo"),
+                   (self.REUSED, self.WHOLE))
+        for ms in (None, 3 * MINUTE):
+            self.every(self.prompts(ms, phase="QA"), ("no hagas otro trabajo",), (self.PENDING, self.REUSED))
+
+    def test_the_two_notices_exclude_each_other(self):
+        self.turn()
+        self.task["checked"]["ms"] = LONG
+        self.every(self.prompts(), (self.REUSED,), (self.PENDING,))
+        self.task["checked"]["head"] = "0" * 40
+        self.every(self.prompts(), (self.PENDING,), (self.REUSED,))
+
+    def test_an_audit_and_watch_review_show_neither_notice(self):
+        for case in (dict(audit=True), dict(mode="watch")):
+            with self.subTest(case):
+                self.every(self.prompts(phase="QA", **case), ("no hagas otro trabajo", "máximo 900 caracteres)"),
+                           (self.PENDING, self.REUSED, self.WHOLE, self.DETAILED, "sin detenerte en el primer defecto"))
+
+    def test_an_ordinary_review_covers_the_whole_criterion(self):
+        for mode in ("plan", "spec"):
+            with self.subTest(mode):
+                self.every(self.prompts(phase="QA", mode=mode), (
+                    "Revisa todo el criterio antes de emitir FAIL", "todos los que encuentres, con el más grave primero",
+                    "cada prohibición y restricción", "prevalece sobre las decisiones anteriores", self.DETAILED,
+                    "Este límite prevalece sobre cualquier otro"))
+
+    def test_the_turns_send_these_orders(self):
+        seen = []
+
+        def spy(target, path, conf, prompt, *args, **kwargs):
+            seen.append(" ".join(prompt.split()))
+            if self.task["phase"] != "QA":
+                (target / "archivo.txt").write_text(f"entrega {len(seen)}")
+            return dict(result=results.pop(0), session="ses_1", note=notes.pop(0), commands=1)
+
+        defects = "Defecto más grave. " + "x" * 1762 + " Último defecto."
+        self.assertEqual(len(defects), 1797)
+        results, notes = ["SILENT", "OK", "SILENT", "FAIL", "OK"], ["Sin recibo", "Listo", "Sin recibo", defects, "Listo"]
+        self.project["check_times"] = {office.check_key(self.task["check"] or self.project["check"], "T001"): LONG}
+        with (patch("core.office.sandbox.invoke", side_effect=spy), patch("core.office.sandbox.check") as checks):
+            for _ in range(5):
+                self.task["retry"] = 0
+                self.assertTrue(self.o.cycle())
+        self.assertEqual(checks.call_count, 0)
+        self.every([seen[0], seen[1], seen[4]], (self.WHOLE, "duró 51 min"), (self.PENDING,))
+        self.every(seen[2:4], (self.PENDING,), (self.WHOLE,))
+        self.assertIn(defects, seen[4])
+
+    def test_a_long_rejection_is_a_valid_receipt(self):
+        reply = sandbox.Reply(1 << 30)
+        reply.text, reply.finished = "CUS|T001|FAIL|" + "d" * 1800, True
+        self.assertEqual(reply.result("T001"), ("FAIL", "d" * 1800))
+
+
 @unittest.skipUnless(sandbox.shutil.which("bwrap"), "Falta Bubblewrap")
 class RealCheck(unittest.TestCase):
     """T001: clasificación del resultado con Bubblewrap real."""

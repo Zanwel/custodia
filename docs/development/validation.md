@@ -408,3 +408,18 @@ Validación del 2026-12-22 con datos sintéticos, sin inferencia real ni cuota e
 Límites de lo verificado:
 
 - La auditoría se hizo con proyectos sintéticos y agentes simulados. No se probaron un motor local, Claude Code ni Codex reales.
+
+## Revisión antes de las comprobaciones largas (SPEC-032)
+
+Validación del 2026-12-23 con agentes simulados y datos sintéticos, sin inferencia real ni cuota externa.
+
+| Comprobación | Resultado |
+| --- | --- |
+| [Orden y clasificación](../../tests/test_review_first.py) | Turnos completos con Git real y duraciones inyectadas. Una comprobación de 51 minutos espera al dictamen, se ejecuta una vez sobre una copia limpia y vuelve a ir primero después de un fallo |
+| Comprobación sin resultado, con Bubblewrap real | Los códigos 124, 127, 134 y 137 y los límites sin salida y total se distinguen de un fallo normal y de un aislamiento que no arranca. También con la pantalla virtual |
+| Encargos y continuaciones | Cada fase recibe solo las indicaciones que le corresponden |
+
+Límites de lo verificado:
+
+- No se ha medido si un modelo local sigue las indicaciones nuevas ni cuánto tiempo ahorran. Hace falta una ejecución real de un proyecto con una suite larga.
+- Ninguna prueba espera 10 minutos de verdad.

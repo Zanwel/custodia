@@ -711,7 +711,7 @@ def productivity_ratios(data):
     )
 
 
-def receipt(key, outcomes=("OK", "FAIL", "YIELD")):
+def receipt(key, outcomes=("OK", "FAIL", "YIELD"), detailed=False):
     rows = dict(
         OK="resultado y pruebas verificables",
         DONE="todo el proyecto terminado y verificado",
@@ -719,8 +719,11 @@ def receipt(key, outcomes=("OK", "FAIL", "YIELD")):
         YIELD="avance guardado y próximo paso",
     )
     lines = "\n".join(f"CUS|{key}|{o}|{rows[o]}" for o in outcomes)
+    limit = "máximo 900 caracteres"
+    if detailed:
+        limit += ", o 1800 en un FAIL para citar todos los defectos. Este límite prevalece sobre cualquier otro"
     return f"""Tras ejecutar las pruebas, responde solo con el recibo. Elige UNA línea y sustituye la descripción
-por un resumen breve en español (máximo 900 caracteres). Empieza la línea con CUS|, sin prefijo ni markdown.
+por un resumen breve en español ({limit}). Empieza la línea con CUS|, sin prefijo ni markdown.
 {lines}
 No emitas OK si no has comprobado el resultado. No hay más llamadas tras el recibo."""
 
@@ -783,7 +786,23 @@ QA_TASK_VERDICT = (
 QA_METHOD = (
     "Comprueba primero el criterio con una prueba focalizada y después las regresiones y las pruebas "
     "obligatorias. La evidencia debe ser de esta entrega, nunca de notas de desarrollo ni de revisiones "
-    "anteriores. Repite una sonda voluntaria solo si cambian las condiciones o falta evidencia."
+    "anteriores. Repite una sonda voluntaria solo si cambian las condiciones o falta evidencia. "
+    "Revisa todo el criterio antes de emitir FAIL, sin detenerte en el primer defecto, y cita en el recibo todos "
+    "los que encuentres, con el más grave primero. Comprueba con evidencia directa cada prohibición y restricción "
+    "del criterio, por ejemplo buscando en el código lo que prohíbe, y contrasta el resultado antes de afirmar que "
+    "se cumple. El criterio prevalece sobre las decisiones anteriores anotadas en el proyecto."
+)
+
+CRITERION_ORDER = (
+    "El criterio obligatorio prevalece sobre las decisiones anteriores anotadas en el proyecto. Si una lo "
+    "contradice, cumple el criterio y corrige la anotación.\n"
+)
+
+RUN_ORDER = (
+    "Mientras se ejecutan pruebas de navegador o una suite larga, no hagas otro trabajo ni lances otras pruebas: "
+    "compiten por los mismos recursos y provocan fallos por tiempo agotado. Dales tiempo suficiente y espera a que "
+    "terminen, también si pasan a segundo plano. Repite aislado un fallo por tiempo agotado antes de tratarlo como "
+    "un defecto.\n"
 )
 
 
@@ -852,6 +871,29 @@ def reuse_order(p, t):
         f"({value['ms'] // 60000} min). No lo repitas entero, salvo que el criterio exija una evidencia que esa "
         "ejecución no cubre. Donde se te pida ejecutar la comprobación, usa pruebas focalizadas del criterio y de "
         "las regresiones probables.\n"
+    )
+
+
+def check_order(p, t):
+    """Quién ejecuta el comando completo y qué debe ejecutar el agente, o una cadena vacía si no procede."""
+    if not (t.get("check") or p.get("check")):
+        return ""
+    ms = long_check(p, t)
+    focused = "donde se te pida ejecutar la comprobación, usa pruebas focalizadas del criterio y de las regresiones probables"
+    if t["phase"] == "QA":
+        if not ordinary_review(p, t) or not ms or reusable_check(p, t):
+            return ""
+        return (
+            f"Custodia ejecutará el comando de comprobación completo, de unos {ms // 60000} min, sobre este mismo "
+            "commit si tu dictamen es favorable. No lo ejecutes entero ni rechaces la entrega porque esté pendiente: "
+            f"esa ejecución cubre las partes del criterio que piden la suite completa. Por tanto, {focused}.\n"
+        )
+    known = (f"La última vez duró {ms // 60000} min: no lo ejecutes entero. Por tanto," if ms
+             else "Si dura 10 minutos o más, no lo ejecutes entero. En ese caso,")
+    return (
+        f"Custodia ejecuta el comando de comprobación completo sobre tu entrega. {known} {focused}, y las partes "
+        "rápidas del comando. Esa ejecución de Custodia cubre las partes del criterio que piden la suite completa: "
+        "decláralas pendientes en tu evidencia, nunca superadas.\n"
     )
 
 
@@ -952,11 +994,11 @@ Comando de comprobación: {check}
 Base Git: {p["head"]}. Fase: {phase}.
 Continuidad o defecto anterior: {note}.
 {specs}{network}
-{QA_ORDER if phase == "QA" else ""}{reuse_order(p, t)}{TOOLS_ORDER}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
+{QA_ORDER if phase == "QA" else CRITERION_ORDER}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{TOOLS_ORDER}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
 No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
 grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.
-{memo}{memory + chr(10) if memory else ""}{receipt(t["id"], outcomes(p))}"""
+{memo}{memory + chr(10) if memory else ""}{receipt(t["id"], outcomes(p), ordinary_review(p, t))}"""
 
 
 NUDGE = dict(
@@ -993,11 +1035,13 @@ def nudge(p, t, kind, note, online=True):
             instruction = ("La sesión terminó sin un recibo válido. {note} "
                            "Ejecuta la comprobación en esta continuación antes de emitir OK. Completa la revisión.")
         verdict = QA_TASK_VERDICT + " " + QA_METHOD + "\n"
+    elif t["phase"] != "QA":
+        verdict = CRITERION_ORDER
     # La sesión pudo empezar cuando aún se podía desactivar la red.
     network = "Tienes Internet mediante un proxy y la herramienta Context7.\n" if online else ""
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {instruction.format(note=stream.clean(note, 1800))}{repeat}
-{verdict}{network}{reuse_order(p, t)}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
+{verdict}{network}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p), ordinary_review(p, t))}"""
 
 
 def receipt_prompt(t, outcome):

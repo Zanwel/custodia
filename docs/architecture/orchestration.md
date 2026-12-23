@@ -9,7 +9,7 @@ En un plan manual o SDD, una entrega habitual pasa por los siguientes pasos.
 5. Una sesión independiente de QA revisa la entrega en otra copia, con su propio HOME y sin las notas de desarrollo. Al cierre, Custodia compara los archivos versionados con el original. Si la copia presenta cambios de producto o pruebas, descarta el dictamen y abre otra sesión de QA. Si la entrega tiene comando de comprobación y los cambios son solo de documentos o imágenes, Custodia descarta esos cambios pero conserva el dictamen. Las [reglas completas](recovery.md#cambios-en-la-copia-de-revisión) están en la recuperación. El revisor puede usar sondas temporales. Después de un resultado favorable sobre la copia intacta, Custodia ejecuta la comprobación, salvo que pueda [reutilizar la anterior](#reutilización-de-una-comprobación-larga), y comprueba el estado de Git y el HEAD del original.
 6. Si la comprobación posterior al dictamen favorable falla o termina [sin resultado](recovery.md#comprobación-sin-resultado), Custodia la repite una vez en otra copia del original. Si pasa, aprueba la entrega y registra las dos ejecuciones. Si ambas fallan, suma un rechazo para las rondas de recuperación y envía los diagnósticos a corrección (`FIX`). Una corrección verificada vuelve a QA. La aprobación suma el peso de la tarea al progreso.
 
-El encargo de una QA ordinaria exige que cada rechazo cite un incumplimiento del criterio, una regresión demostrada o un defecto de seguridad verificable, con los pasos y el resultado esperado y observado. Las preferencias y los hallazgos fuera de esos tres supuestos pueden incluirse como observaciones opcionales en la nota. La pauta se aplica al encargo inicial y a las continuaciones de QA.
+El encargo de una QA ordinaria exige que cada rechazo cite un incumplimiento del criterio, una regresión demostrada o un defecto de seguridad verificable, con los pasos y el resultado esperado y observado. También exige revisar todo el criterio antes de rechazar, citar todos los defectos encontrados en un recibo de hasta 1800 caracteres y comprobar con evidencia directa cada prohibición. Las preferencias y los hallazgos fuera de esos tres supuestos pueden incluirse como observaciones opcionales en la nota. La pauta se aplica al encargo inicial y a las continuaciones de QA.
 
 En una QA ordinaria nueva el encargo no hereda la nota libre de desarrollo ni de corrección. Indica si la ronda ya volvió a corrección y pide comprobar primero el criterio con una prueba focalizada, después las regresiones y las pruebas obligatorias, con evidencia de la entrega actual. Solo conserva la indicación del supervisor tras una revisión descartada por modificar el producto y la evidencia acotada de un corte por límite de salida. Las continuaciones piden repetir una sonda voluntaria solo si cambian las condiciones o falta evidencia. Con SDD, las secciones citadas se deduplican antes de aplicar el [límite de caracteres](../reference/managed-sdd-contract.md#estructura): cada bloque idéntico aparece una vez, con su encabezado y en su primer orden, y el aviso de recorte se mantiene. El criterio, el comando, el HEAD, las reglas visuales y el recibo no se recortan. La auditoría final conserva su encargo.
 
@@ -91,7 +91,23 @@ Un defecto que QA ve en minutos no debe esperar a una suite de una hora. Si la c
 
 `Office.note_check` guarda la duración y el fallo al terminar cada comprobación, así que una interrupción o un reinicio no los pierden. Una comprobación superada actualiza la duración. Una fallida solo la actualiza si duró 10 minutos o más. La primera entrega de un comando desconocido se comprueba antes y su evidencia se reutiliza.
 
-A cambio, una comprobación que falla tras el dictamen cuesta una revisión, la repetición y una sesión nueva de corrección.
+### Reparto de las pruebas
+
+Los encargos y las continuaciones explican quién ejecuta cada cosa, para que la suite completa no se repita ni compita con el modelo.
+
+| Sesión | Indicación |
+| --- | --- |
+| Desarrollo y corrección, con comando | Custodia ejecuta el comando completo. Si dura 10 minutos o más, el agente usa pruebas focalizadas y declara pendiente la suite completa en su evidencia. Si se recuerda esa duración, el texto la cita |
+| QA con la comprobación pendiente | Custodia ejecutará el comando tras un dictamen favorable. El revisor usa pruebas focalizadas y no rechaza la entrega por esa parte |
+| QA con evidencia reutilizable | El aviso de [reutilización](#reutilización-de-una-comprobación-larga), en lugar del anterior |
+| Todas las sesiones locales de implementación y QA | No trabajar mientras se ejecutan pruebas de navegador o suites largas, y repetir aislado un fallo por tiempo agotado antes de tratarlo como defecto |
+| Desarrollo, corrección y QA ordinaria | El criterio prevalece sobre las decisiones anteriores anotadas en el proyecto |
+
+Son indicaciones: un modelo puede ignorarlas. En ese caso se pierde tiempo, pero la aprobación sigue exigiendo la comprobación de Custodia.
+
+### Coste de un fallo tardío
+
+Una comprobación que falla tras el dictamen cuesta una revisión, la repetición y una sesión nueva de corrección.
 
 ## Reutilización de una comprobación larga
 
