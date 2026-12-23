@@ -20,9 +20,9 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Commit: 5523b41, 447bfa5
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Explicar el reparto de pruebas y exigir revisiones completas en los encargos
+### [x] T002 — Explicar el reparto de pruebas y exigir revisiones completas en los encargos
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-032-FR-006, SPEC-032-FR-007, SPEC-032-FR-008, SPEC-032-FR-009, SPEC-032-FR-010, SPEC-032-NFR-001
 - Criterios asociados: SPEC-032-AC-006, SPEC-032-AC-007, SPEC-032-AC-008, SPEC-032-AC-011
 - Dependencias: T001
@@ -32,11 +32,11 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
 - Commit: df15552
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
 
-### [ ] T003 — Evitar avisos repetidos o causados por la pausa
+### [x] T003 — Evitar avisos repetidos o causados por la pausa
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-032-FR-011, SPEC-032-FR-012, SPEC-032-NFR-002
 - Criterios asociados: SPEC-032-AC-009, SPEC-032-AC-010, SPEC-032-AC-011
 - Dependencias: T001
@@ -46,4 +46,4 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
 - Commit: abfd0af
-- QA: pendiente
+- QA: [revisión](reviews/T003-review.md)
