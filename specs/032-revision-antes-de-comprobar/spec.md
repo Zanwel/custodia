@@ -1,7 +1,7 @@
 # SPEC-032 · Revisión antes de las comprobaciones largas
 
 - Identificador: SPEC-032
-- Estado: IN_SPEC_REVIEW
+- Estado: CHANGES_REQUESTED
 - Tipo: Funcionalidad
 - Creada: 2026-12-23
 - Dependencias: SPEC-025
