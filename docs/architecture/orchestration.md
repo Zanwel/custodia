@@ -134,7 +134,7 @@ El aviso es informativo: no bloquea ni cambia la tarea. El del aumento se emite 
 
 El historial de un turno ordinario de desarrollo o corrección resume las rutas de imágenes nuevas y actualizadas en su commit. Cuenta una sola vez el tamaño lógico de cada blob de destino, aunque esté en varias rutas o ya existiera en Git. Una imagen eliminada queda fuera del recuento. El aviso de crecimiento del almacén mide bytes físicos y aplica sus propios umbrales.
 
-Si Git falla, la operación se interrumpe o la consulta supera sus límites, aparece «Medición de imágenes versionadas incompleta». Una pausa también cancela la medición, pero no deja aviso. El checkpoint conserva su resultado.
+Si Git falla o la consulta supera sus límites, aparece «Medición de imágenes versionadas incompleta». Una pausa o el cierre de Custodia también cancelan la medición, pero no dejan aviso. El checkpoint conserva su resultado.
 
 ### Separar diagnósticos y referencias visuales
 

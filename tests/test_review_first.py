@@ -267,6 +267,9 @@ class Orders(Turns):
     PENDING = "si tu dictamen es favorable"
     REUSED = "Custodia ya superó el comando"
     DETAILED = "o 1800 en un FAIL"
+    COVERED = "cubre las partes del criterio que piden la suite completa"
+    ALONE = ("no hagas otro trabajo", "espera a que terminen, también si pasan a segundo plano",
+             "Repite aislado un fallo por tiempo agotado antes de tratarlo como un defecto")
 
     def prompts(self, ms=LONG, mode="plan", kinds=("SILENT", "GATE", "RETRY", "STOP"), **task):
         """Encargo y continuaciones de una tarea con esa duración recordada."""
@@ -288,8 +291,8 @@ class Orders(Turns):
         cases = [dict(phase="DEV"), dict(phase="FIX"), dict(phase="FIX", audit=True), dict(phase="DEV", mode="watch")]
         for case in cases:
             with self.subTest(case):
-                common = (self.WHOLE, self.FOCUSED, "nunca superadas", "no hagas otro trabajo",
-                          "prevalece sobre las decisiones anteriores")
+                common = (self.WHOLE, self.FOCUSED, "nunca superadas", self.COVERED, *self.ALONE,
+                          "prevalece sobre las decisiones anteriores", "e indícalo en tu evidencia")
                 self.every(self.prompts(**case), (*common, "duró 51 min: no lo ejecutes entero",
                                                   "donde se te pida ejecutar la comprobación"), (self.PENDING, self.DETAILED))
                 for ms in (None, 3 * MINUTE):
@@ -300,16 +303,16 @@ class Orders(Turns):
         self.project["check"] = ""
         for phase in ("DEV", "FIX", "QA"):
             with self.subTest(phase):
-                self.every(self.prompts(phase=phase, check=""), ("no hagas otro trabajo",),
+                self.every(self.prompts(phase=phase, check=""), self.ALONE,
                            ("Custodia ejecuta", self.REUSED))
 
     def test_the_reviewer_knows_the_check_is_pending(self):
         prompts = self.prompts(phase="QA", kinds=("SILENT", "QA_LIMIT", "STOP"))
         self.every(prompts, ("de unos 51 min", self.PENDING, "ni rechaces la entrega porque esté pendiente",
-                             "donde se te pida ejecutar la comprobación, " + self.FOCUSED, "no hagas otro trabajo"),
+                             "donde se te pida ejecutar la comprobación, " + self.FOCUSED, self.COVERED, *self.ALONE),
                    (self.REUSED, self.WHOLE))
         for ms in (None, 3 * MINUTE):
-            self.every(self.prompts(ms, phase="QA"), ("no hagas otro trabajo",), (self.PENDING, self.REUSED))
+            self.every(self.prompts(ms, phase="QA"), self.ALONE, (self.PENDING, self.REUSED))
 
     def test_the_two_notices_exclude_each_other(self):
         self.turn()
@@ -321,7 +324,7 @@ class Orders(Turns):
     def test_an_audit_and_watch_review_show_neither_notice(self):
         for case in (dict(audit=True), dict(mode="watch")):
             with self.subTest(case):
-                self.every(self.prompts(phase="QA", **case), ("no hagas otro trabajo", "máximo 900 caracteres)"),
+                self.every(self.prompts(phase="QA", **case), (*self.ALONE, "máximo 900 caracteres)"),
                            (self.PENDING, self.REUSED, self.WHOLE, self.DETAILED, "sin detenerte en el primer defecto"))
 
     def test_an_ordinary_review_covers_the_whole_criterion(self):

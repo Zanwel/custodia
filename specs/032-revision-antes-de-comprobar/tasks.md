@@ -20,13 +20,13 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Commit: 5523b41, 447bfa5
 - QA: [revisión](reviews/T001-review.md)
 
-### [x] T002 — Explicar el reparto de pruebas y exigir revisiones completas en los encargos
+### [ ] T002 — Explicar el reparto de pruebas y exigir revisiones completas en los encargos
 
-- Estado: VERIFIED
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-032-FR-006, SPEC-032-FR-007, SPEC-032-FR-008, SPEC-032-FR-009, SPEC-032-FR-010, SPEC-032-NFR-001
 - Criterios asociados: SPEC-032-AC-006, SPEC-032-AC-007, SPEC-032-AC-008, SPEC-032-AC-011
 - Dependencias: T001
-- Archivos: `core/office.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/development/validation.md`
+- Archivos: `core/office.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/development/validation.md`, `docs/guides/troubleshooting.md`
 - Implementación: punto 7 del diseño de `plan.md`.
 - Aceptación: el registro de validación declara que no hubo inferencia real. Los encargos y las continuaciones de cada fase contienen los textos que les corresponden y ninguno más.
 - Validación: `./custodia test`

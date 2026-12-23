@@ -797,7 +797,7 @@ QA_METHOD = (
 
 CRITERION_ORDER = (
     "El criterio obligatorio prevalece sobre las decisiones anteriores anotadas en el proyecto. Si una lo "
-    "contradice, cumple el criterio y corrige la anotación.\n"
+    "contradice, cumple el criterio e indícalo en tu evidencia.\n"
 )
 
 RUN_ORDER = (
