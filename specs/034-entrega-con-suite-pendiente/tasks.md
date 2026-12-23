@@ -1,0 +1,35 @@
+# Tareas · SPEC-034
+
+## Orden y paralelismo
+
+T002 empieza cuando T001 está verificada, porque las dos modifican `brief`. No hay tareas paralelas.
+
+## Implementación
+
+### [ ] T001 — Aclarar que la suite pendiente no impide el OK
+
+- Estado: PENDING
+- Requisitos: SPEC-034-FR-001, SPEC-034-FR-002, SPEC-034-FR-006, SPEC-034-NFR-001
+- Criterios asociados: SPEC-034-AC-001, SPEC-034-AC-005, SPEC-034-AC-006
+- Dependencias: ninguna
+- Archivos: `core/office.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/development/validation.md`
+- Implementación: puntos 1 y 2 del diseño de `plan.md`.
+- Aceptación: el ensayo con el modelo real cumple AC-005 y las pruebas fallan con el recibo anterior.
+- Validación: `./custodia test` y el ensayo descrito en `plan.md`
+- Evidencias: resultados en el mensaje del commit y en el registro de validación.
+- Commit: pendiente
+- QA: pendiente
+
+### [ ] T002 — Contar los relevos que solo tocan documentos de seguimiento
+
+- Estado: PENDING
+- Requisitos: SPEC-034-FR-003, SPEC-034-FR-004, SPEC-034-FR-005, SPEC-034-FR-006, SPEC-034-NFR-001
+- Criterios asociados: SPEC-034-AC-002, SPEC-034-AC-003, SPEC-034-AC-004, SPEC-034-AC-006
+- Dependencias: T001
+- Archivos: `core/office.py`, `tests/test_review_first.py`, `docs/architecture/recovery.md`
+- Implementación: puntos 3 a 6 del diseño de `plan.md`.
+- Aceptación: tres relevos como los del proyecto real abren una ronda de recuperación.
+- Validación: `./custodia test`
+- Evidencias: resultados en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente

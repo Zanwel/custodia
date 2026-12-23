@@ -1,0 +1,28 @@
+# Análisis · SPEC-034
+
+## Cobertura
+
+| Medida | Resultado |
+| --- | --- |
+| Requisitos | 7: 6 funcionales y 1 no funcional |
+| Requisitos con criterio de aceptación | 7 de 7 |
+| Requisitos con tarea | 7 de 7 |
+| Criterios con tarea | 6 de 6 |
+| Ciclos de dependencias | 0 |
+
+## Consistencia entre artefactos
+
+- La condición del recibo es la misma en FR-001, el plan y AC-001: que `check_order` no esté vacío.
+- La clasificación de FR-003 coincide con la de la copia de QA: solo el cambio de contenido de un archivo regular es de seguimiento.
+
+## Dependencias
+
+SPEC-032 está verificada y publicada en la 3.3.0.
+
+## Hallazgos
+
+| Id | Severidad | Hallazgo | Resolución |
+| --- | --- | --- | --- |
+| AN-01 | MEDIUM | El encargo de QA con la ejecución pendiente tiene la misma contradicción | FR-001 cubre todas las sesiones que reciben el aviso |
+| AN-02 | MEDIUM | Corregir solo el texto dejaría sin límite un modelo que no lo siga | FR-003 acota la cadena de relevos |
+| AN-03 | LOW | Una cadena que crea un archivo en cada relevo no se detecta | Fuera de alcance declarado |
