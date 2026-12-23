@@ -6,9 +6,9 @@ Una sola tarea. Empieza cuando SPEC-032 está verificada.
 
 ## Implementación
 
-### [ ] T001 — Permitir la lectura de la carpeta de capturas
+### [x] T001 — Permitir la lectura de la carpeta de capturas
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-033-FR-001, SPEC-033-FR-002, SPEC-033-FR-003, SPEC-033-FR-004, SPEC-033-FR-005, SPEC-033-NFR-001
 - Criterios asociados: SPEC-033-AC-001, SPEC-033-AC-002, SPEC-033-AC-003, SPEC-033-AC-004
 - Dependencias: ninguna
@@ -18,4 +18,4 @@ Una sola tarea. Empieza cuando SPEC-032 está verificada.
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
 - Commit: 7dd5248
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
