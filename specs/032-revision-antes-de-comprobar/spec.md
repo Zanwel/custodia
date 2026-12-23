@@ -1,13 +1,13 @@
 # SPEC-032 · Revisión antes de las comprobaciones largas
 
 - Identificador: SPEC-032
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Funcionalidad
 - Creada: 2026-12-23
 - Dependencias: SPEC-025
 - Relacionadas: SPEC-006, SPEC-008, SPEC-009, SPEC-031
 - Incremento: MINOR
-- Versión: pendiente
+- Versión: 3.3.0
 
 ## Contexto
 

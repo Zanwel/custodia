@@ -78,7 +78,7 @@ Además, Custodia bloquea la carpeta de cada proyecto durante las operaciones y 
 | --- | --- | --- |
 | Puerto del panel | `4317`. Admitido de 1024 a 65535 | `custodia`, `main` |
 | Interfaz del panel | `127.0.0.1`. No es configurable | `core/httpd.py`, `LocalServer` |
-| Versión | `3.2.2` | `core/common.py`, `VERSION` |
+| Versión | `3.3.0` | `core/common.py`, `VERSION` |
 | Unidad de systemd | `custodia-local.service` | `custodia`, `UNIT` |
 | Tamaño máximo de una acción | 1.800.000 bytes | `core/httpd.py`, `Handler.do_POST` |
 | Tiempo de espera de una conexión | 30 s | `core/httpd.py`, `LocalServer.get_request` |
