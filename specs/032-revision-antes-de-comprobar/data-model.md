@@ -5,7 +5,7 @@
 | Entidad | Campos | Archivo |
 | --- | --- | --- |
 | Proyecto | `check_times`: duraciones recordadas. `growth_total`: bytes del almacén en el último aviso por tamaño total | `projects.json` |
-| Tarea | `check_first`: `true` si la última comprobación terminada falló o superó un límite | `projects.json` |
+| Tarea | `check_first`: `true` si la última comprobación terminada falló o terminó sin resultado | `projects.json` |
 | Resultado de una sesión (`out`, en memoria) | `deferred`: duración prevista de la comprobación que queda pendiente | No se persiste |
 
 `check_times` es un objeto con un máximo de 20 entradas:

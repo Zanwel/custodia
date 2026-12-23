@@ -12,7 +12,7 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Requisitos: SPEC-032-FR-001, SPEC-032-FR-002, SPEC-032-FR-003, SPEC-032-FR-004, SPEC-032-FR-005, SPEC-032-FR-013, SPEC-032-NFR-001, SPEC-032-NFR-002
 - Criterios asociados: SPEC-032-AC-001, SPEC-032-AC-002, SPEC-032-AC-003, SPEC-032-AC-004, SPEC-032-AC-005, SPEC-032-AC-011, SPEC-032-AC-012
 - Dependencias: ninguna
-- Archivos: `core/office.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/architecture/state-and-persistence.md`, `docs/reference/configuration.md`, `docs/development/testing.md`
+- Archivos: `core/office.py`, `core/sandbox.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/architecture/state-and-persistence.md`, `docs/reference/configuration.md`, `docs/development/testing.md`
 - Implementación: puntos 1 a 6 y 10 del diseño de `plan.md`.
 - Aceptación: las pruebas nuevas de orden fallan con el `core/office.py` anterior y pasan con el nuevo.
 - Validación: `./custodia test`

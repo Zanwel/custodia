@@ -47,3 +47,14 @@ Ronda 1 de revisión, con cambios solicitados:
 | R1-10 | Declarado fuera de alcance y propuesto en el roadmap |
 | R1-11 | Efecto descrito y aceptado en el punto 10 del plan |
 | R1-12 | `testing.md` pasa a T001 y `validation.md` a T002 |
+
+Ronda 2 de revisión, con cambios solicitados:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| R2-01 | FR-013 depende de si el comando llegó a ejecutarse. `sandbox.check` lo indica con `CheckUnfinished`. Un prototipo con Bubblewrap real distinguió los códigos 124, 127, 134 y 137, los límites y los errores de preparación |
+| R2-02 | `growth_total` se actualiza solo si el tamaño total es un motivo nuevo. AC-009 cubre el caso |
+| R2-03 | El requisito y el plan definen los mismos casos, incluido `SubprocessError` |
+| R2-04 | AC-008 y el plan dejan de citar una corrección de formato que no existe |
+
+En la tabla de la ronda 1, R1-01 y R1-07 quedan corregidos por R2-01 y R2-02.
