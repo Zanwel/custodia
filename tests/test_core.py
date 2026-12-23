@@ -768,7 +768,7 @@ class ToolsOrder(unittest.TestCase):
                 p = dict(mode=mode, name="Plan", goal="Objetivo", head="1" * 40, check="true")
                 t = dict(id="T001", phase=phase, audit=audit, title="Uno", accept="Criterio")
                 prompt = brief(p, t, False)
-                for phrase in ("(read, write, edit, grep y glob) solo alcanzan /work", "en /tmp usa shell",
+                for phrase in ("(read, write, edit, grep y glob) solo alcanzan /work", "o escribir en /tmp usa shell",
                                "por su nombre exacto, tal como la sesión la anuncia"):
                     self.assertIn(phrase, prompt)
                 self.assertEqual("Escribe las sondas en /tmp con shell." in prompt, phase == "QA")

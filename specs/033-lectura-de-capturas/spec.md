@@ -1,7 +1,7 @@
 # SPEC-033 · Lectura de las capturas temporales
 
 - Identificador: SPEC-033
-- Estado: READY
+- Estado: IN_PROGRESS
 - Tipo: Seguridad
 - Creada: 2026-12-23
 - Dependencias: SPEC-032

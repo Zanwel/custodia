@@ -138,7 +138,7 @@ Si Git falla o la consulta supera sus límites, aparece «Medición de imágenes
 
 ### Separar diagnósticos y referencias visuales
 
-Adapta los generadores de diagnóstico para que escriban en el [directorio temporal del agente](../reference/agent-environment.md#qué-ve-el-agente). Fuera de Custodia, crea un directorio con `tempfile.TemporaryDirectory()` y mantenlo abierto hasta terminar de leer la evidencia. Usa un nombre exclusivo por prueba concurrente. Mantén en sus rutas previstas los recursos del producto y las referencias que las pruebas comparan. Actualiza estas referencias deliberadamente cuando cambie el resultado esperado.
+Adapta los generadores de diagnóstico para que escriban en el [directorio temporal del agente](../reference/agent-environment.md#qué-ve-el-agente), donde un modelo con visión puede [examinarlas](sandbox-and-security.md#lectura-de-las-capturas). Fuera de Custodia, crea un directorio con `tempfile.TemporaryDirectory()` y mantenlo abierto hasta terminar de leer la evidencia. Usa un nombre exclusivo por prueba concurrente. Mantén en sus rutas previstas los recursos del producto y las referencias que las pruebas comparan. Actualiza estas referencias deliberadamente cuando cambie el resultado esperado.
 
 En el [ejemplo reproducible](../../specs/009-capturas/quickstart.md), ambos repositorios arrancan con `referencia.png` seguida e incorporan `recurso.png` como parte del producto. Con el detalle activado, el recorrido ejecuta estas consultas de solo lectura en ambas variantes e imprime la salida antes de cerrar los temporales.
 

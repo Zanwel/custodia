@@ -85,28 +85,41 @@ PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/
 
 
 class CaptureModel(Model):
+    """Recorre las rutas permitidas y denegadas de las capturas, una llamada por turno (SPEC-033)."""
+
+    SHOTS = sandbox.CAPTURES
+    PREPARE = (
+        f'test ! -e {SHOTS}/prueba.png && printf %s {PNG} | base64 -d > "$CUSTODIA_SCREENSHOTS_DIR/prueba.png" && '
+        f'mkdir {SHOTS}/sub && cp {SHOTS}/prueba.png {SHOTS}/sub/otra.png && echo intacto > {SHOTS}/nota.txt && '
+        'echo secreto-vecino > /tmp/vecino.txt && mkdir /tmp/custodia-capturas-2 && '
+        'echo secreto-prefijo > /tmp/custodia-capturas-2/a.txt && echo secreto-personal > /home/local/personal.txt'
+    )
+    ALLOWED = [
+        call("read", path=SHOTS + "/prueba.png"),
+        call("read", path=SHOTS + "/sub/otra.png"),
+        call("glob", pattern="**/*.png", path=SHOTS),
+        call("grep", pattern="intacto", path=SHOTS),
+    ]
+    DENIED = [
+        call("write", path=SHOTS + "/nueva.txt", content="x"),
+        call("edit", path=SHOTS + "/nota.txt", oldString="intacto", newString="cambiado"),
+        call("write", path=SHOTS + "/sub/nueva.txt", content="x"),
+        call("read", path="/tmp/vecino.txt"),
+        call("read", path=SHOTS + "/../vecino.txt"),
+        call("read", path="/tmp/custodia-capturas-2/a.txt"),
+        call("read", path="/home/local/personal.txt"),
+    ]
+    VERIFY = f'test "$(cat {SHOTS}/nota.txt)" = intacto && test ! -e {SHOTS}/nueva.txt && test ! -e {SHOTS}/sub/nueva.txt && echo sin-cambios'
+
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         messages = data["messages"]
-        replies = [message for message in messages if message["role"] == "tool"]
         self.server.captures.append(json.dumps(messages))
-        steps = [
-            call("shell", command=(
-                'test ! -e "$CUSTODIA_SCREENSHOTS_DIR/prueba.png" && '
-                f'printf %s {PNG} | base64 -d > "$CUSTODIA_SCREENSHOTS_DIR/prueba.png" && '
-                'directory=$(mktemp -d /work/.captura-qa.XXXXXXXX) && '
-                'cp "$CUSTODIA_SCREENSHOTS_DIR/prueba.png" "$directory/prueba.png" && '
-                'printf "%s" "$directory/prueba.png"'
-            )),
-            call("read", path="/tmp/custodia-capturas/prueba.png"),
-        ]
-        if len(replies) >= 2:
-            path = re.search(r"/work/\.captura-qa\.[a-zA-Z0-9]+/prueba\.png", json.dumps(replies[0]))
-            steps.append(call("read", path=path[0] if path else "/work/ausente.png"))
-        if len(replies) >= 3:
-            answer = "OK|Captura recibida" if "data:image/png;base64," + PNG in json.dumps(messages) else "FAIL|Falta evidencia visual"
-            steps.append(say("CUS|T001|" + answer))
-        self.respond(data["model"], steps[min(len(replies), len(steps) - 1)])
+        steps = [call("shell", command=self.PREPARE), *self.ALLOWED, *self.DENIED,
+                 call("write", path="/work/sonda.md", content="x"), call("shell", command=self.VERIFY),
+                 say("CUS|T001|OK|Captura recibida")]
+        done = sum(message["role"] == "tool" for message in messages)
+        self.respond(data["model"], steps[min(done, len(steps) - 1)])
 
 
 class HangingModel(Model):
@@ -341,8 +354,18 @@ class Transport(unittest.TestCase):
                 stop = threading.Event()
                 result = sandbox.invoke(review, log, conf, prompt, "T001", stop)
                 self.assertEqual(result["result"], "OK", log.read_text())
-                self.assertIn("external_directory", local.captures[2].lower())
-                self.assertIn("data:image/png;base64," + PNG, local.captures[-1])
+                self.assertIn("data:image/png;base64," + PNG, local.captures[2])
+                rows = [json.loads(line) for line in log.read_text().splitlines()]
+                tools = [row["part"]["state"] for row in rows if row.get("type") == "tool_use"]
+                states = [state["status"] for state in tools]
+                allowed, denied = len(CaptureModel.ALLOWED), len(CaptureModel.DENIED)
+                self.assertEqual(states, ["completed"] * (1 + allowed) + ["error"] * denied + ["completed"] * 2,
+                                 log.read_text())
+                self.assertIn("otra.png", str(tools[3]["output"]))
+                self.assertIn("nota.txt", str(tools[4]["output"]))
+                self.assertIn("sin-cambios", str(tools[-1]["output"]))
+                self.assertNotIn("secreto-", json.dumps(tools[1 + allowed:]))
+                self.assertEqual((review / "sonda.md").read_text(), "x")
                 self.assertEqual(changed_review_files(work, review), [])
                 self.assertEqual((work / ".git/index").read_bytes(), index)
                 self.assertFalse(list(work.rglob("*.png")))
@@ -363,6 +386,7 @@ class Transport(unittest.TestCase):
         for phase, audit, vision, mode in [
             ("DEV", False, True, "plan"), ("FIX", False, True, "plan"), ("DEV", False, True, "watch"),
             ("QA", False, True, "plan"), ("QA", False, False, "plan"), ("QA", True, True, "spec"),
+            ("DEV", False, False, "plan"), ("FIX", False, False, "spec"), ("QA", True, False, "watch"),
         ]:
             with self.subTest(phase=phase, audit=audit, vision=vision, mode=mode):
                 t = dict(id="T001", phase=phase, audit=audit, visual=not audit, title="Vista", accept="Visible")
@@ -370,8 +394,14 @@ class Transport(unittest.TestCase):
                 prompt = brief(p, t, False, display=True, vision=vision)
                 self.assertIn("$CUSTODIA_SCREENSHOTS_DIR", prompt)
                 self.assertIn("referencias visuales exigidos", prompt)
-                self.assertEqual("mktemp -d /work" in prompt, phase == "QA" and vision)
-                self.assertIn("$CUSTODIA_SCREENSHOTS_DIR", nudge(p, t, "SILENT", ""))
+                self.assertEqual("no des por verificada la parte visual" in prompt, phase == "QA" and vision)
+                self.assertIn(f"La excepción es {sandbox.CAPTURES}, donde read, grep y glob pueden leer", prompt)
+                for text in (prompt, nudge(p, t, "SILENT", "", vision=vision)):
+                    self.assertIn("$CUSTODIA_SCREENSHOTS_DIR", text)
+                    self.assertIn("No copies capturas de diagnóstico a /work", text)
+                    self.assertEqual(f"Examina con read, en {sandbox.CAPTURES}, solo las que necesites para "
+                                     "comprobar el criterio" in text, vision)
+                    self.assertNotIn("/work/.captura", text)
 
     def test_receipt_repair_without_reexecuting_commands(self):
         with tempfile.TemporaryDirectory() as name, ThreadingHTTPServer(("127.0.0.1", 0), ReceiptRepairModel) as local:

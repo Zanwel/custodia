@@ -759,9 +759,16 @@ def dirty_halt(changes, count):
 SCREENSHOT_ORDER = (
     "Guarda las capturas de exploración y depuración en $CUSTODIA_SCREENSHOTS_DIR. "
     "Conserva las rutas de los recursos y las referencias visuales exigidos. "
-    "Salvo la copia auxiliar en una revisión desechable indicada expresamente, "
-    "no copies capturas de diagnóstico a /work.\n"
+    "No copies capturas de diagnóstico a /work.\n"
 )
+
+
+def screenshot_order(vision):
+    """Dónde se guardan las capturas y, si el modelo admite imágenes, cómo examinarlas."""
+    if not vision:
+        return SCREENSHOT_ORDER
+    return SCREENSHOT_ORDER + (f"Examina con read, en {sandbox.CAPTURES}, solo las que necesites para comprobar "
+                               "el criterio.\n")
 
 
 QA_ORDER = (
@@ -772,8 +779,9 @@ QA_ORDER = (
 )
 
 TOOLS_ORDER = (
-    "Las herramientas de archivos (read, write, edit, grep y glob) solo alcanzan /work. Para leer o escribir en "
-    "/tmp usa shell. Llama a cada herramienta por su nombre exacto, tal como la sesión la anuncia.\n"
+    "Las herramientas de archivos (read, write, edit, grep y glob) solo alcanzan /work. La excepción es "
+    f"{sandbox.CAPTURES}, donde read, grep y glob pueden leer. Para leer en el resto de /tmp o escribir en /tmp "
+    "usa shell. Llama a cada herramienta por su nombre exacto, tal como la sesión la anuncia.\n"
 )
 
 QA_TASK_VERDICT = (
@@ -951,10 +959,8 @@ def brief(p, t, online, memory="", context="", display=False, vision=False):
     if phase == "QA" and (t.get("visual") or (t.get("audit") and display and vision)):
         visual = (
             "\nAbre el producto en el navegador de la pantalla virtual (Playwright). "
-            "Toma la captura en $CUSTODIA_SCREENSHOTS_DIR. Para examinarla con read, "
-            "crea un directorio exclusivo con mktemp -d /work/.captura-qa.XXXXXXXX dentro de esta "
-            "copia desechable. Duplica allí solo tu captura como archivo regular nuevo, "
-            "sin enlaces ni sobrescritura, y léela. Comprueba el criterio y el diseño. "
+            f"Toma la captura en $CUSTODIA_SCREENSHOTS_DIR y examínala con read en {sandbox.CAPTURES}. "
+            "Comprueba el criterio y el diseño. "
             "Si falla la lectura, indica la falta de evidencia en el recibo y no des por verificada "
             "la parte visual."
             if display and vision
@@ -996,7 +1002,7 @@ Comando de comprobación: {check}
 Base Git: {p["head"]}. Fase: {phase}.
 Continuidad o defecto anterior: {note}.
 {specs}{network}
-{QA_ORDER if phase == "QA" else CRITERION_ORDER}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{TOOLS_ORDER}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
+{QA_ORDER if phase == "QA" else CRITERION_ORDER}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{TOOLS_ORDER}{screenshot_order(vision)}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
 No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
 grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.
@@ -1025,7 +1031,7 @@ QA_LIMIT_GUIDANCE = (
 )
 
 
-def nudge(p, t, kind, note, online=True):
+def nudge(p, t, kind, note, online=True, vision=False):
     """Mensaje para continuar la misma sesión de OpenCode, con su contexto intacto."""
     repeat = ""
     if t.get("same", 0) >= 2:
@@ -1043,7 +1049,7 @@ def nudge(p, t, kind, note, online=True):
     network = "Tienes Internet mediante un proxy y la herramienta Context7.\n" if online else ""
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {instruction.format(note=stream.clean(note, 1800))}{repeat}
-{verdict}{network}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p), ordinary_review(p, t))}"""
+{verdict}{network}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{screenshot_order(vision)}{receipt(t["id"], outcomes(p), ordinary_review(p, t))}"""
 
 
 def receipt_prompt(t, outcome):
@@ -2405,7 +2411,7 @@ class Office:
                    if p["mode"] == "spec" and not session else "")
         prompt = (
             nudge(p, t, "QA_LIMIT" if guidance else t.get("reason", "SILENT"),
-                  QA_LIMIT_GUIDANCE if guidance else t.get("note", ""), online)
+                  QA_LIMIT_GUIDANCE if guidance else t.get("note", ""), online, conf.get("vision"))
             if session
             else brief(p, dict(t, note="") if guidance else t, online, self.memory(p, t, work),
                        context, p.get("display"), conf.get("vision"))

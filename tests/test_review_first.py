@@ -357,6 +357,25 @@ class Orders(Turns):
         self.every(seen[2:4], (self.PENDING,), (self.WHOLE,))
         self.assertIn(defects, seen[4])
 
+    def test_the_turns_say_how_to_examine_the_screenshots(self):
+        """SPEC-033 T001: el encargo y la continuación dependen de si el modelo admite imágenes."""
+        for vision in (True, False):
+            with self.subTest(vision=vision):
+                self.o.change(dict(action="pause", id=self.pid))
+                self.pid = self.create(f"vision{int(vision)}")
+                self.o.conf["vision"] = vision
+                seen = []
+
+                def spy(target, path, conf, prompt, *args, **kwargs):
+                    seen.append((kwargs.get("session") or args[4], f"Examina con read, en {sandbox.CAPTURES}" in prompt))
+                    return dict(result="SILENT", session="ses_1", note="Sin recibo", commands=1)
+
+                with patch("core.office.sandbox.invoke", side_effect=spy):
+                    for _ in range(2):
+                        self.task["retry"] = 0
+                        self.assertTrue(self.o.cycle())
+                self.assertEqual(seen, [(None, vision), ("ses_1", vision)])
+
     def test_a_long_rejection_is_a_valid_receipt(self):
         reply = sandbox.Reply(1 << 30)
         reply.text, reply.finished = "CUS|T001|FAIL|" + "d" * 1800, True

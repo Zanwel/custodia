@@ -104,9 +104,18 @@ El proxy se crea en todas las sesiones de agente, ya sean de OpenCode, Claude Co
 
 | Agente | Permisos | Código |
 | --- | --- | --- |
-| OpenCode | Perfil generado con `read`, `edit`, `write`, `glob`, `grep` y `shell` permitidos. `question`, `subagent`, `websearch`, `external_directory` y `execute` denegados. `webfetch` y Context7 siempre permitidos. Actualizaciones y automatizaciones desactivadas | `sandbox.profile` |
+| OpenCode | Perfil generado con `read`, `edit`, `write`, `glob`, `grep` y `shell` permitidos. `question`, `subagent`, `websearch`, `external_directory` y `execute` denegados, salvo la [lectura de las capturas](#lectura-de-las-capturas). `webfetch` y Context7 siempre permitidos. Actualizaciones y automatizaciones desactivadas | `sandbox.profile` |
 | Claude Code | `--dangerously-skip-permissions`, apoyado en el aislamiento de Bubblewrap | `agents.command` |
 | Codex | `-s workspace-write` | `agents.command` |
+
+### Lectura de las capturas
+
+`read`, `glob` y `grep` de OpenCode alcanzan también `/tmp/custodia-capturas` y sus subcarpetas, para que el modelo pueda examinar lo que ha dibujado. `write` y `edit` siguen denegadas ahí, y todas las herramientas de archivos, en el resto de las rutas externas a `/work`. OpenCode aplica la última regla que coincide, así que estas van al final del perfil.
+
+- La carpeta es privada de cada ejecución: empieza vacía y desaparece al terminar.
+- El límite de seguridad es Bubblewrap, no estos permisos. `shell` ya lee y escribe en todo lo que muestra el aislamiento, así que las herramientas de archivos no obtienen ningún dato nuevo.
+- `read` sigue los enlaces simbólicos. Uno creado dentro de la carpeta puede llevar a otra ruta visible del aislamiento, como el directorio personal de la sesión. En las sesiones de OpenCode no hay montadas credenciales del usuario.
+- La regla permite además que `shell` use la carpeta como directorio de trabajo.
 
 Las [Garantías del supervisor](../../AGENTS.md#garantías-del-supervisor) y la [constitución](../../specs/constitution.md) exigen mantener estas barreras. El [integración con agentes](../integrations/coding-agents.md) detalla las órdenes.
 
@@ -133,4 +142,4 @@ El panel muestra rutas del equipo, ajustes y mensajes de los agentes. Revisa cua
 
 ## Capturas efímeras
 
-Las capturas de diagnóstico usan el [directorio temporal del agente](../reference/agent-environment.md#qué-ve-el-agente). En QA visual con pantalla y visión, OpenCode puede examinar una copia auxiliar de su captura dentro de un directorio exclusivo de la revisión desechable. El original y la copia de comprobación permanecen separados. El permiso de lectura externa sigue denegado.
+Las capturas de diagnóstico usan el [directorio temporal del agente](../reference/agent-environment.md#qué-ve-el-agente). Si el modelo admite imágenes, el encargo pide examinar con `read`, en esa misma carpeta, las que necesite para comprobar el criterio, sin copiarlas al proyecto. En la QA visual, si falla la lectura, el revisor no puede dar por verificada la parte visual. La carpeta queda fuera del original, de la copia de revisión y de la de comprobación. Consulta su [permiso de lectura](#lectura-de-las-capturas).

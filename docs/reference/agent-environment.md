@@ -26,7 +26,7 @@ El proxy limita los destinos de las conexiones. Todos los agentes, incluido el m
 | `/usr`, `/node`, `/tools` | Utilidades del sistema, instalación de Node cuando corresponde y ejecutables seleccionados, en solo lectura |
 | `/etc` | Archivos seleccionados del sistema, entre ellos certificados, fuentes, zona horaria, `hosts` y `nsswitch.conf` |
 | `/tmp` | Espacio temporal privado de cada ejecución. En OpenCode solo se alcanza con `shell`: sus herramientas de archivos se limitan a `/work` |
-| `$CUSTODIA_SCREENSHOTS_DIR` | Directorio de diagnóstico en `/tmp/custodia-capturas`, creado en cada sesión y comprobación |
+| `$CUSTODIA_SCREENSHOTS_DIR` | Directorio de diagnóstico en `/tmp/custodia-capturas`, creado en cada sesión y comprobación. Las sesiones de OpenCode pueden leerlo con `read`, `glob` y `grep` |
 
 Bubblewrap parte de un entorno vacío con `--clearenv`. Custodia establece el directorio personal, rutas de ejecutables, idioma, terminal, variables de Git y de automatización. Añade las variables de proxy, pantalla o agente que correspondan. OpenCode recibe un perfil generado para el proyecto. El supervisor puede leer el perfil personal para detectar el modelo y configurar Context7.
 
@@ -57,7 +57,7 @@ El proxy resuelve cada nombre y comprueba las direcciones devueltas antes de con
 
 OpenCode recibe Context7 en `http://127.0.0.1:18533/mcp`. Custodia reenvía las peticiones a `https://mcp.context7.com/mcp` y añade las cabeceras desde el supervisor. Usa `CONTEXT7_API_KEY` del proceso o las cabeceras de Context7 del perfil de OpenCode. Sin clave, el acceso es anónimo y puede tener límites de uso. Al instalar o iniciar el servicio desde la terminal, Custodia puede importar la variable al gestor de systemd del usuario. La configuración que ya tenga un agente de nube para sus propias herramientas es independiente.
 
-En las sesiones de OpenCode, el perfil autoriza lectura, edición, búsqueda de archivos y shell. Restringe las preguntas al usuario, los subagentes, `websearch`, Code Mode y el acceso de `read`, `write`, `edit`, `grep` y `glob` fuera de `/work`. El encargo recuerda ese límite y pide llamar a cada herramienta con el nombre exacto con que se anuncia. La comprobación independiente ejecuta el comando mediante `/bin/bash -euo pipefail -c` en una copia separada, sin el puente del agente. Las dependencias deben estar disponibles localmente.
+En las sesiones de OpenCode, el perfil autoriza lectura, edición, búsqueda de archivos y shell. Restringe las preguntas al usuario, los subagentes, `websearch`, Code Mode y el acceso de `read`, `write`, `edit`, `grep` y `glob` fuera de `/work`, salvo la [lectura de las capturas](../architecture/sandbox-and-security.md#lectura-de-las-capturas). El encargo recuerda ese límite y pide llamar a cada herramienta con el nombre exacto con que se anuncia. La comprobación independiente ejecuta el comando mediante `/bin/bash -euo pipefail -c` en una copia separada, sin el puente del agente. Las dependencias deben estar disponibles localmente.
 
 ## Pantalla virtual y GPU
 

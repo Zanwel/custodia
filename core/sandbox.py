@@ -35,6 +35,7 @@ SESSION_CAP = 2 * 3600
 WAIT_CAP = 4 * 3600  # espera máxima de un trabajo en segundo plano de OpenCode
 CHECK_SILENCE = 3600  # una comprobación sin salida nueva
 CHECK_CAP = 4 * 3600  # duración total de una comprobación
+CAPTURES = "/tmp/custodia-capturas"  # capturas de diagnóstico de cada ejecución, dentro del aislamiento
 X11 = BASE / ".local/x11"
 DISPLAY = """
 mkdir -m 1777 /tmp/.X11-unix
@@ -400,6 +401,12 @@ def profile(conf):
         for key in ("question", "subagent", "websearch", "external_directory", "execute")
         + (() if online else ("webfetch",))
     )
+    # OpenCode aplica la última regla que coincide: estas van al final. Las capturas solo se leen, con read,
+    # glob y grep. OpenCode evalúa write y edit como «edit». Se deniegan las dos por si una versión las separa.
+    permissions += [
+        dict(action=key, resource=CAPTURES + "/*", effect=effect)
+        for key, effect in (("external_directory", "allow"), ("edit", "deny"), ("write", "deny"))
+    ]
     extra = {}
     if online:
         extra["mcp"] = dict(
@@ -622,7 +629,7 @@ def isolated(
             "/relay",
         ]
         args = ["python3", "-I", "/tools/bridge.py", *args]
-    env["CUSTODIA_SCREENSHOTS_DIR"] = "/tmp/custodia-capturas"
+    env["CUSTODIA_SCREENSHOTS_DIR"] = CAPTURES
     command += ["--dir", env["CUSTODIA_SCREENSHOTS_DIR"]]
     for k, v in env.items():
         command += ["--setenv", k, v]
