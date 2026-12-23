@@ -48,9 +48,9 @@ T002, T003 y T004 dependen de T001. Las tres primeras modifican `core/office.py`
 - Commit: abfd0af
 - QA: [revisión](reviews/T003-review.md)
 
-### [ ] T004 — Describir el orden nuevo en los README
+### [x] T004 — Describir el orden nuevo en los README
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-032-FR-002, SPEC-032-FR-003
 - Criterios asociados: SPEC-032-AC-002, SPEC-032-AC-004
 - Dependencias: T001
@@ -60,4 +60,4 @@ T002, T003 y T004 dependen de T001. Las tres primeras modifican `core/office.py`
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
 - Commit: 531a955
-- QA: pendiente
+- QA: [revisión](reviews/T004-review.md)
