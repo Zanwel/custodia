@@ -50,3 +50,57 @@ Sin hallazgos en el resto de lo evaluado: identificadores y cobertura, tipo e in
 - No se usaron el motor local, OpenCode con un modelo real, los agentes de nube ni proyectos reales. El paso automático a segundo plano se toma de la documentación y de SPEC-025.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-23
+
+- Especificación: SPEC-032
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `data-model.md` y `checklists/requirements.md`, con el estado de los hallazgos de la ronda 1
+- Fecha: 2026-12-23
+- Revisor: subagente de Claude Code, el mismo de la ronda 1
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los artefactos del alcance, su diferencia con `056b09c4dff8` y `specs/roadmap.md`
+- Commit revisado: a0abef037cee
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | `a0abef037cee`, árbol limpio. El commit no cambia código, pruebas ni `docs/` |
+| Suite completa, por módulos en procesos paralelos, con un prototipo de los puntos 1 a 5 del plan en un worktree temporal, ya retirado | 27 módulos, 736 pruebas, 0 fallos. Incluye `tests/test_docs.py` |
+| Prototipo: la comprobación supera un límite dos veces tras el dictamen, con el umbral reducido | 2 comprobaciones, paso a `FIX` con los dos motivos y `check_first` activo. La corrección se comprueba antes de la revisión |
+| Prototipo: primera comprobación de QA fallida, repetición interrumpida, reinicio y rechazo | La corrección se comprueba antes de volver a QA |
+| Prototipo con `sandbox.check` real: una entrega hace que el comando termine enseguida con código 127 | Comprobada en desarrollo, la tarea sigue en `DEV` y el desarrollador recibe el motivo. Aplazada, 16 revisiones y 16 comprobaciones, siempre en `QA`, y la tarea acaba en `blocked` |
+| Simulación del punto 8 con un aviso de tamaño total a 2,1 GiB y un aumento de 200 MiB en cada tarea siguiente, hasta 4,3 GiB | Ningún otro aviso de tamaño total. Si `growth_total` se actualiza solo cuando `total` es un motivo nuevo, hay otro a 3,3 GiB |
+| Lectura de `sandbox.check` y `Reply.result` | Un código de salida de 124 o más produce «Comprobación inconclusa», que es un `Fault`. La corrección de formato solo existe para `OK` y `DONE` |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado |
+| --- | --- |
+| R1-01 | Corregido en parte. FR-013 resuelve las comprobaciones de 10 minutos o más. El mismo bloqueo persiste con las más cortas: R2-01 |
+| R1-02 | Corregido. `note_check` guarda el dato al terminar cada intento. Comprobado con el prototipo, también tras un reinicio |
+| R1-03 | Corregido en FR-006 |
+| R1-04 | Corregido en FR-006, AC-006 y el punto 7 |
+| R1-05 | Corregido. Los dos avisos aclaran qué hacer donde se pida ejecutar la comprobación, y AC-006 y AC-007 lo exigen |
+| R1-06 | Corregido. FR-008 se formula por su efecto |
+| R1-07 | Corregido en parte. Los casos (a) y (c) están resueltos. La actualización de `growth_total` sigue sin cumplir FR-011: R2-02 |
+| R1-08 | Corregido en Rendimiento y Riesgos |
+| R1-09 | Corregido. El límite de 1800 prevalece y la limitación está declarada |
+| R1-10 | Corregido. Fuera de alcance y propuesto en el roadmap |
+| R1-11 | Corregido. El efecto está descrito y aceptado en el punto 10 |
+| R1-12 | Corregido en `tasks.md` |
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `specs/032-revision-antes-de-comprobar/spec.md:77`, `specs/032-revision-antes-de-comprobar/spec.md:117`, `specs/032-revision-antes-de-comprobar/spec.md:133`, `specs/032-revision-antes-de-comprobar/plan.md:45` | SPEC-032-FR-002, SPEC-032-FR-013 | FR-013 y AC-012 dejan como fallo técnico, con la tarea en QA, una comprobación que termina sin resultado antes de 10 minutos. No todas son fallos de preparación: `sandbox.check` da por inconcluso cualquier código de salida de 124 o más. Una entrega puede causarlo en segundos: 127 si deja de existir un comando o una dependencia, 134 o 139 si el producto aborta, 124 si vence un `timeout` del propio comando. Con el orden actual lo recibe el desarrollador. Aplazada, se repite el bloqueo de R1-01: 16 revisiones y 16 comprobaciones sin pasar por corrección. La suposición de `spec.md:133` no lo tiene en cuenta | No distinguir por la duración, sino por si el comando llegó a ejecutarse. O bien garantizar que una comprobación aplazada sin resultado, dure lo que dure, acabe devolviendo la entrega a corrección, por ejemplo al repetirse. Ajustar FR-003, FR-013, AC-004, AC-012, la suposición y los puntos 2 y 5 del plan. Cubrir un código 127 con `sandbox.check` real |
+| R2-02 | MEDIUM | `specs/032-revision-antes-de-comprobar/plan.md:59` | SPEC-032-FR-011 | `growth_total` se actualiza si `total` está en `kinds`, es decir, en cualquier aviso con más de 2 GiB. Un aviso que solo se debe al aumento desplaza así la referencia, en contra de FR-011, y si se repiten el aviso de tamaño total no vuelve a salir. AC-009 no cubre el caso. La acción correctiva de R1-07 era imprecisa en este punto | Actualizar `growth_total` solo si `total` es un motivo nuevo. Añadir a AC-009 un aviso por aumento por encima de 2 GiB que no retrase el siguiente aviso de tamaño total |
+| R2-03 | LOW | `specs/032-revision-antes-de-comprobar/spec.md:77`, `specs/032-revision-antes-de-comprobar/plan.md:41` | SPEC-032-FR-013 | FR-013 cuenta como fallida toda comprobación que termina sin resultado tras 10 minutos o más. El plan solo trata `Fault` y excluye `OSError`, por ejemplo un disco lleno a mitad de la comprobación. Tampoco menciona `subprocess.SubprocessError`, que `check_delivery` captura junto a `Fault` | Igualar el requisito y el plan, indicando qué errores del equipo quedan fuera |
+| R2-04 | LOW | `specs/032-revision-antes-de-comprobar/spec.md:113`, `specs/032-revision-antes-de-comprobar/plan.md:53` | SPEC-032-FR-009 | AC-008 cita «la corrección del formato de un `FAIL`», pero esa sesión no existe: `Reply.result` solo la ofrece para `OK` y `DONE`. Un `FAIL` mal formado recibe la continuación ordinaria. El parámetro `detailed` de `receipt_prompt` no tendría efecto útil | Retirar ese caso de AC-008 y el parámetro de `receipt_prompt` |
+
+### Limitaciones
+
+- El prototipo es del revisor y no sustituye las pruebas de las tareas. No cubre los puntos 6, 7, 9 y 10. El punto 8 se simuló aparte.
+- Las duraciones se inyectaron o se redujo el umbral. Solo el caso del código 127 usó la comprobación real en Bubblewrap.
+- No se usaron el motor local, los agentes de nube ni proyectos reales. No bloquea la aceptación.
+
+- Veredicto: CHANGES_REQUESTED
