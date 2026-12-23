@@ -58,3 +58,5 @@ Ronda 2 de revisión, con cambios solicitados:
 | R2-04 | AC-008 y el plan dejan de citar una corrección de formato que no existe |
 
 En la tabla de la ronda 1, R1-01 y R1-07 quedan corregidos por R2-01 y R2-02.
+
+Ronda 3, aprobada. R3-01 se corrige con una precisión editorial en el punto 5 del plan.

@@ -104,3 +104,46 @@ Sin hallazgos en el resto de lo evaluado: identificadores y cobertura, tipo e in
 - No se usaron el motor local, los agentes de nube ni proyectos reales. No bloquea la aceptación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-23
+
+- Especificación: SPEC-032
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `data-model.md` y `checklists/requirements.md`, con el estado de los hallazgos de las rondas 1 y 2
+- Fecha: 2026-12-23
+- Revisor: subagente de Claude Code, el mismo de las rondas 1 y 2
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los artefactos del alcance y su diferencia con `a0abef037cee`
+- Commit revisado: 307a9faa421b
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | `307a9faa421b`, árbol limpio. El commit solo cambia archivos de esta especificación |
+| Suite completa, por módulos en procesos paralelos, con un prototipo de los puntos 1 a 5 del plan en un worktree temporal, ya retirado | 27 módulos, 736 pruebas, 0 fallos. Incluye `tests/test_docs.py` |
+| Prototipo de `sandbox.check` con Bubblewrap real | Los códigos 124, 127, 134 y 137 y los límites total y sin salida dan `CheckUnfinished`. El código 3 sigue dando `CheckFailed` y el 0 pasa. Si Bubblewrap no arranca, el error es un `Fault` ordinario. Escribir un 0 en `check.status` y salir con 1 da `CheckFailed` |
+| Recorrido con la comprobación real y una entrega que provoca un código 127, el caso de R2-01 | Aplazada, 2 comprobaciones tras el dictamen y paso a `FIX` con el motivo. La corrección aún rota se comprueba antes de la revisión y continúa la sesión del desarrollador. Corregida, pasa a QA y se aprueba |
+| Recorrido en el que el comando no llega a ejecutarse en QA | Fallo técnico, la tarea sigue en QA sin `check_first` y se aprueba en el turno siguiente |
+| Lectura del punto 8 frente a FR-011 | `growth_total` se actualiza solo con un motivo `total` nuevo, la variante que en la ronda 2 dio un aviso a 2,1 GiB y otro a 3,3 GiB |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado |
+| --- | --- |
+| R1-01 y R2-01 | Corregidos. FR-013 depende de si el comando llegó a ejecutarse. Comprobado con Bubblewrap real |
+| R1-07 y R2-02 | Corregidos en el punto 8 y en AC-009 |
+| R2-03 | Corregido. El requisito enumera los casos y el plan los sigue. Un `OSError` queda como fallo técnico |
+| R2-04 | Corregido en AC-008 y en el punto 7 |
+| Los demás de la ronda 1 | Siguen corregidos |
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `specs/032-revision-antes-de-comprobar/plan.md:49` | SPEC-032-FR-013 | «Con la marca» es ambiguo. El guion sustituye `started` por el código al terminar, así que con un código 127 el archivo ya no contiene `started`. Leído al pie de la letra, ese caso no daría `CheckUnfinished`. AC-012 lo detectaría | Al implementar T001, entender como marca la existencia de `check.status` con cualquier contenido. No exige otra ronda |
+
+### Limitaciones
+
+- El prototipo es del revisor y no sustituye las pruebas de las tareas. No cubre los puntos 6, 7, 9 y 10, que se evaluaron por lectura.
+- La pantalla virtual no estaba disponible en el directorio de datos temporal, así que no se comprobó la marca con ella. Corresponde a T001. No bloquea la aceptación.
+- No se usaron el motor local, los agentes de nube ni proyectos reales.
+
+- Veredicto: APPROVED

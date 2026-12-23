@@ -46,7 +46,7 @@
 5. **Comprobación sin resultado.** En `core/sandbox.py`:
    - `CheckUnfinished(Fault)` indica que el comando se ejecutó y no dio un resultado.
    - El guion de `check` escribe `started` en `check.status` justo antes del comando y lo sustituye por el código al terminar. Bubblewrap y la pantalla virtual ya están preparados en ese momento.
-   - Con la marca, `check` lanza `CheckUnfinished` si `run` termina con un `Fault` o un `SubprocessError`, o si el código no es un resultado válido (124 o más, o distinto del anotado). Sin la marca, el error es el mismo que ahora. Los textos no cambian.
+   - La marca es la existencia de `check.status` como archivo regular con contenido, sea `started` o un código. Con ella, `check` lanza `CheckUnfinished` si `run` termina con un `Fault` o un `SubprocessError`, o si el código no es un resultado válido (124 o más, o distinto del anotado). Sin la marca, el error es el mismo que ahora. Los textos no cambian.
 
    En `check_delivery`, si `ordinary_review(p, t)`, `CheckUnfinished` se trata como `GATE`: sigue el camino existente de la repetición y de `QA_GATE`. No conserva adjuntos. En las demás fases y modos sigue siendo `RETRY`, porque hereda de `Fault`.
 6. **Historial.** Con `out["deferred"]`, el evento de paso a QA es «T001 · Entrega guardada. La comprobación completa, de unos 51 min, se ejecutará tras la revisión.» en lugar de «Pruebas superadas. Pendiente de revisión.».
