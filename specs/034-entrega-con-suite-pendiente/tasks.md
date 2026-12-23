@@ -6,9 +6,9 @@ T002 empieza cuando T001 está verificada, porque las dos modifican `core/office
 
 ## Implementación
 
-### [ ] T001 — Aclarar que la suite pendiente no impide el OK
+### [x] T001 — Aclarar que la suite pendiente no impide el OK
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-034-FR-001, SPEC-034-FR-002, SPEC-034-FR-006, SPEC-034-NFR-001
 - Criterios asociados: SPEC-034-AC-001, SPEC-034-AC-006
 - Dependencias: ninguna
@@ -18,7 +18,7 @@ T002 empieza cuando T001 está verificada, porque las dos modifican `core/office
 - Validación: `./custodia test` y el [ensayo sintético](quickstart.md)
 - Evidencias: resultados en el mensaje del commit y en el registro de validación.
 - Commit: b8f7043
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Contar los relevos que solo tocan documentos de seguimiento
 
