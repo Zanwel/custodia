@@ -17,15 +17,17 @@ Por defecto, la raíz de proyectos es la carpeta superior a Custodia. `CUSTODIA_
 
 El campo `doc` de cada proyecto guarda el agente, la petición y el estado de la documentación. Durante una ampliación incluye el plan previo (`base` o `plan`) y lo necesario para cancelarla (`previous`). Al importar se retira `previous` y se añaden los recuentos y los supuestos. `milestones` guarda los hitos del plan importado, `history`, las tareas completadas de un plan manual sustituido, y `retired`, todos sus identificadores, que las ampliaciones posteriores no pueden reutilizar. Todos son opcionales, así que las fichas de versiones anteriores siguen siendo válidas. El [modelo de datos](../../specs/028-creacion-guiada/data-model.md) detalla los campos.
 
-## Comprobaciones
+## Comprobaciones y avisos
 
 | Campo | Contenido |
 | --- | --- |
 | `check_times`, en el proyecto | Duración en milisegundos de la última comprobación de cada comando, con una huella del comando como clave. Conserva las 20 más recientes |
 | `check_first`, en la tarea | `true` si su última comprobación falló o terminó sin resultado. Se retira al superar una, al aprobar la tarea y al editarla |
 | `checked`, en la tarea | Evidencia de una comprobación superada: commit, comando, pantalla virtual, versión, momento, duración y registro |
+| `growth_total`, en el proyecto | Bytes del almacén de Git en el último aviso de tamaño total |
+| `growth_warned`, en la tarea | `["delta"]` si ya se avisó del aumento durante la tarea |
 
-Los tres son opcionales. Un campo ausente o mal formado equivale a no tener el dato, así que la entrega se comprueba antes de la revisión. Su uso está en el [ciclo de una tarea](orchestration.md#revisión-antes-de-una-comprobación-larga).
+Todos son opcionales. Un campo ausente o mal formado equivale a no tener el dato: la entrega se comprueba antes de la revisión y el aviso se emite. Su uso está en la [revisión antes de una comprobación larga](orchestration.md#revisión-antes-de-una-comprobación-larga) y en el [aviso de crecimiento](orchestration.md#aviso-de-crecimiento-del-repositorio).
 
 ## Control y velocidades
 

@@ -31,12 +31,12 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Aceptación: el registro de validación declara que no hubo inferencia real. Los encargos y las continuaciones de cada fase contienen los textos que les corresponden y ninguno más.
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: df15552
 - QA: pendiente
 
 ### [ ] T003 — Evitar avisos repetidos o causados por la pausa
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-032-FR-011, SPEC-032-FR-012, SPEC-032-NFR-002
 - Criterios asociados: SPEC-032-AC-009, SPEC-032-AC-010, SPEC-032-AC-011
 - Dependencias: T001

@@ -69,6 +69,7 @@ LIGHT_LIMIT = 1 << 30  # bytes de objetos Git por encima de los cuales las copia
 LIGHT_DEPTH = 2
 GROWTH_LIMIT = 128 << 20  # aumento del almacén de objetos en un punto de control que se avisa
 GROWTH_TOTAL = 2 << 30  # tamaño total del almacén que se avisa
+GROWTH_STEP = 1 << 30  # aumento del almacén desde el último aviso de tamaño total que lo repite
 REUSE_MIN = 10 * 60 * 1000  # ms: una comprobación más corta se repite siempre tras la revisión
 REUSE_AGE = 24 * 3600 * 1000  # ms: antigüedad máxima de la evidencia de una comprobación
 CHECK_TIMES = 20  # comandos cuya duración recuerda cada proyecto
@@ -549,10 +550,11 @@ def image_note(images):
     )
 
 
-def growth_note(growth):
+def growth_note(growth, kinds):
     mib = lambda n: f"{n / (1 << 20):.0f} MiB"
-    return (f"El repositorio creció {mib(growth['delta'])} en este punto de control y su almacén ocupa "
-            f"{mib(growth['total'])}. Suele deberse a binarios, como capturas, que las pruebas del proyecto "
+    size = (f"El repositorio creció {mib(growth['delta'])} en este punto de control y su almacén ocupa "
+            if "delta" in kinds else "El almacén del repositorio ocupa ")
+    return (f"{size}{mib(growth['total'])}. Suele deberse a binarios, como capturas, que las pruebas del proyecto "
             "regeneran y versionan: cada punto de control los guarda de nuevo.")
 
 
@@ -2245,7 +2247,11 @@ class Office:
         except (OSError, Fault, subprocess.SubprocessError, ValueError):
             pass
         if head != p["head"]:
-            saved["image_note"] = image_note(checkpoint_images(work, p["head"], head, self.stopper(p)))
+            stop = self.stopper(p)
+            images = checkpoint_images(work, p["head"], head, stop)
+            if images is not None or not stop.is_set():
+                # Una pausa cancela la medición: no es un fallo del que avisar.
+                saved["image_note"] = image_note(images)
         return head
 
     def note_check(self, p, t, command, passed, ms=None):
@@ -2627,12 +2633,16 @@ class Office:
             growth = out.get("growth") or {}
             kinds = [k for k, over in (("delta", growth.get("delta", 0) > GROWTH_LIMIT),
                                        ("total", growth.get("total", 0) > GROWTH_TOTAL)) if over]
-            warned = t.get("growth_warned")
-            warned = [k for k in warned if k in ("delta", "total")] if isinstance(warned, list) else []
-            fresh_kinds = [k for k in kinds if k not in warned]
-            if fresh_kinds:
-                t["growth_warned"] = warned + fresh_kinds
-                record(p, "git", f"{t['id']} · {growth_note(growth)}")
+            warned, last = t.get("growth_warned"), p.get("growth_total")
+            fresh_delta = "delta" in kinds and not (isinstance(warned, list) and "delta" in warned)
+            fresh_total = "total" in kinds and not (
+                type(last) is int and last >= 0 and growth["total"] <= last + GROWTH_STEP)
+            if fresh_delta:
+                t["growth_warned"] = ["delta"]
+            if fresh_total:
+                p["growth_total"] = growth["total"]
+            if fresh_delta or fresh_total:
+                record(p, "git", f"{t['id']} · {growth_note(growth, kinds)}")
             for copy_note in out.get("copy_notes", [])[:1]:
                 record(p, "git", f"{t['id']} · {copy_note}")
             if out.get("qa_tracking") and result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):

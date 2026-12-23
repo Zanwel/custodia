@@ -125,16 +125,16 @@ La evidencia no identifica los archivos que Git ignora, como las dependencias in
 
 ## Aviso de crecimiento del repositorio
 
-`Office.save_turn` mide el almacén de objetos de Git (`git count-objects -v`) antes del primer `checkpoint` de cada turno de desarrollo o corrección y después del último. No mide el checkpoint de relevo por cambio de enfoque ni los de punto de partida, documentación y supervisor. `Office.finish` registra un evento `git` cuando el aumento de un punto de control supera 128 MiB o cuando el almacén supera 2 GiB. El texto indica el aumento y el total, y explica que suelen causarlo los binarios, como capturas, que las pruebas del proyecto regeneran y versionan.
+`Office.save_turn` mide el almacén de objetos de Git (`git count-objects -v`) antes del primer `checkpoint` de cada turno de desarrollo o corrección y después del último. No mide el checkpoint de relevo por cambio de enfoque ni los de punto de partida, documentación y supervisor. `Office.finish` registra un evento `git` cuando el aumento de un punto de control supera 128 MiB o cuando el almacén supera 2 GiB. El texto indica el total, y también el aumento si supera su umbral, y explica que suelen causarlo los binarios, como capturas, que las pruebas del proyecto regeneran y versionan.
 
-El aviso es informativo: no bloquea ni cambia la tarea. Se emite una vez por tarea y por umbral, y el campo opcional `growth_warned` de la tarea guarda los umbrales ya avisados hasta que la tarea se aprueba. Un repositorio grande activa también la [copia ligera de `.git`](sandbox-and-security.md#copias-de-revisión-y-comprobación) de las revisiones.
+El aviso es informativo: no bloquea ni cambia la tarea. El del aumento se emite una vez por tarea: lo anota el campo opcional `growth_warned`, que se retira al aprobarla. El del tamaño total se emite una vez por proyecto y se repite solo si el almacén crece más de otro GiB desde el último, cuyo tamaño guarda el campo opcional `growth_total` del proyecto. Un repositorio grande activa también la [copia ligera de `.git`](sandbox-and-security.md#copias-de-revisión-y-comprobación) de las revisiones.
 
 
 ## Imágenes versionadas por checkpoint
 
 El historial de un turno ordinario de desarrollo o corrección resume las rutas de imágenes nuevas y actualizadas en su commit. Cuenta una sola vez el tamaño lógico de cada blob de destino, aunque esté en varias rutas o ya existiera en Git. Una imagen eliminada queda fuera del recuento. El aviso de crecimiento del almacén mide bytes físicos y aplica sus propios umbrales.
 
-Si Git falla, la operación se interrumpe o la consulta supera sus límites, aparece «Medición de imágenes versionadas incompleta». El checkpoint conserva su resultado.
+Si Git falla, la operación se interrumpe o la consulta supera sus límites, aparece «Medición de imágenes versionadas incompleta». Una pausa también cancela la medición, pero no deja aviso. El checkpoint conserva su resultado.
 
 ### Separar diagnósticos y referencias visuales
 
