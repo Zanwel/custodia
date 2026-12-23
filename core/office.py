@@ -812,7 +812,7 @@ def reusable_check(p, t):
 
 def check_key(command, tid):
     """Huella de un comando. Dos que solo se diferencian en el identificador de su tarea comparten la misma."""
-    command = re.sub(r"(?<![A-Za-z0-9.])" + re.escape(tid) + r"(?!\.?[0-9]|[A-Za-z])", "{id}", command)
+    command = re.sub(r"(?<![A-Za-z0-9])" + re.escape(tid) + r"(?!\.?[0-9]|[A-Za-z])", "{id}", command)
     return hashlib.sha256(command.encode()).hexdigest()[:16]
 
 

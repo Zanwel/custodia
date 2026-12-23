@@ -195,6 +195,9 @@ class Memory(Turns):
         key = office.check_key
         self.assertEqual(key("npm test -- T001.spec.ts", "T001"), key("npm test -- T002.spec.ts", "T002"))
         self.assertEqual(key("run T018.01", "T018.01"), key("run T018.02", "T018.02"))
+        for command in ("python3 -m unittest tests.%s", "mvn test -Dtest=app.%s", "run pruebas/%s_caso.py", "run %s."):
+            with self.subTest(command):
+                self.assertEqual(key(command % "T001", "T001"), key(command % "T002", "T002"))
         self.assertNotEqual(key("npm test", "T001"), key("npm run build", "T001"))
         for command in ("run T0011", "run XT001", "run T001.02", "run T001b"):
             with self.subTest(command):
