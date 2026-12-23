@@ -50,7 +50,7 @@ T002, T003 y T004 dependen de T001. Las tres primeras modifican `core/office.py`
 
 ### [ ] T004 — Describir el orden nuevo en los README
 
-- Estado: IN_PROGRESS
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-032-FR-002, SPEC-032-FR-003
 - Criterios asociados: SPEC-032-AC-002, SPEC-032-AC-004
 - Dependencias: T001
