@@ -57,3 +57,43 @@ El hallazgo no afecta al código ni a las garantías. Impide el cierre porque de
 - La publicación de la 3.2.2 se comprobó en la referencia local de `origin/main`. Una consulta al remoto sin descargar cambios no mostró novedades. No bloquea la aceptación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-23
+
+- Especificación: SPEC-032
+- Alcance: la especificación completa, con T001 a T004, el diff fa35741..e8154a128c21 y el estado de los hallazgos de la ronda 1
+- Fecha: 2026-12-23
+- Revisor: el mismo subagente de Claude Code de la ronda 1, sin participación en el trabajo revisado
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los de la ronda 1, el diff completo desde 65557313eea6, `README.md`, `README.en.md`, `CHANGELOG.md`, `tasks.md`, `analysis.md`, `specs/index.md` y `reviews/T004-review.md`
+- Commit revisado: e8154a128c21
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD en el commit revisado y árbol limpio |
+| Diff desde el commit de la ronda 1 | Sin cambios en `core/`, `tests/`, `web/`, `docs/` ni la CLI. Cambian un párrafo de cada README, una frase del registro y los artefactos de la especificación |
+| `./custodia test` | 769 pruebas en 170 s, 0 fallos |
+| Párrafo de los README frente a `review_first`, `reusable_check`, `note_check` y `check_delivery` | Correcto: orden habitual, aplazamiento desde 10 minutos, reutilización de 24 horas sobre el mismo commit, vuelta a comprobar antes tras un fallo y ejecución en la auditoría final. Las dos versiones dicen lo mismo |
+| T004 | Casilla, estado, commit y revisión `APPROVED` coherentes. Corrige una observación dentro del alcance, sin cambiar requisitos, criterios ni las tareas aprobadas |
+| `python3 tests/vigencia.py` | T002 y T004 vigentes. Los demás candidatos son los examinados en la ronda 1, más la fila de `analysis.md` y T004 en `tasks.md`, que no invalidan la revisión de especificación |
+| Versión 3.3.0 | Sin cambios. La sección del registro añade `531a955`, que existe y corresponde a los README |
+| Datos privados en el diff y en los mensajes de los commits nuevos | Ninguno |
+
+Todos los requisitos MUST y los criterios AC-001 a AC-012 se cumplen. Se cumplen los criterios 1 a 8 y 10 a 13 de la Definition of Done, y esta ronda acredita el 9.
+
+### Hallazgos
+
+| Hallazgo anterior | Estado |
+| --- | --- |
+| R1-01 | Corregido en 531a955, en los dos README |
+
+Sin hallazgos nuevos.
+
+### Limitaciones
+
+- Siguen vigentes las de la ronda 1: sin inferencia real y con duraciones largas y tamaños de almacén inyectados. No bloquean la aceptación.
+- Las sondas y alteraciones de la ronda 1 no se repitieron, porque el código y las pruebas no han cambiado.
+
+- Veredicto: APPROVED
