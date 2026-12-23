@@ -253,7 +253,7 @@ class Growth(Base):
         return out
 
     def warnings(self, pid):
-        return [e["text"] for e in self.item(pid)["events"] if e["kind"] == "git" and "creció" in e["text"]]
+        return [e["text"] for e in self.item(pid)["events"] if e["kind"] == "git" and "almacén" in e["text"]]
 
     def test_a_large_checkpoint_warns_once_per_task_and_threshold(self):
         pid = self.create()
@@ -289,7 +289,8 @@ class Growth(Base):
             self.assertEqual(len(self.warnings(pid)), 1)
             second = self.develop(64 * KIB)
             self.assertGreater(second["growth"]["total"], 100 * KIB)
-            self.assertEqual(job(self.item(pid))["growth_warned"], ["delta", "total"])
+            self.assertEqual(job(self.item(pid))["growth_warned"], ["delta"])
+            self.assertEqual(self.item(pid)["growth_total"], second["growth"]["total"])
             self.assertEqual(len(self.warnings(pid)), 2)
             self.develop(64 * KIB)
             self.assertEqual(len(self.warnings(pid)), 2)
@@ -297,9 +298,10 @@ class Growth(Base):
     def test_both_thresholds_in_one_checkpoint_give_one_event_and_two_marks(self):
         pid = self.create()
         with patch("core.office.GROWTH_LIMIT", 20 * KIB), patch("core.office.GROWTH_TOTAL", 10 * KIB):
+            first = self.develop(64 * KIB)
             self.develop(64 * KIB)
-            self.develop(64 * KIB)
-        self.assertEqual(job(self.item(pid))["growth_warned"], ["delta", "total"])
+        self.assertEqual(job(self.item(pid))["growth_warned"], ["delta"])
+        self.assertEqual(self.item(pid)["growth_total"], first["growth"]["total"])
         self.assertEqual(len(self.warnings(pid)), 1)
 
     def test_a_failing_measurement_does_not_lose_the_checkpoint(self):
@@ -346,10 +348,54 @@ class Growth(Base):
     def test_the_total_threshold_warns_separately(self):
         pid = self.create()
         with patch("core.office.GROWTH_LIMIT", 1 << 30), patch("core.office.GROWTH_TOTAL", 10 * KIB):
-            self.develop(64 * KIB)
+            first = self.develop(64 * KIB)
             self.develop(64 * KIB)
         self.assertEqual(len(self.warnings(pid)), 1)
-        self.assertEqual(job(self.item(pid))["growth_warned"], ["total"])
+        self.assertNotIn("creció", self.warnings(pid)[0])
+        self.assertIn("El almacén del repositorio ocupa", self.warnings(pid)[0])
+        self.assertNotIn("growth_warned", job(self.item(pid)))
+        self.assertEqual(self.item(pid)["growth_total"], first["growth"]["total"])
+
+    def sizes(self, pid, *rows):
+        """Un turno por cada par de MiB (almacén antes, después) y el número de avisos tras cada uno."""
+        seen = []
+        for before, after in rows:
+            with patch("core.office.store_bytes", side_effect=[before << 20, after << 20]):
+                self.develop(1)
+            seen.append(len(self.warnings(pid)))
+        return seen
+
+    def test_the_total_repeats_only_after_another_gibibyte(self):
+        """SPEC-032 T003: una vez por proyecto y otra por cada GiB, también dentro de la misma tarea."""
+        pid = self.create()
+        self.assertEqual(self.sizes(pid, (2047, 2048), (2048, 2049), (2049, 2050), (3072, 3073), (3073, 3074)),
+                         [0, 1, 1, 1, 2])
+        self.assertEqual(self.item(pid)["growth_total"], 3074 << 20)
+        self.load()
+        job(self.item(pid)).pop("growth_warned", None)  # Como al aprobar una tarea y empezar otra.
+        self.assertEqual(self.sizes(pid, (3074, 3075), (4097, 4099)), [2, 3])
+        self.assertFalse(any("creció" in text for text in self.warnings(pid)))
+
+    def test_a_growth_warning_does_not_replace_the_total_one(self):
+        pid = self.create()
+        self.assertEqual(self.sizes(pid, (1700, 1900)), [1])
+        self.assertNotIn("growth_total", self.item(pid))
+        self.assertEqual(self.sizes(pid, (2049, 2050)), [2])
+        # Un aviso que solo se debe al aumento no desplaza la referencia del tamaño total.
+        job(self.item(pid)).pop("growth_warned")
+        self.assertEqual(self.sizes(pid, (2050, 2900)), [3])
+        self.assertEqual(self.item(pid)["growth_total"], 2050 << 20)
+        self.assertIn("creció 850 MiB en este punto de control y su almacén ocupa 2900 MiB", self.warnings(pid)[-1])
+        self.assertEqual(self.sizes(pid, (3074, 3075)), [4])
+
+    def test_a_malformed_total_is_read_as_missing(self):
+        for value in (None, "2050", True, -1, 2.5, [], {}):
+            with self.subTest(value=value):
+                self.setUp()
+                pid = self.create()
+                self.item(pid)["growth_total"] = value
+                self.assertEqual(self.sizes(pid, (2050, 2051), (2051, 2052)), [1, 1])
+                self.assertEqual(self.item(pid)["growth_total"], 2051 << 20)
 
     def test_the_warning_list_is_cleared_when_the_task_is_approved(self):
         pid = self.create()
@@ -453,6 +499,25 @@ class ImageCheckpoints(Base):
         self.assertIn("Medición de imágenes versionadas incompleta", git_events)
         self.assertNotIn("ruta-sintética", " ".join(git_events))
         self.assertEqual(self.item(pid)["head"], out["head"])
+
+    def test_a_pause_does_not_announce_an_incomplete_measurement(self):
+        """SPEC-032 T003: la pausa cancela la medición a propósito."""
+        pid = self.create()
+        snapshot = self.claim()
+
+        def develop(work, *args):
+            (work / "ejemplo.png").write_bytes(b"parcial")
+            self.o.change(dict(action="pause", id=pid))
+            return dict(result="STOP", session="ses_dev", note="Sesión pausada")
+
+        with patch("core.office.sandbox.invoke", side_effect=develop):
+            out = self.o.execute(snapshot)
+        self.o.finish(snapshot, out)
+        self.assertEqual((self.item(pid)["status"], self.item(pid)["head"]), ("paused", out["head"]))
+        self.assertEqual(git(self.root / "uno", "show", "HEAD:ejemplo.png"), "parcial")
+        events = [e["text"] for e in self.item(pid)["events"]]
+        self.assertTrue(any("Checkpoint" in text for text in events))
+        self.assertFalse(any("Medición de imágenes" in text for text in events))
 
     def test_record_limit_and_batch_format(self):
         work = make_repo(self.root / "uno", commits=0)

@@ -23,7 +23,18 @@ La comprobación independiente tiene sus propios límites, porque no usa el mode
 | Con CPU, pero sin salida nueva | 60 min |
 | Duración total | 4 h |
 
-Al superar uno, la entrega se trata como un fallo técnico y se reintenta. Usa comandos que escriban su avance: una orden que termina en `| tail` no muestra nada hasta el final y una suite larga puede agotar los 60 minutos sin salida.
+Usa comandos que escriban su avance: una orden que termina en `| tail` no muestra nada hasta el final y una suite larga puede agotar los 60 minutos sin salida.
+
+### Comprobación sin resultado
+
+Una comprobación termina sin resultado (`sandbox.CheckUnfinished`) si su comando empezó a ejecutarse y superó un límite, acabó con un código de 124 o más, como el 127 de un programa que falta, o lo interrumpió una señal. `sandbox.check` lo sabe porque el aislamiento escribe una marca justo antes del comando.
+
+| Situación | Resultado |
+| --- | --- |
+| Sin resultado, durante el desarrollo o la corrección | Fallo técnico. Se reintenta en la misma sesión, con el motivo |
+| Sin resultado, tras el dictamen favorable de una QA ordinaria | Cuenta como fallida. Se repite una vez y, si vuelve a ocurrir, la tarea pasa a corrección. Reintentar la revisión no serviría, porque QA no puede corregir la entrega |
+| Sin resultado, en la auditoría final o en el modo vigilancia | Fallo técnico con reintento |
+| El comando no llegó a ejecutarse, por ejemplo porque Bubblewrap no arrancó | Fallo técnico con reintento, en todas las fases |
 
 ## Recuperación
 

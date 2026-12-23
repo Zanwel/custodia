@@ -8,6 +8,7 @@ cualquier momento y el trabajo continúa desde el último estado persistido.
 import copy
 import datetime
 import filecmp
+import hashlib
 import os
 import re
 import shutil
@@ -68,8 +69,10 @@ LIGHT_LIMIT = 1 << 30  # bytes de objetos Git por encima de los cuales las copia
 LIGHT_DEPTH = 2
 GROWTH_LIMIT = 128 << 20  # aumento del almacén de objetos en un punto de control que se avisa
 GROWTH_TOTAL = 2 << 30  # tamaño total del almacén que se avisa
+GROWTH_STEP = 1 << 30  # aumento del almacén desde el último aviso de tamaño total que lo repite
 REUSE_MIN = 10 * 60 * 1000  # ms: una comprobación más corta se repite siempre tras la revisión
 REUSE_AGE = 24 * 3600 * 1000  # ms: antigüedad máxima de la evidencia de una comprobación
+CHECK_TIMES = 20  # comandos cuya duración recuerda cada proyecto
 DIRTY_LIMIT = 3  # descartes consecutivos de QA de una misma entrega antes de bloquear la tarea
 ROUNDS = (600, 1800, 7200)  # esperas de las rondas de recuperación; después, bloqueo
 DOC_ATTEMPTS = 8
@@ -547,10 +550,11 @@ def image_note(images):
     )
 
 
-def growth_note(growth):
+def growth_note(growth, kinds):
     mib = lambda n: f"{n / (1 << 20):.0f} MiB"
-    return (f"El repositorio creció {mib(growth['delta'])} en este punto de control y su almacén ocupa "
-            f"{mib(growth['total'])}. Suele deberse a binarios, como capturas, que las pruebas del proyecto "
+    size = (f"El repositorio creció {mib(growth['delta'])} en este punto de control y su almacén ocupa "
+            if "delta" in kinds else "El almacén del repositorio ocupa ")
+    return (f"{size}{mib(growth['total'])}. Suele deberse a binarios, como capturas, que las pruebas del proyecto "
             "regeneran y versionan: cada punto de control los guarda de nuevo.")
 
 
@@ -709,7 +713,7 @@ def productivity_ratios(data):
     )
 
 
-def receipt(key, outcomes=("OK", "FAIL", "YIELD")):
+def receipt(key, outcomes=("OK", "FAIL", "YIELD"), detailed=False):
     rows = dict(
         OK="resultado y pruebas verificables",
         DONE="todo el proyecto terminado y verificado",
@@ -717,8 +721,11 @@ def receipt(key, outcomes=("OK", "FAIL", "YIELD")):
         YIELD="avance guardado y próximo paso",
     )
     lines = "\n".join(f"CUS|{key}|{o}|{rows[o]}" for o in outcomes)
+    limit = "máximo 900 caracteres"
+    if detailed:
+        limit += ", o 1800 en un FAIL para citar todos los defectos. Este límite prevalece sobre cualquier otro"
     return f"""Tras ejecutar las pruebas, responde solo con el recibo. Elige UNA línea y sustituye la descripción
-por un resumen breve en español (máximo 900 caracteres). Empieza la línea con CUS|, sin prefijo ni markdown.
+por un resumen breve en español ({limit}). Empieza la línea con CUS|, sin prefijo ni markdown.
 {lines}
 No emitas OK si no has comprobado el resultado. No hay más llamadas tras el recibo."""
 
@@ -781,7 +788,23 @@ QA_TASK_VERDICT = (
 QA_METHOD = (
     "Comprueba primero el criterio con una prueba focalizada y después las regresiones y las pruebas "
     "obligatorias. La evidencia debe ser de esta entrega, nunca de notas de desarrollo ni de revisiones "
-    "anteriores. Repite una sonda voluntaria solo si cambian las condiciones o falta evidencia."
+    "anteriores. Repite una sonda voluntaria solo si cambian las condiciones o falta evidencia. "
+    "Revisa todo el criterio antes de emitir FAIL, sin detenerte en el primer defecto, y cita en el recibo todos "
+    "los que encuentres, con el más grave primero. Comprueba con evidencia directa cada prohibición y restricción "
+    "del criterio, por ejemplo buscando en el código lo que prohíbe, y contrasta el resultado antes de afirmar que "
+    "se cumple. El criterio prevalece sobre las decisiones anteriores anotadas en el proyecto."
+)
+
+CRITERION_ORDER = (
+    "El criterio obligatorio prevalece sobre las decisiones anteriores anotadas en el proyecto. Si una lo "
+    "contradice, cumple el criterio e indícalo en tu evidencia.\n"
+)
+
+RUN_ORDER = (
+    "Mientras se ejecutan pruebas de navegador o una suite larga, no hagas otro trabajo ni lances otras pruebas: "
+    "compiten por los mismos recursos y provocan fallos por tiempo agotado. Dales tiempo suficiente y espera a que "
+    "terminen, también si pasan a segundo plano. Repite aislado un fallo por tiempo agotado antes de tratarlo como "
+    "un defecto.\n"
 )
 
 
@@ -808,6 +831,38 @@ def reusable_check(p, t):
     return value if same and value["ms"] >= REUSE_MIN and 0 <= now() - value["at"] <= REUSE_AGE else None
 
 
+def check_key(command, tid):
+    """Huella de un comando. Dos que solo se diferencian en el identificador de su tarea comparten la misma."""
+    command = re.sub(r"(?<![A-Za-z0-9])" + re.escape(tid) + r"(?!\.?[0-9]|[A-Za-z])", "{id}", command)
+    return hashlib.sha256(command.encode()).hexdigest()[:16]
+
+
+def expected_check(p, t):
+    """Duración de la última comprobación del comando de la tarea en ms, o None si no se conoce."""
+    command, times = t.get("check") or p.get("check"), p.get("check_times")
+    ms = times.get(check_key(command, t["id"])) if command and isinstance(times, dict) else None
+    return ms if type(ms) is int and ms >= 0 else None
+
+
+def long_check(p, t):
+    ms = expected_check(p, t)
+    return ms if ms is not None and ms >= REUSE_MIN else None
+
+
+def remember_check(p, key, ms):
+    times = p.get("check_times")
+    times = {k: v for k, v in times.items() if k != key} if isinstance(times, dict) else {}
+    p["check_times"] = dict([*times.items(), (key, ms)][-CHECK_TIMES:])
+
+
+def review_first(p, t):
+    """Duración prevista de la comprobación si la entrega debe revisarse antes de ejecutarla, o None."""
+    if (t["phase"] not in ("DEV", "FIX") or p.get("mode") not in ("plan", "spec") or t.get("audit")
+            or t.get("check_first") is True):
+        return None
+    return long_check(p, t)
+
+
 def reuse_order(p, t):
     """Aviso al revisor de que el comando completo ya pasó sobre este commit, o una cadena vacía."""
     value = reusable_check(p, t)
@@ -818,6 +873,29 @@ def reuse_order(p, t):
         f"({value['ms'] // 60000} min). No lo repitas entero, salvo que el criterio exija una evidencia que esa "
         "ejecución no cubre. Donde se te pida ejecutar la comprobación, usa pruebas focalizadas del criterio y de "
         "las regresiones probables.\n"
+    )
+
+
+def check_order(p, t):
+    """Quién ejecuta el comando completo y qué debe ejecutar el agente, o una cadena vacía si no procede."""
+    if not (t.get("check") or p.get("check")):
+        return ""
+    ms = long_check(p, t)
+    focused = "donde se te pida ejecutar la comprobación, usa pruebas focalizadas del criterio y de las regresiones probables"
+    if t["phase"] == "QA":
+        if not ordinary_review(p, t) or not ms or reusable_check(p, t):
+            return ""
+        return (
+            f"Custodia ejecutará el comando de comprobación completo, de unos {ms // 60000} min, sobre este mismo "
+            "commit si tu dictamen es favorable. No lo ejecutes entero ni rechaces la entrega porque esté pendiente: "
+            f"esa ejecución cubre las partes del criterio que piden la suite completa. Por tanto, {focused}.\n"
+        )
+    known = (f"La última vez duró {ms // 60000} min: no lo ejecutes entero. Por tanto," if ms
+             else "Si dura 10 minutos o más, no lo ejecutes entero. En ese caso,")
+    return (
+        f"Custodia ejecuta el comando de comprobación completo sobre tu entrega. {known} {focused}, y las partes "
+        "rápidas del comando. Esa ejecución de Custodia cubre las partes del criterio que piden la suite completa: "
+        "decláralas pendientes en tu evidencia, nunca superadas.\n"
     )
 
 
@@ -918,11 +996,11 @@ Comando de comprobación: {check}
 Base Git: {p["head"]}. Fase: {phase}.
 Continuidad o defecto anterior: {note}.
 {specs}{network}
-{QA_ORDER if phase == "QA" else ""}{reuse_order(p, t)}{TOOLS_ORDER}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
+{QA_ORDER if phase == "QA" else CRITERION_ORDER}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{TOOLS_ORDER}{SCREENSHOT_ORDER}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
 No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
 grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.
-{memo}{memory + chr(10) if memory else ""}{receipt(t["id"], outcomes(p))}"""
+{memo}{memory + chr(10) if memory else ""}{receipt(t["id"], outcomes(p), ordinary_review(p, t))}"""
 
 
 NUDGE = dict(
@@ -959,11 +1037,13 @@ def nudge(p, t, kind, note, online=True):
             instruction = ("La sesión terminó sin un recibo válido. {note} "
                            "Ejecuta la comprobación en esta continuación antes de emitir OK. Completa la revisión.")
         verdict = QA_TASK_VERDICT + " " + QA_METHOD + "\n"
+    elif t["phase"] != "QA":
+        verdict = CRITERION_ORDER
     # La sesión pudo empezar cuando aún se podía desactivar la red.
     network = "Tienes Internet mediante un proxy y la herramienta Context7.\n" if online else ""
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {instruction.format(note=stream.clean(note, 1800))}{repeat}
-{verdict}{network}{reuse_order(p, t)}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p))}"""
+{verdict}{network}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{SCREENSHOT_ORDER}{receipt(t["id"], outcomes(p), ordinary_review(p, t))}"""
 
 
 def receipt_prompt(t, outcome):
@@ -1907,6 +1987,7 @@ class Office:
             reasoning.reset(task)
             task.pop("qa_output", None)
             task.pop("checked", None)
+            task.pop("check_first", None)
             task.update(check=check, accept=accept, revision=revision + 1, phase="QA" if task.get("audit") else "DEV",
                         note="", qa=0, session=None, resume=False)
             if task["status"] == "blocked":
@@ -2166,8 +2247,25 @@ class Office:
         except (OSError, Fault, subprocess.SubprocessError, ValueError):
             pass
         if head != p["head"]:
-            saved["image_note"] = image_note(checkpoint_images(work, p["head"], head, self.stopper(p)))
+            stop = self.stopper(p)
+            images = checkpoint_images(work, p["head"], head, stop)
+            if images is not None or not stop.is_set():
+                # Una pausa cancela la medición: no es un fallo del que avisar.
+                saved["image_note"] = image_note(images)
         return head
+
+    def note_check(self, p, t, command, passed, ms=None):
+        """Guarda al momento cómo terminó una comprobación, para que una interrupción posterior no lo pierda."""
+        with self.mu:
+            current = next(item for item in self.items if item["id"] == p["id"])
+            active = next(item for item in current["tasks"] if item["id"] == t["id"])
+            if passed:
+                active.pop("check_first", None)
+            else:
+                active["check_first"] = True
+            if ms is not None and (passed or ms >= REUSE_MIN):
+                remember_check(current, check_key(command, t["id"]), ms)
+            self.persist()
 
     def check_delivery(self, p, t, work, tmp, log, command, skip, out):
         """Comprueba una entrega y, tras un fallo de QA, prueba una vez sobre otra copia."""
@@ -2192,14 +2290,20 @@ class Office:
                 with turn.measure("check" if attempt == 1 else "retry"):
                     sandbox.check(gate, check_log, command, stop, self.agent(p, "cache"), p.get("display", False))
                 elapsed = int((time.monotonic() - start) * 1000)
+                self.note_check(p, t, command, True, elapsed)
             except sandbox.Stop:
                 result, note = "STOP", "Comprobación interrumpida"
             except sandbox.CheckFailed as e:
+                self.note_check(p, t, command, False, int((time.monotonic() - start) * 1000))
                 result, note = "GATE", str(e)
                 try:
                     attachment = artifacts.preserve(gate, check_log)
                 except OSError:
                     attachment = "No se pudieron guardar los adjuntos"
+            except sandbox.CheckUnfinished as e:
+                self.note_check(p, t, command, False)
+                # En QA nadie puede corregir la entrega: reintentar repetiría la revisión sin fin.
+                result, note = "GATE" if ordinary_review(p, t) else "RETRY", stream.clean(e, 280)
             except OSError as e:
                 result, note = "RETRY", e.strerror or "No se pudo preparar la comprobación"
             except (Fault, subprocess.SubprocessError) as e:
@@ -2377,9 +2481,11 @@ class Office:
                     if phase != "QA":
                         # La copia comprobada parte del commit de la entrega, igual que en QA.
                         delivered = self.save_turn(p, t, work, out["result"])
-                    reused = reusable_check(p, t)
+                    reused, expected = reusable_check(p, t), review_first(p, t)
                     if reused:
                         out["reused"] = reused
+                    elif expected:
+                        out["deferred"] = expected
                     else:
                         self.check_delivery(p, t, work, tmp, path, command, skip, out)
                 if phase == "QA":
@@ -2527,12 +2633,16 @@ class Office:
             growth = out.get("growth") or {}
             kinds = [k for k, over in (("delta", growth.get("delta", 0) > GROWTH_LIMIT),
                                        ("total", growth.get("total", 0) > GROWTH_TOTAL)) if over]
-            warned = t.get("growth_warned")
-            warned = [k for k in warned if k in ("delta", "total")] if isinstance(warned, list) else []
-            fresh_kinds = [k for k in kinds if k not in warned]
-            if fresh_kinds:
-                t["growth_warned"] = warned + fresh_kinds
-                record(p, "git", f"{t['id']} · {growth_note(growth)}")
+            warned, last = t.get("growth_warned"), p.get("growth_total")
+            fresh_delta = "delta" in kinds and not (isinstance(warned, list) and "delta" in warned)
+            fresh_total = "total" in kinds and not (
+                type(last) is int and last >= 0 and growth["total"] <= last + GROWTH_STEP)
+            if fresh_delta:
+                t["growth_warned"] = ["delta"]
+            if fresh_total:
+                p["growth_total"] = growth["total"]
+            if fresh_delta or fresh_total:
+                record(p, "git", f"{t['id']} · {growth_note(growth, kinds)}")
             for copy_note in out.get("copy_notes", [])[:1]:
                 record(p, "git", f"{t['id']} · {copy_note}")
             if out.get("qa_tracking") and result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
@@ -2582,6 +2692,7 @@ class Office:
                     t.update(status="done", commit=head, finished=now(), rounds=0)
                     t.pop("growth_warned", None)
                     t.pop("checked", None)
+                    t.pop("check_first", None)
                     st["done_weight"] += t.get("weight", 1)
                     costs["approved"] += t.get("weight", 1)
                     if level:
@@ -2594,7 +2705,10 @@ class Office:
                         t["checked"] = out["checked"]
                     if result == "DONE":
                         t["audit"] = True
-                    record(p, "qa", t["id"] + " · Pruebas superadas. Pendiente de revisión.")
+                    record(p, "qa", t["id"] + (
+                        f" · Entrega guardada. La comprobación completa, de unos {out['deferred'] // 60000} min, "
+                        "se ejecutará tras la revisión." if out.get("deferred")
+                        else " · Pruebas superadas. Pendiente de revisión."))
             elif result == "REFOCUS":
                 t.update(session=None, resume=False, reason="")
             elif result == "QA_LIMIT":
