@@ -10,7 +10,7 @@ Cruce de los identificadores de `spec.md` y `tasks.md`, que también comprueba `
 | Requisitos con criterio de aceptación | 15 de 15 |
 | Requisitos con tarea | 15 de 15 |
 | Criterios con tarea | 12 de 12 |
-| Tareas sin requisitos o sin criterios | 0 de 3 |
+| Tareas sin requisitos o sin criterios | 0 de 4 |
 | Ciclos de dependencias | 0 |
 
 ## Consistencia entre artefactos
@@ -60,3 +60,5 @@ Ronda 2 de revisión, con cambios solicitados:
 En la tabla de la ronda 1, R1-01 y R1-07 quedan corregidos por R2-01 y R2-02.
 
 Ronda 3, aprobada. R3-01 se corrige con una precisión editorial en el punto 5 del plan.
+
+Auditoría final, ronda 1, con cambios solicitados: R1-01 señaló que los README describían el orden anterior. Lo corrige T004.

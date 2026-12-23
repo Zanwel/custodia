@@ -2,7 +2,7 @@
 
 ## Orden y paralelismo
 
-T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se hacen en serie.
+T002, T003 y T004 dependen de T001. Las tres primeras modifican `core/office.py`, así que se hacen en serie. T004 corrige el hallazgo de la auditoría final.
 
 ## Implementación
 
@@ -47,3 +47,17 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Evidencias: resultados en el mensaje del commit.
 - Commit: abfd0af
 - QA: [revisión](reviews/T003-review.md)
+
+### [ ] T004 — Describir el orden nuevo en los README
+
+- Estado: IN_PROGRESS
+- Requisitos: SPEC-032-FR-002, SPEC-032-FR-003
+- Criterios asociados: SPEC-032-AC-002, SPEC-032-AC-004
+- Dependencias: T001
+- Archivos: `README.md`, `README.en.md`
+- Implementación: corregir el párrafo que explica la comprobación y la revisión (R1-01 de la auditoría final).
+- Aceptación: los dos README describen el mismo orden y coinciden con el [ciclo de una tarea](../../docs/architecture/orchestration.md).
+- Validación: `./custodia test`
+- Evidencias: resultados en el mensaje del commit.
+- Commit: pendiente
+- QA: pendiente
