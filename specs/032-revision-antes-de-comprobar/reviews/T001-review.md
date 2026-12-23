@@ -41,3 +41,39 @@
 - Los encargos de FR-006 a FR-010 y los avisos de FR-011 y FR-012 corresponden a T002 y T003.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-23
+
+- Especificación: SPEC-032
+- Alcance: T001, commits 5523b41 y 447bfa5, con el estado de los hallazgos de la ronda 1
+- Fecha: 2026-12-23
+- Revisor: el mismo subagente de Claude Code de la ronda 1, sin participación en el trabajo revisado
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: `tasks.md` de `specs/032-revision-antes-de-comprobar/`, `core/office.py`, `tests/test_review_first.py` y el diff completo desde 151df4347bc3
+- Commit revisado: d8c0c672375f
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD en el commit revisado y árbol limpio |
+| Diff desde el commit de la ronda 1 | En el código solo cambia la condición anterior al identificador en `check_key`. El resto son casos de prueba, `tasks.md` y el informe |
+| Suite completa por módulos en paralelo, en un worktree del commit revisado | 757 pruebas en 28 módulos, 0 fallos |
+| AC-001, sonda propia con `check_key` | Comparten huella los comandos con `tests.T001`, `app.T001`, `Suite.T001`, `T001.spec.ts` y `./T001` y sus equivalentes en T002, y también `t.T018.01` y `t.T018.02`. `T001` y `T001.02` siguen siendo distintos |
+| AC-001 y AC-002, sonda propia con dos tareas y `python3 -m unittest tests.T00N` | T001 supera una comprobación de 51 minutos. La entrega de T002 pasa a QA sin comprobar, con el evento que cita los 51 minutos, y la comprobación se ejecuta una vez tras el dictamen |
+| Pruebas nuevas con la condición anterior restaurada | Fallan los dos casos con el identificador tras un punto |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado |
+| --- | --- |
+| R1-01 | Corregido en 447bfa5, con pruebas de regresión |
+
+Sin hallazgos nuevos.
+
+### Limitaciones
+
+- Las de la ronda 1 siguen vigentes: sin inferencia real, duraciones largas inyectadas y suite ejecutada por módulos en paralelo. No bloquean la aceptación.
+- Las demás comprobaciones de la ronda 1 no se repitieron, salvo la suite, porque el código que cubren no ha cambiado.
+
+- Veredicto: APPROVED

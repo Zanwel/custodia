@@ -6,9 +6,9 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 
 ## Implementación
 
-### [ ] T001 — Revisar antes de ejecutar una comprobación larga
+### [x] T001 — Revisar antes de ejecutar una comprobación larga
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-032-FR-001, SPEC-032-FR-002, SPEC-032-FR-003, SPEC-032-FR-004, SPEC-032-FR-005, SPEC-032-FR-013, SPEC-032-NFR-001, SPEC-032-NFR-002
 - Criterios asociados: SPEC-032-AC-001, SPEC-032-AC-002, SPEC-032-AC-003, SPEC-032-AC-004, SPEC-032-AC-005, SPEC-032-AC-011, SPEC-032-AC-012
 - Dependencias: ninguna
