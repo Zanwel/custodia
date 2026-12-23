@@ -269,8 +269,8 @@ class Orders(Turns):
     DETAILED = "o 1800 en un FAIL"
     COVERED = "cubre las partes del criterio que piden la suite completa"
     PROOF = "No emitas OK si no has comprobado el resultado."
-    DELIVER = ("Si el comando completo dura 10 minutos o más y solo falta la ejecución que hace Custodia, emite OK: ese "
-               "OK es lo que la inicia. YIELD es para trabajo tuyo sin terminar o si falta algo externo.")
+    DELIVER = ("Si el comando completo dura 10 minutos o más y solo falta la ejecución que hace Custodia, "
+               "emite OK: ese OK es lo que la inicia. YIELD es para trabajo tuyo sin terminar o si falta algo externo.")
     ALONE = ("no hagas otro trabajo", "espera a que terminen, también si pasan a segundo plano",
              "Repite aislado un fallo por tiempo agotado antes de tratarlo como un defecto")
 
@@ -312,7 +312,8 @@ class Orders(Turns):
                 self.project["check"] = check
                 for ms in (None, 3 * MINUTE, LONG):
                     with self.subTest(phase=phase, audit=audit, mode=mode, check=bool(check), ms=ms):
-                        expected = bool(check) and (phase != "QA" or (ms == LONG and not audit and mode != "watch"))
+                        deferred = ms == LONG and not audit and mode != "watch"
+                        expected = bool(check) and (phase != "QA" or deferred)
                         announced.add(expected)
                         for text in self.prompts(ms, mode, ("SILENT", "GATE", "RETRY", "STOP", "FAIL"),
                                                  phase=phase, audit=audit, check=check):
@@ -406,6 +407,143 @@ class Orders(Turns):
 
 
 @unittest.skipUnless(sandbox.shutil.which("bwrap"), "Falta Bubblewrap")
+class Stalled(Turns):
+    """SPEC-034 T002: relevos que no cambian el producto."""
+
+    NOTICE = "Ese relevo no cambió código ni pruebas"
+    DELIVER = "no cambies de estrategia: haz una comprobación breve y entrega con OK"
+
+    def setUp(self):
+        """Una tarea con código, evidencia, una captura y un guion ya guardados por un relevo con avance."""
+        super().setUp()
+        self.turn("YIELD", files={"evidencia.md": b"0", "captura.PNG": b"0", "guion.sh": b"0", "app.py": b"0"})
+        self.assertEqual((self.task["stalls"], self.task["note"]), (0, "Listo"))
+
+    def prompt(self):
+        """Encargo que recibiría la sesión siguiente."""
+        self.assertIsNone(self.task["session"])
+        return " ".join(office.brief(self.project, self.task, False).split())
+
+    def change(self, action, result="YIELD"):
+        """Un turno cuyo agente cambia el proyecto con `action`."""
+        def agent(target, *args, **kwargs):
+            action(target)
+            return dict(result=result, session="ses_1", note="Listo", commands=1)
+
+        self.task["retry"] = 0
+        with patch("core.office.sandbox.invoke", side_effect=agent), patch("core.office.sandbox.check"):
+            self.assertTrue(self.o.cycle())
+
+    def test_three_tracking_handoffs_open_a_recovery_round(self):
+        for phase in ("DEV", "FIX"):
+            with self.subTest(phase):
+                self.task.update(phase=phase, rounds=0, stalls=0, recovery=False)
+                for turn in (1, 2, 3):
+                    before = self.head()
+                    self.turn("YIELD", files={"evidencia.md": f"{phase} {turn}".encode(),
+                                              "captura.PNG": f"{phase} {turn}".encode()})
+                    self.assertNotEqual(self.head(), before)
+                    self.assertEqual((self.project["head"], self.task["phase"]), (self.head(), phase))
+                    self.assertEqual(git(self.work, "show", "HEAD:evidencia.md"), f"{phase} {turn}")
+                    self.assertEqual((self.task["stalls"], self.task["rounds"]), (turn % 3, turn // 3))
+                    self.assertIn(self.NOTICE, self.prompt())
+                    self.assertIn(self.DELIVER, self.prompt())
+                self.assertTrue(self.task["recovery"])
+                self.assertGreater(self.task["retry"], 0)
+                self.assertEqual(self.task["status"], "pending")
+        self.assertFalse(any(self.NOTICE in event for event in self.events()))
+        self.assertNotIn(self.NOTICE, self.task["handoff"]["note"])
+
+    def test_the_chain_ends_blocked(self):
+        for turn in range(12):
+            self.assertEqual(self.task["status"], "pending")
+            self.turn("YIELD", files={"evidencia.md": str(turn + 1).encode()})
+        self.assertEqual(self.task["status"], "blocked")
+
+    def test_a_product_change_is_an_advance(self):
+        def link(work):
+            (work / "evidencia.md").unlink()
+            (work / "evidencia.md").symlink_to("app.py")
+
+        actions = dict(
+            código=lambda work: (work / "app.py").write_text("1"),
+            mixto=lambda work: [(work / name).write_text("2") for name in ("app.py", "evidencia.md")],
+            nuevo=lambda work: (work / "nueva.md").write_text("1"),
+            borrado=lambda work: (work / "nueva.md").unlink(),
+            permiso=lambda work: (work / "evidencia.md").chmod(0o755),
+            texto=lambda work: (work / "guion.sh").write_text("1"),
+            enlace=link,
+            destino=lambda work: [(work / "evidencia.md").unlink(), (work / "evidencia.md").symlink_to("guion.sh")],
+        )
+        for name, action in actions.items():
+            with self.subTest(name):
+                self.task["stalls"] = 2
+                self.change(action)
+                self.assertEqual((self.task["stalls"], self.task["rounds"], self.task["note"]), (0, 0, "Listo"))
+                self.assertNotIn(self.NOTICE, self.prompt())
+
+    def test_without_a_command_any_change_is_an_advance(self):
+        self.project["check"] = self.task["check"] = ""
+        self.turn("YIELD", files={"evidencia.md": b"1"})
+        self.assertEqual((self.task["stalls"], self.task["note"]), (0, "Listo"))
+
+    def test_a_context_rotation_keeps_its_rule(self):
+        self.turn("ROTATE", files={"evidencia.md": b"1"})
+        self.assertEqual((self.task["stalls"], self.task["note"]), (0, "Listo"))
+        self.turn("ROTATE", write=False)
+        self.assertEqual((self.task["stalls"], self.task["note"]), (1, "Listo"))
+
+    def test_the_notice_only_describes_the_previous_turn(self):
+        for result, check in (("SILENT", None), ("OK", FAILED), ("YIELD", None)):
+            with self.subTest(result):
+                self.turn("YIELD", files={"evidencia.md": result.encode()})
+                self.assertIn(self.NOTICE, self.task["note"])
+                self.turn(result, check=check)
+                self.assertNotIn(self.NOTICE, self.task["note"])
+        self.turn("YIELD", files={"evidencia.md": b"final"})
+        self.turn()
+        self.assertEqual(self.task["phase"], "QA")
+        self.assertNotIn(self.NOTICE, " ".join(office.brief(self.project, self.task, False).split()))
+        self.turn("FAIL")
+        self.assertEqual(self.task["phase"], "FIX")
+        self.assertNotIn(self.NOTICE, self.prompt())
+
+    def test_a_review_handoff_gets_no_notice(self):
+        self.turn()
+        self.assertEqual(self.task["phase"], "QA")
+        self.turn("YIELD")
+        self.assertEqual((self.task["stalls"], self.task["note"]), (1, "Listo"))
+
+    def test_without_saved_work_the_notice_does_not_suggest_a_delivery(self):
+        self.o.change(dict(action="pause", id=self.pid))
+        self.pid, self.work = self.create("vacio"), self.root / "vacio"
+        self.turn("YIELD", write=False)
+        self.assertIn(self.NOTICE, self.prompt())
+        self.assertIn("Completa en esta sesión lo que falte", self.prompt())
+        self.assertNotIn(self.DELIVER, self.prompt())
+
+    def test_an_ignored_submodule_is_a_product_change(self):
+        (self.work / ".gitmodules").write_text('[submodule "lib"]\n\tpath = lib\n\turl = ./lib\n\tignore = all\n')
+        commits = []
+        for turn in "12":
+            (self.work / "evidencia.md").write_text(turn)
+            git(self.work, "add", ".gitmodules", "evidencia.md")
+            git(self.work, "update-index", "--add", "--cacheinfo", f"160000,{turn * 40},lib")
+            tree = git(self.work, "write-tree")
+            commits.append(git(self.work, "-c", "user.name=a", "-c", "user.email=a@example.com",
+                               "commit-tree", tree, "-m", turn))
+        self.assertFalse(office.only_tracking(self.work, *commits))
+
+    def test_unreadable_commits_count_as_an_advance(self):
+        self.assertFalse(office.only_tracking(self.work, "0" * 40, "HEAD"))
+        self.assertFalse(office.only_tracking(self.work, "HEAD", "HEAD"))
+        office_only = office.only_tracking
+        with patch("core.office.only_tracking",
+                   side_effect=lambda work, before, after: office_only(work, "0" * 40, after)):
+            self.turn("YIELD", files={"evidencia.md": b"1"})
+        self.assertEqual((self.task["stalls"], self.task["note"]), (0, "Listo"))
+
+
 class RealCheck(unittest.TestCase):
     """T001: clasificación del resultado con Bubblewrap real."""
 

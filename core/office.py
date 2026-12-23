@@ -309,6 +309,37 @@ def changed_review_files(work, review, tolerate=False):
     return changes
 
 
+def only_tracking(work, before, after):
+    """Si entre dos commits solo cambia el contenido de documentos o imágenes ya versionados.
+
+    Usa la misma clasificación que `changed_review_files`. Sin cambios, o si Git no puede compararlos, es falso.
+    """
+    try:
+        raw = git(work, "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none",
+                  before, after, raw=True)
+    except (Fault, OSError, subprocess.SubprocessError):
+        return False
+    fields = raw.split(b"\0")[:-1]
+    for meta, name in zip(fields[::2], fields[1::2], strict=True):
+        # Un alta, una baja y un cambio de tipo o de permiso tienen modos distintos.
+        old, new = meta.lstrip(b":").split(b" ")[:2]
+        if old != new or not old.startswith(b"100"):
+            return False
+        if Path(os.fsdecode(name)).suffix.lower() not in TRACKING:
+            return False
+    return bool(fields)
+
+
+def stalled_note(note, saved):
+    """Nota para la sesión que sigue a un relevo que no cambió código ni pruebas."""
+    advice = (
+        "Si el criterio está cumplido, no cambies de estrategia: haz una comprobación breve y entrega con OK. "
+        "Si falta algo, complétalo en esta sesión." if saved
+        else "Completa en esta sesión lo que falte del criterio."
+    )
+    return f"Ese relevo no cambió código ni pruebas. {advice} Nota de la sesión: {note}"
+
+
 def short_path(path, limit=50):
     """Ruta sin caracteres de control y recortada por la izquierda, conservando el final."""
     text = re.sub(r"\s+", " ", stream.clean(path, len(path)))
@@ -998,6 +1029,8 @@ siguiente paso. Actualízalo cada vez que avances: sobrevive a compactaciones, c
         note = (f"Nueva revisión tras {turns} {'vuelta' if turns == 1 else 'vueltas'} a corrección en esta ronda"
                 if turns > 0 else "Revisión de la entrega actual")
         note = f"{note}. {kept}" if kept else note
+    order = check_order(p, t)
+    ending = receipt(t["id"], outcomes(p), ordinary_review(p, t), bool(order))
     return f"""Custodia · {phase} · {t["id"]} · {p["name"]}
 {role}{visual}
 Proyecto: {p["goal"]}
@@ -1008,11 +1041,11 @@ Comando de comprobación: {check}
 Base Git: {p["head"]}. Fase: {phase}.
 Continuidad o defecto anterior: {note}.
 {specs}{network}
-{QA_ORDER if phase == "QA" else CRITERION_ORDER}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{TOOLS_ORDER}{screenshot_order(vision)}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
+{QA_ORDER if phase == "QA" else CRITERION_ORDER}{reuse_order(p, t)}{order}{RUN_ORDER}{TOOLS_ORDER}{screenshot_order(vision)}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
 No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
 grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.
-{memo}{memory + chr(10) if memory else ""}{receipt(t["id"], outcomes(p), ordinary_review(p, t), bool(check_order(p, t)))}"""
+{memo}{memory + chr(10) if memory else ""}{ending}"""
 
 
 NUDGE = dict(
@@ -1053,9 +1086,11 @@ def nudge(p, t, kind, note, online=True, vision=False):
         verdict = CRITERION_ORDER
     # La sesión pudo empezar cuando aún se podía desactivar la red.
     network = "Tienes Internet mediante un proxy y la herramienta Context7.\n" if online else ""
+    order = check_order(p, t)
+    ending = receipt(t["id"], outcomes(p), ordinary_review(p, t), bool(order))
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {instruction.format(note=stream.clean(note, 1800))}{repeat}
-{verdict}{network}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{screenshot_order(vision)}{receipt(t["id"], outcomes(p), ordinary_review(p, t), bool(check_order(p, t)))}"""
+{verdict}{network}{reuse_order(p, t)}{order}{RUN_ORDER}{screenshot_order(vision)}{ending}"""
 
 
 def receipt_prompt(t, outcome):
@@ -2519,6 +2554,8 @@ class Office:
             out["head"] = p["head"]
             return out
         out["head"] = self.save_turn(p, t, work, out["result"])
+        if out["result"] == "YIELD" and out["head"] != p["head"] and (t.get("check") or p.get("check")):
+            out["tracking"] = only_tracking(work, p["head"], out["head"])
         saved = running["saved"]
         out.update((k, saved[k]) for k in ("growth", "image_note") if k in saved)
         checked = out.pop("checked", None)
@@ -2738,7 +2775,10 @@ class Office:
                     t.update(session=session, resume=True, reason="STOP")
                 record(p, "rotate", "Sesión interrumpida." + (" Se retomará la misma sesión." if t.get("resume") else ""))
             elif result in ("YIELD", "ROTATE"):
-                t["stalls"] = 0 if changed else t["stalls"] + 1
+                advanced = changed and not out.get("tracking")
+                t["stalls"] = 0 if advanced else t["stalls"] + 1
+                if result == "YIELD" and not advanced and t["phase"] != "QA":
+                    t["note"] = stalled_note(note, t["wip"])
                 fresh()
                 record(p, "rotate", f"{t['id']} · Sesión nueva con notas · {note}")
             elif result in ("FAIL", "QA_GATE") and t["phase"] == "QA":

@@ -42,7 +42,7 @@ La recuperación de las tareas de implementación es progresiva.
 
 1. **Continuación de la sesión.** Si se conserva el identificador, Custodia puede pedir hasta tres correcciones por falta de recibo, comprobación fallida, `OK` sin cambios, `FAIL` de desarrollo o error técnico. Al tercer error idéntico cambia de sesión.
 2. **Sesión nueva** con las notas del agente (`.custodia/notas/<tarea>.md`) y un resumen automático de la anterior cuando están disponibles. El relevo de la misma entrega, fase y criterio incluye el checkpoint, el motivo del relevo y los resultados observados de los comandos recientes. Cuando OpenCode omite el código de salida, el resultado figura como desconocido. QA mantiene un contexto separado.
-3. **Ronda de recuperación.** Se activa con tres relevos sin cambios, cuatro fallos de entrega o comprobación, cuatro rechazos de QA, diez reintentos técnicos o cuatro repeticiones del mismo error. Las esperas sucesivas son de 10 min, 30 min y 2 h. El nuevo encargo pide partir de las notas y avanzar en pasos pequeños y verificables.
+3. **Ronda de recuperación.** Se activa con tres [relevos sin avance](#relevos-sin-avance), cuatro fallos de entrega o comprobación, cuatro rechazos de QA, diez reintentos técnicos o cuatro repeticiones del mismo error. Las esperas sucesivas son de 10 min, 30 min y 2 h. El nuevo encargo pide partir de las notas y avanzar en pasos pequeños y verificables.
 4. **Supervisor de escalado** (opcional, desactivado por defecto). Si lo activas y está disponible, Custodia puede consultar una vez por tarea a Claude Code o Codex al entrar en recuperación. El agente recibe el error y las notas, puede examinar el repositorio y corregir la especificación, y deja recomendaciones en las notas. Esta consulta consume cuota de tu cuenta. Si desactivas el supervisor o eliges otro, la consulta que siguiera en cola se retira y la tarea vuelve al agente local. La que ya está en ejecución termina.
 5. **Bloqueo.** Si la tarea vuelve a alcanzar un límite después de la tercera ronda, queda bloqueada. También la bloquean [tres descartes seguidos](#cambios-en-la-copia-de-revisión) de la revisión de QA. En SDD pueden continuar las tareas independientes. Una corrección que vuelve a QA conserva las rondas consumidas hasta que QA la apruebe. **Desbloquear** reinicia el contador. Si todo el proyecto estaba bloqueado, queda en pausa hasta que lo pongas en cola.
 
@@ -57,6 +57,20 @@ Si una respuesta interactiva de QA o de auditoría termina explícitamente por l
 Algunos fallos requieren intervención directa. Si falta el repositorio, el HEAD cambió fuera de Custodia o aparecen cambios en el original antes de QA o durante la revisión, comprueba la carpeta, el historial y los cambios pendientes antes de reintentar.
 
 Custodia no adopta por su cuenta un commit ajeno: bloquea la tarea y avisa. Al pulsar **Reintentar**, `Office.adopt_head` continúa desde el HEAD actual y anota en el historial los dos commits. En SDD vuelve a leer antes la especificación, como **Releer especificación**. Si no es válida, muestra los errores y el proyecto sigue bloqueado.
+
+### Relevos sin avance
+
+Un relevo es una sesión que termina sin entregar. Los relevos seguidos sin avance se cuentan en `stalls`, y el tercero abre una ronda de recuperación.
+
+| Resultado | Cuenta como avance |
+| --- | --- |
+| `ROTATE`, por contexto | Cualquier cambio guardado |
+| `YIELD`, sin comando de comprobación | Cualquier cambio guardado |
+| `YIELD` de desarrollo o corrección, con comando | Un cambio que no sea solo de [seguimiento](#cambios-en-la-copia-de-revisión): código, pruebas, configuración, o un archivo nuevo, borrado, sustituido por un enlace o con otro permiso de ejecución |
+
+Así, un agente que en cada sesión solo añade unas líneas a su evidencia no puede repetir las mismas pruebas sin límite. Los cambios se guardan igualmente. Una cadena que crea un archivo o modifica código en cada relevo sigue contando como avance.
+
+Tras un `YIELD` sin avance, la nota de la tarea avisa a la sesión siguiente de que ese relevo no cambió código ni pruebas. Si hay trabajo guardado, le pide entregar con `OK` si el criterio está cumplido. El aviso se conserva al abrir una ronda y lo sustituye el resultado del turno siguiente. El historial muestra la nota original del agente.
 
 ### Cambios en la copia de revisión
 
@@ -110,7 +124,7 @@ flowchart TD
     fin["Office.finish<br/>resultado de la sesión"] --> tipo{"Resultado"}
     tipo -->|"OK o DONE"| ok["Reinicia contadores<br/>DEV pasa a QA o QA aprueba"]
     tipo -->|"STOP"| stop["Conserva la sesión<br/>no suma fallo"]
-    tipo -->|"YIELD, ROTATE o REFOCUS"| nueva["Sesión nueva con notas<br/>stalls aumenta si no hubo cambios"]
+    tipo -->|"YIELD, ROTATE o REFOCUS"| nueva["Sesión nueva con notas<br/>stalls aumenta si no hubo avance"]
     tipo -->|"FAIL o QA_GATE en QA"| corr["qa aumenta<br/>pasa a FIX con sesión nueva"]
     tipo -->|"HALT"| halt["Tarea bloqueada<br/>requiere revisión"]
     tipo -->|"QA_DIRTY"| sucia["dirty aumenta"]

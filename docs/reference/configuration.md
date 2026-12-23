@@ -84,7 +84,7 @@ Además, Custodia bloquea la carpeta de cada proyecto durante las operaciones y 
 | Tiempo de espera de una conexión | 30 s | `core/httpd.py`, `LocalServer.get_request` |
 | Carpetas permitidas para proyectos | Carpeta personal, `/mnt`, `/media`, `/srv`, `/data` y la raíz de proyectos | `core/office.py`, `ALLOWED`, `safe_folder` |
 | Tareas por plan | De 1 a 400 | `core/spec.py`, `LIMIT`; `core/office.py`, `make_tasks` |
-| Límites de recuperación por tarea | 3 relevos sin cambios, 4 fallos, 4 rechazos de QA, 10 reintentos técnicos y 4 errores repetidos | `core/office.py`, `LIMITS` |
+| Límites de recuperación por tarea | 3 [relevos sin avance](../architecture/recovery.md#relevos-sin-avance), 4 fallos, 4 rechazos de QA, 10 reintentos técnicos y 4 errores repetidos | `core/office.py`, `LIMITS` |
 | Esperas de las rondas de recuperación | 600 s, 1800 s y 7200 s. Después, bloqueo | `core/office.py`, `ROUNDS` |
 | Espera de un trabajo en segundo plano de OpenCode | 4 h | `core/sandbox.py`, `WAIT_CAP` |
 | Comprobación independiente | 60 min sin salida nueva y 4 h en total | `core/sandbox.py`, `CHECK_SILENCE` y `CHECK_CAP` |

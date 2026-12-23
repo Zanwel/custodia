@@ -22,11 +22,11 @@ T002 empieza cuando T001 está verificada, porque las dos modifican `core/office
 
 ### [ ] T002 — Contar los relevos que solo tocan documentos de seguimiento
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-034-FR-001, SPEC-034-FR-003, SPEC-034-FR-004, SPEC-034-FR-005, SPEC-034-FR-006, SPEC-034-NFR-001
 - Criterios asociados: SPEC-034-AC-002, SPEC-034-AC-003, SPEC-034-AC-004, SPEC-034-AC-005, SPEC-034-AC-006
 - Dependencias: T001
-- Archivos: `core/office.py`, `tests/test_review_first.py`, `docs/architecture/recovery.md`, `docs/reference/configuration.md`, `docs/development/validation.md`
+- Archivos: `core/office.py`, `tests/test_review_first.py`, `docs/architecture/recovery.md`, `docs/reference/configuration.md`, `docs/development/validation.md`, `docs/architecture/orchestration.md`
 - Implementación: puntos 3 a 6 del diseño de `plan.md`.
 - Aceptación: tres relevos como los del proyecto real abren una ronda de recuperación y el ensayo cumple AC-005.
 - Validación: `./custodia test` y el [ensayo sintético](quickstart.md)

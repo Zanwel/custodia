@@ -442,5 +442,6 @@ Ensayo del 2026-12-23 con el modelo local `muse-glimmer-1.5-30b`, OpenCode dentr
 | --- | --- | --- | --- |
 | 3.3.0 | 7 | 2 | 5 |
 | Recibo de T001 | 10 | 10 | 0 |
+| Cambio completo, con el aviso de T002 | 10 | 10 | 0 |
 
-Las 10 sesiones con el recibo nuevo declararon pendiente la suite completa y ninguna la dio por superada. Las de la 3.3.0 son dos tandas, de cinco y dos sesiones. Los totales describen este modelo y este proyecto: otro modelo puede responder de otra forma.
+Las 20 sesiones con el recibo nuevo declararon pendiente la suite completa y ninguna la dio por superada. Las de la 3.3.0 son dos tandas, de cinco y dos sesiones. Los totales describen este modelo y este proyecto: otro modelo puede responder de otra forma.
