@@ -8,7 +8,7 @@ Una sola tarea. Empieza cuando SPEC-032 está verificada.
 
 ### [ ] T001 — Permitir la lectura de la carpeta de capturas
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-033-FR-001, SPEC-033-FR-002, SPEC-033-FR-003, SPEC-033-FR-004, SPEC-033-FR-005, SPEC-033-NFR-001
 - Criterios asociados: SPEC-033-AC-001, SPEC-033-AC-002, SPEC-033-AC-003, SPEC-033-AC-004
 - Dependencias: ninguna
@@ -17,5 +17,5 @@ Una sola tarea. Empieza cuando SPEC-032 está verificada.
 - Aceptación: la prueba con OpenCode real falla con el perfil anterior y pasa con el nuevo.
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: 7dd5248
 - QA: pendiente
