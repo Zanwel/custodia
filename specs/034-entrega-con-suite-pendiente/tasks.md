@@ -20,9 +20,9 @@ T002 empieza cuando T001 está verificada, porque las dos modifican `core/office
 - Commit: b8f7043
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Contar los relevos que solo tocan documentos de seguimiento
+### [x] T002 — Contar los relevos que solo tocan documentos de seguimiento
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-034-FR-001, SPEC-034-FR-003, SPEC-034-FR-004, SPEC-034-FR-005, SPEC-034-FR-006, SPEC-034-NFR-001
 - Criterios asociados: SPEC-034-AC-002, SPEC-034-AC-003, SPEC-034-AC-004, SPEC-034-AC-005, SPEC-034-AC-006
 - Dependencias: T001
@@ -32,4 +32,4 @@ T002 empieza cuando T001 está verificada, porque las dos modifican `core/office
 - Validación: `./custodia test` y el [ensayo sintético](quickstart.md)
 - Evidencias: resultados en el mensaje del commit.
 - Commit: c2c18d5
-- QA: pendiente
+- QA: [revisión](reviews/T002-review.md)
