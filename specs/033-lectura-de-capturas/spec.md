@@ -1,7 +1,7 @@
 # SPEC-033 · Lectura de las capturas temporales
 
 - Identificador: SPEC-033
-- Estado: IN_SPEC_REVIEW
+- Estado: READY
 - Tipo: Seguridad
 - Creada: 2026-12-23
 - Dependencias: SPEC-032
@@ -67,7 +67,7 @@ En la última ejecución real de un proyecto con pruebas de navegador, del 2026-
 - Un enlace simbólico dentro de la carpeta: `read` lo sigue. Solo alcanza lo que el aislamiento muestra, que `shell` ya puede leer.
 - Una ruta con `..` que sale de la carpeta: OpenCode la normaliza y la deniega.
 - Un enlace simbólico dentro de `/work` que apunta a `/tmp`: OpenCode ya lo sigue hoy al leer y al escribir. No cambia, y tampoco supera lo que permite `shell`.
-- `shell` puede usar la carpeta como directorio de trabajo, algo que el perfil anterior denegaba. Ya podía entrar en ella con `cd`.
+- `shell` puede usar la carpeta como directorio de trabajo, algo que el perfil anterior denegaba. Ya leía y escribía en ella por su ruta absoluta.
 - La captura está en otra carpeta de `/tmp`: la lectura se deniega y el encargo indica la carpeta correcta.
 
 ## Escenarios de error

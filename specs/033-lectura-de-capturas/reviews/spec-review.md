@@ -47,3 +47,49 @@ Ningún hallazgo impide implementar. R1-01 y R1-02 se corrigen en T001 y se comp
 - El diseño de los encargos se evaluó sobre el código actual. SPEC-032, que cambia los mismos textos, está pendiente de aprobación e implementación.
 
 - Veredicto: APPROVED
+
+## Ronda 2 · 2026-12-23
+
+- Especificación: SPEC-033
+- Alcance: cambios de `spec.md`, `plan.md`, `tasks.md` y `analysis.md` desde 6bca5cb76ede, y estado de los hallazgos de la ronda 1
+- Fecha: 2026-12-23
+- Revisor: subagente de Claude Code, el mismo de la ronda 1
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: `specs/033-lectura-de-capturas/spec.md`, `plan.md`, `tasks.md` y `analysis.md`
+- Commit revisado: 474b2c08f04a
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD en `474b2c08f04a` y árbol limpio |
+| `git diff 6bca5cb HEAD` | Solo cambian cuatro artefactos de la especificación y se añade el informe de la ronda 1 |
+| `python3 -m unittest tests.test_docs` | 58 pruebas, correcto. No se repitió la suite completa: no cambia código ni pruebas desde la ronda 1 |
+| Sesión real de OpenCode 2.6.6 en Bubblewrap, con modelo simulado, para el caso límite nuevo de `shell` | Con el perfil actual se deniegan el parámetro de directorio de trabajo y `cd /tmp/custodia-capturas`. Se admiten `cd "$CUSTODIA_SCREENSHOTS_DIR"` y `cd` dentro de `sh -c`. Con las reglas del plan se admiten todas, y `cd /tmp` sigue denegado |
+| Caso límite nuevo del enlace dentro de `/work` | Coincide con lo observado en la ronda 1 al leer y al escribir |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 1:
+
+| Id | Estado | Comprobación |
+| --- | --- | --- |
+| R1-01 | Corregido | `docs/development/testing.md` figura en el plan y en los archivos de T001 |
+| R1-02 | Corregido | FR-003, AC-003 y el texto del plan limitan el examen a las capturas necesarias para el criterio |
+| R1-03 | Corregido | El efecto sobre `shell` está en los casos límite y en Seguridad. Su redacción motiva R2-01 |
+| R1-04 | Corregido | El enlace dentro de `/work` está en los casos límite y en Seguridad |
+| R1-05 | Corregido | AC-004 incluye el uso de la constante en `isolated` con el mismo valor |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `specs/033-lectura-de-capturas/spec.md:70` | SPEC-033-FR-002 | «Ya podía entrar en ella con `cd`» solo es cierto con la variable o dentro de otro intérprete. El perfil actual deniega `cd` con la ruta literal. La conclusión no cambia: `shell` ya leía y escribía allí por ruta absoluta | Precisar la frase, por ejemplo «Ya podía entrar con `cd "$CUSTODIA_SCREENSHOTS_DIR"`», y no trasladar la afirmación general a la documentación |
+
+R2-01 no afecta a requisitos, criterios ni diseño, y no impide implementar.
+
+### Limitaciones
+
+- Se mantienen las de la ronda 1. Ninguna bloquea la aceptación.
+
+- Veredicto: APPROVED

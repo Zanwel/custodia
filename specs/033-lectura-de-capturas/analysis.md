@@ -35,3 +35,5 @@ Ronda 1 de revisión, aprobada con cinco hallazgos que no bloquean:
 | R1-03 | El uso como directorio de trabajo se describe en los casos límite y en Seguridad |
 | R1-04 | El enlace dentro de `/work` se describe en los casos límite y en Seguridad |
 | R1-05 | AC-004 incluye el uso de la constante en `isolated` |
+
+Ronda 2, aprobada. R2-01 se corrige con una precisión editorial en el caso límite del directorio de trabajo, sin cambiar requisitos, criterios ni diseño.
