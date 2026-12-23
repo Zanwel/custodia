@@ -1,7 +1,7 @@
 # SPEC-034 · Entrega con la suite completa pendiente
 
 - Identificador: SPEC-034
-- Estado: IN_SPEC_REVIEW
+- Estado: CHANGES_REQUESTED
 - Tipo: Corrección
 - Creada: 2026-12-23
 - Dependencias: SPEC-032
