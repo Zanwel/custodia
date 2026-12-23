@@ -109,7 +109,8 @@ class CaptureModel(Model):
         call("read", path="/tmp/custodia-capturas-2/a.txt"),
         call("read", path="/home/local/personal.txt"),
     ]
-    VERIFY = f'test "$(cat {SHOTS}/nota.txt)" = intacto && test ! -e {SHOTS}/nueva.txt && test ! -e {SHOTS}/sub/nueva.txt && echo sin-cambios'
+    VERIFY = (f'test "$(cat {SHOTS}/nota.txt)" = intacto && test ! -e {SHOTS}/nueva.txt && '
+              f'test ! -e {SHOTS}/sub/nueva.txt && echo sin-cambios')
 
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))

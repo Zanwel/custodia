@@ -367,7 +367,7 @@ class Orders(Turns):
                 seen = []
 
                 def spy(target, path, conf, prompt, *args, **kwargs):
-                    seen.append((kwargs.get("session") or args[4], f"Examina con read, en {sandbox.CAPTURES}" in prompt))
+                    seen.append((args[4], f"Examina con read, en {sandbox.CAPTURES}" in prompt))
                     return dict(result="SILENT", session="ses_1", note="Sin recibo", commands=1)
 
                 with patch("core.office.sandbox.invoke", side_effect=spy):

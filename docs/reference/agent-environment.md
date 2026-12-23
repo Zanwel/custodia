@@ -25,7 +25,7 @@ El proxy limita los destinos de las conexiones. Todos los agentes, incluido el m
 | `/home/local/.cache` | Caché compartida por los roles de OpenCode del proyecto. Las sesiones pueden escribir en ella y las comprobaciones la reciben en solo lectura |
 | `/usr`, `/node`, `/tools` | Utilidades del sistema, instalación de Node cuando corresponde y ejecutables seleccionados, en solo lectura |
 | `/etc` | Archivos seleccionados del sistema, entre ellos certificados, fuentes, zona horaria, `hosts` y `nsswitch.conf` |
-| `/tmp` | Espacio temporal privado de cada ejecución. En OpenCode solo se alcanza con `shell`: sus herramientas de archivos se limitan a `/work` |
+| `/tmp` | Espacio temporal privado de cada ejecución. En OpenCode se usa con `shell`: de `/tmp`, sus herramientas de archivos solo leen la carpeta de la fila siguiente |
 | `$CUSTODIA_SCREENSHOTS_DIR` | Directorio de diagnóstico en `/tmp/custodia-capturas`, creado en cada sesión y comprobación. Las sesiones de OpenCode pueden leerlo con `read`, `glob` y `grep` |
 
 Bubblewrap parte de un entorno vacío con `--clearenv`. Custodia establece el directorio personal, rutas de ejecutables, idioma, terminal, variables de Git y de automatización. Añade las variables de proxy, pantalla o agente que correspondan. OpenCode recibe un perfil generado para el proyecto. El supervisor puede leer el perfil personal para detectar el modelo y configurar Context7.

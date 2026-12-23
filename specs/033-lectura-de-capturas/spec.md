@@ -1,13 +1,13 @@
 # SPEC-033 · Lectura de las capturas temporales
 
 - Identificador: SPEC-033
-- Estado: IN_PROGRESS
+- Estado: IN_FINAL_REVIEW
 - Tipo: Seguridad
 - Creada: 2026-12-23
 - Dependencias: SPEC-032
 - Relacionadas: SPEC-009, SPEC-025
 - Incremento: PATCH
-- Versión: pendiente
+- Versión: 3.3.0
 
 ## Contexto
 
@@ -88,6 +88,7 @@ Se conservan la CLI, la API, el estado, la configuración y `custodia-sdd/1`. El
 ## Aclaraciones
 
 - 2026-12-23. Autorización de III.7: el responsable aceptó la propuesta de «una especificación de seguridad para permitir la lectura solo en la carpeta de capturas» y pidió aplicarla. La autorización no cubre otras rutas ni la escritura.
+- 2026-12-23. Las sesiones locales de FR-003 son las que enumera AC-003: desarrollo, corrección, vigilancia, QA y auditoría. La documentación con OpenCode recibe el permiso, pero su encargo no cambia, porque no produce capturas. Lo señaló la revisión de T001 (R1-03).
 - 2026-12-23. Se deniegan `write` y `edit` en la carpeta porque la autorización es de lectura. Las capturas las crean las pruebas y `shell`.
 
 ## Suposiciones

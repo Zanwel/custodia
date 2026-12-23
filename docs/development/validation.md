@@ -423,3 +423,13 @@ Límites de lo verificado:
 
 - No se ha medido si un modelo local sigue las indicaciones nuevas ni cuánto tiempo ahorran. Hace falta una ejecución real de un proyecto con una suite larga.
 - Ninguna prueba espera 10 minutos de verdad.
+
+## Lectura de las capturas temporales (SPEC-033)
+
+Validación del 2026-12-23 con el OpenCode instalado dentro de Bubblewrap y un modelo simulado, sin inferencia real.
+
+| Comprobación | Resultado |
+| --- | --- |
+| [Recorrido de permisos](../../tests/test_transport.py) | `read`, `glob` y `grep` alcanzan la carpeta y sus subcarpetas, y la imagen llega al modelo. Se deniegan `write` y `edit` en ella, y `read` en otro archivo de `/tmp`, una carpeta de nombre parecido, una ruta con `..` y el directorio personal de la sesión |
+
+No se ha comprobado cuántas capturas examina un modelo real ni si las interpreta bien.

@@ -114,7 +114,7 @@ El proxy se crea en todas las sesiones de agente, ya sean de OpenCode, Claude Co
 
 - La carpeta es privada de cada ejecución: empieza vacía y desaparece al terminar.
 - El límite de seguridad es Bubblewrap, no estos permisos. `shell` ya lee y escribe en todo lo que muestra el aislamiento, así que las herramientas de archivos no obtienen ningún dato nuevo.
-- `read` sigue los enlaces simbólicos. Uno creado dentro de la carpeta puede llevar a otra ruta visible del aislamiento, como el directorio personal de la sesión. En las sesiones de OpenCode no hay montadas credenciales del usuario.
+- OpenCode comprueba la ruta que se le pide y sigue los enlaces simbólicos. Uno creado dentro de la carpeta puede llevar a `read` a otra ruta visible del aislamiento, como el directorio personal de la sesión. Uno creado dentro de `/work` permite leer y escribir en su destino, también en esta carpeta, como ya ocurría antes de este permiso. En las sesiones de OpenCode no hay montadas credenciales del usuario.
 - La regla permite además que `shell` use la carpeta como directorio de trabajo.
 
 Las [Garantías del supervisor](../../AGENTS.md#garantías-del-supervisor) y la [constitución](../../specs/constitution.md) exigen mantener estas barreras. El [integración con agentes](../integrations/coding-agents.md) detalla las órdenes.
