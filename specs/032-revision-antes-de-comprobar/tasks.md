@@ -8,7 +8,7 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 
 ### [ ] T001 — Revisar antes de ejecutar una comprobación larga
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-032-FR-001, SPEC-032-FR-002, SPEC-032-FR-003, SPEC-032-FR-004, SPEC-032-FR-005, SPEC-032-FR-013, SPEC-032-NFR-001, SPEC-032-NFR-002
 - Criterios asociados: SPEC-032-AC-001, SPEC-032-AC-002, SPEC-032-AC-003, SPEC-032-AC-004, SPEC-032-AC-005, SPEC-032-AC-011, SPEC-032-AC-012
 - Dependencias: ninguna
@@ -18,7 +18,7 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
 - Commit: 5523b41
-- QA: pendiente
+- QA: [revisión](reviews/T001-review.md)
 
 ### [ ] T002 — Explicar el reparto de pruebas y exigir revisiones completas en los encargos
 
