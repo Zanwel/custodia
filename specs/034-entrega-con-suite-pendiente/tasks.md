@@ -8,7 +8,7 @@ T002 empieza cuando T001 está verificada, porque las dos modifican `core/office
 
 ### [ ] T001 — Aclarar que la suite pendiente no impide el OK
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-034-FR-001, SPEC-034-FR-002, SPEC-034-FR-006, SPEC-034-NFR-001
 - Criterios asociados: SPEC-034-AC-001, SPEC-034-AC-006
 - Dependencias: ninguna

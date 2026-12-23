@@ -268,6 +268,9 @@ class Orders(Turns):
     REUSED = "Custodia ya superó el comando"
     DETAILED = "o 1800 en un FAIL"
     COVERED = "cubre las partes del criterio que piden la suite completa"
+    PROOF = "No emitas OK si no has comprobado el resultado."
+    DELIVER = ("Si el comando completo dura 10 minutos o más y solo falta la ejecución que hace Custodia, emite OK: ese "
+               "OK es lo que la inicia. YIELD es para trabajo tuyo sin terminar o si falta algo externo.")
     ALONE = ("no hagas otro trabajo", "espera a que terminen, también si pasan a segundo plano",
              "Repite aislado un fallo por tiempo agotado antes de tratarlo como un defecto")
 
@@ -298,6 +301,26 @@ class Orders(Turns):
                 for ms in (None, 3 * MINUTE):
                     self.every(self.prompts(ms, **case), (*common, "Si dura 10 minutos o más, no lo ejecutes entero",
                                                           "donde se te pida ejecutar la comprobación"), ("La última vez duró",))
+
+    def test_the_pending_suite_does_not_prevent_the_delivery(self):
+        """SPEC-034 T001: el recibo pide OK si y solo si el texto avisa de la ejecución de Custodia."""
+        announced = set()
+        for phase, audit, mode in (("DEV", False, "plan"), ("FIX", False, "spec"), ("FIX", True, "plan"),
+                                   ("DEV", False, "watch"), ("QA", False, "plan"), ("QA", False, "spec"),
+                                   ("QA", True, "plan"), ("QA", False, "watch")):
+            for check in ("true", ""):
+                self.project["check"] = check
+                for ms in (None, 3 * MINUTE, LONG):
+                    with self.subTest(phase=phase, audit=audit, mode=mode, check=bool(check), ms=ms):
+                        expected = bool(check) and (phase != "QA" or (ms == LONG and not audit and mode != "watch"))
+                        announced.add(expected)
+                        for text in self.prompts(ms, mode, ("SILENT", "GATE", "RETRY", "STOP", "FAIL"),
+                                                 phase=phase, audit=audit, check=check):
+                            self.assertEqual(self.WHOLE in text or self.PENDING in text, expected)
+                            self.assertEqual(self.PROOF + " " + self.DELIVER in text, expected)
+                            self.assertEqual(text.count(self.PROOF), 1)
+                            self.assertEqual(text.count("ese OK es lo que la inicia"), int(expected))
+        self.assertEqual(announced, {True, False})
 
     def test_without_a_command_nothing_is_announced(self):
         self.project["check"] = ""

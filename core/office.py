@@ -713,7 +713,8 @@ def productivity_ratios(data):
     )
 
 
-def receipt(key, outcomes=("OK", "FAIL", "YIELD"), detailed=False):
+def receipt(key, outcomes=("OK", "FAIL", "YIELD"), detailed=False, pending=False):
+    """Formato del recibo. `pending` indica que Custodia ejecutará el comando completo sobre la entrega."""
     rows = dict(
         OK="resultado y pruebas verificables",
         DONE="todo el proyecto terminado y verificado",
@@ -724,10 +725,15 @@ def receipt(key, outcomes=("OK", "FAIL", "YIELD"), detailed=False):
     limit = "máximo 900 caracteres"
     if detailed:
         limit += ", o 1800 en un FAIL para citar todos los defectos. Este límite prevalece sobre cualquier otro"
+    proof = "No emitas OK si no has comprobado el resultado."
+    if pending:
+        proof += (" Si el comando completo dura 10 minutos o más y solo falta la ejecución que hace Custodia, "
+                  "emite OK: ese OK es lo que la inicia. YIELD es para trabajo tuyo sin terminar o si falta "
+                  "algo externo.")
     return f"""Tras ejecutar las pruebas, responde solo con el recibo. Elige UNA línea y sustituye la descripción
 por un resumen breve en español ({limit}). Empieza la línea con CUS|, sin prefijo ni markdown.
 {lines}
-No emitas OK si no has comprobado el resultado. No hay más llamadas tras el recibo."""
+{proof} No hay más llamadas tras el recibo."""
 
 
 RECOVERY = """RECUPERACIÓN. Varias sesiones no consiguieron avanzar en esta tarea. Cambia de estrategia:
@@ -1006,7 +1012,7 @@ Continuidad o defecto anterior: {note}.
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
 No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
 grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.
-{memo}{memory + chr(10) if memory else ""}{receipt(t["id"], outcomes(p), ordinary_review(p, t))}"""
+{memo}{memory + chr(10) if memory else ""}{receipt(t["id"], outcomes(p), ordinary_review(p, t), bool(check_order(p, t)))}"""
 
 
 NUDGE = dict(
@@ -1049,7 +1055,7 @@ def nudge(p, t, kind, note, online=True, vision=False):
     network = "Tienes Internet mediante un proxy y la herramienta Context7.\n" if online else ""
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {instruction.format(note=stream.clean(note, 1800))}{repeat}
-{verdict}{network}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{screenshot_order(vision)}{receipt(t["id"], outcomes(p), ordinary_review(p, t))}"""
+{verdict}{network}{reuse_order(p, t)}{check_order(p, t)}{RUN_ORDER}{screenshot_order(vision)}{receipt(t["id"], outcomes(p), ordinary_review(p, t), bool(check_order(p, t)))}"""
 
 
 def receipt_prompt(t, outcome):

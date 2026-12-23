@@ -103,6 +103,8 @@ Los encargos y las continuaciones explican quién ejecuta cada cosa, para que la
 | Todas las sesiones locales de implementación y QA | No trabajar mientras se ejecutan pruebas de navegador o suites largas, y repetir aislado un fallo por tiempo agotado antes de tratarlo como defecto |
 | Desarrollo, corrección y QA ordinaria | El criterio prevalece sobre las decisiones anteriores anotadas en el proyecto |
 
+Cuando la sesión recibe uno de los dos primeros avisos, el recibo aclara además que la ejecución pendiente de Custodia no impide entregar. Si el comando dura 10 minutos o más y solo falta esa ejecución, corresponde `OK`, porque ese `OK` es lo que la inicia. `YIELD` queda para el trabajo sin terminar y para lo que dependa de algo externo.
+
 Son indicaciones: un modelo puede ignorarlas. En ese caso se pierde tiempo, pero la aprobación sigue exigiendo la comprobación de Custodia.
 
 ### Coste de un fallo tardío
