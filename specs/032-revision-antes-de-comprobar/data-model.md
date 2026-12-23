@@ -5,8 +5,8 @@
 | Entidad | Campos | Archivo |
 | --- | --- | --- |
 | Proyecto | `check_times`: duraciones recordadas. `growth_total`: bytes del almacén en el último aviso por tamaño total | `projects.json` |
-| Tarea | `check_first`: `true` si la última comprobación terminada falló | `projects.json` |
-| Resultado de una sesión (`out`, en memoria) | `check_time`: clave y milisegundos de la comprobación. `deferred`: duración prevista de la que queda pendiente | No se persiste |
+| Tarea | `check_first`: `true` si la última comprobación terminada falló o superó un límite | `projects.json` |
+| Resultado de una sesión (`out`, en memoria) | `deferred`: duración prevista de la comprobación que queda pendiente | No se persiste |
 
 `check_times` es un objeto con un máximo de 20 entradas:
 
@@ -23,7 +23,7 @@
 ## Validaciones
 
 - Lectura: un campo ausente o mal formado equivale a no tener dato.
-- Escritura: `Office.finish`, junto con el resto del turno. Un `check_times` mal formado se sustituye por uno nuevo.
+- Escritura: `check_times` y `check_first`, al terminar cada comprobación. `growth_total`, en `Office.finish`. Un `check_times` mal formado se sustituye por uno nuevo.
 
 ## Compatibilidad
 
