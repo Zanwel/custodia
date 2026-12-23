@@ -36,6 +36,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-030 | Versiones agrupadas e instrucciones históricas | VERIFIED | Proceso | ninguna | [spec.md](030-versiones-agrupadas/spec.md) | [revisión final](030-versiones-agrupadas/reviews/final-review.md) |
 | SPEC-031 | Correcciones de la auditoría general | VERIFIED | Corrección | SPEC-029 | [spec.md](031-auditoria-general/spec.md) | [revisión final](031-auditoria-general/reviews/final-review.md) |
 | SPEC-032 | Revisión antes de las comprobaciones largas | IN_SPEC_REVIEW | Funcionalidad | SPEC-025 | [spec.md](032-revision-antes-de-comprobar/spec.md) | — |
+| SPEC-033 | Lectura de las capturas temporales | IN_SPEC_REVIEW | Seguridad | SPEC-032 | [spec.md](033-lectura-de-capturas/spec.md) | — |
 
 ## Notas
 
