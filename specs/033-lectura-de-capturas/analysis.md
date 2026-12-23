@@ -25,3 +25,13 @@ SPEC-032 cambia los mismos textos. La implementación espera a que esté verific
 | --- | --- | --- | --- |
 | AN-01 | MEDIUM | Permitir `external_directory` habría permitido también `write` y `edit` en la carpeta | Reglas de denegación específicas y AC-002 |
 | AN-02 | LOW | `read` sigue los enlaces simbólicos creados dentro de la carpeta | Descrito en los casos límite y en el plan |
+
+Ronda 1 de revisión, aprobada con cinco hallazgos que no bloquean:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| R1-01 | `docs/development/testing.md` se añade al plan y a T001 |
+| R1-02 | FR-003, AC-003 y el texto del plan limitan el examen a las capturas necesarias para el criterio |
+| R1-03 | El uso como directorio de trabajo se describe en los casos límite y en Seguridad |
+| R1-04 | El enlace dentro de `/work` se describe en los casos límite y en Seguridad |
+| R1-05 | AC-004 incluye el uso de la constante en `isolated` |

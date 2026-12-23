@@ -49,7 +49,7 @@ En la última ejecución real de un proyecto con pruebas de navegador, del 2026-
 
 - **SPEC-033-FR-001** (MUST) En las sesiones de OpenCode, `read`, `glob` y `grep` alcanzan `/tmp/custodia-capturas` y sus subcarpetas.
 - **SPEC-033-FR-002** (MUST) `write` y `edit` siguen denegadas en `/tmp/custodia-capturas`. Todas las herramientas de archivos siguen denegadas en el resto de las rutas externas a `/work`.
-- **SPEC-033-FR-003** (MUST) El encargo de las sesiones locales describe ese alcance. Si el modelo admite imágenes, el encargo y la continuación indican que las capturas se examinan con `read` en `/tmp/custodia-capturas`, sin copiarlas a `/work`. Si no las admite, no piden examinarlas.
+- **SPEC-033-FR-003** (MUST) El encargo de las sesiones locales describe ese alcance. Si el modelo admite imágenes, el encargo y la continuación indican que las capturas se examinan con `read` en `/tmp/custodia-capturas`, sin copiarlas a `/work`, y se limitan a las necesarias para el criterio. Si no las admite, no piden examinarlas.
 - **SPEC-033-FR-004** (MUST) El encargo de la QA visual pide examinar la captura en su carpeta y deja de pedir una copia en `/work`. Conserva la obligación de no dar por verificada la parte visual si falla la lectura.
 - **SPEC-033-FR-005** (MUST) La documentación del aislamiento y del entorno describe el permiso y su límite.
 
@@ -66,6 +66,8 @@ En la última ejecución real de un proyecto con pruebas de navegador, del 2026-
 
 - Un enlace simbólico dentro de la carpeta: `read` lo sigue. Solo alcanza lo que el aislamiento muestra, que `shell` ya puede leer.
 - Una ruta con `..` que sale de la carpeta: OpenCode la normaliza y la deniega.
+- Un enlace simbólico dentro de `/work` que apunta a `/tmp`: OpenCode ya lo sigue hoy al leer y al escribir. No cambia, y tampoco supera lo que permite `shell`.
+- `shell` puede usar la carpeta como directorio de trabajo, algo que el perfil anterior denegaba. Ya podía entrar en ella con `cd`.
 - La captura está en otra carpeta de `/tmp`: la lectura se deniega y el encargo indica la carpeta correcta.
 
 ## Escenarios de error
@@ -76,8 +78,8 @@ En la última ejecución real de un proyecto con pruebas de navegador, del 2026-
 
 - **SPEC-033-AC-001** (SPEC-033-FR-001) Given una sesión del OpenCode instalado con un modelo simulado y una captura creada con `shell`, When usa `read`, `glob` y `grep` sobre la carpeta y una subcarpeta, Then las tres funcionan y la imagen llega al modelo.
 - **SPEC-033-AC-002** (SPEC-033-FR-002) Given la misma sesión, When usa `write` y `edit` en la carpeta, y `read` sobre otro archivo de `/tmp`, una ruta con `..` y un archivo del directorio personal, Then las cinco se deniegan y no cambia ningún archivo. When escribe en `/work`, Then funciona.
-- **SPEC-033-AC-003** (SPEC-033-FR-003, SPEC-033-FR-004) Given encargos y continuaciones de desarrollo, corrección, vigilancia, QA ordinaria y auditoría, con imágenes admitidas y sin ellas, When se componen, Then todos los encargos describen el alcance, solo los de un modelo con imágenes indican cómo examinarlas y ninguno pide una copia en `/work`. Given una QA visual con pantalla e imágenes admitidas, Then conserva la obligación de FR-004.
-- **SPEC-033-AC-004** (SPEC-033-FR-005, SPEC-033-NFR-001) Given el cambio completo, When se examinan su diff y la documentación, Then en `core/sandbox.py` solo cambian `profile` y la constante de la ruta, no cambian `core/net.py`, `core/bridge.py` ni `core/agents.py`, y la documentación describe el permiso y su límite.
+- **SPEC-033-AC-003** (SPEC-033-FR-003, SPEC-033-FR-004) Given encargos y continuaciones de desarrollo, corrección, vigilancia, QA ordinaria y auditoría, con imágenes admitidas y sin ellas, When se componen, Then todos los encargos describen el alcance, solo los de un modelo con imágenes indican cómo examinarlas, con el límite de las necesarias para el criterio, y ninguno pide una copia en `/work`. Given una QA visual con pantalla e imágenes admitidas, Then conserva la obligación de FR-004.
+- **SPEC-033-AC-004** (SPEC-033-FR-005, SPEC-033-NFR-001) Given el cambio completo, When se examinan su diff y la documentación, Then en `core/sandbox.py` solo cambian `profile`, la constante de la ruta y su uso en `isolated`, con el mismo valor, no cambian `core/net.py`, `core/bridge.py` ni `core/agents.py`, y la documentación describe el permiso y su límite.
 
 ## Compatibilidad
 

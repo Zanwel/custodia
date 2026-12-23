@@ -12,7 +12,7 @@ Una sola tarea. Empieza cuando SPEC-032 está verificada.
 - Requisitos: SPEC-033-FR-001, SPEC-033-FR-002, SPEC-033-FR-003, SPEC-033-FR-004, SPEC-033-FR-005, SPEC-033-NFR-001
 - Criterios asociados: SPEC-033-AC-001, SPEC-033-AC-002, SPEC-033-AC-003, SPEC-033-AC-004
 - Dependencias: ninguna
-- Archivos: `core/sandbox.py`, `core/office.py`, `tests/test_transport.py`, `tests/test_core.py`, `docs/architecture/sandbox-and-security.md`, `docs/reference/agent-environment.md`, `docs/architecture/orchestration.md`
+- Archivos: `core/sandbox.py`, `core/office.py`, `tests/test_transport.py`, `tests/test_core.py`, `docs/architecture/sandbox-and-security.md`, `docs/reference/agent-environment.md`, `docs/architecture/orchestration.md`, `docs/development/testing.md`
 - Implementación: diseño de `plan.md`.
 - Aceptación: la prueba con OpenCode real falla con el perfil anterior y pasa con el nuevo.
 - Validación: `./custodia test`

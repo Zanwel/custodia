@@ -46,7 +46,7 @@ Dos reglas al final de los permisos de `sandbox.profile` y textos del encargo aj
 
    La versión instalada evalúa `write` y `edit` con la acción `edit`. Se deniegan las dos por si una versión las separa.
 3. `TOOLS_ORDER` pasa a decir que las herramientas de archivos alcanzan `/work` y, solo para leer, `/tmp/custodia-capturas`. Para el resto de `/tmp` se usa `shell`.
-4. `SCREENSHOT_ORDER` pierde la excepción de la copia auxiliar. Una función `screenshot_order(vision)` añade, si el modelo admite imágenes, «Examínalas con read en /tmp/custodia-capturas». `brief` ya recibe `vision`. `nudge` gana un parámetro `vision=False`, que `execute` rellena con la configuración.
+4. `SCREENSHOT_ORDER` pierde la excepción de la copia auxiliar. Una función `screenshot_order(vision)` añade, si el modelo admite imágenes, «Examina con read, en /tmp/custodia-capturas, solo las que necesites para comprobar el criterio». `brief` ya recibe `vision`. `nudge` gana un parámetro `vision=False`, que `execute` rellena con la configuración.
 5. El texto de la QA visual pide tomar la captura en la carpeta y examinarla con `read` allí, y conserva la frase sobre la falta de evidencia.
 
 ## Flujo de datos
@@ -61,7 +61,7 @@ Sin cambios.
 
 - `core/sandbox.py`, `core/office.py`.
 - `tests/test_transport.py`: `CaptureModel` y su prueba, que hoy exige la denegación, pasan a comprobar AC-001 y AC-002. `tests/test_core.py`: textos.
-- `docs/architecture/sandbox-and-security.md`, `docs/reference/agent-environment.md`, `docs/architecture/orchestration.md`.
+- `docs/architecture/sandbox-and-security.md`, `docs/reference/agent-environment.md`, `docs/architecture/orchestration.md`, `docs/development/testing.md`.
 
 ## Dependencias
 
@@ -88,6 +88,8 @@ Una sesión real de OpenCode en Bubblewrap con un modelo simulado recorre AC-001
 
 - Superficie: `read`, `glob` y `grep` sobre una carpeta temporal privada. El contenido lo ha creado la propia sesión.
 - Un enlace simbólico dentro de la carpeta permite a `read` llegar a otra ruta visible del aislamiento, como el directorio personal de la sesión. `shell` ya lee esas rutas, así que no se expone nada nuevo. Las credenciales del usuario no están montadas en las sesiones de OpenCode.
+- La regla también permite a `shell` usar la carpeta como directorio de trabajo. No da acceso a datos nuevos.
+- Un enlace dentro de `/work` hacia `/tmp` ya se sigue con el perfil actual. No cambia.
 - El orden de las reglas importa. Las específicas van al final y una prueba con el ejecutable real lo vigila.
 
 ## Privacidad
