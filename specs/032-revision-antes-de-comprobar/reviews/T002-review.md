@@ -42,3 +42,44 @@
 - El efecto de R1-03 en una relectura se dedujo del código y de la guía de SDD. No se reprodujo.
 
 - Veredicto: APPROVED
+
+## Ronda 2 · 2026-12-23
+
+- Especificación: SPEC-032
+- Alcance: T002, commits df15552 y 9ce57ca, con el estado de los hallazgos de la ronda 1
+- Fecha: 2026-12-23
+- Revisor: el mismo subagente de Claude Code de la ronda 1, sin participación en el trabajo revisado
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: `tasks.md` de `specs/032-revision-antes-de-comprobar/`, `core/office.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/guides/troubleshooting.md` y el diff completo desde 4e78d7c0324d
+- Commit revisado: 56d09def6b50
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | HEAD en el commit revisado y árbol limpio |
+| Diff desde el commit de la ronda 1 | En el código solo cambia una frase de `CRITERION_ORDER`. El resto son pruebas, dos frases de documentación, `tasks.md` y los informes |
+| Suite completa por módulos en paralelo | 769 pruebas en 28 módulos, 0 fallos |
+| Las cuatro alteraciones que sobrevivían en la ronda 1, repetidas una a una | La suite detecta las cuatro |
+| Otras tres alteraciones: el texto anterior sobre la anotación y la retirada de `CRITERION_ORDER` y de `RUN_ORDER` en la continuación | Detectadas |
+| FR-010 y AC-006 con el texto nuevo | Se cumplen. La prevalencia del criterio se mantiene y se pide indicar la contradicción en la evidencia, sin pedir que se edite el proyecto |
+| Frase de `orchestration.md` sobre la medición de imágenes, contrastada con `Office.stopper` | Correcta. La señal reúne la pausa del proyecto y el cierre de Custodia |
+| AC-011, diff desde fa35741 | Sin cambios en `core/net.py`, `core/bridge.py` ni `core/agents.py`. `core/sandbox.py` no cambia desde la ronda 1 |
+| `uvx ruff check core tests` | 14 avisos, como en la ronda 1 |
+
+### Hallazgos
+
+| Hallazgo anterior | Estado |
+| --- | --- |
+| R1-01 | Corregido en 9ce57ca. Las pruebas exigen las cuatro indicaciones |
+| R1-02 | Corregido en 9ce57ca. La guía cita los 1800 caracteres del rechazo de QA |
+| R1-03 | Corregido en 9ce57ca. El encargo ya no pide corregir la anotación |
+
+Sin hallazgos nuevos.
+
+### Limitaciones
+
+- Siguen vigentes la falta de inferencia real y la ejecución de la suite por módulos en paralelo. No bloquean la aceptación.
+- Las demás comprobaciones de la ronda 1 no se repitieron, salvo la suite, porque el código que cubren no ha cambiado.
+
+- Veredicto: APPROVED

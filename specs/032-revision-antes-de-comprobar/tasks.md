@@ -20,9 +20,9 @@ T002 y T003 dependen de T001. Las tres modifican `core/office.py`, así que se h
 - Commit: 5523b41, 447bfa5
 - QA: [revisión](reviews/T001-review.md)
 
-### [ ] T002 — Explicar el reparto de pruebas y exigir revisiones completas en los encargos
+### [x] T002 — Explicar el reparto de pruebas y exigir revisiones completas en los encargos
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-032-FR-006, SPEC-032-FR-007, SPEC-032-FR-008, SPEC-032-FR-009, SPEC-032-FR-010, SPEC-032-NFR-001
 - Criterios asociados: SPEC-032-AC-006, SPEC-032-AC-007, SPEC-032-AC-008, SPEC-032-AC-011
 - Dependencias: T001
