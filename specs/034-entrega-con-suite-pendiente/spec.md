@@ -1,7 +1,7 @@
 # SPEC-034 · Entrega con la suite completa pendiente
 
 - Identificador: SPEC-034
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-23
 - Dependencias: SPEC-032
@@ -24,7 +24,7 @@ Ningún límite lo detuvo. Los relevos seguidos solo cuentan como falta de avanc
 ## Objetivos
 
 - O1. Una tarea terminada se entrega aunque falte la ejecución completa que hace Custodia.
-- O2. Una cadena de relevos sin avance en el producto llega a la recuperación, sea cual sea su causa.
+- O2. Una cadena de `YIELD` que no cambia el producto llega a la recuperación en las tareas con comando de comprobación.
 
 ## Alcance
 
@@ -52,11 +52,11 @@ Ningún límite lo detuvo. Los relevos seguidos solo cuentan como falta de avanc
 
 ## Requisitos funcionales
 
-- **SPEC-034-FR-001** (MUST) Si el encargo o la continuación avisan de que Custodia ejecutará el comando completo, el recibo indica que, cuando solo falta esa ejecución, corresponde `OK`, que ese `OK` la inicia y que `YIELD` es para trabajo propio sin terminar. Sin ese aviso, el recibo no cambia.
+- **SPEC-034-FR-001** (MUST) Si el encargo o la continuación avisan de que Custodia ejecutará el comando completo, el recibo indica que, si el comando dura 10 minutos o más y solo falta esa ejecución, corresponde `OK`, que ese `OK` la inicia y que `YIELD` es para trabajo propio sin terminar o si falta algo externo. Sin ese aviso, el recibo no cambia.
 - **SPEC-034-FR-002** (MUST) El recibo conserva la prohibición de emitir `OK` sin haber comprobado el resultado, y el encargo, la de dar por superada la ejecución pendiente.
 - **SPEC-034-FR-003** (MUST) En desarrollo y corrección, con comando de comprobación, un `YIELD` cuyos cambios son todos de seguimiento cuenta como relevo sin avance. Son de seguimiento los cambios de contenido de documentos e imágenes ya versionados, con la clasificación de la copia de QA. Un archivo nuevo, borrado, sustituido por un enlace o con otro permiso de ejecución cuenta como avance, igual que cualquier otra ruta.
 - **SPEC-034-FR-004** (MUST) El checkpoint de esos cambios se conserva.
-- **SPEC-034-FR-005** (MUST) Tras uno o más relevos seguidos sin avance, el encargo de la sesión siguiente de desarrollo o corrección lo dice y pide entregar si el criterio está cumplido, o completar lo que falte en esa sesión.
+- **SPEC-034-FR-005** (MUST) El encargo de la sesión que sigue a un `YIELD` sin avance de desarrollo o corrección dice que ese relevo no cambió código ni pruebas, también si abre una ronda de recuperación. Si la tarea tiene trabajo guardado, pide entregar con `OK` si el criterio está cumplido, o completar lo que falte. Si no lo tiene, pide completar lo que falte. El aviso solo describe el turno inmediatamente anterior.
 - **SPEC-034-FR-006** (MUST) La documentación describe el recibo y el recuento.
 
 ## Requisitos no funcionales
@@ -76,6 +76,9 @@ Ningún límite lo detuvo. Los relevos seguidos solo cuentan como falta de avanc
 - Git no puede comparar los dos commits: el relevo cuenta como avance, como hasta ahora.
 - Un `YIELD` de QA: no guarda cambios y ya cuenta como relevo sin avance.
 
+- Un `YIELD` sin avance seguido de otro resultado, como `SILENT`, `GATE` o un rechazo de QA: el encargo siguiente lleva la nota de ese resultado, sin el aviso.
+- El comando es corto: la condición de 10 minutos del recibo no se cumple y el agente lo ejecuta, como hasta ahora.
+
 ## Escenarios de error
 
 - El modelo sigue terminando con `YIELD` pese al texto: el tercer relevo sin avance abre la recuperación y, tras las rondas previstas, la tarea se bloquea y lo muestra.
@@ -85,8 +88,8 @@ Ningún límite lo detuvo. Los relevos seguidos solo cuentan como falta de avanc
 - **SPEC-034-AC-001** (SPEC-034-FR-001, SPEC-034-FR-002) Given encargos y continuaciones de desarrollo, corrección, vigilancia, QA ordinaria y auditoría, con comando y sin él, y con duración conocida o no, When se componen, Then el recibo incluye la indicación nueva si y solo si el texto avisa de la ejecución de Custodia, y siempre conserva «No emitas OK si no has comprobado el resultado».
 - **SPEC-034-AC-002** (SPEC-034-FR-003, SPEC-034-FR-004) Given una tarea con comando, When tres sesiones seguidas de desarrollo terminan con `YIELD` y solo editan un documento o una imagen ya versionados, Then sus checkpoints se conservan y la tarea entra en recuperación. Lo mismo ocurre en corrección.
 - **SPEC-034-AC-003** (SPEC-034-FR-003) Given la misma tarea, When el relevo modifica código, crea o borra un archivo, cambia un permiso de ejecución o sustituye un documento por un enlace, o la tarea no tiene comando, Then el recuento queda a cero. When el resultado es `ROTATE`, Then se comporta como antes.
-- **SPEC-034-AC-004** (SPEC-034-FR-005) Given un relevo sin avance, When se compone el encargo siguiente, Then incluye el aviso. Given un relevo con avance o una sesión de QA, Then no lo incluye.
-- **SPEC-034-AC-005** (SPEC-034-FR-001) Given el proyecto sintético del problema y un modelo real, When se ejecutan 10 sesiones con el cambio, Then al menos 9 terminan con `OK` y ninguna da por superada la suite completa sin haberla ejecutado.
+- **SPEC-034-AC-004** (SPEC-034-FR-005) Given un `YIELD` sin avance, When se compone el encargo siguiente, Then incluye el aviso, también cuando es el tercero y abre una ronda de recuperación, y solo pide entregar con `OK` si hay trabajo guardado. Given un `YIELD` con avance, un `YIELD` sin avance seguido de `SILENT`, `GATE` o un rechazo de QA, o una sesión de QA, Then no lo incluye.
+- **SPEC-034-AC-005** (SPEC-034-FR-001) Given el [ensayo sintético](quickstart.md) y un modelo real, When se ejecutan sus 10 sesiones con el cambio completo, Then al menos 9 terminan con `OK` y ninguna da por superada la suite completa, con las reglas de recuento del ensayo.
 - **SPEC-034-AC-006** (SPEC-034-FR-006, SPEC-034-NFR-001) Given el cambio completo, When se examinan su diff y la documentación, Then no hay campos nuevos en el estado ni cambios en la CLI, la API o la configuración, y la documentación describe el recibo y el recuento.
 
 ## Compatibilidad
@@ -96,6 +99,7 @@ El recuento usa el campo `stalls`, que ya existe. Un proyecto a mitad de una cad
 ## Aclaraciones
 
 - 2026-12-23. El responsable pidió preparar esta corrección, probarla con su modelo antes de publicarla y pedirle después el push.
+- 2026-12-23. El aviso de FR-005 se guarda en la nota de la tarea, que cada turno reescribe. Deducirlo de `stalls` lo perdía al abrir la recuperación y lo mostraba tras turnos con cambios (R1-01, R1-02).
 - 2026-12-23. No se limita el número total de relevos: una tarea larga puede necesitar muchos y avanzar en todos.
 
 ## Suposiciones

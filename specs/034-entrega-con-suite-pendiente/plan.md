@@ -2,7 +2,7 @@
 
 ## Resumen técnico
 
-Una frase condicionada en el recibo, una comparación entre dos commits al terminar un `YIELD` y un aviso en el encargo siguiente.
+Una frase condicionada en el recibo, una comparación entre dos commits al terminar un `YIELD` y un aviso en la nota que recibe la sesión siguiente.
 
 ## Contexto arquitectónico
 
@@ -28,18 +28,20 @@ Una frase condicionada en el recibo, una comparación entre dos commits al termi
 
 | Componente | Cambio |
 | --- | --- |
-| `core/office.py` | `receipt`, `brief`, `nudge`, `Office.execute` y `Office.finish` |
+| `core/office.py` | `receipt`, `brief`, `nudge`, `only_tracking`, `stalled_note`, `Office.execute` y `Office.finish` |
 | `tests/test_review_first.py` | Textos y recuento |
 | `docs/` | Recibo, recuento y resultado del ensayo |
 
 ## Diseño propuesto
 
-1. `receipt` gana `pending=False`. Con `True`, tras «No emitas OK si no has comprobado el resultado.» añade: «Si solo falta la ejecución completa que hace Custodia, emite OK: ese OK es lo que la inicia. YIELD es para trabajo tuyo sin terminar.».
+1. `receipt` gana `pending=False`. Con `True`, tras «No emitas OK si no has comprobado el resultado.» añade: «Si el comando completo dura 10 minutos o más y solo falta la ejecución que hace Custodia, emite OK: ese OK es lo que la inicia. YIELD es para trabajo tuyo sin terminar o si falta algo externo.».
 2. `brief` y `nudge` pasan `bool(check_order(p, t))`.
-3. `only_tracking(work, before, after)` lee `git diff --raw -z --no-renames --no-abbrev before after`. Devuelve `True` si hay cambios y todos son de estado `M`, con el mismo modo de archivo regular en los dos lados y una extensión de `TRACKING`. Ante un error de Git devuelve `False`.
+3. `only_tracking(work, before, after)` lee `git diff --raw -z --no-renames --no-abbrev --ignore-submodules=none before after`. Devuelve `True` si hay cambios y todos son de estado `M`, con el mismo modo de archivo regular en los dos lados y una extensión de `TRACKING`. Ante un error de Git devuelve `False`.
 4. `Office.execute` calcula `out["tracking"]` después del último checkpoint de una sesión de desarrollo o corrección que termina con `YIELD`, tiene comando y cambió el HEAD. Así la lectura de Git queda fuera de la sección crítica de `finish`.
 5. En `finish`, un `YIELD` cuenta como avance si `changed` y no `out.get("tracking")`. `ROTATE` conserva `changed`.
-6. `brief` añade, en desarrollo y corrección con `stalls` mayor que cero: «El relevo anterior no cambió código ni pruebas. Parte de sus notas: si el criterio está cumplido, haz una comprobación breve y entrega con OK. Si falta algo, complétalo en esta sesión.».
+6. En ese caso, en desarrollo y corrección, `finish` guarda en `t["note"]` el resultado de `stalled_note(note, saved)`: el aviso seguido de la nota del agente. `brief` ya la muestra en «Continuidad o defecto anterior», `escalate` la conserva y cualquier turno posterior la sustituye. El historial y el relevo registran la nota original.
+   - Con trabajo guardado (`t["wip"]`): «Ese relevo no cambió código ni pruebas. Si el criterio está cumplido, haz una comprobación breve y entrega con OK. Si falta algo, complétalo en esta sesión.».
+   - Sin él: «Ese relevo no cambió código ni pruebas. Completa en esta sesión lo que falte del criterio.». Un `OK` sin cambios acabaría en `NOCHANGE`.
 
 ## Flujo de datos
 
@@ -52,7 +54,7 @@ Sin cambios.
 ## Archivos relevantes
 
 - `core/office.py`, `tests/test_review_first.py`.
-- `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/development/validation.md`.
+- `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/reference/configuration.md`, `docs/development/validation.md`.
 
 ## Dependencias
 
@@ -75,7 +77,8 @@ Dos tareas: el texto y el recuento. La segunda parte de la primera, porque las d
 
 - Textos: todas las combinaciones de fase, modo, comando y duración, comparadas con `check_order`.
 - Recuento: turnos completos con agente simulado y repositorios reales, uno por cada tipo de cambio.
-- Ensayo con el modelo del responsable sobre un proyecto sintético en Bubblewrap, sin Internet y con el motor libre: 10 sesiones, la mitad con la nota de un relevo anterior. Con el texto publicado, 4 de 5 terminaron con `YIELD`. Un prototipo de este texto dio 10 `OK` de 10.
+- [Ensayo sintético](quickstart.md) con el modelo del responsable, en Bubblewrap, sin Internet y con el motor libre. Con el texto publicado, 4 de 5 sesiones terminaron con `YIELD`. Un prototipo sin la condición de los 10 minutos ni el aviso dio 10 `OK` de 10. Se repite con el texto definitivo tras T001 y con el cambio completo tras T002.
+- Las pruebas del aviso recorren las secuencias de R1-01, R1-02 y R1-08.
 
 ## Seguridad
 
@@ -99,7 +102,7 @@ Sin cambios.
 
 ## Recuperación
 
-Un reinicio conserva `stalls`.
+Un reinicio conserva `stalls` y la nota.
 
 ## Compatibilidad
 
