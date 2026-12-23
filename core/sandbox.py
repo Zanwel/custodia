@@ -663,6 +663,10 @@ class CheckFailed(Fault):
     """El comando de comprobación terminó con un resultado negativo."""
 
 
+class CheckUnfinished(Fault):
+    """El comando de comprobación se ejecutó, pero no dio un resultado."""
+
+
 class Reply:
     def __init__(self, rotation, outcomes=("OK", "FAIL", "YIELD"), trace=None):
         self.trace = trace
@@ -1024,17 +1028,32 @@ def invoke(
 def check(work, log, command, stop, cache=None, display=False):
     with tempfile.TemporaryDirectory(prefix="cus-check-") as name:
         temp = Path(name)
-        # El marcador distingue la salida del comando de un error al preparar Bubblewrap o Xvfb.
-        script = '/bin/bash -euo pipefail -c "$1"\ncode=$?\nprintf "%s\\n" "$code" > /home/local/check.status\nexit "$code"'
-        args = ["/bin/bash", "-c", script, "check", command]
-        code = run(isolated(work, temp, args, cache=cache, display=display), log, stop,
-                   idle=900, stagnant=CHECK_SILENCE, total=CHECK_CAP)
         status = temp / "home/check.status"
-        with contextlib.suppress(OSError):
-            fd = os.open(status, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-            with os.fdopen(fd, "rb") as src:
-                if stat.S_ISREG(os.fstat(fd).st_mode) and src.read(16) == f"{code}\n".encode() and 0 <= code < 124:
-                    if code:
-                        raise CheckFailed(check_diagnostic(log, code))
-                    return
-        raise Fault("Comprobación inconclusa · " + check_diagnostic(log, code))
+        # El marcador distingue la salida del comando de un error al preparar Bubblewrap o Xvfb. Se escribe
+        # antes de empezar, porque el comando puede acabar con todo el aislamiento sin dejar su código.
+        script = ('echo started > /home/local/check.status\n/bin/bash -euo pipefail -c "$1"\ncode=$?\n'
+                  'printf "%s\\n" "$code" > /home/local/check.status\nexit "$code"')
+        args = ["/bin/bash", "-c", script, "check", command]
+        try:
+            code = run(isolated(work, temp, args, cache=cache, display=display), log, stop,
+                       idle=900, stagnant=CHECK_SILENCE, total=CHECK_CAP)
+        except (Fault, subprocess.SubprocessError) as e:
+            if check_mark(status):
+                raise CheckUnfinished(str(e)) from e
+            raise
+        mark = check_mark(status)
+        if mark == f"{code}\n".encode() and 0 <= code < 124:
+            if code:
+                raise CheckFailed(check_diagnostic(log, code))
+            return
+        raise (CheckUnfinished if mark else Fault)("Comprobación inconclusa · " + check_diagnostic(log, code))
+
+
+def check_mark(path):
+    """Contenido del marcador de `check`. Está vacío si el comando no llegó a ejecutarse."""
+    with contextlib.suppress(OSError):
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as src:
+            if stat.S_ISREG(os.fstat(fd).st_mode):
+                return src.read(16)
+    return b""

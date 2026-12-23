@@ -88,6 +88,7 @@ Además, Custodia bloquea la carpeta de cada proyecto durante las operaciones y 
 | Esperas de las rondas de recuperación | 600 s, 1800 s y 7200 s. Después, bloqueo | `core/office.py`, `ROUNDS` |
 | Espera de un trabajo en segundo plano de OpenCode | 4 h | `core/sandbox.py`, `WAIT_CAP` |
 | Comprobación independiente | 60 min sin salida nueva y 4 h en total | `core/sandbox.py`, `CHECK_SILENCE` y `CHECK_CAP` |
+| Revisión antes de la comprobación | Última duración del comando de 10 min o más. Se recuerdan 20 comandos por proyecto | `core/office.py`, `REUSE_MIN` y `CHECK_TIMES` |
 | Reutilización de una comprobación en QA | Duración mínima de 10 min y antigüedad máxima de 24 h | `core/office.py`, `REUSE_MIN` y `REUSE_AGE` |
 | Intentos de documentación | 8 | `core/office.py`, `DOC_ATTEMPTS` |
 | Eventos del historial de un proyecto | Los últimos 200 | `core/office.py`, `record` |

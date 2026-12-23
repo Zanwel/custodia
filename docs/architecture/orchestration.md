@@ -5,9 +5,9 @@ En un plan manual o SDD, una entrega habitual pasa por los siguientes pasos.
 1. Custodia da prioridad a una tarea lista con trabajo iniciado. Al abrir una sesión prepara el rol, el objetivo, los criterios, las secciones SDD relevantes y las notas disponibles.
 2. OpenCode trabaja en el proyecto dentro de Bubblewrap y termina con un recibo `OK`, `FAIL` o `YIELD`. El recibo favorable requiere comandos ejecutados. Si su formato falla, Custodia puede pedir solo el recibo corregido y conservar la evidencia de esa sesión para el mismo checkpoint, fase y criterio.
 3. Si hay cambios, Custodia revisa los nombres de los archivos del índice y guarda un checkpoint, por ejemplo `Custodia · T001 · DEV · OK`. La etiqueta lleva el resultado del recibo, no el de la comprobación, que figura en el historial. También puede guardar trabajo parcial tras una interrupción o un fallo. El checkpoint por sí solo no acredita la aprobación.
-4. Custodia ejecuta el comando de la tarea o, en su defecto, el del proyecto, en una copia temporal del checkpoint, sin red ni puente. La copia incluye las dependencias locales y puede incluir archivos ignorados por Git. Se excluye `.custodia`. Si la entrega de desarrollo o corrección supera el comando y nada cambió mientras tanto, la tarea conserva la evidencia en el campo opcional `checked`: commit, comando, pantalla virtual, versión, momento, duración y nombre del registro. Si alguien cambió archivos versionables durante la comprobación, Custodia los guarda en otro checkpoint y no conserva evidencia.
-5. Una sesión independiente de QA revisa la entrega en otra copia, con su propio HOME y sin las notas de desarrollo. Al cierre, Custodia compara los archivos versionados con el original. Si la copia presenta cambios de producto o pruebas, descarta el dictamen y abre otra sesión de QA. Si la entrega tiene comando de comprobación y los cambios son solo de documentos o imágenes, Custodia descarta esos cambios pero conserva el dictamen. Las [reglas completas](recovery.md#cambios-en-la-copia-de-revisión) están en la recuperación. El revisor puede usar sondas temporales. Después de un resultado favorable sobre la copia intacta, Custodia repite la comprobación, salvo que pueda [reutilizar la anterior](#reutilización-de-una-comprobación-larga), y comprueba el estado de Git y el HEAD del original.
-6. Si la comprobación posterior al dictamen favorable falla, Custodia la repite una vez en otra copia del original. Si pasa, aprueba la entrega y registra las dos ejecuciones. Si ambas fallan, suma un rechazo para las rondas de recuperación y envía los diagnósticos a corrección (`FIX`). Una corrección verificada vuelve a QA. La aprobación suma el peso de la tarea al progreso.
+4. Custodia ejecuta el comando de la tarea o, en su defecto, el del proyecto, salvo que sea largo y convenga [revisar antes](#revisión-antes-de-una-comprobación-larga). Lo hace en una copia temporal del checkpoint, sin red ni puente. La copia incluye las dependencias locales y puede incluir archivos ignorados por Git. Se excluye `.custodia`. Si la entrega de desarrollo o corrección supera el comando y nada cambió mientras tanto, la tarea conserva la evidencia en el campo opcional `checked`: commit, comando, pantalla virtual, versión, momento, duración y nombre del registro. Si alguien cambió archivos versionables durante la comprobación, Custodia los guarda en otro checkpoint y no conserva evidencia.
+5. Una sesión independiente de QA revisa la entrega en otra copia, con su propio HOME y sin las notas de desarrollo. Al cierre, Custodia compara los archivos versionados con el original. Si la copia presenta cambios de producto o pruebas, descarta el dictamen y abre otra sesión de QA. Si la entrega tiene comando de comprobación y los cambios son solo de documentos o imágenes, Custodia descarta esos cambios pero conserva el dictamen. Las [reglas completas](recovery.md#cambios-en-la-copia-de-revisión) están en la recuperación. El revisor puede usar sondas temporales. Después de un resultado favorable sobre la copia intacta, Custodia ejecuta la comprobación, salvo que pueda [reutilizar la anterior](#reutilización-de-una-comprobación-larga), y comprueba el estado de Git y el HEAD del original.
+6. Si la comprobación posterior al dictamen favorable falla o termina [sin resultado](recovery.md#comprobación-sin-resultado), Custodia la repite una vez en otra copia del original. Si pasa, aprueba la entrega y registra las dos ejecuciones. Si ambas fallan, suma un rechazo para las rondas de recuperación y envía los diagnósticos a corrección (`FIX`). Una corrección verificada vuelve a QA. La aprobación suma el peso de la tarea al progreso.
 
 El encargo de una QA ordinaria exige que cada rechazo cite un incumplimiento del criterio, una regresión demostrada o un defecto de seguridad verificable, con los pasos y el resultado esperado y observado. Las preferencias y los hallazgos fuera de esos tres supuestos pueden incluirse como observaciones opcionales en la nota. La pauta se aplica al encargo inicial y a las continuaciones de QA.
 
@@ -43,9 +43,13 @@ sequenceDiagram
     Note over S: Pasarela con turno único, vigilante de sesión y recibo OK, FAIL o YIELD
     S-->>O: result, sesión, tokens, comandos
     O->>G: checkpoint(Custodia · T · fase · recibo)
+    alt review_first devuelve una duración
+    Note over O: La comprobación queda pendiente hasta el dictamen
+    else Comprobación corta, desconocida o que falló la última vez
     O->>C: check_delivery(command)
     C->>C: copy_repository sin .custodia y sandbox.check sin red
     C-->>O: Pruebas superadas, GATE o RETRY
+    end
     O->>G: segundo checkpoint si algo cambió mientras tanto
     O-->>L: out con result y head
     L->>O: finish(snapshot, out)
@@ -74,6 +78,20 @@ sequenceDiagram
 En QA, `changed_review_files` compara la copia con el original y decide si el dictamen se conserva o se descarta. Las reglas, el contador y el bloqueo están en [Cambios en la copia de revisión](recovery.md#cambios-en-la-copia-de-revisión). `copy_repository` crea las copias de revisión y de comprobación, con un `.git` superficial si el repositorio es muy grande: está descrito en [Copias de revisión y comprobación](sandbox-and-security.md#copias-de-revisión-y-comprobación).
 
 Las sesiones de documentación y de escalado siguen el mismo patrón con `Office.document` y `Office.assist` en lugar de `Office.execute`, y se ejecutan en el carril de nube cuando el agente es Claude Code o Codex. `Office.cycle` elige la función de cada turno con el tipo `build`, `docs` o `assist`.
+
+## Revisión antes de una comprobación larga
+
+Un defecto que QA ve en minutos no debe esperar a una suite de una hora. Si la comprobación es larga, la entrega de desarrollo o corrección pasa a QA después del checkpoint y el comando se ejecuta tras el dictamen favorable. El historial lo indica con «Entrega guardada» y la duración prevista. Ninguna tarea se aprueba sin las dos condiciones.
+
+`review_first` lo decide así:
+
+- La tarea es ordinaria, de un plan manual o SDD. La corrección de una auditoría y el modo vigilancia se comprueban siempre antes.
+- La última comprobación del mismo comando duró al menos 10 minutos (`REUSE_MIN`). Dos comandos que solo se diferencian en el identificador de su tarea cuentan como el mismo.
+- La última comprobación de la tarea no falló ni terminó sin resultado. Si lo hizo, las entregas siguientes se comprueban antes de la revisión hasta que una pase.
+
+`Office.note_check` guarda la duración y el fallo al terminar cada comprobación, así que una interrupción o un reinicio no los pierden. Una comprobación superada actualiza la duración. Una fallida solo la actualiza si duró 10 minutos o más. La primera entrega de un comando desconocido se comprueba antes y su evidencia se reutiliza.
+
+A cambio, una comprobación que falla tras el dictamen cuesta una revisión, la repetición y una sesión nueva de corrección.
 
 ## Reutilización de una comprobación larga
 

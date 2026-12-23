@@ -17,6 +17,16 @@ Por defecto, la raíz de proyectos es la carpeta superior a Custodia. `CUSTODIA_
 
 El campo `doc` de cada proyecto guarda el agente, la petición y el estado de la documentación. Durante una ampliación incluye el plan previo (`base` o `plan`) y lo necesario para cancelarla (`previous`). Al importar se retira `previous` y se añaden los recuentos y los supuestos. `milestones` guarda los hitos del plan importado, `history`, las tareas completadas de un plan manual sustituido, y `retired`, todos sus identificadores, que las ampliaciones posteriores no pueden reutilizar. Todos son opcionales, así que las fichas de versiones anteriores siguen siendo válidas. El [modelo de datos](../../specs/028-creacion-guiada/data-model.md) detalla los campos.
 
+## Comprobaciones
+
+| Campo | Contenido |
+| --- | --- |
+| `check_times`, en el proyecto | Duración en milisegundos de la última comprobación de cada comando, con una huella del comando como clave. Conserva las 20 más recientes |
+| `check_first`, en la tarea | `true` si su última comprobación falló o terminó sin resultado. Se retira al superar una, al aprobar la tarea y al editarla |
+| `checked`, en la tarea | Evidencia de una comprobación superada: commit, comando, pantalla virtual, versión, momento, duración y registro |
+
+Los tres son opcionales. Un campo ausente o mal formado equivale a no tener el dato, así que la entrega se comprueba antes de la revisión. Su uso está en el [ciclo de una tarea](orchestration.md#revisión-antes-de-una-comprobación-larga).
+
 ## Control y velocidades
 
 `begun` indica que el usuario ha puesto en cola el plan actual. Se activa con la acción `resume` y se retira al importar documentación nueva. El panel lo usa para distinguir **Reanudar** de **Poner en cola**. Sin ese campo, un proyecto con sesiones de desarrollo se considera empezado, salvo que su plan venga de una ampliación.

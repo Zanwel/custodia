@@ -8,6 +8,7 @@ cualquier momento y el trabajo continúa desde el último estado persistido.
 import copy
 import datetime
 import filecmp
+import hashlib
 import os
 import re
 import shutil
@@ -70,6 +71,7 @@ GROWTH_LIMIT = 128 << 20  # aumento del almacén de objetos en un punto de contr
 GROWTH_TOTAL = 2 << 30  # tamaño total del almacén que se avisa
 REUSE_MIN = 10 * 60 * 1000  # ms: una comprobación más corta se repite siempre tras la revisión
 REUSE_AGE = 24 * 3600 * 1000  # ms: antigüedad máxima de la evidencia de una comprobación
+CHECK_TIMES = 20  # comandos cuya duración recuerda cada proyecto
 DIRTY_LIMIT = 3  # descartes consecutivos de QA de una misma entrega antes de bloquear la tarea
 ROUNDS = (600, 1800, 7200)  # esperas de las rondas de recuperación; después, bloqueo
 DOC_ATTEMPTS = 8
@@ -806,6 +808,38 @@ def reusable_check(p, t):
     same = (value["head"] == p["head"] and value["command"] == (t.get("check") or p.get("check"))
             and value["display"] == bool(p.get("display")) and value["version"] == VERSION)
     return value if same and value["ms"] >= REUSE_MIN and 0 <= now() - value["at"] <= REUSE_AGE else None
+
+
+def check_key(command, tid):
+    """Huella de un comando. Dos que solo se diferencian en el identificador de su tarea comparten la misma."""
+    command = re.sub(r"(?<![A-Za-z0-9.])" + re.escape(tid) + r"(?!\.?[0-9]|[A-Za-z])", "{id}", command)
+    return hashlib.sha256(command.encode()).hexdigest()[:16]
+
+
+def expected_check(p, t):
+    """Duración de la última comprobación del comando de la tarea en ms, o None si no se conoce."""
+    command, times = t.get("check") or p.get("check"), p.get("check_times")
+    ms = times.get(check_key(command, t["id"])) if command and isinstance(times, dict) else None
+    return ms if type(ms) is int and ms >= 0 else None
+
+
+def long_check(p, t):
+    ms = expected_check(p, t)
+    return ms if ms is not None and ms >= REUSE_MIN else None
+
+
+def remember_check(p, key, ms):
+    times = p.get("check_times")
+    times = {k: v for k, v in times.items() if k != key} if isinstance(times, dict) else {}
+    p["check_times"] = dict([*times.items(), (key, ms)][-CHECK_TIMES:])
+
+
+def review_first(p, t):
+    """Duración prevista de la comprobación si la entrega debe revisarse antes de ejecutarla, o None."""
+    if (t["phase"] not in ("DEV", "FIX") or p.get("mode") not in ("plan", "spec") or t.get("audit")
+            or t.get("check_first") is True):
+        return None
+    return long_check(p, t)
 
 
 def reuse_order(p, t):
@@ -1907,6 +1941,7 @@ class Office:
             reasoning.reset(task)
             task.pop("qa_output", None)
             task.pop("checked", None)
+            task.pop("check_first", None)
             task.update(check=check, accept=accept, revision=revision + 1, phase="QA" if task.get("audit") else "DEV",
                         note="", qa=0, session=None, resume=False)
             if task["status"] == "blocked":
@@ -2169,6 +2204,19 @@ class Office:
             saved["image_note"] = image_note(checkpoint_images(work, p["head"], head, self.stopper(p)))
         return head
 
+    def note_check(self, p, t, command, passed, ms=None):
+        """Guarda al momento cómo terminó una comprobación, para que una interrupción posterior no lo pierda."""
+        with self.mu:
+            current = next(item for item in self.items if item["id"] == p["id"])
+            active = next(item for item in current["tasks"] if item["id"] == t["id"])
+            if passed:
+                active.pop("check_first", None)
+            else:
+                active["check_first"] = True
+            if ms is not None and (passed or ms >= REUSE_MIN):
+                remember_check(current, check_key(command, t["id"]), ms)
+            self.persist()
+
     def check_delivery(self, p, t, work, tmp, log, command, skip, out):
         """Comprueba una entrega y, tras un fallo de QA, prueba una vez sobre otra copia."""
         qa = t["phase"] == "QA"
@@ -2192,14 +2240,20 @@ class Office:
                 with turn.measure("check" if attempt == 1 else "retry"):
                     sandbox.check(gate, check_log, command, stop, self.agent(p, "cache"), p.get("display", False))
                 elapsed = int((time.monotonic() - start) * 1000)
+                self.note_check(p, t, command, True, elapsed)
             except sandbox.Stop:
                 result, note = "STOP", "Comprobación interrumpida"
             except sandbox.CheckFailed as e:
+                self.note_check(p, t, command, False, int((time.monotonic() - start) * 1000))
                 result, note = "GATE", str(e)
                 try:
                     attachment = artifacts.preserve(gate, check_log)
                 except OSError:
                     attachment = "No se pudieron guardar los adjuntos"
+            except sandbox.CheckUnfinished as e:
+                self.note_check(p, t, command, False)
+                # En QA nadie puede corregir la entrega: reintentar repetiría la revisión sin fin.
+                result, note = "GATE" if ordinary_review(p, t) else "RETRY", stream.clean(e, 280)
             except OSError as e:
                 result, note = "RETRY", e.strerror or "No se pudo preparar la comprobación"
             except (Fault, subprocess.SubprocessError) as e:
@@ -2377,9 +2431,11 @@ class Office:
                     if phase != "QA":
                         # La copia comprobada parte del commit de la entrega, igual que en QA.
                         delivered = self.save_turn(p, t, work, out["result"])
-                    reused = reusable_check(p, t)
+                    reused, expected = reusable_check(p, t), review_first(p, t)
                     if reused:
                         out["reused"] = reused
+                    elif expected:
+                        out["deferred"] = expected
                     else:
                         self.check_delivery(p, t, work, tmp, path, command, skip, out)
                 if phase == "QA":
@@ -2582,6 +2638,7 @@ class Office:
                     t.update(status="done", commit=head, finished=now(), rounds=0)
                     t.pop("growth_warned", None)
                     t.pop("checked", None)
+                    t.pop("check_first", None)
                     st["done_weight"] += t.get("weight", 1)
                     costs["approved"] += t.get("weight", 1)
                     if level:
@@ -2594,7 +2651,10 @@ class Office:
                         t["checked"] = out["checked"]
                     if result == "DONE":
                         t["audit"] = True
-                    record(p, "qa", t["id"] + " · Pruebas superadas. Pendiente de revisión.")
+                    record(p, "qa", t["id"] + (
+                        f" · Entrega guardada. La comprobación completa, de unos {out['deferred'] // 60000} min, "
+                        "se ejecutará tras la revisión." if out.get("deferred")
+                        else " · Pruebas superadas. Pendiente de revisión."))
             elif result == "REFOCUS":
                 t.update(session=None, resume=False, reason="")
             elif result == "QA_LIMIT":
