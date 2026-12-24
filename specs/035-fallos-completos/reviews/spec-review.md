@@ -229,3 +229,60 @@ R4-01 impide la aprobación. Corregirlo cambia un requisito y un criterio, así 
 - El efecto de los textos nuevos sobre el modelo no se puede comprobar en esta revisión.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 5 · 2026-12-24
+
+- Especificación: SPEC-035
+- Alcance: los cambios de `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `quickstart.md` desde el commit de la ronda 4 (cbf348909d58), y su coherencia con el resto de la especificación
+- Fecha: 2026-12-24
+- Revisor: subagente de Claude Code con contexto nuevo, el mismo de la ronda 4
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los del alcance, `checklists/requirements.md`, `reviews/T003-review.md`, `specs/index.md`, `specs/roadmap.md` y la Definition of Ready. Como contraste, `core/office.py`, `core/stream.py` y `core/sandbox.py`
+- Commit revisado: 0e29f5dbe097
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | Commit esperado y árbol limpio. La suite y los prototipos se ejecutaron en un worktree temporal del commit, ya retirado |
+| Suite completa, repartida por módulos en seis procesos | 811 pruebas, 0 fallos, 2 omitidas |
+| Diff desde la ronda 4 | Solo cambian artefactos de la especificación. Cada corrección de `analysis.md` está en el documento que cita, salvo la propuesta del roadmap (R5-03) |
+| Prototipo literal del punto 16, con todas las combinaciones de fase, modo, auditoría, comando y duración, y notas sin enumeración, completas e incompletas | 3240 textos. Cada frase aparece solo donde pide AC-006, sin campos nuevos. Con un comando largo, las frases sobre buscar las demás pruebas y sobre no ejecutarlo entero no se contradicen |
+| Detección de una enumeración incompleta a partir de la nota, con 3000 listas de pruebas de esta suite | 2137 incompletas y ninguna mal clasificada. Quedan los casos de R5-02 |
+| Guion de `quickstart.md` con el agente simulado y las comprobaciones reales en Bubblewrap, en los dos modos | Cuenta 1 con una entrega correcta y 0 con una que deja los fallos, y en ese caso conserva el registro. La nota enumera las 8 pruebas |
+| Las 8 pruebas enumeradas, antes y después de corregirlas | 80 s cada vez. Las dos ejecuciones ocupan 160 de los 300 segundos. La suite completa necesita 640 |
+| Causa del código 143, con un proceso en Bubblewrap que lleva el texto en sus argumentos y lanza `pkill -f` | Termina con 143. Sin el texto en los argumentos, con 0. `sandbox.invoke` pasa el encargo como argumento de OpenCode |
+| Cálculo de AC-007 con sesiones independientes | Con un 90 % de aciertos, 10 sesiones por caso cumplen el mínimo el 86 % de las veces |
+| Trazabilidad y Definition of Ready | 15 requisitos, 11 criterios y 4 tareas enlazados, sin ciclos. Se cumplen los criterios 1 a 11 y 13 |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 4:
+
+| Id | Estado |
+| --- | --- |
+| R4-01 | Corregido. FR-008, AC-006 y el punto 16 distinguen la enumeración completa de la incompleta |
+| R4-02 | Corregido. La frase se limita a reproducir el fallo, nombra la línea y remite la verificación al resto del texto |
+| R4-03 | Corregido. AC-007 suma todas las series del texto definitivo y dice cuáles no cuentan. Queda la precisión de R5-01 |
+| R4-04 | Corregido. Las dos ejecuciones caben y la suite completa, no |
+| R4-05 | Corregido |
+| R4-06 | Corregido. Quedan las precisiones de R5-03 |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R5-01 | LOW | `specs/035-fallos-completos/spec.md:125` | SPEC-035-AC-007 | «10 sesiones o más por caso» no fija cuándo se deja de sumar. Quien no alcance el 80 % puede añadir series hasta lograrlo. Con un 80 % de aciertos por sesión, 10 fijas cumplen el mínimo el 46 % de las veces, y ampliar de 5 en 5 hasta 40 lo eleva al 68 % | Decidir el número de sesiones antes de empezar y registrarlo. Las de las revisiones se suman aparte de esa decisión |
+| R5-02 | LOW | `specs/035-fallos-completos/plan.md:83` | SPEC-035-FR-008 | Buscar «y N más» en la línea falla en dos casos raros. Un título como «suma 2 y 3 más» parece un recuento si no se exige que esté al final de su entrada. Con más de 1000 fallos en pocas líneas de Playwright, la enumeración cabe entera y parece completa, aunque el resumen dice «al menos 1000» y hay pruebas sin leer | Al implementar T003, reconocer el recuento solo al final de una entrada o de la línea, y tratar como incompleta la enumeración cuando el registro tenía más pruebas de las leídas |
+| R5-03 | LOW | `specs/035-fallos-completos/spec.md:145` | — | La aclaración da por cierta la causa del código 143. El mecanismo es real, pero la revisión de T003 no conservó el registro de esa sesión, así que solo es la causa probable. También dice que la corrección «queda en el roadmap», donde aún no figura. T003 incluye el archivo, pero su campo Implementación no menciona la propuesta | Presentarla como causa probable y añadir la propuesta al roadmap en T003 |
+| R5-04 | LOW | `specs/035-fallos-completos/quickstart.md:124` | SPEC-035-AC-007 | El corte de 300 segundos se aplica también al desarrollo, que antes tenía 400 y cuyas pruebas no han cambiado. El análisis solo justifica el cambio para la corrección. Una sesión de desarrollo válida pero lenta contaría ahora como fallo | Conservar 400 segundos en desarrollo, o comprobar en la serie de control que 300 bastan |
+
+Ninguno impide la aprobación. Los cuatro pueden resolverse en T003 sin cambiar requisitos ni criterios. R5-04 debe decidirse antes de ejecutar las series que cuentan, porque cambiar el guion después obliga a repetirlas.
+
+### Limitaciones
+
+- No se ejecutó el ensayo con el modelo real, que corresponde a T003. No se comprobó si los textos nuevos cambian su comportamiento ni cuánto dura una sesión real de cada caso.
+- El ensayo solo cubre la enumeración completa. La indicación para la incompleta se comprueba en el texto, no con un modelo.
+- Los cálculos de AC-007 suponen sesiones independientes con la misma probabilidad de acierto.
+
+- Veredicto: APPROVED

@@ -68,8 +68,10 @@ Cambio durante la implementación, tras la ronda 1 de la revisión de T003 y la 
 | R4-01 | FR-008, AC-006 y el punto 16 distinguen la enumeración completa de la incompleta |
 | R4-02 | La frase se limita a reproducir el fallo, nombra la línea y remite la verificación al resto del texto |
 | R4-03 | AC-007 se decide con la suma de las series del texto definitivo |
-| R4-04 | Las esperas del ensayo bajan de 20 a 10 segundos y el corte, de 400 a 300. Los archivos suben de 40 a 64. Reproducir y verificar ocupa 160 segundos, y la suite completa, 640. Se repite la serie de control |
+| R4-04 | Las esperas del ensayo bajan de 20 a 10 segundos y el corte, de 400 a 300. Los archivos suben de 40 a 64. Reproducir y verificar ocupa 160 segundos, y la suite completa, 640. El corte de 300 segundos vale también para el desarrollo, cuyas sesiones tardan menos de un minuto con el modelo del ensayo. Se repite la serie de control |
 | R4-05 | Riesgo, estrategia de pruebas y FR-008 completados |
 | R4-06 | Aclaraciones, archivos de T003 y registros de las sesiones incorrectas en el ensayo |
+
+Ronda 5, aprobada. Los apuntes R5-01, R5-03 y R5-04 se corrigen al pasar a `READY`: número de series fijado de antemano, causa probable del código 143 y corte del desarrollo. R5-02 precisa el punto 16 del plan. No cambian requisitos ni criterios.
 
 T001, T002 y T004 no cambian: el texto solo lo compone `check_order`, que es de T003. La cobertura y las dependencias tampoco. La indicación sobre la prueba rota no contradice la de que el criterio prevalece: dice cómo cumplirla.

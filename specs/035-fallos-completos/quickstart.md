@@ -8,7 +8,7 @@ Pausa los proyectos y deja el motor libre, como indica [Pruebas con inferencia r
 
 ## Pasos
 
-Guarda este guion fuera del repositorio y ejecútalo desde la raíz con `PYTHONPATH=. python3 ensayo.py correccion 5` y con `PYTHONPATH=. python3 ensayo.py desarrollo 5`. Son 10 sesiones. Cada una se corta a los 300 segundos. Repite las órdenes hasta reunir las sesiones que pide AC-007.
+Guarda este guion fuera del repositorio y ejecútalo desde la raíz con `PYTHONPATH=. python3 ensayo.py correccion 5` y con `PYTHONPATH=. python3 ensayo.py desarrollo 5`. Son 10 sesiones. Cada una se corta a los 300 segundos. El número de series se fija antes de empezar, sin añadir otras según el resultado: dos de cada caso en la implementación y una de cada caso en cada revisión de T003.
 
 Como serie de control, ejecuta las dos órdenes con el código anterior a T001 y el mismo guion. Hazlo antes de implementar o, después, en un worktree temporal de ese commit con `CUSTODIA_DATA` apuntando a los datos de esta instalación, para que las dos series usen la misma configuración del motor.
 

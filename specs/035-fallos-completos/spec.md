@@ -1,7 +1,7 @@
 # SPEC-035 · Fallos completos y límites de las comprobaciones
 
 - Identificador: SPEC-035
-- Estado: IN_SPEC_REVIEW
+- Estado: READY
 - Tipo: Corrección
 - Creada: 2026-12-24
 - Dependencias: SPEC-032, SPEC-034
@@ -142,7 +142,7 @@ Los campos `growth_total` y `events` ya existen. Una versión anterior que lea u
 - 2026-12-24. La revisión de T003 repitió el ensayo y obtuvo 3 de 5 en cada caso. El encargo pedía ejecutar las pruebas ajenas al comando que el cambio puede romper, pero no decía qué hacer si fallaban, y nada indicaba que la enumeración basta para reproducir el fallo. FR-008 y AC-006 añaden las dos indicaciones. AC-007 exige registrar todas las series.
 - 2026-12-24. La indicación sobre la enumeración distingue si está completa. Con pruebas sin citar, decir que basta ocultaría parte del fallo.
 - 2026-12-24. AC-007 se decide con la suma de las series del texto definitivo, porque una serie de 5 depende del azar: con un 90 % de aciertos por sesión, dos series seguidas cumplen un mínimo de 4 de 5 en los dos casos el 71 % de las veces. El mínimo sigue siendo el 80 %.
-- 2026-12-24. Dos sesiones del ensayo de T003 fallaron por causas ajenas a los encargos y siguen contando como fallos. Una añadió etiquetas tras el recibo, que Custodia resuelve en uso real con una continuación. La otra terminó con el código 143: el encargo viaja en los argumentos de OpenCode, y un `pkill -f` del agente con el texto de un comando que figure en él termina su propia sesión. Se reprodujo en el aislamiento, sin modelo. Custodia lo reintenta como fallo técnico. Su corrección cambia cómo se lanza OpenCode y queda en el [roadmap](../roadmap.md).
+- 2026-12-24. Dos sesiones del ensayo de T003 fallaron por causas ajenas a los encargos y siguen contando como fallos. Una añadió etiquetas tras el recibo, que Custodia resuelve en uso real con una continuación. La otra terminó con el código 143. Su registro no se conservó, así que solo se conoce la causa probable: el encargo viaja en los argumentos de OpenCode, y un `pkill -f` del agente con el texto de un comando que figure en él termina su propia sesión. El mecanismo se reprodujo en el aislamiento, sin modelo. Custodia lo reintenta como fallo técnico. Su corrección cambia cómo se lanza OpenCode y queda en el [roadmap](../roadmap.md).
 
 ## Suposiciones
 

@@ -80,11 +80,11 @@ Un lector del registro que reconoce todas las pruebas fallidas, una nota que las
 
     > Para reproducir el fallo bastan las pruebas de la línea «Corrige todas las que fallaron»: no necesitas el comando completo. Después verifica la corrección como se indica a continuación.
 
-    Si `stream.missing_tests` reconoce en ella `y N más` o `y N archivos más`, empieza por:
+    Si `stream.missing_tests` reconoce en ella `y N más` o `y N archivos más`, o el recuento del resumen es «al menos N», empieza por:
 
     > La línea «Corrige todas las que fallaron» no cita todas las pruebas que fallaron: empieza por las que cita y busca las demás. Ejecuta el comando completo si dura menos de 10 minutos. Si dura más, ejecuta por partes los archivos de prueba que pueda afectar la misma causa.
 
-    Un resumen de proyectos no cuenta como incompleto, porque la línea y el archivo bastan para repetir la prueba.
+    Un resumen de proyectos no cuenta como incompleto, porque la línea y el archivo bastan para repetir la prueba. Un título que contenga `y N más` se toma por una enumeración incompleta: el agente solo recibe el consejo más prudente.
 17. `check_order`, en QA con la ejecución pendiente, dice que esa ejecución cubre las partes del criterio que piden pruebas incluidas en el comando.
 18. `scope_order(p, t)`, en una revisión ordinaria con comando: «La comprobación de Custodia solo cubre lo que incluye su comando. Obtén tú la evidencia de lo demás que pida el criterio. Una ejecución acortada no demuestra una duración exigida, salvo que ese comando incluya la completa.». `brief` y `nudge` lo colocan tras el aviso de `check_order` o `reuse_order`. No cambia el recibo.
 
