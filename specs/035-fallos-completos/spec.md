@@ -1,7 +1,7 @@
 # SPEC-035 · Fallos completos y límites de las comprobaciones
 
 - Identificador: SPEC-035
-- Estado: IN_PROGRESS
+- Estado: IN_SPEC_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-24
 - Dependencias: SPEC-032, SPEC-034
@@ -71,7 +71,7 @@ Hay dos defectos menores:
 - **SPEC-035-FR-005** (MUST) En cualquier fase y modo, una comprobación que se corta por 60 minutos sin salida o por el límite total se trata como una comprobación fallida que hay que corregir, no como un fallo técnico.
 - **SPEC-035-FR-006** (MUST) El motivo de esos dos cortes incluye la última línea que escribió el comando, si la hay.
 - **SPEC-035-FR-007** (MUST) El límite total de una comprobación es de 8 horas, también en el texto que recibe el agente que documenta.
-- **SPEC-035-FR-008** (MUST) El encargo y las continuaciones de desarrollo y corrección con comando dicen que Custodia solo ejecuta ese comando, que solo pueden quedar pendientes para Custodia las pruebas que incluye y que el agente debe ejecutar las demás si las pide el criterio o puede romperlas su cambio. También citan los límites de 15 minutos sin salida ni CPU, 60 minutos sin salida y 8 horas, y piden que una prueba larga escriba su avance al menos cada 5 minutos.
+- **SPEC-035-FR-008** (MUST) El encargo y las continuaciones de desarrollo y corrección con comando dicen que Custodia solo ejecuta ese comando, que solo pueden quedar pendientes para Custodia las pruebas que incluye y que el agente debe ejecutar las demás si las pide el criterio o puede romperlas su cambio. Le piden que no entregue con una prueba rota por su cambio. Si la nota enumera pruebas fallidas, dicen que bastan para reproducir el fallo, sin el comando completo. También citan los límites de 15 minutos sin salida ni CPU, 60 minutos sin salida y 8 horas, y piden que una prueba larga escriba su avance al menos cada 5 minutos.
 - **SPEC-035-FR-009** (MUST) El encargo y las continuaciones de una revisión ordinaria con comando dicen que la comprobación solo cubre lo que incluye ese comando, que el revisor obtiene la evidencia de lo demás y que una ejecución acortada no demuestra una duración exigida, salvo que el comando incluya la completa.
 - **SPEC-035-FR-010** (MUST) Si el almacén de Git mide menos que la referencia del último aviso de tamaño total, la referencia baja a ese tamaño.
 - **SPEC-035-FR-011** (MUST) El historial de un proyecto conserva los últimos 1000 eventos. Actividad muestra los 200 más recientes y permite ampliar la lista de 200 en 200 hasta el último conservado.
@@ -121,8 +121,8 @@ Hay dos defectos menores:
 - **SPEC-035-AC-003** (SPEC-035-FR-004, SPEC-035-FR-005) Given un dictamen favorable, When la comprobación dura 10 minutos o más y falla en 5 pruebas, o se corta por uno de los dos límites, también en la auditoría final y en el modo vigilancia, Then se ejecuta una vez, la tarea pasa a `FIX` y el historial indica el motivo. When falla en 4 pruebas, dura menos, termina con código 127 o se corta por 15 minutos sin salida ni CPU, Then se trata como hasta ahora.
 - **SPEC-035-AC-004** (SPEC-035-FR-005, SPEC-035-FR-006) Given una sesión de desarrollo o de corrección que entrega, When su comprobación se corta por uno de los dos límites, Then la continuación dice que la comprobación falló y cita el límite y la última línea. When termina con código 127, Then sigue siendo un fallo técnico.
 - **SPEC-035-AC-005** (SPEC-035-FR-007) Given el código, When se examina el límite total, Then es de 8 horas y lo citan el motivo del corte y el encargo del agente que documenta.
-- **SPEC-035-AC-006** (SPEC-035-FR-008, SPEC-035-FR-009) Given encargos y continuaciones de todas las fases y modos, con comando y sin él, When se componen, Then los de desarrollo y corrección con comando incluyen el alcance del comando y los tres límites, los de revisión ordinaria con comando incluyen el alcance de la comprobación, y los demás no incluyen ninguno.
-- **SPEC-035-AC-007** (SPEC-035-FR-001, SPEC-035-FR-003, SPEC-035-FR-008) Given el [ensayo sintético](quickstart.md) y un modelo real, When se ejecutan sus 10 sesiones, Then al menos 4 de las 5 de corrección arreglan todas las pruebas de la enumeración y al menos 4 de las 5 de desarrollo entregan sin romper la suite que el comando no incluye. El registro de validación incluye el resultado de las mismas 10 sesiones con el código anterior.
+- **SPEC-035-AC-006** (SPEC-035-FR-008, SPEC-035-FR-009) Given encargos y continuaciones de todas las fases y modos, con comando y sin él, When se componen, Then los de desarrollo y corrección con comando incluyen el alcance del comando, qué hacer con una prueba rota y los tres límites, los que además llevan una enumeración dicen que basta para reproducir el fallo, los de revisión ordinaria con comando incluyen el alcance de la comprobación, y los demás no incluyen ninguno.
+- **SPEC-035-AC-007** (SPEC-035-FR-001, SPEC-035-FR-003, SPEC-035-FR-008) Given el [ensayo sintético](quickstart.md) y un modelo real, When se ejecutan sus 10 sesiones, Then al menos 4 de las 5 de corrección arreglan todas las pruebas de la enumeración y al menos 4 de las 5 de desarrollo entregan sin romper la suite que el comando no incluye. El registro de validación incluye todas las series ejecutadas y el resultado de las mismas 10 sesiones con el código anterior.
 - **SPEC-035-AC-008** (SPEC-035-FR-010) Given una referencia de 12 GiB y un almacén que baja a 1 GiB, When vuelve a superar 2 GiB, Then se emite el aviso. When baja menos de 1 GiB y vuelve al tamaño anterior, Then no se repite.
 - **SPEC-035-AC-009** (SPEC-035-FR-011) Given un proyecto con 1000 eventos, When se registra otro, Then conserva los 1000 más recientes. When se abre Actividad en un navegador de escritorio y en uno de 390 px, Then muestra 200, cada pulsación de «Mostrar más» añade 200 y el botón desaparece al llegar al último.
 - **SPEC-035-AC-010** (SPEC-035-FR-012, SPEC-035-NFR-001) Given el cambio completo, When se examinan su diff y la documentación, Then no hay campos nuevos en el estado ni cambios en la CLI, la API o la configuración, y la documentación describe los comportamientos nuevos.
@@ -139,6 +139,7 @@ Los campos `growth_total` y `events` ya existen. Una versión anterior que lea u
 - 2026-12-24. Un corte por tiempo pasa a corrección en todas las fases y modos. Con un límite de 8 horas, reintentar la revisión repetiría además la comprobación entera.
 - 2026-12-24. La enumeración viaja en la nota de la tarea, que ya existe, para no añadir campos al estado.
 - 2026-12-24. El umbral de 5 pruebas separa un fallo claro de una prueba inestable. En las comprobaciones observadas, las pruebas inestables fallaron de una en una.
+- 2026-12-24. La revisión de T003 repitió el ensayo y obtuvo 3 de 5 en cada caso. El encargo pedía ejecutar las pruebas ajenas al comando que el cambio puede romper, pero no decía qué hacer si fallaban, y nada indicaba que la enumeración basta para reproducir el fallo. FR-008 y AC-006 añaden las dos indicaciones. AC-007 conserva su mínimo y exige registrar todas las series.
 
 ## Suposiciones
 

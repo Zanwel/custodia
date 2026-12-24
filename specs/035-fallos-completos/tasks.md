@@ -41,7 +41,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 - Criterios asociados: SPEC-035-AC-006, SPEC-035-AC-007, SPEC-035-AC-010
 - Dependencias: T002
 - Archivos: `core/office.py`, `core/sandbox.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/development/validation.md`
-- Implementación: puntos 16 a 18 del diseño de `plan.md` y apuntes R1-01 a R1-05 de la revisión de T002.
+- Implementación: puntos 16 a 18 del diseño de `plan.md`, apuntes R1-01 a R1-05 de la revisión de T002 y hallazgos de la revisión de T003.
 - Aceptación: los textos aparecen solo donde corresponde y el ensayo cumple AC-007.
 - Validación: `./custodia test` y el [ensayo sintético](quickstart.md)
 - Evidencias: resultados en el mensaje del commit y en el registro de validación.

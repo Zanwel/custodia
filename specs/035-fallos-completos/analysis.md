@@ -58,3 +58,11 @@ Ronda 2, con cambios solicitados:
 | R2-07 | El espacio se reparte entre los archivos presentes. Punto 6 del plan |
 
 Ronda 3, aprobada. R3-01 se corrige al pasar a `READY`: el punto 6 del plan precisa el reparto. No cambia requisitos ni criterios.
+
+Cambio durante la implementación, tras la ronda 1 de la revisión de T003:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| R1-01 | FR-008, AC-006 y el punto 16 del plan añaden qué hacer con una prueba rota por el cambio y que la enumeración basta para reproducir el fallo. AC-007 exige registrar todas las series |
+
+T001, T002 y T004 no cambian: el texto solo lo compone `check_order`, que es de T003. La cobertura y las dependencias tampoco. La indicación sobre la prueba rota no contradice la de que el criterio prevalece: dice cómo cumplirla.
