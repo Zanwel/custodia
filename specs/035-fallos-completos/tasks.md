@@ -36,7 +36,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 
 ### [ ] T003 — Aclarar qué cubre el comando de comprobación
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-035-FR-001, SPEC-035-FR-003, SPEC-035-FR-008, SPEC-035-FR-009, SPEC-035-FR-012, SPEC-035-NFR-001
 - Criterios asociados: SPEC-035-AC-006, SPEC-035-AC-007, SPEC-035-AC-010
 - Dependencias: T002
@@ -45,7 +45,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 - Aceptación: los textos aparecen solo donde corresponde y el ensayo cumple AC-007.
 - Validación: `./custodia test` y el [ensayo sintético](quickstart.md)
 - Evidencias: resultados en el mensaje del commit y en el registro de validación.
-- Commit: 830edfa, df0bd79
+- Commit: 830edfa, df0bd79, 838fa6b
 - QA: [revisión](reviews/T003-review.md)
 
 ### [ ] T004 — Ajustar el aviso de tamaño y ampliar el historial
