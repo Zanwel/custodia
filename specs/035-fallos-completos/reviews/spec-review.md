@@ -1,0 +1,57 @@
+# Revisión · SPEC-035
+
+## Ronda 1 · 2026-12-24
+
+- Especificación: SPEC-035
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `quickstart.md` y `checklists/requirements.md`
+- Fecha: 2026-12-24
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los del alcance, `AGENTS.md`, `specs/index.md`, la constitución, el flujo de trabajo, la política de QA y la Definition of Ready. Como contraste, los requisitos de SPEC-025, SPEC-032 y SPEC-034, `core/stream.py`, `core/sandbox.py`, `core/office.py`, `core/authoring.py`, `web/app.js`, las pruebas afectadas y `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/architecture/state-and-persistence.md`, `docs/reference/configuration.md`, `docs/guides/troubleshooting.md` y `docs/development/testing.md`
+- Commit revisado: e692f0a54c8f
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | Commit esperado y árbol limpio |
+| `./custodia test` | 781 pruebas, 0 fallos |
+| Lectura de `check_diagnostic`, `run`, `check`, `Watchdog`, `check_delivery`, `finish`, `escalate`, `check_order`, `reuse_order`, `brief`, `nudge`, `memory` y `record` | El comportamiento existente está bien descrito. Los puntos 7 a 12, 15 y 16 del plan encajan en el código sin campos nuevos |
+| Playwright 1.66.1 real con `retries: 1` y dos proyectos, dentro de `sandbox.check` | 2 pruebas fallidas y 8 inestables que pasaron al reintentar. El registro tiene 10 encabezados `N) [proyecto] › …` con el mismo formato. Solo el resumen final separa `2 failed` de `8 flaky` (R1-01) |
+| Plantilla de configuración de `create-playwright` 1.17.139 | Trae `retries: process.env.CI ? 2 : 0`, y `sandbox.isolated` define `CI=1` (R1-01) |
+| Vitest 4.1.12 real con proyectos con nombre, dentro de `sandbox.check` | Tras quitar los colores, el encabezado es `FAIL   unidad  vt/a.test.js > grupo > uno`, sin barras (R1-02) |
+| El mismo Vitest fuera del aislamiento, con el entorno limpio | Con `CI=1` no hay barras. Sin `CI`, o con `CI=1` y la variable de una sesión de agente, aparece `\|unidad\|` (R1-02) |
+| `unittest` real con subpruebas, un módulo que no se importa y un fallo en `setUpClass` | Coincide con la tabla del plan, salvo `ERROR: setUpClass (test_u.B)` (R1-10) |
+| Prototipo literal de las tres expresiones del plan sobre esos registros | Playwright: 10 pruebas en lugar de 2. Vitest con proyectos: ninguna. `unittest`: correcto |
+| Turnos simulados: `QA_GATE` con enumeración y después `ROTATE` y `YIELD` en corrección | El primer encargo de corrección contiene la enumeración. Los siguientes, no (R1-03) |
+| Copia temporal con el límite de 8 horas y 1000 eventos, y los módulos `test_core`, `test_productivity`, `test_authoring` y `test_audit` | Fallan una prueba de `test_core.py` y otra de `test_productivity.py`. `test_authoring.py` pasa aunque el encargo siga citando 4 horas (R1-04, R1-08) |
+| `sandbox.run` con salida periódica y esperas sin CPU más largas que `idle` | Se corta con «Sin actividad», aunque escriba dentro del límite de salida (R1-05) |
+| Guion de `quickstart.md` en seco, con el agente simulado y las comprobaciones reales en Bubblewrap | Funciona en los dos modos. Cuenta 1 con una entrega correcta y 0 con una que deja los fallos |
+| Trazabilidad e identificadores | 14 requisitos, 10 criterios y 3 tareas enlazados, sin ciclos. Incremento `PATCH` correcto |
+| Autorizaciones | La aclaración del 2026-12-24 cubre el alcance. No hay cambios de seguridad, permisos ni red |
+
+### Hallazgos
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R1-01 | HIGH | `specs/035-fallos-completos/plan.md:45` | SPEC-035-FR-001, SPEC-035-FR-004 | Playwright imprime las pruebas inestables, que fallaron y pasaron al reintentar, con el mismo encabezado que las fallidas. El diseño las cuenta y las enumera como fallidas: en el ensayo daría 10 en lugar de 2. El recuento de FR-001 sería falso, la corrección recibiría «Corrige todas» sobre pruebas que pasaron y el umbral de FR-004 se alcanzaría con un fallo y cuatro inestables, justo lo que la aclaración sobre el umbral quiere separar. Es un caso habitual: la plantilla oficial activa dos reintentos con `CI`, y Custodia define `CI=1` | Definir en `spec.md` que una prueba que pasó al reintentar no cuenta ni se enumera, y en el plan cómo se distingue, por ejemplo con las listas `failed` y `flaky` del resumen final y qué se hace si el registro se corta antes. Decidir también el caso de las interrumpidas. Añadirlo a los casos límite, a AC-001 y a AC-003 |
+| R1-02 | HIGH | `specs/035-fallos-completos/plan.md:46` | SPEC-035-FR-001, SPEC-035-AC-001 | El formato de Vitest con proyecto no es el que se obtiene donde Custodia ejecuta las comprobaciones. Con `CI=1`, Vitest escribe en color y pone el nombre del proyecto sin barras. Con la expresión del plan no se reconoce ninguna prueba y el resumen vuelve a ser el de los recuentos, que es el defecto que se quiere corregir. Las barras solo aparecen sin color, por ejemplo al ejecutarlo desde una sesión de agente. CHK-007 da el formato por comprobado | Tomar los registros de referencia de una ejecución con `sandbox.check` y admitir las dos formas. Incluir en AC-001 un registro con las secuencias de color originales y proyectos con nombre, y corregir CHK-007 |
+| R1-03 | MEDIUM | `specs/035-fallos-completos/spec.md:68` | SPEC-035-FR-003, SPEC-035-AC-002 | FR-003 promete la enumeración a la sesión que corrige, «tanto si es nueva como si continúa otra». `finish` sustituye la nota en cada turno, así que solo la recibe la primera. Tras un relevo por contexto, por dos horas o por `YIELD`, probable con 35 pruebas rotas, la sesión siguiente recibe el motivo del relevo y ninguna prueba. El plan no lo trata | Decidir si la enumeración debe sobrevivir a los relevos hasta la siguiente comprobación y diseñarlo sin campos nuevos, o acotar FR-003 y AC-002 a la primera sesión y declararlo como límite |
+| R1-04 | MEDIUM | `specs/035-fallos-completos/plan.md:33` | SPEC-035-FR-007, SPEC-035-AC-005 | `core/authoring.py:426` dice al agente que documenta el proyecto, y que elige el comando de cada tarea, que la comprobación dura «un máximo de 4 horas». Ni el plan ni las tareas incluyen ese archivo, y `tests/test_authoring.py:135` fija el texto antiguo, así que la suite no avisaría | Añadir `core/authoring.py` y `tests/test_authoring.py` al plan y a T002, y obtener la cifra de `CHECK_CAP` |
+| R1-05 | MEDIUM | `specs/035-fallos-completos/spec.md:73` | SPEC-035-FR-008 | El texto cita 60 minutos sin salida y 8 horas, pero omite el corte a los 15 minutos sin salida ni CPU. Una prueba de resistencia que espera y escribe su avance cada 20 o 30 minutos cumple lo que pide el encargo y se corta. Además, ese corte sigue siendo un fallo técnico con el motivo «ni el modelo ni las herramientas avanzan». No se alcanza O4: el agente no sabe qué debe cumplir | Citar también ese límite en FR-008, AC-006 y el texto del plan, o pedir que la prueba escriba su avance cada pocos minutos, con un valor inferior a 15 |
+| R1-06 | MEDIUM | `specs/035-fallos-completos/spec.md:76` | SPEC-035-FR-011 | Conservar 1000 eventos no basta para HU3. La vista Actividad muestra como máximo 200, sumando todos los proyectos (`web/app.js:1397`), y la ficha, 12. Sin filtro, el responsable seguiría viendo las mismas 9 horas. No hay otra forma de consultarlos en el panel ni en la CLI | Ampliar el alcance a la vista, con la comprobación en navegador de VIII.3, o acotar HU3 y el problema a lo que se consigue: filtros con más historia y datos en el estado. Si se amplía, valorar el tamaño de `/api/state`, que el panel pide cada 3,5 segundos |
+| R1-07 | MEDIUM | `specs/035-fallos-completos/plan.md:52` | SPEC-035-FR-001 | FR-001 solo permite omitir pruebas al llegar a 1200 caracteres y pide indicar los archivos que faltan. El plan añade un tope de 300 por archivo. Con cinco pruebas de Vitest de 80 caracteres en un único archivo solo se enumeran tres, con 900 caracteres libres. El corte del nombre a 80 caracteres por la derecha elimina el título, que es lo que identifica la prueba dentro de su grupo | Aplicar el tope por archivo solo si la enumeración completa no cabe en 1200, conservar el final del nombre y recoger en FR-001 las pruebas omitidas de un archivo |
+| R1-08 | LOW | `specs/035-fallos-completos/tasks.md:29` | SPEC-035-FR-007, SPEC-035-FR-011 | `tests/test_core.py` comprueba el límite de 4 horas y `tests/test_productivity.py`, los 200 eventos. Las dos pruebas fallarán con el cambio y no figuran en Archivos de T002 ni de T003, campo que usa la comprobación de vigencia | Añadirlas a las tareas y a los componentes del plan |
+| R1-09 | LOW | `specs/035-fallos-completos/plan.md:154` | SPEC-035-FR-007 | La mitigación «pasa a corrección y no se repite» no vale para la auditoría final ni para QA en vigilancia, que conservan el reintento técnico. Allí un comando sin fin repetiría la revisión y 8 horas de comprobación hasta cuatro veces por ronda, el doble de tiempo que hoy | Reflejarlo en el riesgo, con su aceptación o su mitigación |
+| R1-10 | LOW | `specs/035-fallos-completos/plan.md:47` | SPEC-035-FR-001 | Un fallo en `setUpClass` se escribe `ERROR: setUpClass (módulo.Clase)`, sin el nombre de la prueba. Separar por el último punto daría `módulo` como archivo y `Clase` como prueba | Definir ese caso en la tabla y añadirlo a las pruebas |
+| R1-11 | LOW | `specs/035-fallos-completos/plan.md:66` | SPEC-035-FR-008, SPEC-035-FR-009 | Los textos conservan que la ejecución de Custodia «cubre las partes del criterio que piden la suite completa: decláralas pendientes», que es la frase que originó el problema, y la matizan después. En desarrollo se añade que lo demás «no lo ejecutará nadie después», pero FR-009 pide al revisor que obtenga esa evidencia | Condicionar la frase original a las pruebas que incluye el comando y ajustar la segunda |
+| R1-12 | LOW | `specs/035-fallos-completos/quickstart.md:164` | SPEC-035-AC-007 | El ensayo no distingue el efecto del cambio. Los ocho defectos de la corrección se ven con una sola búsqueda en `reglas/`, sin usar la enumeración, y no hay una serie de control con el código anterior | Ejecutar también el guion con el código anterior y registrar los dos resultados, o declararlo en los límites del ensayo |
+
+### Limitaciones
+
+- No se ejecutó el ensayo con el modelo real, que corresponde a T003. No bloquea esta revisión.
+- Los datos del análisis de 19 horas (35, 32, 15 y 5 pruebas, duraciones y tareas aprobadas) proceden de registros privados y no se comprobaron.
+- El caso de R1-09 se dedujo de la lectura de `Office.finish` y `LIMITS`.
+- Los registros de Playwright se obtuvieron con pruebas sin navegador. El formato de los encabezados no depende de él.
+
+- Veredicto: CHANGES_REQUESTED
