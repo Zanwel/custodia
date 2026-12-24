@@ -56,3 +56,5 @@ Ronda 2, con cambios solicitados:
 | R2-05 | Las dos series usan la misma configuración. `quickstart.md` |
 | R2-06 | `recover` conserva la enumeración. FR-003 y punto 8 del plan |
 | R2-07 | El espacio se reparte entre los archivos presentes. Punto 6 del plan |
+
+Ronda 3, aprobada. R3-01 se corrige al pasar a `READY`: el punto 6 del plan precisa el reparto. No cambia requisitos ni criterios.

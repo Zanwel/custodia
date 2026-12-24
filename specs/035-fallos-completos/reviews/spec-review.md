@@ -122,3 +122,62 @@ Hallazgos nuevos:
 - La vista de Actividad se revisó en el código. Su comprobación en navegador corresponde a T004.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-24
+
+- Especificación: SPEC-035
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `quickstart.md`, `checklists/requirements.md` y los hallazgos de la ronda 2
+- Fecha: 2026-12-24
+- Revisor: subagente de Claude Code con contexto nuevo, el mismo de las rondas 1 y 2
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los del alcance y la Definition of Ready. Como contraste, `core/stream.py`, `core/sandbox.py`, `core/office.py`, `core/authoring.py` y las pruebas afectadas
+- Commit revisado: 022fa737e598
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | Commit esperado y árbol limpio |
+| `./custodia test` | 781 pruebas, 0 fallos |
+| Diff completo desde la ronda 2 | Cada corrección de `analysis.md` está en el documento que cita |
+| Prototipo de los puntos 1 a 15, 19 y 20 del plan en una copia temporal, con la suite completa | Solo fallan `test_authoring.py`, `test_core.py` y `test_productivity.py`, que fijan los valores antiguos y figuran en T002 y T004, y una prueba que necesita el historial de Git, ausente en la copia |
+| Playwright 1.66 real en `sandbox.check` con reintentos, pasos anidados, etiquetas, un título de más de 100 columnas y otro con ` › `, con proyectos y sin ellos | Con 2 fallidas y 8 inestables cuenta y enumera 2. Sin proyectos, con 1 y 4, describe solo la fallida |
+| Playwright con `maxFailures` y una prueba interrumpida dentro de un paso | La interrumpida no cuenta |
+| Playwright con todas las pruebas inestables y `--fail-on-flaky-tests` | El resumen es el de las últimas líneas |
+| Vitest 4.1 real en `sandbox.check`, con grupos con nombre de archivo, un archivo que no carga, y con proyectos y sin ellos | Archivos, nombres, proyectos y recuentos correctos |
+| `unittest` real con subpruebas y `setUpClass` | Correcto |
+| Turnos simulados con 35 fallos en 8 archivos | La enumeración llega completa tras `ROTATE`, `YIELD`, `STOP`, `SILENT`, `FAIL`, `RETRY` y `NOCHANGE`, con una nota de 2048 caracteres y tras `recover`. Desaparece con la entrega y con otro fallo |
+| Turnos simulados de QA con dictamen favorable | 35 fallos en 46 minutos: una ejecución y `FIX`. 4 fallos, 5 minutos o código 127: dos. Corte por tiempo: una y `FIX`, también en la auditoría final. Código 127 en la auditoría: reintento técnico. El historial dice el motivo |
+| Longitud de la enumeración con 1, 2, 3, 8 y 200 archivos | Entre 536 y 1190 caracteres sin la frase inicial. El reparto aprovecha el espacio (R3-01) |
+| Guion de `quickstart.md` en seco, en el modo de corrección, con el código actual y con el prototipo | Funciona en los dos. El encargo solo lleva la enumeración con el prototipo, así que la serie de control distingue los dos casos |
+| Trazabilidad y Definition of Ready | 15 requisitos, 11 criterios y 4 tareas enlazados, sin ciclos. Se cumplen los criterios 1 a 11 y 13 |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 2:
+
+| Id | Estado |
+| --- | --- |
+| R2-01 | Corregido. Comprobado con pasos simples, anidados e interrumpidos |
+| R2-02 | Corregido |
+| R2-03 | Corregido |
+| R2-04 | Corregido |
+| R2-05 | Corregido |
+| R2-06 | Corregido |
+| R2-07 | Corregido |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R3-01 | LOW | `specs/035-fallos-completos/plan.md:55` | SPEC-035-FR-001 | El reparto de 1200 entre el número de archivos no descuenta los separadores, ni dice si la frase inicial, de unos 60 caracteres, cuenta dentro del límite. Si dos o tres archivos llenan su parte, la suma supera 1200 y el último se omitiría entero, aunque el reparto busca lo contrario. El resultado seguiría cumpliendo FR-001, porque indica lo que falta | Al implementar T001, descontar del reparto los separadores y la frase si cuenta, y probar dos archivos con muchos nombres |
+
+R3-01 no afecta a la aceptación y puede resolverse en T001 sin cambiar la especificación.
+
+### Limitaciones
+
+- No se ejecutó el ensayo con el modelo real, que corresponde a T003, ni la vista de Actividad en navegador, que corresponde a T004. No bloquean esta revisión.
+- El prototipo no incluye los textos de los puntos 16 a 18 ni el botón del punto 21, que se revisaron por lectura. El modo vigilancia de AC-003 se comprobó en el código, no con un turno.
+- Los datos del análisis de 19 horas proceden de registros privados y no se comprobaron.
+
+- Veredicto: APPROVED
