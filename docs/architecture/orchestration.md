@@ -7,7 +7,7 @@ En un plan manual o SDD, una entrega habitual pasa por los siguientes pasos.
 3. Si hay cambios, Custodia revisa los nombres de los archivos del índice y guarda un checkpoint, por ejemplo `Custodia · T001 · DEV · OK`. La etiqueta lleva el resultado del recibo, no el de la comprobación, que figura en el historial. También puede guardar trabajo parcial tras una interrupción o un fallo. El checkpoint por sí solo no acredita la aprobación.
 4. Custodia ejecuta el comando de la tarea o, en su defecto, el del proyecto, salvo que sea largo y convenga [revisar antes](#revisión-antes-de-una-comprobación-larga). Lo hace en una copia temporal del checkpoint, sin red ni puente. La copia incluye las dependencias locales y puede incluir archivos ignorados por Git. Se excluye `.custodia`. Si la entrega de desarrollo o corrección supera el comando y nada cambió mientras tanto, la tarea conserva la evidencia en el campo opcional `checked`: commit, comando, pantalla virtual, versión, momento, duración y nombre del registro. Si alguien cambió archivos versionables durante la comprobación, Custodia los guarda en otro checkpoint y no conserva evidencia.
 5. Una sesión independiente de QA revisa la entrega en otra copia, con su propio HOME y sin las notas de desarrollo. Al cierre, Custodia compara los archivos versionados con el original. Si la copia presenta cambios de producto o pruebas, descarta el dictamen y abre otra sesión de QA. Si la entrega tiene comando de comprobación y los cambios son solo de documentos o imágenes, Custodia descarta esos cambios pero conserva el dictamen. Las [reglas completas](recovery.md#cambios-en-la-copia-de-revisión) están en la recuperación. El revisor puede usar sondas temporales. Después de un resultado favorable sobre la copia intacta, Custodia ejecuta la comprobación, salvo que pueda [reutilizar la anterior](#reutilización-de-una-comprobación-larga), y comprueba el estado de Git y el HEAD del original.
-6. Si la comprobación posterior al dictamen favorable falla o termina [sin resultado](recovery.md#comprobación-sin-resultado), Custodia la repite una vez en otra copia del original. Si pasa, aprueba la entrega y registra las dos ejecuciones. Si ambas fallan, suma un rechazo para las rondas de recuperación y envía los diagnósticos a corrección (`FIX`). Una corrección verificada vuelve a QA. La aprobación suma el peso de la tarea al progreso.
+6. Si la comprobación posterior al dictamen favorable falla o termina [sin resultado](recovery.md#comprobación-sin-resultado), Custodia la repite una vez en otra copia del original. Si pasa, aprueba la entrega y registra las dos ejecuciones. Si ambas fallan, suma un rechazo para las rondas de recuperación y envía a corrección (`FIX`) los dos [resúmenes](#resumen-de-una-comprobación-fallida) y las pruebas que fallaron en cualquiera de ellas. Una corrección verificada vuelve a QA. La aprobación suma el peso de la tarea al progreso.
 
 El encargo de una QA ordinaria exige que cada rechazo cite un incumplimiento del criterio, una regresión demostrada o un defecto de seguridad verificable, con los pasos y el resultado esperado y observado. También exige revisar todo el criterio antes de rechazar, citar todos los defectos encontrados en un recibo de hasta 1800 caracteres y comprobar con evidencia directa cada prohibición. Las preferencias y los hallazgos fuera de esos tres supuestos pueden incluirse como observaciones opcionales en la nota. La pauta se aplica al encargo inicial y a las continuaciones de QA.
 
@@ -110,6 +110,16 @@ Son indicaciones: un modelo puede ignorarlas. En ese caso se pierde tiempo, pero
 ### Coste de un fallo tardío
 
 Una comprobación que falla tras el dictamen cuesta una revisión, la repetición y una sesión nueva de corrección.
+
+## Resumen de una comprobación fallida
+
+`stream.check_report` lee el registro completo y reconoce las pruebas que fallaron en Playwright, Vitest y `unittest`. El resumen indica cuántas son y describe la primera. Si hay más de una, `stream.failure_list` añade una línea con todas, agrupadas por archivo: con la línea y el proyecto en Playwright, y con el nombre en los demás. Así, una sola corrección puede atacar todos los fallos de una suite larga.
+
+- Playwright presenta con el mismo encabezado las pruebas fallidas y las inestables, que pasaron al reintentar. Las inestables y las interrumpidas se descartan con la lista final del registro. Si el registro no llega a ella, cuentan todas.
+- La línea ocupa como máximo 1200 caracteres, sin contar su frase inicial. Si no caben todas las pruebas, indica cuántas faltan de cada archivo y cuántos archivos faltan. Se leen 1000 pruebas como máximo.
+- Con otras herramientas, el resumen son las últimas líneas del registro.
+
+La línea forma parte de la nota de la tarea. La recibe la sesión que corrige y la conservan los relevos, las interrupciones y los reinicios hasta que la tarea se entrega o falla otra comprobación. En una continuación va aparte de la nota y no se recorta.
 
 ## Reutilización de una comprobación larga
 

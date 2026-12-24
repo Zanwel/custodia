@@ -1088,8 +1088,11 @@ def nudge(p, t, kind, note, online=True, vision=False):
     network = "Tienes Internet mediante un proxy y la herramienta Context7.\n" if online else ""
     order = check_order(p, t)
     ending = receipt(t["id"], outcomes(p), ordinary_review(p, t), bool(order))
+    # La enumeración va aparte: no se recorta y llega aunque la instrucción no cite la nota.
+    note, listed = stream.split_failures(note)
+    listed = listed and "\n" + listed
     return f"""Custodia · {t["phase"]} · {t["id"]}
-{instruction.format(note=stream.clean(note, 1800))}{repeat}
+{instruction.format(note=stream.clean(note, 1800))}{repeat}{listed}
 {verdict}{network}{reuse_order(p, t)}{order}{RUN_ORDER}{screenshot_order(vision)}{ending}"""
 
 
@@ -1225,7 +1228,8 @@ class Office:
                 current, "log", "-1", "--format=%P"
             ) == p["head"]:
                 p["head"] = head
-                t.update(wip=True, note="Checkpoint recuperado. Vuelve a verificar la entrega.")
+                t.update(wip=True, note=stream.keep_failures(
+                    t.get("note"), "Checkpoint recuperado. Vuelve a verificar la entrega."))
                 record(p, "git", "Recuperado · " + head[:8])
 
     def persist(self):
@@ -2319,7 +2323,7 @@ class Office:
         qa = t["phase"] == "QA"
         stop = self.stopper(p)
         turn = self.busy[p["id"]]["activity"].turn
-        first_error = ""
+        failures = []
         for attempt in range(1, (2 if qa else 1) + 1):
             gate = Path(tmp) / f"gate-{attempt}"
             suffix = ".check.log" if attempt == 1 else ".retry.check.log"
@@ -2327,7 +2331,7 @@ class Office:
             if qa:
                 self.verify_qa_base(work, p["head"])
             result, note = "OK", "Pruebas superadas"
-            attachment = ""
+            attachment, tests = "", ()
             try:
                 if stop.is_set():
                     raise sandbox.Stop()
@@ -2342,7 +2346,7 @@ class Office:
                 result, note = "STOP", "Comprobación interrumpida"
             except sandbox.CheckFailed as e:
                 self.note_check(p, t, command, False, int((time.monotonic() - start) * 1000))
-                result, note = "GATE", str(e)
+                result, note, tests = "GATE", e.summary, e.tests
                 try:
                     attachment = artifacts.preserve(gate, check_log)
                 except OSError:
@@ -2361,6 +2365,7 @@ class Office:
             if stop.is_set():
                 result, note = "STOP", "Comprobación interrumpida"
             check = (t["id"], attempt, check_log.name if check_log.is_file() else "", result, note, attachment)
+            failures += tests
             if qa and attempt == 1 and result == "GATE":
                 with self.mu:
                     current = next(item for item in self.items if item["id"] == p["id"])
@@ -2374,7 +2379,7 @@ class Office:
                         raise Halt("La entrega cambió antes de repetir la comprobación.")
                     active["qa_gate"] = dict(identity=identity, receipt=out["result"])
                     self.persist()
-                first_error = note
+                first = note
                 continue
             out["check"] = check
             if result == "OK":
@@ -2388,8 +2393,9 @@ class Office:
                 out["session"] = None
                 if result == "GATE":
                     result = "QA_GATE"
-                    note = f"Comprobación inicial · {first_error}\nRepetición · {note}"
-            out.update(result=result, note=note)
+                    note = f"Comprobación inicial · {first}\nRepetición · {note}"
+            listed = stream.failure_list(list(dict.fromkeys(failures))) if result in ("GATE", "QA_GATE") else ""
+            out.update(result=result, note=f"{note}\n{listed}" if listed else note)
             return
 
     def memory(self, p, t, work):
@@ -2667,6 +2673,7 @@ class Office:
             elif result in ("OK", "DONE", "FAIL", "GATE", "QA_GATE"):
                 t.pop("dirty", None)
             p.update(head=head, status="queued", active=None)
+            before = t.get("note")
             t.update(status="pending", note=note, wip=changed or t.get("wip", False))
             if t["phase"] != "QA":
                 t["handoff"] = dict(log=snapshot["log"], note=stream.clean(note or result, 260),
@@ -2815,7 +2822,10 @@ class Office:
                 ).get(result, result)
                 if result == "QA_DIRTY" and out.get("qa_changes"):
                     note = dirty_event(out.get("qa_verdict"), out["qa_changes"])
-                record(p, "error", f"{t['id']} · {label} · {note}")
+                record(p, "error", f"{t['id']} · {label} · {stream.split_failures(note)[0]}")
+            if t["phase"] != "QA" and result not in ("OK", "DONE", "GATE", "QA_GATE"):
+                # Un relevo o un corte no pierde las pruebas que aún hay que corregir.
+                t["note"] = stream.keep_failures(before, t["note"])
             if busy["measurement"] is not None:
                 record_productivity(p, t, busy["phase"], qa_before, dirty and busy["phase"] == "QA",
                                     busy["measurement"])

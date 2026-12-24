@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 
 from . import net, reasoning
 from .common import BASE, Fault, context7_secret, save, tool
-from .stream import check_diagnostic, clean, command_exit, parse, review_evidence
+from .stream import check_report, clean, command_exit, failure_list, parse, review_evidence
 from .telemetry import KINDS, Speed, Stream, valid_metric
 
 COMPACTIONS = 4
@@ -667,7 +667,12 @@ class ReceiptFormat(Incomplete):
 
 
 class CheckFailed(Fault):
-    """El comando de comprobación terminó con un resultado negativo."""
+    """El comando de comprobación terminó con un resultado negativo. `tests` son las pruebas que fallaron."""
+
+    def __init__(self, summary="", tests=()):
+        listed = failure_list(tests)
+        super().__init__(f"{summary}\n{listed}" if listed else summary)
+        self.summary, self.tests = summary, tests
 
 
 class CheckUnfinished(Fault):
@@ -1051,9 +1056,9 @@ def check(work, log, command, stop, cache=None, display=False):
         mark = check_mark(status)
         if mark == f"{code}\n".encode() and 0 <= code < 124:
             if code:
-                raise CheckFailed(check_diagnostic(log, code))
+                raise CheckFailed(*check_report(log, code))
             return
-        raise (CheckUnfinished if mark else Fault)("Comprobación inconclusa · " + check_diagnostic(log, code))
+        raise (CheckUnfinished if mark else Fault)("Comprobación inconclusa · " + check_report(log, code)[0])
 
 
 def check_mark(path):

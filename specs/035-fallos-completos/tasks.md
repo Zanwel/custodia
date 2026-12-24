@@ -8,7 +8,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 
 ### [ ] T001 — Enumerar y conservar todas las pruebas fallidas
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-035-FR-001, SPEC-035-FR-002, SPEC-035-FR-003, SPEC-035-FR-012, SPEC-035-FR-013, SPEC-035-NFR-001, SPEC-035-NFR-002
 - Criterios asociados: SPEC-035-AC-001, SPEC-035-AC-002, SPEC-035-AC-010, SPEC-035-AC-011
 - Dependencias: ninguna

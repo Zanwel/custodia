@@ -1,7 +1,7 @@
 # SPEC-035 · Fallos completos y límites de las comprobaciones
 
 - Identificador: SPEC-035
-- Estado: READY
+- Estado: IN_PROGRESS
 - Tipo: Corrección
 - Creada: 2026-12-24
 - Dependencias: SPEC-032, SPEC-034

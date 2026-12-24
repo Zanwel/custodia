@@ -16,35 +16,146 @@ def clean(value, n=340):
     return re.sub(r"[\x00-\x08\x0b-\x1f]", " ", s).strip()[:n]
 
 
-def check_diagnostic(path, code):
-    """Conserva el primer fallo de Playwright aunque el registro termine con adjuntos."""
-    header = re.compile(r"^\d+\)\s+\[[^]]+\]")
-    ansi = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
-    details, recent = [], []
+ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+# Encabezado de una prueba fallida, ya sin colores ni la regla final de Playwright.
+PLAYWRIGHT = r"(?:\[(?P<project>[^]]+)\] › )?(?P<file>[^\s:][^:]*):(?P<place>\d+):\d+ › (?P<title>.+)"
+VITEST = r"(?P<file>\S+\.[cm]?[jt]sx?)(?: > (?P<place>.+)| \[ .+ \])"
+HEADERS = [re.compile(x) for x in (
+    r"\d+\) " + PLAYWRIGHT,
+    r"FAIL +" + VITEST,
+    r"FAIL +(?P<project>\S.{0,59}?) +" + VITEST,
+    r"(?:FAIL|ERROR): (?P<place>\w+) \((?P<unit>[\w.]+)\)(?: .*)?",
+)]
+LISTED = re.compile(PLAYWRIGHT)
+PASSED_LATER = re.compile(r"\d+ (?:flaky|interrupted)")
+DETAIL = re.compile(r"(?!Error Context)(?:[\w.]*Error\b|Expected|Received|Timeout\b|Test timeout)", re.I)
+TESTS = 1000
+PENDING = "Corrige todas las que fallaron en la comprobación de Custodia: "
+
+
+def failed_test(match):
+    """Archivo, lugar, proyecto y título de una prueba. El título solo distingue las de una misma línea."""
+    row = match.groupdict()
+    place = row["place"] or ""
+    file = row["unit"].removesuffix("." + place) if "unit" in row else row["file"]
+    return file, place, (row.get("project") or "").strip("|"), row.get("title") or ""
+
+
+def check_report(path, code):
+    """Resumen de una comprobación fallida y pruebas que fallaron, leídas del registro completo."""
+    tests, aside, sharing, recent = {}, {}, [], []
+    adjacent = listing = more = False
     with path.open("rb") as src:
         while raw := src.readline(8192):
-            line = clean(ansi.sub("", raw.decode(errors="replace")), 500)
+            line = clean(ANSI.sub("", raw.decode(errors="replace")), 500)
             if not line:
                 continue
             recent = (recent + [line])[-6:]
-            if header.match(line):
-                if details:
-                    break
-                details.append(line.split(" ─", 1)[0])
-            elif details and re.match(r"(?:[\w.]*Error\b|Expected|Received|Timeout\b|Test timeout)", line, re.I):
-                details.append(line)
-                if len(details) >= 5:
-                    break
-    # Equilibra el nombre del caso y la aserción dentro del límite del historial.
-    if details:
-        name, *error = details
-        location, separator, title = name.rpartition(" › ")
+            line = re.sub(r" ─+$", "", line)
+            if listing and (match := LISTED.fullmatch(line)):
+                test = failed_test(match)
+                if len(aside) < TESTS:
+                    aside.setdefault(test[:3], []).append(test[3])
+                continue
+            # Playwright presenta igual las pruebas fallidas y las que pasaron al reintentar. Las separa al final.
+            listing = bool(PASSED_LATER.fullmatch(line))
+            if match := next((m for header in HEADERS if (m := header.fullmatch(line))), None):
+                test = failed_test(match)
+                if test not in tests and len(tests) == TESTS:
+                    more, sharing = True, []
+                    continue
+                rows = tests.setdefault(test, [re.sub(" +", " ", line)])
+                # Vitest agrupa los encabezados de las pruebas que comparten el error.
+                sharing = [*sharing, rows] if adjacent else [rows]
+                adjacent = True
+                continue
+            adjacent = False
+            if sharing and DETAIL.match(line):
+                for rows in sharing:
+                    if len(rows) < 5:
+                        rows.append(line[:150])
+    # El encabezado de un fallo añade el paso en que ocurrió. La lista final, no.
+    tests = {test: rows for test, rows in tests.items()
+             if not any((test[3] + " › ").startswith(title + " › ") for title in aside.get(test[:3], ()))}
+    count = ""
+    if tests:
+        # Equilibra el nombre del caso y la aserción dentro del límite del historial.
+        name, *error = next(iter(tests.values()))
+        mark = " › " if " › " in name else " > "
+        location, separator, title = name.rpartition(mark)
         if separator and len(name) > 120:
-            name = clean(location, 77) + " › " + clean(title, 40)
+            name = clean(location, 77) + mark + clean(title, 40)
         excerpt = clean(name, 120) + (" · " + clean(" · ".join(error), 150) if error else "")
+        if len(tests) > 1:
+            count = f" · Fallaron {'al menos ' if more else ''}{len(tests)} pruebas"
     else:
         excerpt = clean(" · ".join(recent), 270)
-    return f"Código {code}" + (f" · {excerpt}" if excerpt else " · Sin salida")
+    return f"Código {code}{count}" + (f" · {excerpt}" if excerpt else " · Sin salida"), list(tests)
+
+
+def failure_list(tests, limit=1200):
+    """Una línea con los lugares que fallaron en cada archivo, o una cadena vacía si hay menos de dos pruebas."""
+    if len(tests) < 2:
+        return ""
+    files = {}
+    for file, place, project, _ in tests:
+        files.setdefault(file, {}).setdefault(place, []).append(project)
+
+    def entry(file, places):
+        groups = {}
+        for place, projects in places:
+            groups.setdefault(tuple(dict.fromkeys(filter(None, projects))), []).append(place)
+        rows = [" ".join(filter(None, (", ".join(filter(None, names)), f"[{', '.join(group)}]" if group else "")))
+                for group, names in groups.items()]
+        return " · ".join([file, *filter(None, rows)])
+
+    full = "; ".join(entry(file, places.items()) for file, places in files.items())
+    if len(full) <= limit:
+        return PENDING + full
+
+    def short(text, size):
+        return text if len(text) <= size else "…" + text[1 - size:]
+
+    def fitted(file, places, room):
+        """La entrada de un archivo con todos los lugares que caben y las pruebas que faltan."""
+        for size in range(min(len(places), room // 3), 0, -1):
+            rest = sum(len(projects) for _, projects in places[size:])
+            text = entry(file, places[:size]) + (f" y {rest} más" if rest else "")
+            if len(text) <= room:
+                return text
+        return ""
+
+    rows = [(short(file, 120), [(short(place, 80), projects) for place, projects in places.items()])
+            for file, places in files.items()]
+    # Los archivos con pocos lugares ceden su espacio a los demás. Se reserva el resumen de los que no caben.
+    left = budget = limit - len("; y 1000 archivos más")
+    rooms = {}
+    for i in sorted(range(len(rows)), key=lambda i: len(entry(*rows[i]))):
+        rooms[i] = min(len(entry(*rows[i])), max(300, left // (len(rows) - len(rooms)) - 2))
+        left = max(0, left - rooms[i] - 2)
+    parts = []
+    for i, row in enumerate(rows):
+        text = fitted(*row, min(rooms[i], budget))
+        if not text:
+            break
+        parts.append(text)
+        budget -= len(text) + 2
+    rest = len(rows) - len(parts)
+    if rest:
+        parts.append(f"y {rest} {'archivo' if rest == 1 else 'archivos'} más")
+    return PENDING + "; ".join(parts)
+
+
+def split_failures(note):
+    """Separa la nota de una tarea de la enumeración de pruebas que añade `failure_list`."""
+    text, mark, listed = str(note or "").partition("\n" + PENDING)
+    return text, mark[1:] + listed
+
+
+def keep_failures(before, note):
+    """Conserva en la nota nueva la enumeración que tuviera la anterior."""
+    listed = split_failures(before)[1]
+    return f"{note}\n{listed}" if listed and not split_failures(note)[1] else note
 
 
 def review_evidence(commands, passed, failed):

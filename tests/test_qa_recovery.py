@@ -259,10 +259,11 @@ class QARecovery(Base):
             "Error: expect(received).toBe(expected) <b>\n"
             "Expected: 4.25\nReceived: 1.21 password=\"falso con espacios\"\n" + "adjunto\n" * 800
         )
-        note = stream.check_diagnostic(path, 1)
+        note, tests = stream.check_report(path, 1)
         for detail in ("firefox", "camara.spec.ts:31", "Expected: 4.25", "Received: 1.21", "[oculto]"):
             self.assertIn(detail, note)
         self.assertNotIn("falso", note)
+        self.assertEqual(tests, [("tests/camara.spec.ts", "31", "firefox", "conserva la cámara")])
         self.assertNotIn("\x1b", note)
         work = self.root / "diagnosticos"
         repo(work)
