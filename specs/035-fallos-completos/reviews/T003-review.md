@@ -58,3 +58,56 @@ R1-01 impide la aprobación: AC-007 es un criterio de esta tarea y no se cumple 
 - Los límites de 15 minutos, 60 minutos y 8 horas se comprobaron con valores reducidos. No bloquea la aceptación.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-24
+
+- Especificación: SPEC-035
+- Alcance: T003, con los mismos requisitos que la ronda 1, FR-008, AC-006 y AC-007 con su texto vigente, y los hallazgos R1-01 a R1-03. Commits de la tarea: 830edfaeb948 y df0bd79cb30a
+- Fecha: 2026-12-24
+- Revisor: el mismo subagente de Claude Code que hizo la ronda 1, sin participación en las correcciones
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los de la ronda 1, `reviews/spec-review.md`, `analysis.md`, `specs/roadmap.md`, `tests/test_check_report.py` y el diff entre los dos commits revisados
+- Commit revisado: 4f99ccda8b29
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` y diff desde df0bd79cb30a | HEAD en `4f99ccda8b29` y árbol limpio. Desde df0bd79cb30a solo cambian campos administrativos de `tasks.md`. La ronda 1 se conserva íntegra. Las pruebas se ejecutaron en un worktree temporal del commit |
+| Suite completa, repartida por módulos en seis procesos | 813 pruebas, 0 fallos, 2 omitidas |
+| AC-007. Una serie de cada caso con el guion de `quickstart.md` sin cambios y el modelo `muse-glimmer-1.5-30b`, sin otras pruebas de esta revisión a la vez | **Corrección, 5 de 5. Desarrollo, 5 de 5.** Con las 10 de 10 del registro en cada caso, suman 15 de 15 y 15 de 15. El criterio pide el 80 % |
+| AC-006, FR-008 y FR-009. 39.312 textos: encargo y 12 tipos de continuación en todas las combinaciones de fase, modo, auditoría, origen del comando, duración y evidencia reutilizable, con siete notas: sin enumeración, completa, con proyectos resumidos y tres formas de incompleta | Cada parte aparece una vez donde corresponde y en ningún otro sitio. Los textos sin indicaciones son idénticos a los de c4e4306 |
+| FR-003 y FR-008. Turnos completos con 1440 fallos de Playwright en 8 archivos, 30 líneas y 6 proyectos, y después `YIELD`, `STOP`, `SILENT`, `RETRY` y `FAIL` | Tras el fallo, el encargo advierte que faltan pruebas. Tras cualquiera de los cinco resultados dice que las citadas bastan, aunque solo cita 6 de los 8 archivos (R2-01) |
+| 21 variantes defectuosas de los cambios | Las pruebas detectan 17. Una de las otras cuatro es el límite que acepta el punto 16 de `plan.md`. Las demás corresponden a R2-02 |
+| AC-010 y NFR-001. Diff de la tarea | Sin campos nuevos en el estado ni cambios en la CLI, la API o la configuración |
+| FR-012. `orchestration.md`, registro de validación y roadmap | Describen los textos vigentes. El registro incluye las series que cuentan, las anteriores, la de control y sus límites |
+| `python3 tests/vigencia.py` | Los candidatos son los que cita 4f99ccda8b29. Los cambios de df0bd79cb30a en lo que produjeron T001 y T002 se examinaron en esta ronda y no alteran lo que aprobaron sus revisiones |
+| `ruff check core tests` | Los mismos 14 avisos previos |
+| Privacidad de los diffs y de los mensajes de los commits | Sin rutas personales, tokens ni identificadores de sesión |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 1:
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido. El encargo dice qué hacer con una prueba rota y cómo usar la enumeración, y AC-007 se cumple también en esta ronda. La causa del código 143 figura como probable y su corrección está en el roadmap |
+| R1-02 | Corregido. Las cuatro variantes que sobrevivían ahora se detectan |
+| R1-03 | Corregido. El historial toma el recuento del resumen. Su prueba no lo distingue del código anterior (R2-02) |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `core/stream.py:179` | SPEC-035-FR-008, SPEC-035-AC-006 | Con más de 1000 pruebas fallidas, la enumeración puede caber entera y no citar las que no se leyeron. `missing_tests` solo lo sabe por el «Fallaron al menos» del resumen, pero un relevo, una pausa o un `FAIL` sustituyen el resumen y conservan solo la enumeración. Desde entonces, el encargo y las continuaciones dicen «bastan las pruebas de la línea» en lugar de advertir que faltan. FR-008 y AC-006 piden la advertencia en todas las continuaciones, y la especificación recoge el caso de más de 1000 fallos. Es poco frecuente: necesita una suite de Playwright con varios proyectos o muchos casos por línea. Su efecto es una corrección de más, nunca una aprobación indebida | Llevar el dato en la propia línea de la enumeración, que es lo que se conserva, por ejemplo con un final que indique que hay más pruebas sin leer. Añadir una prueba con un relevo. El encargo con la enumeración completa no cambia, así que las series del ensayo siguen siendo del texto definitivo |
+| R2-02 | LOW | `tests/test_review_first.py:382`, `tests/test_review_first.py:275` | SPEC-035-FR-008, SPEC-035-FR-004 | Las pruebas siguen pasando si se borra del texto cómo buscar las pruebas que faltan, que exige FR-008, o la remisión a verificar después la corrección, que pide el plan. La prueba de R1-03 también pasa con el código anterior, porque usa 1001 fallos sin inestables | Completar `PARTIAL` y `LISTED` con el texto entero. Añadir al caso del historial algunas inestables, de modo que queden menos de 1000 |
+
+R2-01 impide la aprobación porque incumple un requisito MUST, aunque su alcance sea pequeño. El resto de la tarea cumple sus requisitos y criterios, incluido AC-007.
+
+### Limitaciones
+
+- No se repitió la serie de control con el código anterior ni se contrastaron las 10 sesiones por caso de la implementación. La serie de esta ronda es coherente con ellas.
+- El ensayo no cubre una enumeración incompleta. Esa indicación se comprobó en el texto, no con un modelo.
+- Los 1440 fallos de R2-01 son un registro sintético con el formato de Playwright, sin ejecutar esa suite.
+
+- Veredicto: CHANGES_REQUESTED

@@ -36,7 +36,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 
 ### [ ] T003 — Aclarar qué cubre el comando de comprobación
 
-- Estado: IN_QA
+- Estado: CHANGES_REQUESTED
 - Requisitos: SPEC-035-FR-001, SPEC-035-FR-003, SPEC-035-FR-008, SPEC-035-FR-009, SPEC-035-FR-012, SPEC-035-NFR-001
 - Criterios asociados: SPEC-035-AC-006, SPEC-035-AC-007, SPEC-035-AC-010
 - Dependencias: T002
