@@ -24,7 +24,7 @@ HEADERS = [re.compile(x) for x in (
     r"\d+\) " + PLAYWRIGHT,
     r"FAIL +" + VITEST,
     r"FAIL +(?P<project>\S.{0,59}?) +" + VITEST,
-    r"(?:FAIL|ERROR): (?P<place>\w+) \((?P<unit>[\w.]+)\)(?: .*)?",
+    r"(?:FAIL|ERROR|UNEXPECTED SUCCESS): (?P<place>\w+) \((?P<unit>[\w.]+)\)(?: .*)?",
 )]
 LISTED = re.compile(PLAYWRIGHT)
 PASSED_LATER = re.compile(r"\d+ (?:flaky|interrupted)")
@@ -38,12 +38,12 @@ def failed_test(match):
     row = match.groupdict()
     place = row["place"] or ""
     file = row["unit"].removesuffix("." + place) if "unit" in row else row["file"]
-    return file, place, (row.get("project") or "").strip("|"), row.get("title") or ""
+    return file, place, (row.get("project") or "").strip("|"), " ".join((row.get("title") or "").split())
 
 
 def check_report(path, code):
     """Resumen de una comprobación fallida y pruebas que fallaron, leídas del registro completo."""
-    tests, aside, sharing, recent = {}, {}, [], []
+    tests, aside, sharing, recent = {}, set(), [], []
     adjacent = listing = more = False
     with path.open("rb") as src:
         while raw := src.readline(8192):
@@ -53,9 +53,9 @@ def check_report(path, code):
             recent = (recent + [line])[-6:]
             line = re.sub(r" ─+$", "", line)
             if listing and (match := LISTED.fullmatch(line)):
-                test = failed_test(match)
+                # Más allá del límite, una prueba inestable contaría como fallida.
                 if len(aside) < TESTS:
-                    aside.setdefault(test[:3], []).append(test[3])
+                    aside.add(failed_test(match))
                 continue
             # Playwright presenta igual las pruebas fallidas y las que pasaron al reintentar. Las separa al final.
             listing = bool(PASSED_LATER.fullmatch(line))
@@ -74,9 +74,14 @@ def check_report(path, code):
                 for rows in sharing:
                     if len(rows) < 5:
                         rows.append(line[:150])
-    # El encabezado de un fallo añade el paso en que ocurrió. La lista final, no.
-    tests = {test: rows for test, rows in tests.items()
-             if not any((test[3] + " › ").startswith(title + " › ") for title in aside.get(test[:3], ()))}
+
+    def set_aside(test):
+        # El encabezado de un fallo añade el paso en que ocurrió. La lista final, no.
+        parts = test[3].split(" › ")
+        return any((*test[:3], " › ".join(parts[:size])) in aside for size in range(1, len(parts) + 1))
+
+    if aside:
+        tests = {test: rows for test, rows in tests.items() if not set_aside(test)}
     count = ""
     if tests:
         # Equilibra el nombre del caso y la aserción dentro del límite del historial.
@@ -101,26 +106,30 @@ def failure_list(tests, limit=1200):
     for file, place, project, _ in tests:
         files.setdefault(file, {}).setdefault(place, []).append(project)
 
-    def entry(file, places):
+    def short(text, size):
+        return text if len(text) <= size else "…" + text[1 - size:]
+
+    def entry(file, places, room=limit):
         groups = {}
         for place, projects in places:
             groups.setdefault(tuple(dict.fromkeys(filter(None, projects))), []).append(place)
-        rows = [" ".join(filter(None, (", ".join(filter(None, names)), f"[{', '.join(group)}]" if group else "")))
-                for group, names in groups.items()]
+        rows = []
+        for group, names in groups.items():
+            where = ", ".join(group)
+            if len(where) > room:
+                where = f"{short(group[0], 40)} y {len(group) - 1} proyectos más"
+            rows.append(" ".join(filter(None, (", ".join(filter(None, names)), where and f"[{where}]"))))
         return " · ".join([file, *filter(None, rows)])
 
     full = "; ".join(entry(file, places.items()) for file, places in files.items())
     if len(full) <= limit:
         return PENDING + full
 
-    def short(text, size):
-        return text if len(text) <= size else "…" + text[1 - size:]
-
     def fitted(file, places, room):
         """La entrada de un archivo con todos los lugares que caben y las pruebas que faltan."""
         for size in range(min(len(places), room // 3), 0, -1):
             rest = sum(len(projects) for _, projects in places[size:])
-            text = entry(file, places[:size]) + (f" y {rest} más" if rest else "")
+            text = entry(file, places[:size], 60) + (f" y {rest} más" if rest else "")
             if len(text) <= room:
                 return text
         return ""
@@ -130,16 +139,15 @@ def failure_list(tests, limit=1200):
     # Los archivos con pocos lugares ceden su espacio a los demás. Se reserva el resumen de los que no caben.
     left = budget = limit - len("; y 1000 archivos más")
     rooms = {}
-    for i in sorted(range(len(rows)), key=lambda i: len(entry(*rows[i]))):
-        rooms[i] = min(len(entry(*rows[i])), max(300, left // (len(rows) - len(rooms)) - 2))
+    sizes = [len(entry(*row, 60)) for row in rows]
+    for i in sorted(range(len(rows)), key=sizes.__getitem__):
+        rooms[i] = min(sizes[i], max(300, left // (len(rows) - len(rooms)) - 2))
         left = max(0, left - rooms[i] - 2)
     parts = []
     for i, row in enumerate(rows):
-        text = fitted(*row, min(rooms[i], budget))
-        if not text:
-            break
-        parts.append(text)
-        budget -= len(text) + 2
+        if text := fitted(*row, min(rooms[i], budget)):
+            parts.append(text)
+            budget -= len(text) + 2
     rest = len(rows) - len(parts)
     if rest:
         parts.append(f"y {rest} {'archivo' if rest == 1 else 'archivos'} más")

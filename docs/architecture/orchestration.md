@@ -116,7 +116,8 @@ Una comprobación que falla tras el dictamen cuesta una revisión, la repetició
 `stream.check_report` lee el registro completo y reconoce las pruebas que fallaron en Playwright, Vitest y `unittest`. El resumen indica cuántas son y describe la primera. Si hay más de una, `stream.failure_list` añade una línea con todas, agrupadas por archivo: con la línea y el proyecto en Playwright, y con el nombre en los demás. Así, una sola corrección puede atacar todos los fallos de una suite larga.
 
 - Playwright presenta con el mismo encabezado las pruebas fallidas y las inestables, que pasaron al reintentar. Las inestables y las interrumpidas se descartan con la lista final del registro. Si el registro no llega a ella, cuentan todas.
-- La línea ocupa como máximo 1200 caracteres, sin contar su frase inicial. Si no caben todas las pruebas, indica cuántas faltan de cada archivo y cuántos archivos faltan. Se leen 1000 pruebas como máximo.
+- La línea ocupa como máximo 1200 caracteres, sin contar su frase inicial. Si no caben todas las pruebas, indica cuántas faltan de cada archivo y cuántos archivos faltan. Una lista larga de proyectos se resume con el primero y cuántos más hay. Se leen como máximo 1000 pruebas fallidas y 1000 inestables.
+- En `unittest` también cuentan las pruebas marcadas con `expectedFailure` que pasan, porque hacen fallar la suite.
 - Con otras herramientas, el resumen son las últimas líneas del registro.
 
 La línea forma parte de la nota de la tarea. La recibe la sesión que corrige y la conservan los relevos, las interrupciones y los reinicios hasta que la tarea se entrega o falla otra comprobación. En una continuación va aparte de la nota y no se recorta.

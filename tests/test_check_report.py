@@ -3,6 +3,7 @@
 import subprocess
 import tempfile
 import threading
+import tracemalloc
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -100,6 +101,9 @@ class Report(unittest.TestCase):
         self.assertEqual(tests, [])
         self.assertTrue(text.endswith("4 passed (2.0s) · falta dist/index.html"), text)
         self.assertNotIn("Fallaron", text)
+        # Playwright conserva en el encabezado los espacios del título. La línea de la lista los pierde al final.
+        spaced = playwright("a.spec.ts:1:1 › con  espacio  › paso") + summary("flaky", "a.spec.ts:1:1 › con  espacio ")
+        self.assertEqual(self.report(spaced)[1], [])
         # Un título que solo comparte el comienzo es otra prueba.
         self.assertEqual(len(self.report(playwright("a.spec.ts:1:1 › caso 10") + summary("flaky", "a.spec.ts:1:1 › caso 1"))[1]), 1)
 
@@ -128,12 +132,12 @@ class Report(unittest.TestCase):
         log = (unit("ERROR", "test_roto", "unittest.loader._FailedTest.test_roto", "ImportError: Failed to import")
                + unit("ERROR", "setUpClass", "test_u.B") + unit("FAIL", "test_a", "test_u.A.test_a")
                + unit("FAIL", "test_c", "test_u.A.test_c) (i=0") + unit("FAIL", "test_c", "test_u.A.test_c) [caso] (i=1")
-               + unit("FAIL", "test_a", "test_v.A") + "Ran 9 tests in 0.004s\n\nFAILED (failures=4, errors=2)\n")
+               + unit("FAIL", "test_a", "test_v.A") + f"{'=' * 70}\nUNEXPECTED SUCCESS: test_d (test_v.A.test_d)\nRan 9 tests in 0.004s\n\nFAILED (failures=4, errors=2)\n")
         text, tests = self.report(log)
-        self.assertEqual(len(tests), 5)
-        self.assertIn("Fallaron 5 pruebas · ERROR: test_roto (unittest.loader._FailedTest.test_roto) · ImportError: ", text)
+        self.assertEqual(len(tests), 6)
+        self.assertIn("Fallaron 6 pruebas · ERROR: test_roto (unittest.loader._FailedTest.test_roto) · ImportError: ", text)
         self.assertEqual(self.listed(log), "unittest.loader._FailedTest · test_roto; test_u.B · setUpClass; "
-                                           "test_u.A · test_a, test_c; test_v.A · test_a")
+                                           "test_u.A · test_a, test_c; test_v.A · test_a, test_d")
 
     def test_several_tools_are_added(self):
         log = vitest("a.test.ts > uno") + playwright("[firefox] › b.spec.ts:4:1 › dos") + unit("FAIL", "test_c", "m.C.test_c")
@@ -188,6 +192,35 @@ class Report(unittest.TestCase):
         # Una prueba que falla en dos proyectos cuenta como dos.
         double = line([(f"{'a' * 40}.spec.ts", str(1000 + n), p, "t") for n in range(300) for p in ("chromium", "firefox")])
         self.assertTrue(double.endswith(f" y {(300 - double.count(', 1') - 1) * 2} más"), double[-40:])
+
+    def test_the_list_shortens_the_projects(self):
+        """Muchos proyectos no dejan sin enumerar un archivo ni los siguientes."""
+        projects = [f"proyecto-de-prueba-largo-{n:02}" for n in range(30)]
+        five = [(f"tests/a{f}.spec.ts", str(line), name, "t") for f in range(5) for line in (12, 40) for name in projects[:10]]
+        text = stream.failure_list(five).removeprefix(stream.PENDING)
+        self.assertEqual(text, "; ".join(f"tests/a{f}.spec.ts · 12, 40 [{projects[0]} y 9 proyectos más]" for f in range(5)))
+        many = [("tests/todos.spec.ts", "7", name, "t") for name in projects]
+        many += [(f"tests/b{f:02}.spec.ts", "3", projects[0], "t") for f in range(20)]
+        text = stream.failure_list(many).removeprefix(stream.PENDING)
+        self.assertTrue(text.startswith(f"tests/todos.spec.ts · 7 [{projects[0]} y 29 proyectos más]; tests/b00.spec.ts · 3 ["))
+        self.assertGreater(text.count("; "), 15)
+        self.assertLessEqual(len(text), 1200)
+        # El peor caso de una entrada cabe en el mínimo de cada archivo.
+        worst = [("c" * 400 + f"{f}.spec.ts", "9" * 90, "p" * 90 + str(n), "t") for f in range(4) for n in range(999)]
+        self.assertEqual(stream.failure_list(worst).count("proyectos más"), 4)
+
+    def test_the_flaky_tests_in_memory_are_bounded(self):
+        """SPEC-035-NFR-002: también si todas se crean en la misma línea."""
+        rows = [f"[chromium] › a.spec.ts:2:9 › caso {i}" for i in range(20_000)]
+        self.path.write_text(playwright(*(row + " › paso" for row in rows[:1000])) + summary("flaky", *rows) + "otro fallo\n")
+        tracemalloc.start()
+        try:
+            text, tests = stream.check_report(self.path, 1)
+            self.assertLess(tracemalloc.get_traced_memory()[1], 4 << 20)
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(tests, [])
+        self.assertNotIn("Fallaron", text)
 
     def test_a_huge_log_is_bounded(self):
         rows = [f"[chromium] › tests/a{i}.spec.ts:1:1 › caso {i}" for i in range(1200)]
@@ -257,6 +290,7 @@ class Kept(Turns):
                 self.session(check=self.FAILED)
                 self.assertEqual((self.task["phase"], self.task["reason"]), ("DEV", "GATE"))
                 self.assertNotIn(stream.PENDING, " ".join(self.events()))
+                self.assertEqual(self.task["handoff"]["note"], self.FAILED.summary)
                 if kind != "GATE":
                     self.complete(self.session(**dict(dict(result=kind), **options)))
                 self.complete(self.session("YIELD"))

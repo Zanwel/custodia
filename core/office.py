@@ -2676,7 +2676,7 @@ class Office:
             before = t.get("note")
             t.update(status="pending", note=note, wip=changed or t.get("wip", False))
             if t["phase"] != "QA":
-                t["handoff"] = dict(log=snapshot["log"], note=stream.clean(note or result, 260),
+                t["handoff"] = dict(log=snapshot["log"], note=stream.clean(stream.split_failures(note)[0] or result, 260),
                                     delivery=self.delivery_identity(p, t))
             if changed:
                 p["progressed"] = now()
