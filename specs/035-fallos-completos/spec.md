@@ -1,7 +1,7 @@
 # SPEC-035 · Fallos completos y límites de las comprobaciones
 
 - Identificador: SPEC-035
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-24
 - Dependencias: SPEC-032, SPEC-034
@@ -66,7 +66,7 @@ Hay dos defectos menores:
 
 - **SPEC-035-FR-001** (MUST) Si el registro de una comprobación fallida contiene pruebas fallidas de Playwright, Vitest o `unittest`, el resumen indica cuántas pruebas distintas fallaron, describe la primera y, si hay más de una, las enumera agrupadas por archivo, con la línea y el proyecto en Playwright y con el nombre en los demás. La enumeración ocupa como máximo 1200 caracteres. Si no caben todas, indica cuántas pruebas faltan de cada archivo y cuántos archivos faltan. En los demás casos el resumen no cambia.
 - **SPEC-035-FR-002** (MUST) La descripción de la primera prueba no incluye rutas de adjuntos que el agente no puede leer.
-- **SPEC-035-FR-003** (MUST) La sesión que corrige una comprobación fallida recibe la enumeración completa, tanto si es nueva como si continúa otra. La conservan los relevos y las interrupciones hasta que la tarea se entrega o falla otra comprobación.
+- **SPEC-035-FR-003** (MUST) La sesión que corrige una comprobación fallida recibe la enumeración completa, tanto si es nueva como si continúa otra. La conservan los relevos, las interrupciones y los reinicios de Custodia hasta que la tarea se entrega o falla otra comprobación.
 - **SPEC-035-FR-004** (MUST) Tras un dictamen favorable, una comprobación no se repite si se cortó por 60 minutos sin salida o por el límite total, ni si duró 10 minutos o más y fallaron 5 pruebas o más. La tarea pasa a corrección y el historial dice por qué no se repitió. Los demás fallos se repiten una vez, como hasta ahora.
 - **SPEC-035-FR-005** (MUST) En cualquier fase y modo, una comprobación que se corta por 60 minutos sin salida o por el límite total se trata como una comprobación fallida que hay que corregir, no como un fallo técnico.
 - **SPEC-035-FR-006** (MUST) El motivo de esos dos cortes incluye la última línea que escribió el comando, si la hay.
@@ -93,6 +93,8 @@ Hay dos defectos menores:
 
 - La misma prueba falla en dos proyectos de Playwright: cuentan como dos y comparten la línea del archivo.
 - Varias pruebas de Playwright se crean en la misma línea: cada una cuenta y la línea aparece una vez, porque la orden que las repite es la misma.
+- Una prueba de Playwright falla dentro de un paso: su encabezado añade el paso y la lista final no. Es la misma prueba.
+- Un grupo de Vitest tiene el nombre de un archivo: el archivo de la prueba es el primero del encabezado.
 - Todas las pruebas de Playwright del registro son inestables o interrumpidas: el resumen es el de las últimas líneas.
 - El registro no llega a la lista final de Playwright: cuentan todas las que presenta.
 - Varias subpruebas de una prueba de `unittest`: cuentan como una.
@@ -115,7 +117,7 @@ Hay dos defectos menores:
 ## Criterios de aceptación
 
 - **SPEC-035-AC-001** (SPEC-035-FR-001, SPEC-035-FR-002, SPEC-035-NFR-002) Given registros con el formato que Playwright, Vitest y `unittest` escriben dentro de `sandbox.check`, con sus colores, con proyectos y sin ellos, con una prueba, varias, 200 archivos y más de 1000 pruebas, When se resumen, Then el recuento, la primera prueba, los archivos, las líneas o los nombres, los proyectos, el límite de 1200 caracteres y lo que falta son correctos, y no aparece `Error Context`. Given un registro sin esos formatos, Then el resumen es el de siempre.
-- **SPEC-035-AC-002** (SPEC-035-FR-003) Given una comprobación que falla en 35 pruebas de 8 archivos, When se compone el encargo o la continuación que la corrige, también tras un relevo, una pausa o un fallo técnico, Then contiene los 8 archivos y todas sus líneas. When la tarea se entrega o falla otra comprobación, Then la enumeración anterior desaparece.
+- **SPEC-035-AC-002** (SPEC-035-FR-003) Given una comprobación que falla en 35 pruebas de 8 archivos, When se compone el encargo o la continuación que la corrige, también tras un relevo, una pausa, una entrega sin cambios, un `FAIL` de desarrollo de 2048 caracteres, un fallo técnico o un reinicio, Then contiene los 8 archivos y todas sus líneas. When la tarea se entrega o falla otra comprobación, Then la enumeración anterior desaparece.
 - **SPEC-035-AC-003** (SPEC-035-FR-004, SPEC-035-FR-005) Given un dictamen favorable, When la comprobación dura 10 minutos o más y falla en 5 pruebas, o se corta por uno de los dos límites, también en la auditoría final y en el modo vigilancia, Then se ejecuta una vez, la tarea pasa a `FIX` y el historial indica el motivo. When falla en 4 pruebas, dura menos, termina con código 127 o se corta por 15 minutos sin salida ni CPU, Then se trata como hasta ahora.
 - **SPEC-035-AC-004** (SPEC-035-FR-005, SPEC-035-FR-006) Given una sesión de desarrollo o de corrección que entrega, When su comprobación se corta por uno de los dos límites, Then la continuación dice que la comprobación falló y cita el límite y la última línea. When termina con código 127, Then sigue siendo un fallo técnico.
 - **SPEC-035-AC-005** (SPEC-035-FR-007) Given el código, When se examina el límite total, Then es de 8 horas y lo citan el motivo del corte y el encargo del agente que documenta.
@@ -124,7 +126,7 @@ Hay dos defectos menores:
 - **SPEC-035-AC-008** (SPEC-035-FR-010) Given una referencia de 12 GiB y un almacén que baja a 1 GiB, When vuelve a superar 2 GiB, Then se emite el aviso. When baja menos de 1 GiB y vuelve al tamaño anterior, Then no se repite.
 - **SPEC-035-AC-009** (SPEC-035-FR-011) Given un proyecto con 1000 eventos, When se registra otro, Then conserva los 1000 más recientes. When se abre Actividad en un navegador de escritorio y en uno de 390 px, Then muestra 200, cada pulsación de «Mostrar más» añade 200 y el botón desaparece al llegar al último.
 - **SPEC-035-AC-010** (SPEC-035-FR-012, SPEC-035-NFR-001) Given el cambio completo, When se examinan su diff y la documentación, Then no hay campos nuevos en el estado ni cambios en la CLI, la API o la configuración, y la documentación describe los comportamientos nuevos.
-- **SPEC-035-AC-011** (SPEC-035-FR-013, SPEC-035-FR-004) Given un registro de Playwright con reintentos, When hay 2 pruebas fallidas y 8 inestables o interrumpidas, Then el resumen cuenta, describe y enumera solo las 2, y la comprobación se repite. When todas son inestables, Then el resumen es el de las últimas líneas.
+- **SPEC-035-AC-011** (SPEC-035-FR-013, SPEC-035-FR-004) Given un registro de Playwright con reintentos, When hay 2 pruebas fallidas y 8 inestables o interrumpidas, con pasos y sin ellos, Then el resumen cuenta, describe y enumera solo las 2, y la comprobación se repite. When todas son inestables, Then el resumen es el de las últimas líneas.
 
 ## Compatibilidad
 

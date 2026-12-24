@@ -13,7 +13,7 @@
 ## Consistencia entre artefactos
 
 - El umbral de 10 minutos de FR-004 es el `REUSE_MIN` que ya separa las comprobaciones largas.
-- La enumeración de FR-001, de 1200 caracteres, y la nota de un relevo caben en los 2600 de la continuación (puntos 6 y 9 del plan).
+- El límite de 1800 caracteres de la nota en una continuación no recorta la enumeración, que va aparte (punto 9 del plan).
 - Los cortes por 15 minutos sin salida ni CPU quedan fuera de FR-004 y FR-005, porque indican un proceso detenido y no una suite demasiado larga. FR-008 avisa al agente de ese límite.
 
 ## Dependencias
@@ -45,3 +45,14 @@ Ronda 1 de revisión, con cambios solicitados:
 | R1-10 | `setUpClass` definido en el punto 1 del plan y en los casos límite |
 | R1-11 | Textos de los puntos 16 a 18 del plan |
 | R1-12 | Defectos que no se ven sin leer cada prueba y serie de control con el código anterior. AC-007 |
+
+Ronda 2, con cambios solicitados:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| R2-01 | El punto 3 del plan compara también los títulos que continúan con un paso. AC-011 incluye pruebas con pasos |
+| R2-02, R2-03 | La enumeración va en una línea propia de todas las continuaciones y no se recorta. Punto 9 del plan y AC-002 |
+| R2-04 | El punto 1 del plan prueba primero el encabezado sin proyecto. Caso límite añadido |
+| R2-05 | Las dos series usan la misma configuración. `quickstart.md` |
+| R2-06 | `recover` conserva la enumeración. FR-003 y punto 8 del plan |
+| R2-07 | El espacio se reparte entre los archivos presentes. Punto 6 del plan |

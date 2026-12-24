@@ -45,20 +45,20 @@ Un lector del registro que reconoce todas las pruebas fallidas, una nota que las
    | Herramienta | Encabezado, ya sin colores | Archivo | Lugar | Proyecto |
    | --- | --- | --- | --- | --- |
    | Playwright | `N) [proyecto] › ruta:línea:columna › título`, con el proyecto opcional | ruta | línea | el del corchete |
-   | Vitest | `FAIL ruta > grupo > nombre` o `FAIL ruta [ ruta ]`. El proyecto, opcional, va antes de la ruta y puede ir entre barras. Ocupa 60 caracteres como máximo | ruta con extensión de JavaScript o TypeScript | `grupo > nombre`, o vacío si no se cargó el archivo | el que precede a la ruta, sin barras |
+   | Vitest | `FAIL ruta > grupo > nombre` o `FAIL ruta [ ruta ]`. Si no coincide, las mismas formas con el proyecto delante de la ruta, entre barras o sin ellas y de 60 caracteres como máximo | ruta con extensión de JavaScript o TypeScript | `grupo > nombre`, o vacío si no se cargó el archivo | el que precede a la ruta, sin barras |
    | `unittest` | `FAIL: prueba (ubicación)` o `ERROR:`, con los parámetros de la subprueba al final | la ubicación, sin `.prueba` si termina así | prueba, que puede ser `setUpClass` | ninguno |
 
 2. Cada prueba es una tupla `(archivo, lugar, proyecto, título)`. El título solo se usa en Playwright, para distinguir las que se crean en la misma línea. Se guardan 1000 como máximo, en orden y con hasta cuatro líneas de error cada una. Si aparecen más, el recuento lleva delante «al menos».
-3. Una línea `N flaky` o `N interrupted` abre una lista de Playwright cuyas líneas repiten el encabezado sin el número. Esas pruebas se retiran del resultado al terminar. Cualquier otra línea cierra la lista. Sin lista final no se retira ninguna.
+3. Una línea `N flaky` o `N interrupted` abre una lista de Playwright con una línea `[proyecto] › ruta:línea:columna › título` por prueba. Al terminar se retiran del resultado las pruebas del mismo archivo, línea y proyecto cuyo título es el de la lista o lo continúa con ` › `, porque el encabezado de un fallo añade el paso (`test.step`) en el que ocurrió. Cualquier otra línea cierra la lista. Sin lista final no se retira ninguna.
 4. Las líneas de error de una prueba son las que empiezan como hasta ahora, salvo `Error Context`. Si dos encabezados son consecutivos, como hace Vitest cuando comparten el error, el primero toma el del siguiente.
 5. El resumen es `Código 1 · Fallaron 35 pruebas · <primera> · <error>`, o `Código 1 · <primera> · <error>` si solo hay una. La primera conserva sus límites: 120 caracteres para el nombre y 150 para el error. Sin pruebas, son las últimas líneas, como hasta ahora.
-6. `failure_list(pruebas)` devuelve una cadena vacía con menos de dos pruebas o una sola línea: `Corrige todas las que fallaron en la comprobación de Custodia: <archivo> · <lugares> [<proyectos>]; …`. Agrupa por archivo y, dentro de él, los lugares que fallaron en los mismos proyectos. Si no cabe en 1200 caracteres, recorta cada lugar a sus últimos 80 y cada archivo a 300, con `y N más`. Los archivos que tampoco caben se resumen con `y N archivos más`.
+6. `failure_list(pruebas)` devuelve una cadena vacía con menos de dos pruebas o una sola línea: `Corrige todas las que fallaron en la comprobación de Custodia: <archivo> · <lugares> [<proyectos>]; …`. Agrupa por archivo y, dentro de él, los lugares que fallaron en los mismos proyectos. Si no cabe en 1200 caracteres, recorta cada lugar a sus últimos 80 y reparte el espacio: cada archivo dispone de 1200 entre el número de archivos, con un mínimo de 300, y termina con `y N más` si sobran lugares. Los archivos que tampoco caben se resumen con `y N archivos más`.
 7. `CheckFailed(texto, pruebas=())` guarda los dos valores. Su mensaje es el texto más un salto de línea y la enumeración. Tras dos fallos, `check_delivery` compone `Comprobación inicial · <texto>`, `Repetición · <texto>` y una sola enumeración con la unión de las dos.
 
 ### Conservación de la enumeración
 
-8. `finish` toma la línea de enumeración de la nota anterior antes de sustituirla. Si la tarea sigue en `DEV` o `FIX` y el resultado no es `OK`, `DONE`, `GATE` ni `QA_GATE`, la añade al final de la nota nueva si no la contiene. Una entrega o una comprobación nueva la sustituyen, y un rechazo de QA parte de una nota sin ella. El historial no la repite.
-9. `nudge` admite 2600 caracteres de nota en lugar de 1800: caben la nota de un relevo y la enumeración.
+8. `finish` toma la línea de enumeración de la nota anterior antes de sustituirla. Si la tarea sigue en `DEV` o `FIX` y el resultado no es `OK`, `DONE`, `GATE` ni `QA_GATE`, la añade al final de la nota nueva si no la contiene. Una entrega o una comprobación nueva la sustituyen, y un rechazo de QA parte de una nota sin ella. El historial no la repite. `recover` la conserva igual al adoptar un checkpoint tras un reinicio.
+9. `nudge` separa la enumeración de la nota. Recorta la nota a 1800 caracteres, como hasta ahora, y añade la enumeración entera en una línea propia después de la instrucción. Así llega también con `STOP` y `NOCHANGE`, cuyas instrucciones no citan la nota.
 
 ### Repetición y cortes
 
@@ -149,7 +149,7 @@ Sin campos nuevos.
 
 ## Recuperación
 
-`check_first` se guarda al terminar cada comprobación, así que un reinicio antes de `finish` repite la revisión y comprueba después la corrección antes de QA, como hoy.
+`check_first` se guarda al terminar cada comprobación, así que un reinicio antes de `finish` repite la revisión y comprueba después la corrección antes de QA, como hoy. Un reinicio durante la comprobación de una corrección conserva la enumeración.
 
 ## Compatibilidad
 
@@ -169,6 +169,7 @@ Revertir los commits de las tareas.
 | --- | --- |
 | Un fallo masivo del entorno pasa a corrección sin repetirse | Solo en comprobaciones de 10 minutos o más. Las pruebas inestables no cuentan. La corrección lo reproduce aislado y la entrega se vuelve a comprobar |
 | Un comando que escribe sin parar ocupa 8 horas | El corte por tiempo pasa a corrección y no se repite en ninguna fase ni modo |
+| Un título con más de 500 caracteres impide reconocer una prueba inestable | Cuenta como fallida. Solo afecta al resumen y a la repetición |
 | La enumeración conservada tras un relevo incluye pruebas ya corregidas | El agente tiene sus notas y el diff. Repetir una prueba focalizada cuesta poco y la siguiente comprobación la renueva |
 | El agente ejecuta suites enteras que no pide nadie | El texto lo limita al criterio y a lo que pueda romper el cambio, con pruebas focalizadas |
 | Una salida cualquiera se confunde con un encabezado | Las expresiones exigen la línea completa. Solo afecta al resumen y al número de repeticiones, nunca a la aprobación |
