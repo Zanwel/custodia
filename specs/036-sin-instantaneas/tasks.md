@@ -8,7 +8,7 @@ Una sola tarea.
 
 ### [ ] T001 — Desactivar las instantáneas de OpenCode
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-036-FR-001, SPEC-036-FR-002, SPEC-036-FR-003, SPEC-036-FR-004, SPEC-036-NFR-001
 - Criterios asociados: SPEC-036-AC-001, SPEC-036-AC-002, SPEC-036-AC-003, SPEC-036-AC-004
 - Dependencias: ninguna
@@ -17,5 +17,5 @@ Una sola tarea.
 - Aceptación: la prueba con OpenCode real falla sin la opción y pasa con ella.
 - Validación: `./custodia test`
 - Evidencias: resultados en el mensaje del commit.
-- Commit: pendiente
+- Commit: 631cc28
 - QA: pendiente
