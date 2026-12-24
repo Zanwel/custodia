@@ -55,3 +55,70 @@
 - Los registros de Playwright se obtuvieron con pruebas sin navegador. El formato de los encabezados no depende de él.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-24
+
+- Especificación: SPEC-035
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md`, `quickstart.md`, `checklists/requirements.md` y los hallazgos de la ronda 1
+- Fecha: 2026-12-24
+- Revisor: subagente de Claude Code con contexto nuevo, el mismo de la ronda 1
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los del alcance. Como contraste, `core/stream.py`, `core/sandbox.py`, `core/office.py`, `core/common.py`, `web/app.js`, `tests/panel_overview.py`, `tests/panel_overview.cjs` y las pruebas afectadas
+- Commit revisado: f4ed4cfd46f6
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | Commit esperado y árbol limpio |
+| `./custodia test` | 781 pruebas, 0 fallos |
+| Diff completo desde la ronda 1 | Cada corrección de `analysis.md` está en el documento que cita |
+| Playwright 1.66 real en `sandbox.check`, con `retries: 1`, dos proyectos y pruebas con `test.step` y sin él | El encabezado del fallo añade el paso (`… › inestable con paso › abre la cámara`) y la lista final no (`… › inestable con paso`) (R2-01) |
+| Lo mismo con `maxFailures: 1` | La misma diferencia |
+| Prototipo literal de los puntos 1 a 3 del plan sobre esos registros | Con 4 pruebas fallidas y 4 inestables, quedan 6. Las dos inestables con paso no se retiran. Las que no usan pasos, sí |
+| Vitest 4.1 real en `sandbox.check`, con proyectos y sin ellos | El encabezado sin barras se reconoce, también con un proyecto de dos palabras. Hay una lectura ambigua sin proyecto (R2-04) |
+| `unittest` real con subpruebas y `setUpClass` | Los archivos, las pruebas y el recuento son los que define el plan |
+| `nudge` con el límite de 2600 y una nota con enumeración, en una copia temporal | La enumeración llega completa en `GATE`, `RETRY`, `SILENT` y `FAIL` de 900 caracteres. No llega en `STOP` ni en `NOCHANGE` (R2-02), y se corta en un `FAIL` de 2048 (R2-03) |
+| Lectura de `finish`, `recover`, `escalate`, `follow` y `settings` | El punto 8 cubre los demás relevos. Los cortes por tiempo pueden dar `GATE` en todas las fases y modos sin otros cambios |
+| Guion de `quickstart.md` en seco, con el agente simulado y las comprobaciones reales en Bubblewrap | Funciona en los dos modos: 1 con una entrega correcta y 0 con una que deja los fallos |
+| Trazabilidad e identificadores | 15 requisitos, 11 criterios y 4 tareas enlazados, sin ciclos |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 1:
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido en los requisitos. El diseño no cubre las pruebas con pasos: continúa en R2-01 |
+| R1-02 | Corregido. Queda la precisión de R2-04 |
+| R1-03 | Corregido, salvo las continuaciones de R2-02 |
+| R1-04 | Corregido |
+| R1-05 | Corregido |
+| R1-06 | Corregido |
+| R1-07 | Corregido. Queda la mejora de R2-07 |
+| R1-08 | Corregido |
+| R1-09 | Corregido: un corte por tiempo pasa a corrección en todas las fases y modos |
+| R1-10 | Corregido |
+| R1-11 | Corregido |
+| R1-12 | Corregido. Queda la precisión de R2-05 |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | HIGH | `specs/035-fallos-completos/plan.md:52` | SPEC-035-FR-013, SPEC-035-FR-001, SPEC-035-FR-004 | El plan retira las pruebas inestables porque las líneas de la lista final «repiten el encabezado sin el número». No es así si la prueba usa `test.step`: el encabezado del fallo termina con la ruta del paso y la lista final no la lleva. El título no coincide, la prueba no se retira y vuelve a contar, a enumerarse y a sumar para el umbral de 5. `test.step` es de uso común, así que FR-013 se incumpliría en suites normales | Comparar el archivo, la línea, el proyecto y el título aceptando que el del encabezado siga con ` › paso`, o conservar solo las pruebas de la lista `N failed` cuando exista. Añadir a AC-011 pruebas inestables, interrumpidas y fallidas con pasos |
+| R2-02 | MEDIUM | `specs/035-fallos-completos/plan.md:61` | SPEC-035-FR-003, SPEC-035-AC-002 | AC-002 exige la enumeración en la continuación «también tras un relevo, una pausa o un fallo técnico». Las plantillas `STOP` y `NOCHANGE` de `NUDGE` no incluyen la nota, y el plan solo cambia el límite de caracteres. Al reanudar la misma sesión, el mensaje no la contiene. El efecto es menor porque la sesión conserva el encargo anterior, salvo que lo haya compactado, pero el criterio no se cumple | Añadir al plan cómo llega a esas dos continuaciones, por ejemplo con una línea propia en `nudge`, o exceptuarlas en FR-003 y AC-002 con su motivo |
+| R2-03 | LOW | `specs/035-fallos-completos/plan.md:61` | SPEC-035-FR-003 | Un `FAIL` de desarrollo admite hasta 2048 caracteres, aunque se pidan 900. Con la enumeración detrás supera los 2600 y el corte cae sobre ella | Recortar la nota del relevo y no la enumeración |
+| R2-04 | LOW | `specs/035-fallos-completos/plan.md:48` | SPEC-035-FR-001 | El plan no dice qué lectura prevalece si el encabezado de Vitest admite las dos. En `FAIL vt/a.test.js > tres > usa b.ts > fin`, sin proyecto, una expresión que pruebe antes el proyecto toma `b.ts` como archivo. Un grupo con el nombre de un archivo es habitual | Indicar que se prueba primero sin proyecto y añadir el caso a las pruebas |
+| R2-05 | LOW | `specs/035-fallos-completos/quickstart.md:13` | SPEC-035-AC-007 | La configuración guardada del motor se lee de `.local/` junto al código. En el worktree de la serie de control no existe, así que se usaría la predeterminada y las dos series podrían no ser comparables | Indicar que las cuatro órdenes usen la misma configuración, por ejemplo con `CUSTODIA_DATA` |
+| R2-06 | LOW | `specs/035-fallos-completos/plan.md:152` | SPEC-035-FR-003 | Si Custodia se reinicia mientras comprueba una corrección, `Office.recover` sustituye la nota por «Checkpoint recuperado» y la enumeración se pierde sin que haya terminado otra comprobación. La sección Recuperación no lo menciona | Conservarla también en `recover`, o declararlo como límite |
+| R2-07 | LOW | `specs/035-fallos-completos/plan.md:55` | SPEC-035-FR-001 | Si la enumeración no cabe, cada archivo se limita a 300 caracteres aunque sea el único. Con 40 pruebas de Vitest de 40 caracteres en un archivo se citarían unas 7 y quedarían 900 caracteres libres | Repartir el espacio sobrante entre los archivos presentes, o aceptarlo como límite |
+
+### Limitaciones
+
+- No se ejecutó el ensayo con el modelo real, que corresponde a T003. No bloquea esta revisión.
+- Los datos del análisis de 19 horas proceden de registros privados y no se comprobaron.
+- R2-05 y R2-06 se dedujeron de la lectura de `core/common.py` y `core/office.py`.
+- La vista de Actividad se revisó en el código. Su comprobación en navegador corresponde a T004.
+
+- Veredicto: CHANGES_REQUESTED
