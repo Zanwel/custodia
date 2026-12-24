@@ -7,7 +7,7 @@
 | `.local/reasoning-rejected.json` | Modelo y servidor que rechazaron el parámetro, si se produjo un rechazo explícito |
 | `.local/live.json` y `.local/live-queue.json` | Informes opcionales de las [pruebas con inferencia real](../development/testing.md#pruebas-con-inferencia-real) |
 | `.local/runs/<id>/` | Registros JSONL de cada sesión, salida de pruebas y destinos de red |
-| `.local/agents/<id>/` | HOME persistente de cada papel (desarrollo, QA, documentación) y caché |
+| `.local/agents/<id>/` | HOME persistente de cada papel (desarrollo, QA, documentación) y caché. Las sesiones de OpenCode no guardan instantáneas de los archivos |
 | `.local/x11` | Pantalla virtual extraída de los paquetes de Ubuntu |
 | `<proyecto>/.custodia/notas` | Notas del agente, excluidas de Git |
 

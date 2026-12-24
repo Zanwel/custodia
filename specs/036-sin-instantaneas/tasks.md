@@ -8,7 +8,7 @@ Una sola tarea.
 
 ### [ ] T001 — Desactivar las instantáneas de OpenCode
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-036-FR-001, SPEC-036-FR-002, SPEC-036-FR-003, SPEC-036-FR-004, SPEC-036-NFR-001
 - Criterios asociados: SPEC-036-AC-001, SPEC-036-AC-002, SPEC-036-AC-003, SPEC-036-AC-004
 - Dependencias: ninguna

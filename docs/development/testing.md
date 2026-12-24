@@ -57,7 +57,7 @@ Repite la suite con la versión de Python del trabajo que falló, por ejemplo co
 | Agentes | Búsqueda fuera del `PATH`, permisos y montajes resultantes. Perfiles de prueba, cambios de proveedor, instrucciones de corrección, cuotas y bloqueos | [Búsqueda](../../tests/test_tools.py) y [regresiones de agentes](../../tests/test_audit.py) |
 | Red | Filtros de destino, proxy, acceso permanente del modelo local, perfil sin red de las pruebas y pasarela de Context7 | [Red](../../tests/test_net.py) |
 | Velocidades | Ventanas, fases, peticiones pequeñas, medias, `/metrics` y servidores que rechazan los campos opcionales | [Medición](../../tests/test_speed.py) |
-| Inferencia | Cancelación antes y durante la respuesta, descarte de peticiones pendientes, razonamiento y separación de motores | [Transporte](../../tests/test_transport.py) |
+| Inferencia | Cancelación antes y durante la respuesta, descarte de peticiones pendientes, razonamiento, separación de motores y sesiones sin instantáneas | [Transporte](../../tests/test_transport.py) |
 | Razonamiento adaptativo | Esfuerzo por intento, compatibilidad, relevo, persistencia y cobertura | [Política y medición](../../tests/test_reasoning.py) y [panel](../../tests/panel_reasoning.cjs) |
 | Revisión eficiente | Pauta de rechazo, contexto sin duplicados, liberación de copias y banco de comparación de esfuerzos con puntuación ciega | [Sesiones](../../tests/test_session_integrity.py), [copias](../../tests/test_qa_copies.py) y [banco](../../tests/test_review_cost.py) |
 

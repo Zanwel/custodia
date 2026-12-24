@@ -104,7 +104,7 @@ El proxy se crea en todas las sesiones de agente, ya sean de OpenCode, Claude Co
 
 | Agente | Permisos | Código |
 | --- | --- | --- |
-| OpenCode | Perfil generado con `read`, `edit`, `write`, `glob`, `grep` y `shell` permitidos. `question`, `subagent`, `websearch`, `external_directory` y `execute` denegados, salvo la [lectura de las capturas](#lectura-de-las-capturas). `webfetch` y Context7 siempre permitidos. Actualizaciones y automatizaciones desactivadas | `sandbox.profile` |
+| OpenCode | Perfil generado con `read`, `edit`, `write`, `glob`, `grep` y `shell` permitidos. `question`, `subagent`, `websearch`, `external_directory` y `execute` denegados, salvo la [lectura de las capturas](#lectura-de-las-capturas). `webfetch` y Context7 siempre permitidos. Actualizaciones y automatizaciones desactivadas. Las instantáneas también, aunque la configuración del proyecto las active | `sandbox.profile` y `sandbox.FORCED` |
 | Claude Code | `--dangerously-skip-permissions`, apoyado en el aislamiento de Bubblewrap | `agents.command` |
 | Codex | `-s workspace-write` | `agents.command` |
 

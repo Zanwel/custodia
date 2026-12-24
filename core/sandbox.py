@@ -447,6 +447,10 @@ def profile(conf):
     )
 
 
+# Opciones que prevalecen sobre la configuración de OpenCode del proyecto. Custodia guarda el avance en sus commits
+# y no usa las instantáneas: cada copia de revisión recortada crearía otro almacén.
+FORCED = dict(snapshots=False)
+
 HOME = Path.home()
 # Configuración de los agentes en solo lectura: Custodia nunca la cambia.
 FROZEN = dict(
@@ -615,6 +619,7 @@ def isolated(
         if not tool("opencode"):
             raise Fault("OpenCode no está instalado.")
         save(home / ".config/opencode/opencode.json", profile(conf))
+        env["OPENCODE_CONFIG_CONTENT"] = json.dumps(FORCED)
         command += ["--ro-bind", tool("opencode"), "/tools/opencode"]
     elif agent in ("claude", "codex"):
         extra, more = agent_mounts(agent, home)

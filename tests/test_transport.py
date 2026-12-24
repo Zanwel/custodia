@@ -6,6 +6,7 @@ comprobación falla, Custodia pide corregir en la misma sesión; QA revisa con c
 
 import json
 import re
+import shutil
 import socket
 import tempfile
 import threading
@@ -379,6 +380,53 @@ class Transport(unittest.TestCase):
                                   f'echo {turn} > "$path" && test "$(cat "$path")" = {turn}', stop)
                 self.assertEqual(checkpoint(work, "sin captura"), head)
                 self.assertEqual(git(work, "ls-tree", "-r", "--name-only", "HEAD"), "producto.txt")
+            finally:
+                local.shutdown()
+
+    def test_sessions_do_not_store_snapshots(self):
+        """SPEC-036: ninguna sesión crea o amplía almacenes, aunque el proyecto active las instantáneas."""
+        def stores(home):
+            folder = home / ".local/share/opencode/snapshot"
+            return {str(f.relative_to(folder)): (f.stat().st_size, f.stat().st_mtime_ns)
+                    for f in folder.rglob("*") if f.is_file()}
+
+        with tempfile.TemporaryDirectory() as name, ThreadingHTTPServer(("127.0.0.1", 0), Model) as local:
+            local.requests = []
+            threading.Thread(target=local.serve_forever, daemon=True).start()
+            try:
+                root = Path(name)
+                work = root / "demo"
+                work.mkdir()
+                git(work, "init", "-q")
+                (work / ".opencode").mkdir()
+                for folder in (work, work / ".opencode"):
+                    (folder / "opencode.json").write_text('{"snapshots": true}')
+                checkpoint(work, "base")
+                conf = dict(DEFAULT, endpoint=f"http://127.0.0.1:{local.server_port}/v1", internet=False)
+
+                def turn(home, prompt, session=None):
+                    log = root / "sesion.jsonl"
+                    out = sandbox.invoke(work, log, conf, prompt, "T001", threading.Event(), home=home, session=session)
+                    self.assertTrue(out["session"], log.read_text())
+                    return out
+
+                old = root / "anterior"
+                with patch.object(sandbox, "FORCED", {}):
+                    first = turn(old, "Custodia · DEV · T001")
+                before = stores(old)
+                self.assertTrue(before)
+                for keep in (True, False):
+                    with self.subTest(keep=keep):
+                        if not keep:
+                            shutil.rmtree(old / ".local/share/opencode/snapshot")
+                        (work / "proof.txt").write_text(f"cambio {keep}")
+                        out = turn(old, "La sesión terminó sin un recibo válido.", first["session"])
+                        self.assertEqual((out["result"], out["session"]), ("OK", first["session"]))
+                        self.assertEqual(stores(old), before if keep else {})
+                (work / "proof.txt").unlink()
+                turn(root / "nuevo", "Custodia · DEV · T001")
+                self.assertEqual((work / "proof.txt").read_text(), "invalido")
+                self.assertEqual(stores(root / "nuevo"), {})
             finally:
                 local.shutdown()
 
