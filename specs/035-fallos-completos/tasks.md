@@ -48,9 +48,9 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 - Commit: 830edfa, df0bd79, 838fa6b
 - QA: [revisión](reviews/T003-review.md)
 
-### [ ] T004 — Ajustar el aviso de tamaño y ampliar el historial
+### [x] T004 — Ajustar el aviso de tamaño y ampliar el historial
 
-- Estado: IN_QA
+- Estado: VERIFIED
 - Requisitos: SPEC-035-FR-010, SPEC-035-FR-011, SPEC-035-FR-012, SPEC-035-NFR-001
 - Criterios asociados: SPEC-035-AC-008, SPEC-035-AC-009, SPEC-035-AC-010
 - Dependencias: T003
@@ -60,4 +60,4 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 - Validación: `./custodia test` y `python3 tests/panel_overview.py` en Chromium
 - Evidencias: resultados en el mensaje del commit y en el registro de validación.
 - Commit: 445c578
-- QA: pendiente
+- QA: [revisión](reviews/T004-review.md)
