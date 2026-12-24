@@ -22,7 +22,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 
 ### [ ] T002 — No repetir un resultado claro y corregir los cortes por tiempo
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-035-FR-004, SPEC-035-FR-005, SPEC-035-FR-006, SPEC-035-FR-007, SPEC-035-FR-012, SPEC-035-NFR-001
 - Criterios asociados: SPEC-035-AC-003, SPEC-035-AC-004, SPEC-035-AC-005, SPEC-035-AC-010, SPEC-035-AC-011
 - Dependencias: T001
@@ -31,7 +31,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 - Aceptación: una comprobación larga con 5 fallos o cortada por tiempo se ejecuta una vez y pasa a corrección, y en desarrollo el corte se comunica como fallo de la comprobación.
 - Validación: `./custodia test`
 - Evidencias: resultado en el mensaje del commit.
-- Commit: pendiente
+- Commit: 8e278e3
 - QA: pendiente
 
 ### [ ] T003 — Aclarar qué cubre el comando de comprobación
