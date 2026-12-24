@@ -49,3 +49,60 @@
 - El ensayo con un modelo real de AC-007 corresponde a T003.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-24
+
+- Especificación: SPEC-035
+- Alcance: T001, con los mismos requisitos y criterios que la ronda 1. Commits de la tarea: cfab5fedefc9 y 546c6312ebf4
+- Fecha: 2026-12-24
+- Revisor: el mismo subagente de Claude Code que hizo la ronda 1, sin participación en las correcciones
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los de la ronda 1 y el diff entre los dos commits revisados
+- Commit revisado: 53e4b3eacb4a
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` y diff desde el commit de la ronda 1 | HEAD en `53e4b3eacb4a` y árbol limpio. Desde ccc6abfcaa05 cambian `core/stream.py`, una línea de `core/office.py`, las pruebas, `orchestration.md`, `tasks.md` y el informe. La ronda 1 se conserva íntegra. Las pruebas se ejecutaron en un worktree temporal |
+| `./custodia test` | 802 pruebas, 0 fallos, 2 omitidas por falta de pantalla virtual |
+| NFR-002. Registros de 1,2, 9,7 y 49 MB con 1000 fallos y hasta un millón de inestables en la misma línea | 0,07 s, 0,59 s y 2,8 s. El pico de memoria es de 0,7 MB en los tres |
+| AC-001 y AC-011. Playwright 1.66 real en `sandbox.check`, con 12 proyectos de nombre largo, reintentos, pasos, etiquetas, títulos en la misma línea y títulos largos con espacio final | Playwright indica 144 fallidas y 48 inestables. El resumen cuenta 144 y enumera los 5 archivos con sus líneas |
+| AC-001. Vitest 4.1 y `unittest` reales en `sandbox.check`, con `expectedFailure` que pasa y que falla | Recuentos y nombres correctos. Solo cuentan las que pasan |
+| AC-001. 4000 enumeraciones aleatorias de 1 a 200 archivos, con 1 a 15 proyectos de nombre corto y largo | Ninguna supera 1200 caracteres ni queda sin pruebas. Los recuentos de pruebas, proyectos y archivos que faltan son correctos. La concordancia del texto falla en algunos casos (R2-02) |
+| AC-001. 5000 registros sin formatos reconocibles, con el código anterior a la tarea y con el actual | Mismo resumen en todos |
+| AC-002. Turnos completos con `sandbox.check` real y 35 fallos en 8 archivos, con una nota de 2048 caracteres | Las 35 llegan una sola vez en las continuaciones, en las sesiones nuevas y tras `YIELD`, `SILENT`, `ROTATE`, `FAIL`, `STOP`, `RETRY` y `REFOCUS`. Desaparecen con la entrega y el historial no las repite |
+| Siete variantes defectuosas de las correcciones, y las pruebas nuevas con el código de la ronda 1 | Las pruebas detectan cinco variantes. Con el código de la ronda 1 fallan las de R1-02, R1-03 y R1-04, pero no las de R1-01 y R1-05 (R2-01) |
+| `ruff check core tests` | Los mismos 14 avisos previos |
+| `python3 tests/vigencia.py` | Los candidatos de la revisión de especificación son de 9d476092af7b, que aplica un apunte LOW y no cambia requisitos ni criterios |
+| AC-010, FR-012 y privacidad del diff | Sin campos nuevos en el estado ni cambios de contratos. `orchestration.md` describe los cambios. Sin rutas personales, tokens ni identificadores de sesión |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 1:
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido. Las inestables se guardan en un conjunto de 1000 como máximo y cada fallo se busca en él sin recorrerlo |
+| R1-02 | Corregido. Una lista larga de proyectos se resume y un archivo que no cabe no oculta los siguientes |
+| R1-03 | Corregido. El motivo del relevo no incluye la enumeración |
+| R1-04 | Corregido |
+| R1-05 | Corregido. Comprobado con Playwright real |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | MEDIUM | `tests/test_check_report.py:105`, `tests/test_check_report.py:212` | SPEC-035-NFR-002, SPEC-035-FR-013 | Dos pruebas de regresión pasan también con el código defectuoso de la ronda 1, en contra del principio VIII.1. La de memoria usa 20.000 inestables y un límite de 4 MiB, y el código anterior consumía 2 MiB. La de los espacios añade la regla final de Playwright, que conserva el espacio, y el defecto solo aparece sin regla, con un título de más de 100 columnas. Tampoco hay una prueba que falle si un archivo que no cabe vuelve a ocultar los siguientes | Bajar el límite de memoria o subir el número de inestables hasta que el código anterior falle: con 60.000 consumía 4,2 MiB y el actual, 1 MiB. Quitar la regla en el caso de los espacios. Añadir un caso con un archivo pequeño detrás de uno que no cabe |
+| R2-02 | LOW | `core/stream.py:120` | SPEC-035-FR-001 | El resumen de proyectos no distingue el singular ni el caso de un solo proyecto. Con dos proyectos que suman más de 60 caracteres escribe `y 1 proyectos más`, y con uno solo de más de 60, `y 0 proyectos más` | Escribir `y 1 proyecto más` y, con un solo proyecto, recortar el nombre sin añadir nada |
+| R2-03 | LOW | `specs/035-fallos-completos/plan.md:49` | SPEC-035-FR-001, SPEC-035-FR-013, SPEC-035-NFR-002 | Tres decisiones de la corrección figuran en `orchestration.md`, pero no en `spec.md` ni en `plan.md`: `UNEXPECTED SUCCESS` cuenta como fallo, la lista larga de proyectos se resume y se guardan 1000 inestables además de las 1000 fallidas. La última tiene una consecuencia sin registrar: por encima de 1000 inestables, algunas cuentan como fallidas si el registro no las presenta en el orden de la lista final. Con 1500 desordenadas y ninguna fallida, el resumen dice «al menos 337» | Registrar las tres en las aclaraciones de `spec.md` o en el diseño de `plan.md`, con el límite de las inestables |
+
+Ninguno impide la aprobación. R2-01 no afecta al comportamiento, que se comprobó por separado, y debe corregirse antes del cierre de la especificación. En R2-03, el límite de 1000 pruebas que fija NFR-002 obliga a perder precisión por encima de esa cifra, igual que con las fallidas, y nunca aprueba una entrega.
+
+### Limitaciones
+
+- NFR-002 se interpreta como un límite de 1000 para cada lista. El consumo es constante, sea cual sea el tamaño del registro.
+- Siguen sin comprobarse los registros privados de la suite real que cita el mensaje de cfab5fedefc9. No bloquea la aceptación.
+- La repetición de AC-011 y el ensayo de AC-007 corresponden a T002 y T003.
+
+- Veredicto: APPROVED
