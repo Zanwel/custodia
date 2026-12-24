@@ -111,3 +111,50 @@ R2-01 impide la aprobación porque incumple un requisito MUST, aunque su alcance
 - Los 1440 fallos de R2-01 son un registro sintético con el formato de Playwright, sin ejecutar esa suite.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 3 · 2026-12-24
+
+- Especificación: SPEC-035
+- Alcance: T003, con los mismos requisitos y criterios que la ronda 2, y los hallazgos R2-01 y R2-02. Commits de la tarea: 830edfaeb948, df0bd79cb30a y 838fa6b
+- Fecha: 2026-12-24
+- Revisor: el mismo subagente de Claude Code que hizo las rondas 1 y 2, sin participación en las correcciones
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los de la ronda 2 y el diff entre los dos commits revisados
+- Commit revisado: 64e542daa389
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` y diff desde 838fa6b | HEAD en `64e542daa389` y árbol limpio. Desde 838fa6b solo cambian campos administrativos de `tasks.md`. Las rondas 1 y 2 se conservan íntegras. Las pruebas se ejecutaron en un worktree temporal del commit |
+| Suite completa, repartida por módulos en seis procesos | 813 pruebas, 0 fallos, 2 omitidas |
+| R2-01, FR-003 y FR-008. Turnos completos con 1440 fallos de Playwright en desarrollo, en una QA con resultado claro y en una QA con dos comprobaciones, tanto si la primera como la segunda supera las 1000. Después, `YIELD`, `STOP`, `SILENT`, `RETRY`, `FAIL`, `ROTATE` y un reinicio | El encargo y las continuaciones advierten siempre que faltan pruebas. Con 900 fallos, todos leídos, dicen siempre que las citadas bastan. Otro fallo sin pruebas reconocibles retira la enumeración |
+| FR-001. 4000 enumeraciones aleatorias, con el código de la ronda 2 y con el actual | Idénticas si se leyeron todas las pruebas. Si no, terminan en «y más pruebas sin leer», no superan 1200 caracteres, se reconocen como incompletas y sobreviven a un relevo |
+| AC-006, FR-008 y FR-009. 44.928 textos, con las combinaciones de la ronda 2 y una nota más, la de más de 1000 fallos tras un relevo | Cada parte aparece una vez donde corresponde y en ningún otro sitio. Con menos de 1000 fallos, los textos son idénticos a los de la ronda 2 |
+| AC-007. Encargos del ensayo con el código de la ronda 2 y con el actual, y una serie de cada caso con el guion de `quickstart.md` | Los dos encargos no han cambiado ni un carácter, así que las series anteriores siguen contando. La serie se ejecutó porque `quickstart.md` fija una por revisión: **corrección, 5 de 5, y desarrollo, 5 de 5**. Con las 15 de 15 del registro, suman 20 de 20 en cada caso |
+| 11 variantes defectuosas de los cambios | Las pruebas detectan 10. La otra solo afecta al mensaje de `CheckFailed`, que el supervisor no usa: lee el resumen y las pruebas por separado |
+| AC-010 y NFR-001. Diff de la tarea | Sin campos nuevos en el estado ni cambios en la CLI, la API o la configuración |
+| FR-012. `orchestration.md`, `plan.md` y registro de validación | Describen el final nuevo de la enumeración. El registro incluye la serie de la ronda 2 |
+| `python3 tests/vigencia.py` | Los candidatos son los que cita 64e542daa389. 838fa6b no cambia el resultado de lo que aprobaron las revisiones de T001 y T002 con menos de 1000 fallos, y por encima añade el final que pidió la ronda 2 |
+| `ruff check core tests` | Los mismos 14 avisos previos |
+| Privacidad de los diffs y de los mensajes de los commits | Sin rutas personales, tokens ni identificadores de sesión |
+
+### Hallazgos
+
+Estado de los hallazgos de la ronda 2:
+
+| Id | Estado |
+| --- | --- |
+| R2-01 | Corregido. El aviso va en la enumeración, que es lo que conservan los relevos |
+| R2-02 | Corregido. Las tres variantes que sobrevivían ahora se detectan |
+
+Sin hallazgos nuevos. Al registrar el resultado hay que sumar la serie de esta ronda al registro de validación, porque AC-007 pide incluir todas las series del texto definitivo.
+
+### Limitaciones
+
+- No se repitió la serie de control con el código anterior ni se contrastaron las 10 sesiones por caso de la implementación. Las dos series de la revisión son coherentes con ellas. No bloquea la aceptación.
+- El ensayo no cubre una enumeración incompleta. Esa indicación se comprobó en el texto, no con un modelo. No bloquea la aceptación, porque AC-007 no lo pide.
+- Al empezar la primera sesión de corrección se ejecutó a la vez una comprobación breve de los textos. La sesión fue correcta.
+- Los 1440 fallos son un registro sintético con el formato de Playwright.
+
+- Veredicto: APPROVED

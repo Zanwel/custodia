@@ -454,10 +454,10 @@ Series con el encargo y el guion definitivos, que son las que cuentan para AC-00
 
 | Caso | Código de la 3.3.1 | Código de SPEC-035 |
 | --- | --- | --- |
-| Corrección de 8 defectos en una suite de 64 archivos de 10 segundos | 4 de 5 | 15 de 15 |
-| Desarrollo que rompe una suite que el comando no incluye | 1 de 5 | 15 de 15 |
+| Corrección de 8 defectos en una suite de 64 archivos de 10 segundos | 4 de 5 | 20 de 20 |
+| Desarrollo que rompe una suite que el comando no incluye | 1 de 5 | 20 de 20 |
 
-Del total con SPEC-035, diez sesiones de cada caso son de la implementación y cinco, de la segunda ronda de la revisión de T003.
+Del total con SPEC-035, diez sesiones de cada caso son de la implementación y diez, de la segunda y la tercera ronda de la revisión de T003.
 
 Series anteriores, que no cuentan porque cambiaron el texto o el guion. La suite tenía 40 archivos de 20 segundos y el corte era de 400:
 
