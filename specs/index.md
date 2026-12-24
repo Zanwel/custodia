@@ -39,6 +39,7 @@ Registro oficial de las especificaciones de Custodia. El estado de cada una vive
 | SPEC-033 | Lectura de las capturas temporales | VERIFIED | Seguridad | SPEC-032 | [spec.md](033-lectura-de-capturas/spec.md) | [revisión final](033-lectura-de-capturas/reviews/final-review.md) |
 | SPEC-034 | Entrega con la suite completa pendiente | VERIFIED | Corrección | SPEC-032 | [spec.md](034-entrega-con-suite-pendiente/spec.md) | [revisión final](034-entrega-con-suite-pendiente/reviews/final-review.md) |
 | SPEC-035 | Fallos completos y límites de las comprobaciones | VERIFIED | Corrección | SPEC-032, SPEC-034 | [spec.md](035-fallos-completos/spec.md) | [revisión final](035-fallos-completos/reviews/final-review.md) |
+| SPEC-036 | Sesiones sin instantáneas de OpenCode | DRAFT | Corrección | ninguna | [spec.md](036-sin-instantaneas/spec.md) | — |
 
 ## Notas
 
