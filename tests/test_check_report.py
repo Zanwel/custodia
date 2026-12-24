@@ -215,6 +215,25 @@ class Report(unittest.TestCase):
             tests = [(f"tests/{'c' * 60}{n}.spec.ts", "1", name, "t") for n in range(40) for name in names]
             self.assertIn(f"c0.spec.ts · 1 {shown}; ", stream.failure_list(tests))
 
+    def test_a_list_says_whether_it_is_complete(self):
+        def missing(*tests):
+            return stream.missing_tests("Código 1\n" + stream.failure_list(tests))
+
+        self.assertFalse(missing())
+        self.assertFalse(missing(*((f"a{n}.ts", "uno", "", "") for n in range(9))))
+        # Con el archivo y la línea se repite la prueba en todos sus proyectos.
+        self.assertFalse(missing(*((f"{'c' * 60}{n}.spec.ts", "1", "p" * 30 + str(i), "t") for n in range(7) for i in range(4))))
+        for tests in ([("a.ts", "x" * 78 + str(n), "", "") for n in range(40)],
+                      [("a.ts", "x" * 78 + str(n), "", "") for n in range(40)] + [("z.ts", "uno", "", "")],
+                      [(f"{'c' * 78}{n}.ts", "uno", "", "") for n in range(14)],
+                      [(f"{'c' * 78}{n}.ts", "uno", "", "") for n in range(40)]):
+            self.assertTrue(missing(*tests), stream.failure_list(tests)[-60:])
+        listed = "\n" + stream.failure_list([("a.ts", "1", "", str(n)) for n in range(2)])
+        self.assertFalse(stream.missing_tests("Código 1 · Fallaron 2 pruebas" + listed))
+        self.assertTrue(stream.missing_tests("Código 1 · Fallaron 2 pruebas" + listed + "; y 1 archivo más"))
+        # Con más pruebas de las que se leen, la enumeración puede caber y no citarlas todas.
+        self.assertTrue(stream.missing_tests("Código 1 · Fallaron al menos 1000 pruebas" + listed))
+
     def test_a_file_that_does_not_fit_hides_no_other(self):
         tests = [(f"{'c' * 70}{n}.test.ts", "x" * 78, "", "") for n in range(9)] + [("z.ts", "uno", "", "")]
         text = stream.failure_list(tests).removeprefix(stream.PENDING)

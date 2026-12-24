@@ -97,9 +97,10 @@ Los encargos y las continuaciones explican quién ejecuta cada cosa, para que la
 
 | Sesión | Indicación |
 | --- | --- |
-| Desarrollo y corrección, con comando | Custodia ejecuta el comando completo y nada más. Si dura 10 minutos o más, el agente usa pruebas focalizadas y declara pendientes en su evidencia las que incluye el comando. Las demás las ejecuta él si las pide el criterio o puede romperlas su cambio. Si se recuerda la duración, el texto la cita. También cita los [límites](recovery.md#vigilante-de-sesión) de la comprobación y pide que una prueba larga escriba su avance al menos cada 5 minutos |
+| Desarrollo y corrección, con comando | Custodia ejecuta el comando completo y nada más. Si dura 10 minutos o más, el agente usa pruebas focalizadas y declara pendientes en su evidencia las que incluye el comando. Las demás las ejecuta él si las pide el criterio o puede romperlas su cambio. No entrega con una prueba rota por su cambio: corrige el código o actualiza la prueba si el criterio cambia lo que espera. Si se recuerda la duración, el texto la cita. También cita los [límites](recovery.md#vigilante-de-sesión) de la comprobación y pide que una prueba larga escriba su avance al menos cada 5 minutos |
 | QA con la comprobación pendiente | Custodia ejecutará el comando tras un dictamen favorable. El revisor usa pruebas focalizadas y no rechaza la entrega por esa parte |
 | QA con evidencia reutilizable | El aviso de [reutilización](#reutilización-de-una-comprobación-larga), en lugar del anterior |
+| Desarrollo y corrección, con comando y una [enumeración](#resumen-de-una-comprobación-fallida) en la nota | Si está completa, basta para reproducir el fallo. Si no cita todas las pruebas, el agente empieza por las citadas y busca las demás con el comando, si dura menos de 10 minutos, o por partes |
 | QA ordinaria, con comando | La comprobación solo cubre lo que incluye el comando. El revisor obtiene la evidencia de lo demás, y una ejecución acortada no demuestra una duración exigida |
 | Todas las sesiones locales de implementación y QA | No trabajar mientras se ejecutan pruebas de navegador o suites largas, y repetir aislado un fallo por tiempo agotado antes de tratarlo como defecto |
 | Desarrollo, corrección y QA ordinaria | El criterio prevalece sobre las decisiones anteriores anotadas en el proyecto |

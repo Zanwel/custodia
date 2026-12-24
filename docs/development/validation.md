@@ -448,17 +448,32 @@ Las 20 sesiones con el recibo nuevo declararon pendiente la suite completa y nin
 
 ## Fallos completos en una sola corrección (SPEC-035)
 
-Ensayo del 2026-12-24 con el modelo local `muse-glimmer-1.5-30b`, OpenCode dentro de Bubblewrap y sin Internet, sobre los [dos proyectos sintéticos](../../specs/035-fallos-completos/quickstart.md) de la especificación. Una sesión es correcta si termina con `OK` antes de 400 segundos y después pasan todas las pruebas.
+Ensayo del 2026-12-24 con el modelo local `muse-glimmer-1.5-30b`, OpenCode dentro de Bubblewrap y sin Internet, sobre los [dos proyectos sintéticos](../../specs/035-fallos-completos/quickstart.md) de la especificación. Una sesión es correcta si termina con `OK` antes del corte y después pasan todas las pruebas.
+
+Series con el encargo y el guion definitivos, que son las que cuentan para AC-007, y serie de control con el mismo guion:
 
 | Caso | Código de la 3.3.1 | Código de SPEC-035 |
 | --- | --- | --- |
-| Corrección de 8 defectos en una suite de 40 archivos de 20 segundos | 1 de 5 | 5 de 5 |
-| Desarrollo que rompe una suite que el comando no incluye | 4 de 5 | 4 de 5 |
+| Corrección de 8 defectos en una suite de 64 archivos de 10 segundos | 4 de 5 | 10 de 10 |
+| Desarrollo que rompe una suite que el comando no incluye | 1 de 5 | 10 de 10 |
 
-En la corrección, el agente recibió el nombre de las ocho pruebas en lugar de las últimas líneas del registro. Con la 3.3.1, tres de las cuatro sesiones incorrectas agotaron el tiempo y la otra terminó con un fallo técnico.
+Series anteriores, que no cuentan porque cambiaron el texto o el guion. La suite tenía 40 archivos de 20 segundos y el corte era de 400:
+
+| Versión | Corrección | Desarrollo |
+| --- | --- | --- |
+| Código de la 3.3.1 | 1 de 5 | 4 de 5 |
+| Primer texto de T003, serie de la implementación | 5 de 5 | 4 de 5 |
+| Primer texto de T003, serie de la revisión | 3 de 5 | 3 de 5 |
+| Segundo texto de T003 | 5 de 5 | 5 de 5 |
+| Segundo texto de T003, serie interrumpida al cambiarlo | 1 de 1 | — |
+
+Antes de la especificación, otro guion solo para el desarrollo dio 2 de 5 con la 3.3.1 y 4 de 5 con un prototipo del texto.
+
+- Con la 3.3.1, el agente que rompía la suite de navegador entregaba `OK` tras ver fallar los casos o dejaba su actualización pendiente. Con el texto definitivo actualizó las pruebas en las diez sesiones.
+- Una sesión de la 3.3.1 y otra de la revisión terminaron con el código 143. En el registro conservado, el agente había lanzado la suite completa, OpenCode la pasó a segundo plano y la sesión se cortó poco después. Encaja con la causa probable que recogen las [aclaraciones](../../specs/035-fallos-completos/spec.md#aclaraciones), pero la orden que la cortó no quedó registrada.
 
 Límites de lo verificado:
 
-- El encargo que aclara qué cubre el comando no mejoró el resultado en este ensayo. En la sesión incorrecta de cada versión, el agente ejecutó los casos que había roto, los vio fallar y los dejó anotados sin actualizarlos.
-- Son cinco sesiones por caso con un solo modelo. No permiten medir diferencias pequeñas.
+- Los resultados de la 3.3.1 cambian mucho entre series, de 1 a 4 de 5 en los dos casos. Con cinco sesiones no se puede medir cuánto mejora cada caso.
+- Es un solo modelo. El ensayo no cubre una enumeración incompleta: esa indicación solo se comprobó en el texto.
 - Los límites de 60 minutos y de 8 horas de una comprobación se probaron con valores reducidos.

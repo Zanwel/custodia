@@ -173,6 +173,12 @@ def split_failures(note):
     return text, mark[1:] + listed
 
 
+def missing_tests(note):
+    """Indica si la enumeración de una nota deja pruebas sin citar, porque no cabían o no se leyeron."""
+    text, listed = split_failures(note)
+    return bool(listed and ("Fallaron al menos " in text or re.search(r" y \d+ más(?:;|$)|; y \d+ archivos? más$", listed)))
+
+
 def keep_failures(before, note):
     """Conserva en la nota nueva la enumeración que tuviera la anterior."""
     listed = split_failures(before)[1]

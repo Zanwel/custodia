@@ -271,7 +271,9 @@ class ClearResult(Turns):
                               "nueva. Última línea: caso 41", prompt)
         # Si se leyó el máximo de pruebas, puede haber más.
         self.review("muchisimas")
-        self.timed(10, sandbox.CheckFailed("Código 1", [("a.ts", str(n), "", "") for n in range(stream.TESTS)]))
+        log = self.root / "muchas.log"
+        log.write_text("".join(f"FAIL: test_{n} (test_x.A)\n" for n in range(stream.TESTS + 1)))
+        self.timed(10, sandbox.CheckFailed(*stream.check_report(log, 1)))
         self.assertIn("porque fallaron al menos 1000 pruebas. Pasa a corrección.", self.events()[-1])
         # Los demás cortes siguen siendo un fallo técnico.
         self.review("auditoria", audit=True)
@@ -370,10 +372,14 @@ class Orders(Turns):
     REUSED = "Custodia ya superó el comando"
     DETAILED = "o 1800 en un FAIL"
     COVERED = "cubre las partes del criterio que piden pruebas incluidas en el comando"
-    ONLY = ("completo sobre tu entrega, y nada más.", "Custodia no ejecuta las demás", "no las dejes pendientes para Custodia",
-            "15 min sin salida ni CPU, 60 min sin salida nueva u 8 h en total", "su avance al menos cada 5 min")
+    ONLY = ("completo sobre tu entrega, y nada más.", "Custodia no ejecuta las demás: si las pide el criterio o puede romperlas "
+            "tu cambio, ejecútalas tú, focalizadas si el criterio no exige la completa, y no las dejes pendientes para Custodia.",
+            "No entregues con una prueba rota por tu cambio, esté o no en el comando: corrige el código o, si el criterio cambia "
+            "lo que esa prueba espera, actualiza la prueba.", "15 min sin salida ni CPU, 60 min sin salida nueva u 8 h en total", "su avance al menos cada 5 min")
     SCOPE = ("solo cubre lo que incluye su comando", "Obtén tú la evidencia de lo demás",
-             "Una ejecución acortada no demuestra una duración exigida")
+             "Una ejecución acortada no demuestra una duración exigida, salvo que ese comando incluya la completa.")
+    LISTED = "bastan las pruebas de la línea «Corrige todas las que fallaron»: no necesitas el comando completo"
+    PARTIAL = "no cita todas las pruebas que fallaron: empieza por las que cita y busca las demás"
     PROOF = "No emitas OK si no has comprobado el resultado."
     DELIVER = ("Si el comando completo dura 10 minutos o más y solo falta la ejecución que hace Custodia, "
                "emite OK: ese OK es lo que la inicia. YIELD es para trabajo tuyo sin terminar o si falta algo externo.")
@@ -445,6 +451,21 @@ class Orders(Turns):
                                 self.every(prompts, self.ONLY if only else (), () if only else self.ONLY)
                                 self.every(prompts, self.SCOPE if scope else (), () if scope else self.SCOPE)
                                 self.every(prompts, absent=("piden la suite completa",))
+
+    def test_the_prompts_say_whether_the_list_is_complete(self):
+        """SPEC-035 T003: la enumeración basta para reproducir el fallo solo si no deja pruebas sin citar."""
+        def note(count):
+            return "Código 1\n" + stream.failure_list([(f"pruebas/{'x' * 40}{n}.ts", "1", "", "") for n in range(count)])
+
+        cases = {"Código 1": None, note(2): self.LISTED, note(60): self.PARTIAL}
+        for phase, check in ((a, b) for a in ("DEV", "FIX", "QA") for b in ("true", "")):
+            for text, phrase in cases.items():
+                with self.subTest(phase=phase, check=check, phrase=phrase):
+                    self.project["check"] = check
+                    present = {phrase} - {None} if phase != "QA" and check else set()
+                    for ms in (None, LONG):
+                        texts = self.prompts(ms, kinds=("GATE", "RETRY", "STOP"), phase=phase, check=check, note=text)
+                        self.every(texts, present, {self.LISTED, self.PARTIAL} - present)
 
     def test_the_scope_accompanies_a_reusable_check(self):
         self.turn()
@@ -729,6 +750,8 @@ class RealCheck(unittest.TestCase):
         with patch("core.sandbox.CHECK_IDLE", 1):
             error = self.cut("echo antes; sleep 60")
             self.assertEqual((error.overrun, "Última línea" in str(error)), (False, False))
+            # Sin la marca de inicio pudo fallar el aislamiento: sigue siendo un fallo técnico.
+            self.assertIs(self.outcome("rm -f ~/check.status; sleep 60"), Fault)
         self.assertFalse(self.cut("programa-inexistente").overrun)
 
     def test_a_very_long_last_line_is_not_cited(self):

@@ -938,12 +938,22 @@ def check_order(p, t):
         )
     known = (f"La última vez duró {ms // 60000} min: no lo ejecutes entero. Por tanto," if ms
              else "Si dura 10 minutos o más, no lo ejecutes entero. En ese caso,")
-    return (
+    if stream.missing_tests(t.get("note")):
+        start = ("La línea «Corrige todas las que fallaron» no cita todas las pruebas que fallaron: empieza por las que cita y "
+                 "busca las demás. Ejecuta el comando completo si dura menos de 10 minutos. Si dura más, ejecuta por partes "
+                 "los archivos de prueba que pueda afectar la misma causa.\n")
+    else:
+        start = stream.split_failures(t.get("note"))[1] and (
+            "Para reproducir el fallo bastan las pruebas de la línea «Corrige todas las que fallaron»: no necesitas el "
+            "comando completo. Después verifica la corrección como se indica a continuación.\n")
+    return start + (
         f"Custodia ejecuta el comando de comprobación completo sobre tu entrega, y nada más. {known} {focused}, y las "
         "partes rápidas del comando. Esa ejecución cubre las partes del criterio que piden pruebas incluidas en el "
         "comando: decláralas pendientes en tu evidencia, nunca superadas. Custodia no ejecuta las demás: si las pide el "
         "criterio o puede romperlas tu cambio, ejecútalas tú, focalizadas si el criterio no exige la completa, y no las "
-        f"dejes pendientes para Custodia. El comando se corta tras {sandbox.CHECK_IDLE // 60} min sin salida ni CPU, "
+        "dejes pendientes para Custodia. No entregues con una prueba rota por tu cambio, esté o no en el comando: corrige "
+        "el código o, si el criterio cambia lo que esa prueba espera, actualiza la prueba. "
+        f"El comando se corta tras {sandbox.CHECK_IDLE // 60} min sin salida ni CPU, "
         f"{sandbox.CHECK_SILENCE // 60} min sin salida nueva u {sandbox.CHECK_CAP // 3600} h en total: si creas una prueba "
         "larga, haz que escriba su avance al menos cada 5 min.\n"
     )
@@ -2364,7 +2374,7 @@ class Office:
                 self.note_check(p, t, command, False, elapsed)
                 result, note, tests = "GATE", e.summary, e.tests
                 if elapsed >= REUSE_MIN and len(tests) >= CLEAR_FAILURES:
-                    clear = f"fallaron {'al menos ' if len(tests) >= stream.TESTS else ''}{len(tests)} pruebas"
+                    clear = note.split(" · ")[1].lower()  # «fallaron N pruebas», con el recuento del resumen
                 try:
                     attachment = artifacts.preserve(gate, check_log)
                 except OSError:
