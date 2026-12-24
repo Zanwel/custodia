@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 3.3.2 · 2026-12-24
+
+- Incremento: PATCH
+- Especificaciones: SPEC-035
+
+- [SPEC-035](specs/035-fallos-completos/spec.md) evita correcciones y suites largas repetidas. `cfab5fe` y `546c631` enumeran en el resumen de una comprobación fallida todas las pruebas de Playwright, Vitest o `unittest` que fallaron, sin contar las inestables, y conservan la lista tras relevos, pausas y reinicios. `8e278e3` deja de repetir tras la revisión una suite de 10 minutos o más con 5 fallos o más. Una comprobación cortada por 60 minutos sin salida o por la duración total pasa a corrección, y el límite total sube de 4 a 8 horas. `830edfa`, `df0bd79` y `838fa6b` aclaran en los encargos que Custodia solo ejecuta el comando de comprobación, y piden no entregar con una prueba rota por el cambio. `445c578` y `b44cf29` recuperan el aviso de tamaño tras compactar el repositorio y amplían el historial de 200 a 1000 eventos, con **Mostrar más** en Actividad. En un ensayo sintético con un modelo real, las sesiones correctas pasan de 4 de 5 a 20 de 20 al corregir una suite larga, y de 1 de 5 a 20 de 20 al cambiar un formato que rompe otra suite.
+
 ## 3.3.1 · 2026-12-23
 
 - Incremento: PATCH
