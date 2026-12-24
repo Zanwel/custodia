@@ -8,7 +8,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 
 ### [ ] T001 — Enumerar y conservar todas las pruebas fallidas
 
-- Estado: IMPLEMENTED
+- Estado: IN_QA
 - Requisitos: SPEC-035-FR-001, SPEC-035-FR-002, SPEC-035-FR-003, SPEC-035-FR-012, SPEC-035-FR-013, SPEC-035-NFR-001, SPEC-035-NFR-002
 - Criterios asociados: SPEC-035-AC-001, SPEC-035-AC-002, SPEC-035-AC-010, SPEC-035-AC-011
 - Dependencias: ninguna
@@ -17,7 +17,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 - Aceptación: una comprobación con 35 fallos en 8 archivos llega completa a la corrección, también tras un relevo, y las pruebas nuevas fallan con el código anterior.
 - Validación: `./custodia test`
 - Evidencias: resultado en el mensaje del commit.
-- Commit: pendiente
+- Commit: cfab5fe
 - QA: pendiente
 
 ### [ ] T002 — No repetir un resultado claro y corregir los cortes por tiempo
