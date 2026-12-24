@@ -40,7 +40,7 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 - Requisitos: SPEC-035-FR-001, SPEC-035-FR-003, SPEC-035-FR-008, SPEC-035-FR-009, SPEC-035-FR-012, SPEC-035-NFR-001
 - Criterios asociados: SPEC-035-AC-006, SPEC-035-AC-007, SPEC-035-AC-010
 - Dependencias: T002
-- Archivos: `core/office.py`, `core/sandbox.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/development/validation.md`
+- Archivos: `core/office.py`, `core/sandbox.py`, `core/stream.py`, `tests/test_review_first.py`, `tests/test_check_report.py`, `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/development/validation.md`, `specs/roadmap.md`
 - Implementación: puntos 16 a 18 del diseño de `plan.md`, apuntes R1-01 a R1-05 de la revisión de T002 y hallazgos de la revisión de T003.
 - Aceptación: los textos aparecen solo donde corresponde y el ensayo cumple AC-007.
 - Validación: `./custodia test` y el [ensayo sintético](quickstart.md)

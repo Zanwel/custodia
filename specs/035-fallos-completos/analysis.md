@@ -59,10 +59,17 @@ Ronda 2, con cambios solicitados:
 
 Ronda 3, aprobada. R3-01 se corrige al pasar a `READY`: el punto 6 del plan precisa el reparto. No cambia requisitos ni criterios.
 
-Cambio durante la implementación, tras la ronda 1 de la revisión de T003:
+Cambio durante la implementación, tras la ronda 1 de la revisión de T003 y la ronda 4 de esta:
 
 | Hallazgo | Corrección |
 | --- | --- |
-| R1-01 | FR-008, AC-006 y el punto 16 del plan añaden qué hacer con una prueba rota por el cambio y que la enumeración basta para reproducir el fallo. AC-007 exige registrar todas las series |
+| R1-01 de T003 | FR-008, AC-006 y el punto 16 del plan añaden qué hacer con una prueba rota por el cambio y cómo usar la enumeración. El código 143 y las etiquetas tras el recibo figuran en las aclaraciones: no dependen de los encargos y siguen contando como fallos en AC-007 |
+| R1-02 y R1-03 de T003 | No cambian artefactos. Son pruebas y el recuento del historial, que se toma del resumen |
+| R4-01 | FR-008, AC-006 y el punto 16 distinguen la enumeración completa de la incompleta |
+| R4-02 | La frase se limita a reproducir el fallo, nombra la línea y remite la verificación al resto del texto |
+| R4-03 | AC-007 se decide con la suma de las series del texto definitivo |
+| R4-04 | Las esperas del ensayo bajan de 20 a 10 segundos y el corte, de 400 a 300. Los archivos suben de 40 a 64. Reproducir y verificar ocupa 160 segundos, y la suite completa, 640. Se repite la serie de control |
+| R4-05 | Riesgo, estrategia de pruebas y FR-008 completados |
+| R4-06 | Aclaraciones, archivos de T003 y registros de las sesiones incorrectas en el ensayo |
 
 T001, T002 y T004 no cambian: el texto solo lo compone `check_order`, que es de T003. La cobertura y las dependencias tampoco. La indicación sobre la prueba rota no contradice la de que el criterio prevalece: dice cómo cumplirla.

@@ -75,7 +75,16 @@ Un lector del registro que reconoce todas las pruebas fallidas, una nota que las
 
     > Custodia ejecuta el comando de comprobación completo sobre tu entrega, y nada más. *(Duración conocida o condición de 10 minutos y pruebas focalizadas, como hasta ahora.)* Esa ejecución cubre las partes del criterio que piden pruebas incluidas en el comando: decláralas pendientes en tu evidencia, nunca superadas. Custodia no ejecuta las demás: si las pide el criterio o puede romperlas tu cambio, ejecútalas tú, focalizadas si el criterio no exige la completa, y no las dejes pendientes para Custodia. No entregues con una prueba rota por tu cambio, esté o no en el comando: corrige el código o, si el criterio cambia lo que esa prueba espera, actualiza la prueba. El comando se corta tras 15 min sin salida ni CPU, 60 min sin salida nueva u 8 h en total: si creas una prueba larga, haz que escriba su avance al menos cada 5 min.
 
-    Las tres cifras salen de `CHECK_IDLE`, `CHECK_SILENCE` y `CHECK_CAP`. Si la nota de la tarea lleva una enumeración, el texto empieza por: «Para reproducir el fallo bastan las pruebas enumeradas en él: ejecuta solo esas, no el comando completo.»
+    Las tres cifras salen de `CHECK_IDLE`, `CHECK_SILENCE` y `CHECK_CAP`. 
+    Si la nota de la tarea lleva una enumeración completa, el texto empieza por:
+
+    > Para reproducir el fallo bastan las pruebas de la línea «Corrige todas las que fallaron»: no necesitas el comando completo. Después verifica la corrección como se indica a continuación.
+
+    Si `stream.missing_tests` reconoce en ella `y N más` o `y N archivos más`, empieza por:
+
+    > La línea «Corrige todas las que fallaron» no cita todas las pruebas que fallaron: empieza por las que cita y busca las demás. Ejecuta el comando completo si dura menos de 10 minutos. Si dura más, ejecuta por partes los archivos de prueba que pueda afectar la misma causa.
+
+    Un resumen de proyectos no cuenta como incompleto, porque la línea y el archivo bastan para repetir la prueba.
 17. `check_order`, en QA con la ejecución pendiente, dice que esa ejecución cubre las partes del criterio que piden pruebas incluidas en el comando.
 18. `scope_order(p, t)`, en una revisión ordinaria con comando: «La comprobación de Custodia solo cubre lo que incluye su comando. Obtén tú la evidencia de lo demás que pida el criterio. Una ejecución acortada no demuestra una duración exigida, salvo que ese comando incluya la completa.». `brief` y `nudge` lo colocan tras el aviso de `check_order` o `reuse_order`. No cambia el recibo.
 
@@ -123,7 +132,7 @@ Cuatro tareas consecutivas, porque comparten `core/office.py`: el resumen y su c
 
 - Resumen: registros sintéticos copiados del formato que Playwright 1.66, Vitest 4.1 y `unittest` escriben dentro de `sandbox.check`, con colores, y turnos que comparan la nota recibida, también tras cada tipo de relevo.
 - Repetición y cortes: turnos completos con comprobaciones simuladas y Bubblewrap real con límites reducidos.
-- Encargos: todas las combinaciones de fase, modo, comando y duración.
+- Encargos: todas las combinaciones de fase, modo, comando y duración, y notas sin enumeración, con ella completa y con ella incompleta.
 - Actividad: `tests/panel_overview.py` en Chromium, a tamaño de escritorio y a 390 px.
 - [Ensayo sintético](quickstart.md) con el modelo del responsable, en Bubblewrap, sin Internet y con el motor libre, con el código anterior y con el nuevo.
 
@@ -171,5 +180,6 @@ Revertir los commits de las tareas.
 | Un comando que escribe sin parar ocupa 8 horas | El corte por tiempo pasa a corrección y no se repite en ninguna fase ni modo |
 | Un título con más de 500 caracteres impide reconocer una prueba inestable | Cuenta como fallida. Solo afecta al resumen y a la repetición |
 | La enumeración conservada tras un relevo incluye pruebas ya corregidas | El agente tiene sus notas y el diff. Repetir una prueba focalizada cuesta poco y la siguiente comprobación la renueva |
+| El agente debilita una prueba que rompió para poder entregar | El texto solo permite actualizarla si el criterio cambia lo que espera. QA contrasta el criterio con las pruebas, y la comprobación ejecuta las que incluye el comando |
 | El agente ejecuta suites enteras que no pide nadie | El texto lo limita al criterio y a lo que pueda romper el cambio, con pruebas focalizadas |
 | Una salida cualquiera se confunde con un encabezado | Las expresiones exigen la línea completa. Solo afecta al resumen y al número de repeticiones, nunca a la aprobación |

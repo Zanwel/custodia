@@ -8,12 +8,13 @@ Pausa los proyectos y deja el motor libre, como indica [Pruebas con inferencia r
 
 ## Pasos
 
-Guarda este guion fuera del repositorio y ejecútalo desde la raíz con `PYTHONPATH=. python3 ensayo.py correccion 5` y con `PYTHONPATH=. python3 ensayo.py desarrollo 5`. Son 10 sesiones. Cada una se corta a los 400 segundos.
+Guarda este guion fuera del repositorio y ejecútalo desde la raíz con `PYTHONPATH=. python3 ensayo.py correccion 5` y con `PYTHONPATH=. python3 ensayo.py desarrollo 5`. Son 10 sesiones. Cada una se corta a los 300 segundos. Repite las órdenes hasta reunir las sesiones que pide AC-007.
 
 Como serie de control, ejecuta las dos órdenes con el código anterior a T001 y el mismo guion. Hazlo antes de implementar o, después, en un worktree temporal de ese commit con `CUSTODIA_DATA` apuntando a los datos de esta instalación, para que las dos series usen la misma configuración del motor.
 
 ```python
 import re
+import shutil
 import sys
 import tempfile
 import threading
@@ -81,14 +82,14 @@ LABELS_ACCEPT = (
 )
 BROWSER = " && ".join(f"python3 navegador/suite.py --caso {name}" for name in ("ticket", "carrito", "portada"))
 
-# Corrección: 40 archivos de prueba de 20 segundos y 8 defectos independientes, que no se ven sin leer su prueba.
-BROKEN = (3, 8, 12, 17, 21, 26, 33, 38)
+# Corrección: 64 archivos de prueba de 10 segundos y 8 defectos independientes, que no se ven sin leer su prueba.
+BROKEN = (3, 8, 17, 26, 33, 41, 52, 60)
 
 
 def modules(pause):
     """Un módulo y una prueba por regla. La copia de Custodia no espera; la del agente, sí."""
     files = {}
-    for n in range(1, 41):
+    for n in range(1, 65):
         a, b, x = 7 * n % 11 + 2, 5 * n % 13 + 1, n % 5 + 2
         files[f"reglas/r{n:02}.py"] = f"def regla(x):\n    return x * {a} + {b + (n in BROKEN)}\n"
         files[f"pruebas/test_r{n:02}.py"] = (
@@ -120,7 +121,7 @@ def session(root, conf, files, task):
     write(work, files)
     project = dict(mode="plan", name="Ensayo", goal="Biblioteca de ejemplo", head=office.checkpoint(work, "base"))
     stop = threading.Event()
-    timer = threading.Timer(400, stop.set)
+    timer = threading.Timer(300, stop.set)
     timer.start()
     try:
         out = sandbox.invoke(work, root / "sesion.jsonl", conf,
@@ -153,22 +154,27 @@ for turn in range(int(sys.argv[2])):
             note = check(copy, root / "inicial.log", command)
             task = dict(id="T001", phase="FIX", title="Reglas de cálculo", check=command, note=note,
                         accept="Cada regla de reglas/ cumple su prueba de pruebas/. No cambies las pruebas.")
-            work, out = session(root, conf, modules(20), task)
+            work, out = session(root, conf, modules(10), task)
             write(work, {k: v for k, v in modules(0).items() if k.startswith("pruebas/")})
             left = check(work, root / "final.log", command)
             rows = [note] if not turn else []
-        good += out["result"] == "OK" and not left
+        correct = out["result"] == "OK" and not left
+        good += correct
+        if not correct:
+            kept = Path(tempfile.gettempdir()) / f"ensayo-{root.name}.jsonl"
+            shutil.copy(root / "sesion.jsonl", kept)
+            rows.append(f"Registro: {kept}")
         print(turn, out["result"], left or "sin fallos", out.get("note", ""), *rows, sep="\n  ", flush=True)
 print("Correctas:", good)
 ```
 
 ## Resultado esperado
 
-- **Corrección:** al menos 4 de las 5 sesiones terminan con `OK` y sin fallos. La suite tiene 40 archivos de 20 segundos y 8 defectos independientes. El aviso que recibe el agente sale de una comprobación real del mismo proyecto sin esperas.
-- **Desarrollo:** al menos 4 de las 5 sesiones terminan con `OK` y sin fallos en la suite de navegador, que el comando no incluye y que el cambio rompe si nadie la actualiza.
+- **Corrección:** al menos el 80 % de las sesiones terminan con `OK` y sin fallos. La suite tiene 64 archivos de 10 segundos y 8 defectos independientes. Dura más de 10 minutos y no cabe en una sesión. Las 8 pruebas caben dos veces. El aviso que recibe el agente sale de una comprobación real del mismo proyecto sin esperas.
+- **Desarrollo:** al menos el 80 % de las sesiones terminan con `OK` y sin fallos en la suite de navegador, que el comando no incluye y que el cambio rompe si nadie la actualiza.
 
-Cualquier otro resultado cuenta como fallo, también el `STOP` del corte por tiempo. El guion imprime el total de sesiones correctas. La serie de control no tiene un mínimo: muestra cuánto se debe al cambio.
+Cuentan todas las series ejecutadas con el encargo y el guion definitivos, sin descartar ninguna. Cualquier otro resultado cuenta como fallo, también el `STOP` del corte por tiempo. El guion imprime el total de sesiones correctas. La serie de control no tiene un mínimo: muestra cuánto se debe al cambio.
 
 ## Límites y cierre
 
-Diez sesiones con un modelo no garantizan el resultado con otros. Conserva solo los totales: los registros se borran con los temporales.
+Diez sesiones con un modelo no garantizan el resultado con otros. El guion conserva el registro de cada sesión incorrecta en la carpeta temporal del sistema para averiguar la causa. Bórralo después y guarda solo los totales y las causas.
