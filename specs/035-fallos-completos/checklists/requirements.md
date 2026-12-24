@@ -17,7 +17,7 @@
 
 ## Viabilidad
 
-- [x] CHK-007 Los formatos se tomaron de ejecuciones reales de Playwright 1.66, Vitest 4.1 y `unittest`.
+- [x] CHK-007 Los formatos se tomaron de ejecuciones reales de Playwright 1.66, con reintentos y con `maxFailures`, de Vitest 4.1, con proyectos y sin ellos, y de `unittest`, todas con `sandbox.check`.
 
 ## Verificabilidad
 

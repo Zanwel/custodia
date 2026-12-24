@@ -10,6 +10,8 @@ Pausa los proyectos y deja el motor libre, como indica [Pruebas con inferencia r
 
 Guarda este guion fuera del repositorio y ejecútalo desde la raíz con `PYTHONPATH=. python3 ensayo.py correccion 5` y con `PYTHONPATH=. python3 ensayo.py desarrollo 5`. Son 10 sesiones. Cada una se corta a los 400 segundos.
 
+Repite las dos órdenes en un worktree temporal del commit anterior a la especificación, como serie de control. El guion es el mismo.
+
 ```python
 import re
 import sys
@@ -79,7 +81,7 @@ LABELS_ACCEPT = (
 )
 BROWSER = " && ".join(f"python3 navegador/suite.py --caso {name}" for name in ("ticket", "carrito", "portada"))
 
-# Corrección: 40 archivos de prueba de 20 segundos y 8 defectos independientes.
+# Corrección: 40 archivos de prueba de 20 segundos y 8 defectos independientes, que no se ven sin leer su prueba.
 BROKEN = (3, 8, 12, 17, 21, 26, 33, 38)
 
 
@@ -87,11 +89,12 @@ def modules(pause):
     """Un módulo y una prueba por regla. La copia de Custodia no espera; la del agente, sí."""
     files = {}
     for n in range(1, 41):
-        files[f"reglas/r{n:02}.py"] = f"def regla(x):\n    return x * {n} + {n + (n in BROKEN)}\n"
+        a, b, x = 7 * n % 11 + 2, 5 * n % 13 + 1, n % 5 + 2
+        files[f"reglas/r{n:02}.py"] = f"def regla(x):\n    return x * {a} + {b + (n in BROKEN)}\n"
         files[f"pruebas/test_r{n:02}.py"] = (
             "import time\nimport unittest\n\n"
             f"from reglas.r{n:02} import regla\n\n\nclass Regla(unittest.TestCase):\n    def test_valor(self):\n"
-            f"        time.sleep({pause})\n        self.assertEqual(regla(2), {3 * n})\n")
+            f"        time.sleep({pause})\n        self.assertEqual(regla({x}), {x * a + b})\n")
     return files | {"reglas/__init__.py": "", "pruebas/__init__.py": ""}
 
 
@@ -164,7 +167,7 @@ print("Correctas:", good)
 - **Corrección:** al menos 4 de las 5 sesiones terminan con `OK` y sin fallos. La suite tiene 40 archivos de 20 segundos y 8 defectos independientes. El aviso que recibe el agente sale de una comprobación real del mismo proyecto sin esperas.
 - **Desarrollo:** al menos 4 de las 5 sesiones terminan con `OK` y sin fallos en la suite de navegador, que el comando no incluye y que el cambio rompe si nadie la actualiza.
 
-Cualquier otro resultado cuenta como fallo, también el `STOP` del corte por tiempo. El guion imprime el total de sesiones correctas.
+Cualquier otro resultado cuenta como fallo, también el `STOP` del corte por tiempo. El guion imprime el total de sesiones correctas. La serie de control no tiene un mínimo: muestra cuánto se debe al cambio.
 
 ## Límites y cierre
 

@@ -2,7 +2,7 @@
 
 ## Resumen técnico
 
-Un lector del registro que reconoce todas las pruebas fallidas, una regla que evita repetir un resultado claro, una clase de error para los cortes por tiempo y dos frases en los encargos. Se añaden dos ajustes: la referencia del aviso de tamaño y el número de eventos.
+Un lector del registro que reconoce todas las pruebas fallidas, una nota que las conserva hasta la siguiente comprobación, una regla que evita repetir un resultado claro, una clase de error para los cortes por tiempo y textos nuevos en los encargos. Se añaden dos ajustes: la referencia del aviso de tamaño y un historial más largo que Actividad permite recorrer.
 
 ## Contexto arquitectónico
 
@@ -28,52 +28,66 @@ Un lector del registro que reconoce todas las pruebas fallidas, una regla que ev
 
 | Componente | Cambio |
 | --- | --- |
-| `core/stream.py` | `check_report` sustituye a `check_diagnostic` |
-| `core/sandbox.py` | `Overrun`, `CheckFailed`, `CheckUnfinished`, `run`, `check` y `CHECK_CAP` |
-| `core/office.py` | `check_delivery`, `finish`, `check_order`, `scope_order`, `brief`, `nudge`, `record` y constantes |
-| `tests/` | `test_check_report.py` nuevo, `test_review_first.py`, `test_qa_recovery.py` y `test_qa_copies.py` |
+| `core/stream.py` | `check_report` y `failure_list` sustituyen a `check_diagnostic` |
+| `core/sandbox.py` | `Overrun`, `CheckFailed`, `CheckUnfinished`, `run`, `check`, `CHECK_IDLE` y `CHECK_CAP` |
+| `core/office.py` | `check_delivery`, `finish`, `keep_failures`, `check_order`, `scope_order`, `brief`, `nudge`, `record` y constantes |
+| `core/authoring.py` | El límite total sale de `CHECK_CAP` |
+| `web/app.js` | «Mostrar más» en Actividad, con su texto en inglés |
+| `tests/` | `test_check_report.py` nuevo, `test_review_first.py`, `test_qa_recovery.py`, `test_qa_copies.py`, `test_core.py`, `test_authoring.py`, `test_productivity.py`, `panel_overview.py` y `panel_overview.cjs` |
 | `docs/` | Comportamiento, límites y resultado del ensayo |
 
 ## Diseño propuesto
 
 ### Resumen de fallos
 
-1. `check_report(path, code)` devuelve `(resumen, pruebas)`. Recorre el registro completo por líneas de 8192 bytes, limpias como hasta ahora, y prueba en cada una tres expresiones ancladas a toda la línea, sin la regla final ` ───` de Playwright:
+1. `check_report(path, code)` devuelve `(resumen, pruebas)`. Recorre el registro completo por líneas de 8192 bytes, limpias y recortadas a 500 caracteres como hasta ahora. Quita la regla final ` ───` y prueba tres expresiones sobre la línea completa:
 
-   | Herramienta | Encabezado | Archivo | Lugar |
-   | --- | --- | --- | --- |
-   | Playwright | `N) [proyecto] › ruta:línea:columna › título`, con el proyecto opcional | ruta | línea |
-   | Vitest | `FAIL \|proyecto\| ruta > grupo > nombre`, con el proyecto opcional, o `FAIL ruta [ ruta ]` | ruta con extensión de JavaScript o TypeScript | nombre |
-   | `unittest` | `FAIL: prueba (módulo.Clase.prueba)` o `ERROR:`, con parámetros opcionales al final | `módulo.Clase` | prueba |
+   | Herramienta | Encabezado, ya sin colores | Archivo | Lugar | Proyecto |
+   | --- | --- | --- | --- | --- |
+   | Playwright | `N) [proyecto] › ruta:línea:columna › título`, con el proyecto opcional | ruta | línea | el del corchete |
+   | Vitest | `FAIL ruta > grupo > nombre` o `FAIL ruta [ ruta ]`. El proyecto, opcional, va antes de la ruta y puede ir entre barras. Ocupa 60 caracteres como máximo | ruta con extensión de JavaScript o TypeScript | `grupo > nombre`, o vacío si no se cargó el archivo | el que precede a la ruta, sin barras |
+   | `unittest` | `FAIL: prueba (ubicación)` o `ERROR:`, con los parámetros de la subprueba al final | la ubicación, sin `.prueba` si termina así | prueba, que puede ser `setUpClass` | ninguno |
 
-2. Una prueba distinta es la combinación de proyecto, archivo, lugar y título. Se guardan 1000 como máximo. Con la siguiente, el recuento pasa a «más de 1000» y no se guardan más.
-3. El detalle de la primera prueba conserva sus límites (120 caracteres para el nombre y 150 para el error) y reúne hasta cuatro líneas de error entre su encabezado y el siguiente. Si dos encabezados son consecutivos, como hace Vitest cuando comparten el error, se sigue leyendo hasta encontrarlo. La expresión de error excluye `Error Context`.
-4. Formato con varias pruebas: `Código 1 · Fallaron 35 pruebas · <primera> · <error>`, un salto de línea y `Corrige todas antes de entregar: <archivo>:<líneas> [<proyectos>]; <archivo> (<nombres>); …`. Con una sola, `Código 1 · <primera> · <error>`. Sin ninguna, las últimas líneas, como hasta ahora.
-5. `listing(files, limit=1200)` compone la enumeración en orden de aparición. Cada nombre ocupa 80 caracteres como máximo y cada archivo, 300: lo que no cabe se resume con `y N más`. Los archivos que no caben se resumen con `y N archivos más`.
-6. El resumen completo no supera los 1800 caracteres que admite una continuación. `tests/` lo comprueba.
+2. Cada prueba es una tupla `(archivo, lugar, proyecto, título)`. El título solo se usa en Playwright, para distinguir las que se crean en la misma línea. Se guardan 1000 como máximo, en orden y con hasta cuatro líneas de error cada una. Si aparecen más, el recuento lleva delante «al menos».
+3. Una línea `N flaky` o `N interrupted` abre una lista de Playwright cuyas líneas repiten el encabezado sin el número. Esas pruebas se retiran del resultado al terminar. Cualquier otra línea cierra la lista. Sin lista final no se retira ninguna.
+4. Las líneas de error de una prueba son las que empiezan como hasta ahora, salvo `Error Context`. Si dos encabezados son consecutivos, como hace Vitest cuando comparten el error, el primero toma el del siguiente.
+5. El resumen es `Código 1 · Fallaron 35 pruebas · <primera> · <error>`, o `Código 1 · <primera> · <error>` si solo hay una. La primera conserva sus límites: 120 caracteres para el nombre y 150 para el error. Sin pruebas, son las últimas líneas, como hasta ahora.
+6. `failure_list(pruebas)` devuelve una cadena vacía con menos de dos pruebas o una sola línea: `Corrige todas las que fallaron en la comprobación de Custodia: <archivo> · <lugares> [<proyectos>]; …`. Agrupa por archivo y, dentro de él, los lugares que fallaron en los mismos proyectos. Si no cabe en 1200 caracteres, recorta cada lugar a sus últimos 80 y cada archivo a 300, con `y N más`. Los archivos que tampoco caben se resumen con `y N archivos más`.
+7. `CheckFailed(texto, pruebas=())` guarda los dos valores. Su mensaje es el texto más un salto de línea y la enumeración. Tras dos fallos, `check_delivery` compone `Comprobación inicial · <texto>`, `Repetición · <texto>` y una sola enumeración con la unión de las dos.
+
+### Conservación de la enumeración
+
+8. `finish` toma la línea de enumeración de la nota anterior antes de sustituirla. Si la tarea sigue en `DEV` o `FIX` y el resultado no es `OK`, `DONE`, `GATE` ni `QA_GATE`, la añade al final de la nota nueva si no la contiene. Una entrega o una comprobación nueva la sustituyen, y un rechazo de QA parte de una nota sin ella. El historial no la repite.
+9. `nudge` admite 2600 caracteres de nota en lugar de 1800: caben la nota de un relevo y la enumeración.
 
 ### Repetición y cortes
 
-7. `sandbox.Overrun(Fault)` es el corte por `stagnant` o `total` en `run`, solo sin `reply`. `CheckFailed` lleva `failures` y `CheckUnfinished`, `overrun`. Ambos tienen valor por defecto.
-8. `check` añade al motivo de un `Overrun` la última línea no vacía del registro, limpia y recortada a 200 caracteres: `La comprobación lleva 60 min sin salida nueva. Última línea: …`.
-9. En `check_delivery`, `clear` guarda el motivo por el que no se repite: `fallaron N pruebas` si `failures >= CLEAR_FAILURES` (5) y la comprobación duró `REUSE_MIN` o más, o `superó un límite de tiempo` si `overrun` da `GATE`. Con `clear`, el primer fallo produce directamente `QA_GATE`, con `Comprobación · <resumen>` como nota y sin `qa_gate`. Una pausa prevalece: da `STOP`, como hasta ahora.
-10. `CheckUnfinished` da `GATE` en una revisión ordinaria o si hay `overrun` fuera de QA. En los demás casos, `RETRY`. Su nota admite 1600 caracteres.
-11. `finish` registra `QA dio un dictamen favorable. No se repite la comprobación porque <motivo>. Pasa a corrección.` si recibe `clear`, y el texto actual si no.
-12. `CHECK_CAP` pasa a `8 * 3600`.
+10. `sandbox.Overrun(Fault)` es el corte por `stagnant` o `total` en `run`, solo sin `reply`. `CheckUnfinished` lleva `overrun`, falso por defecto.
+11. `check` añade al motivo de un `Overrun` la última línea no vacía del registro, limpia y recortada a 200 caracteres: `La comprobación lleva 60 min sin salida nueva. Última línea: …`.
+12. `CheckUnfinished` da `GATE` si hay `overrun`, en cualquier fase y modo, o en una revisión ordinaria. En los demás casos, `RETRY`.
+13. En `check_delivery`, `clear` guarda el motivo por el que no se repite: `superó un límite de tiempo` si hay `overrun`, o `fallaron N pruebas` si son `CLEAR_FAILURES` (5) o más y la comprobación duró `REUSE_MIN` o más. Con `clear`, el primer fallo de QA produce directamente `QA_GATE`, con `Comprobación · <resumen>` como nota y sin `qa_gate`. Una pausa prevalece: da `STOP`, como hasta ahora.
+14. `finish` registra `QA dio un dictamen favorable. No se repite la comprobación porque <motivo>. Pasa a corrección.` si recibe `clear`, y el texto actual si no.
+15. `CHECK_CAP` pasa a `8 * 3600` y `core/authoring.py` lo cita. El valor 900 de `check` pasa a la constante `CHECK_IDLE`.
 
 ### Encargos
 
-13. `check_order`, en desarrollo y corrección, dice «Custodia ejecuta el comando de comprobación completo sobre tu entrega, y nada más.» Al final añade: «Las pruebas que ese comando no incluye no las ejecutará nadie después: ejecuta tú las que pida el criterio o pueda romper tu cambio, focalizadas si son largas, y no las dejes pendientes para Custodia. El comando se corta tras 60 min sin salida nueva u 8 h en total: si creas una prueba larga, haz que escriba su avance.». Las cifras salen de `CHECK_SILENCE` y `CHECK_CAP`.
-14. `scope_order(p, t)`, en una revisión ordinaria con comando: «La comprobación de Custodia solo cubre lo que incluye su comando. Obtén tú la evidencia de lo demás. Una ejecución acortada no demuestra una duración exigida, salvo que ese comando incluya la completa.». `brief` y `nudge` lo colocan tras el aviso de `check_order` o `reuse_order`. No cambia el recibo.
+16. `check_order`, en desarrollo y corrección:
+
+    > Custodia ejecuta el comando de comprobación completo sobre tu entrega, y nada más. *(Duración conocida o condición de 10 minutos y pruebas focalizadas, como hasta ahora.)* Esa ejecución cubre las partes del criterio que piden pruebas incluidas en el comando: decláralas pendientes en tu evidencia, nunca superadas. Custodia no ejecuta las demás: si las pide el criterio o puede romperlas tu cambio, ejecútalas tú, focalizadas si el criterio no exige la completa, y no las dejes pendientes para Custodia. El comando se corta tras 15 min sin salida ni CPU, 60 min sin salida nueva u 8 h en total: si creas una prueba larga, haz que escriba su avance al menos cada 5 min.
+
+    Las tres cifras salen de `CHECK_IDLE`, `CHECK_SILENCE` y `CHECK_CAP`.
+17. `check_order`, en QA con la ejecución pendiente, dice que esa ejecución cubre las partes del criterio que piden pruebas incluidas en el comando.
+18. `scope_order(p, t)`, en una revisión ordinaria con comando: «La comprobación de Custodia solo cubre lo que incluye su comando. Obtén tú la evidencia de lo demás que pida el criterio. Una ejecución acortada no demuestra una duración exigida, salvo que ese comando incluya la completa.». `brief` y `nudge` lo colocan tras el aviso de `check_order` o `reuse_order`. No cambia el recibo.
 
 ### Ajustes menores
 
-15. En `finish`, si `growth["total"]` es menor que `growth_total` y este es válido, `growth_total` pasa a ese valor antes de decidir el aviso. Una variación menor de 1 GiB no provoca otro aviso.
-16. `record` conserva los últimos `EVENTS` (1000).
+19. En `finish`, si `growth["total"]` es menor que `growth_total` y este es válido, `growth_total` pasa a ese valor antes de decidir el aviso. Una variación menor de 1 GiB no provoca otro aviso.
+20. `record` conserva los últimos `EVENTS` (1000).
+21. Actividad guarda en memoria cuántos eventos muestra: 200 al entrar o cambiar de filtro o de proyecto. Si hay más, un botón «Mostrar más» al final de la lista añade 200.
 
 ## Flujo de datos
 
-`failures`, `overrun` y `clear` solo viven durante el turno. No se guardan.
+Las pruebas, `overrun` y `clear` solo viven durante el turno. La enumeración se guarda como parte de `note`.
 
 ## Interfaces y contratos
 
@@ -81,7 +95,7 @@ Sin cambios. `events` puede traer hasta 1000 elementos en `/api/state`.
 
 ## Archivos relevantes
 
-- `core/stream.py`, `core/sandbox.py`, `core/office.py`.
+- `core/stream.py`, `core/sandbox.py`, `core/office.py`, `core/authoring.py`, `web/app.js`.
 - `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/architecture/state-and-persistence.md`, `docs/reference/configuration.md`, `docs/guides/troubleshooting.md`, `docs/development/validation.md`.
 
 ## Dependencias
@@ -97,22 +111,25 @@ SPEC-032 y SPEC-034, verificadas y publicadas.
 | Repetir solo las pruebas fallidas | Depende de la herramienta y del comando de cada proyecto |
 | Hacer configurable el límite total | Añade una opción para un caso que resuelve un valor mayor |
 | Subir el límite sin salida | Es lo que detecta un comando colgado. Escribir el avance lo resuelve |
+| Guardar la enumeración en un campo propio de la tarea | Cambia el formato del estado para un dato que ya forma parte de la nota |
+| Contar las pruebas fallidas por el resumen final de cada herramienta | No dice cuáles son y falta si el comando encadena varias |
 | Exigir `FAIL` si falta una prueba larga | Reabriría las cadenas de relevos que corrigió SPEC-034 |
 
 ## Estrategia de implementación
 
-Tres tareas consecutivas, porque comparten `core/office.py`: el resumen, la repetición y los cortes, y los encargos con los ajustes menores.
+Cuatro tareas consecutivas, porque comparten `core/office.py`: el resumen y su conservación, la repetición y los cortes, los encargos, y los ajustes menores con su vista.
 
 ## Estrategia de pruebas
 
-- Resumen: registros sintéticos con el formato de Playwright 1.66, Vitest 4.1 y `unittest`, y turnos que comparan la nota recibida.
+- Resumen: registros sintéticos copiados del formato que Playwright 1.66, Vitest 4.1 y `unittest` escriben dentro de `sandbox.check`, con colores, y turnos que comparan la nota recibida, también tras cada tipo de relevo.
 - Repetición y cortes: turnos completos con comprobaciones simuladas y Bubblewrap real con límites reducidos.
 - Encargos: todas las combinaciones de fase, modo, comando y duración.
-- [Ensayo sintético](quickstart.md) con el modelo del responsable, en Bubblewrap, sin Internet y con el motor libre.
+- Actividad: `tests/panel_overview.py` en Chromium, a tamaño de escritorio y a 390 px.
+- [Ensayo sintético](quickstart.md) con el modelo del responsable, en Bubblewrap, sin Internet y con el motor libre, con el código anterior y con el nuevo.
 
 ## Seguridad
 
-El contenido del registro no es de confianza. Las expresiones se aplican a líneas de 500 caracteres como máximo, están ancladas y no tienen repeticiones anidadas. El resumen se limpia con `clean` y no se interpreta como orden.
+El contenido del registro no es de confianza. Las expresiones se aplican a líneas de 500 caracteres como máximo, están ancladas y no tienen repeticiones anidadas. La única repetición perezosa, la del proyecto de Vitest, está limitada a 60. El resumen se limpia con `clean` y no se interpreta como orden.
 
 ## Privacidad
 
@@ -120,7 +137,7 @@ El ensayo y las pruebas solo usan datos sintéticos.
 
 ## Rendimiento
 
-El registro se lee entero en lugar de parar en el primer fallo. Un registro de 1 MB tarda menos de un segundo. El historial añade unos 150 kB por proyecto al estado.
+El registro se lee entero en lugar de parar en el primer fallo. Un registro de 1 MB tarda menos de un segundo. El historial completo ocupa unos 170 kB por proyecto en el estado, que el panel pide por loopback cada 3,5 segundos. Actividad solo pinta los eventos que muestra.
 
 ## Concurrencia
 
@@ -150,7 +167,8 @@ Revertir los commits de las tareas.
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Un fallo masivo del entorno pasa a corrección sin repetirse | Solo en comprobaciones de 10 minutos o más. La corrección lo reproduce aislado y la entrega se vuelve a comprobar |
-| Un comando que escribe sin parar ocupa 8 horas | El corte por tiempo pasa a corrección y no se repite |
+| Un fallo masivo del entorno pasa a corrección sin repetirse | Solo en comprobaciones de 10 minutos o más. Las pruebas inestables no cuentan. La corrección lo reproduce aislado y la entrega se vuelve a comprobar |
+| Un comando que escribe sin parar ocupa 8 horas | El corte por tiempo pasa a corrección y no se repite en ninguna fase ni modo |
+| La enumeración conservada tras un relevo incluye pruebas ya corregidas | El agente tiene sus notas y el diff. Repetir una prueba focalizada cuesta poco y la siguiente comprobación la renueva |
 | El agente ejecuta suites enteras que no pide nadie | El texto lo limita al criterio y a lo que pueda romper el cambio, con pruebas focalizadas |
 | Una salida cualquiera se confunde con un encabezado | Las expresiones exigen la línea completa. Solo afecta al resumen y al número de repeticiones, nunca a la aprobación |

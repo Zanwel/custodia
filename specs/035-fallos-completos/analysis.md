@@ -4,17 +4,17 @@
 
 | Medida | Resultado |
 | --- | --- |
-| Requisitos | 14: 12 funcionales y 2 no funcionales |
-| Requisitos con criterio de aceptación | 14 de 14 |
-| Requisitos con tarea | 14 de 14 |
-| Criterios con tarea | 10 de 10 |
+| Requisitos | 15: 13 funcionales y 2 no funcionales |
+| Requisitos con criterio de aceptación | 15 de 15 |
+| Requisitos con tarea | 15 de 15 |
+| Criterios con tarea | 11 de 11 |
 | Ciclos de dependencias | 0 |
 
 ## Consistencia entre artefactos
 
 - El umbral de 10 minutos de FR-004 es el `REUSE_MIN` que ya separa las comprobaciones largas.
-- El límite de 1200 caracteres de FR-001, más la primera prueba, cabe en los 1800 de la continuación. El punto 6 del plan lo comprueba.
-- Los cortes por 15 minutos sin salida ni CPU quedan fuera de FR-004 y FR-005: indican un proceso detenido, no una suite demasiado larga.
+- La enumeración de FR-001, de 1200 caracteres, y la nota de un relevo caben en los 2600 de la continuación (puntos 6 y 9 del plan).
+- Los cortes por 15 minutos sin salida ni CPU quedan fuera de FR-004 y FR-005, porque indican un proceso detenido y no una suite demasiado larga. FR-008 avisa al agente de ese límite.
 
 ## Dependencias
 
@@ -28,3 +28,20 @@ SPEC-032 y SPEC-034 están verificadas y publicadas en la 3.3.0 y la 3.3.1.
 | AN-02 | MEDIUM | Pedir al agente las pruebas ajenas al comando podía hacerle ejecutar suites enteras | FR-008 lo limita al criterio y a lo que pueda romper el cambio, y el plan pide focalizarlas |
 | AN-03 | LOW | La repetición del mismo fallo se detecta por los primeros 160 caracteres de la nota, que ahora empieza por el recuento | La detección ignora las cifras y el nombre de la primera prueba sigue dentro de ese tramo. No cambia |
 | AN-04 | LOW | Una versión anterior recorta el historial ampliado | Declarado en Compatibilidad |
+
+Ronda 1 de revisión, con cambios solicitados:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| R1-01 | FR-013 y AC-011 excluyen las pruebas inestables e interrumpidas con la lista final de Playwright. Punto 3 del plan |
+| R1-02 | El encabezado de Vitest admite el proyecto con barras y sin ellas. AC-001 y CHK-007 exigen registros de `sandbox.check`, con sus colores |
+| R1-03 | FR-003 y AC-002 conservan la enumeración en la nota durante los relevos. Punto 8 del plan |
+| R1-04 | FR-007, AC-005 y T002 incluyen el encargo del agente que documenta |
+| R1-05 | FR-008 cita los tres límites y pide un avance cada 5 minutos |
+| R1-06 | FR-011 y AC-009 amplían Actividad. T004 lo comprueba en navegador |
+| R1-07 | Los recortes solo se aplican si la enumeración completa no cabe, y conservan el final del nombre |
+| R1-08 | Pruebas añadidas a T002 y T004 |
+| R1-09 | Un corte por tiempo pasa a corrección en todas las fases y modos. FR-004, FR-005 y AC-003 |
+| R1-10 | `setUpClass` definido en el punto 1 del plan y en los casos límite |
+| R1-11 | Textos de los puntos 16 a 18 del plan |
+| R1-12 | Defectos que no se ven sin leer cada prueba y serie de control con el código anterior. AC-007 |
