@@ -1,7 +1,7 @@
 # SPEC-036 · Sesiones sin instantáneas de OpenCode
 
 - Identificador: SPEC-036
-- Estado: IN_SPEC_REVIEW
+- Estado: CHANGES_REQUESTED
 - Tipo: Corrección
 - Creada: 2026-12-24
 - Dependencias: ninguna
