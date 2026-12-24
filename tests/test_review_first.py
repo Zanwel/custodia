@@ -10,12 +10,15 @@ from unittest.mock import patch
 
 from test_long_checks import Turns
 
-from core import office, sandbox
+from core import office, sandbox, stream
 from core.common import Fault, git
 
 MINUTE = 60_000
 LONG = 51 * MINUTE
 FAILED = sandbox.CheckFailed("La prueba falla")
+OVERRUN = sandbox.CheckUnfinished("La comprobación lleva 60 min sin salida nueva. Última línea: caso 41", True)
+MANY = sandbox.CheckFailed("Código 1 · Fallaron 5 pruebas", [("a.ts", str(n), "", "") for n in range(5)])
+SOME = sandbox.CheckFailed("Código 1 · Fallaron 4 pruebas", [("a.ts", str(n), "", "") for n in range(4)])
 UNFINISHED = sandbox.CheckUnfinished("Comprobación inconclusa · Código 127")
 
 
@@ -186,6 +189,101 @@ class Delivery(Turns):
         self.task.update(phase="QA", audit=True)
         self.assertEqual(self.turn(check=UNFINISHED).call_count, 1)
         self.assertEqual((self.task["phase"], self.task["reason"]), ("QA", "RETRY"))
+
+
+class ClearResult(Turns):
+    """SPEC-035 T002: un resultado claro tras el dictamen favorable no se repite."""
+
+    command, known, another = Delivery.command, Delivery.known, Delivery.another
+
+    def timed(self, minutes, *results):
+        """Comprobaciones simuladas que duran esos minutos."""
+        real, extra, pending = time.monotonic, [0.0], list(results)
+
+        def check(*args):
+            extra[0] += minutes * 60
+            if error := pending.pop(0):
+                raise error
+
+        with patch("core.office.time.monotonic", lambda: real() + extra[0]):
+            return self.turn(check=check).call_count
+
+    def review(self, name, mode="plan", audit=False):
+        """Una tarea que ya espera el dictamen de QA."""
+        self.another(name)
+        self.known()
+        self.turn()
+        self.assertEqual(self.task["phase"], "QA")
+        self.project["mode"] = mode
+        if audit:
+            self.task["audit"] = True
+
+    def test_a_clear_failure_goes_straight_to_correction(self):
+        for name, error, reason in (("muchas", MANY, "fallaron 5 pruebas"), ("corte", OVERRUN, "superó un límite de tiempo")):
+            with self.subTest(name):
+                self.review(name)
+                self.assertEqual(self.timed(10, error), 1)
+                self.assertEqual((self.task["phase"], self.task["status"], self.task["qa"]), ("FIX", "pending", 1))
+                self.assertTrue(self.task["check_first"])
+                self.assertNotIn("qa_gate", self.task)
+                self.assertTrue(self.task["note"].startswith(f"Comprobación · {error.args[0].partition(chr(10))[0]}"))
+                self.assertEqual("\nCorrige todas" in self.task["note"], error is MANY)
+                events = self.events()
+                self.assertIn("T001 · QA dio un dictamen favorable. No se repite la comprobación porque "
+                              f"{reason}. Pasa a corrección.", events)
+                self.assertFalse(any("Repetición" in text or "Fallaron las dos" in text for text in events))
+                # La corrección se comprueba antes de volver a QA.
+                self.assertEqual(self.timed(10, None), 1)
+                self.assertEqual(self.task["phase"], "QA")
+
+    def test_a_doubtful_failure_is_repeated(self):
+        for name, minutes, error in (("pocas", 60, SOME), ("corta", 9.9, MANY), ("sincodigo", 60, UNFINISHED)):
+            with self.subTest(name):
+                self.review(name)
+                self.assertEqual(self.timed(minutes, error, error), 2)
+                self.assertEqual(self.task["phase"], "FIX")
+                self.assertTrue(self.task["note"].startswith("Comprobación inicial · "))
+                self.assertTrue(any("Fallaron las dos comprobaciones" in text for text in self.events()))
+        # Un resultado claro en la repetición no cambia el texto: hubo dos comprobaciones.
+        self.review("segunda")
+        self.assertEqual(self.timed(60, SOME, OVERRUN), 2)
+        self.assertIn("Fallaron las dos comprobaciones", self.events()[-1])
+        self.review("inestable")
+        self.assertEqual(self.timed(60, SOME, None), 2)
+        self.assertEqual(self.task["status"], "done")
+
+    def test_a_time_limit_is_a_failure_in_every_phase_and_mode(self):
+        for mode, audit in (("spec", False), ("plan", True), ("watch", False)):
+            with self.subTest(mode=mode, audit=audit):
+                self.review(f"{mode}{int(audit)}", mode, audit)
+                self.assertEqual(self.timed(480, OVERRUN), 1)
+                self.assertEqual((self.task["phase"], self.task["retries"]), ("FIX", 0))
+                self.assertIn("Última línea: caso 41", self.task["note"])
+        for mode in ("plan", "watch"):
+            with self.subTest(development=mode):
+                self.another(f"desarrollo{mode}")
+                self.project["mode"] = mode
+                self.assertEqual(self.timed(480, OVERRUN), 1)
+                self.assertEqual((self.task["phase"], self.task["reason"], self.task["failures"], self.task["retries"]),
+                                 ("DEV", "GATE", 1, 0))
+                prompt = office.nudge(self.project, self.task, self.task["reason"], self.task["note"])
+                self.assertIn("la comprobación independiente de Custodia falló:\nLa comprobación lleva 60 min sin salida "
+                              "nueva. Última línea: caso 41", prompt)
+        # Los demás cortes siguen siendo un fallo técnico.
+        self.review("auditoria", audit=True)
+        self.assertEqual(self.timed(15, UNFINISHED), 1)
+        self.assertEqual((self.task["phase"], self.task["reason"]), ("QA", "RETRY"))
+
+    def test_a_pause_prevails_over_a_clear_failure(self):
+        self.review("pausa")
+
+        def check(*args):
+            self.o.change(dict(action="pause", id=self.pid))
+            raise OVERRUN
+
+        self.assertEqual(self.turn(check=check).call_count, 1)
+        self.assertEqual((self.task["phase"], self.task["qa"], self.project["status"]), ("QA", 0, "paused"))
+        self.assertFalse(any("dictamen favorable" in text for text in self.events()))
 
 
 class Memory(Turns):
@@ -579,6 +677,37 @@ class RealCheck(unittest.TestCase):
             self.assertIs(self.outcome("while :; do echo x; sleep 0.1; done"), sandbox.CheckUnfinished)
         with patch("core.sandbox.CHECK_SILENCE", 1):
             self.assertIs(self.outcome("while :; do :; done"), sandbox.CheckUnfinished)
+
+    def cut(self, command):
+        with self.assertRaises(sandbox.CheckUnfinished) as caught:
+            sandbox.check(self.work, self.root / "check.log", command, threading.Event())
+        return caught.exception
+
+    def test_the_time_limits_cite_the_last_line(self):
+        """SPEC-035 T002: solo los dos límites de una comprobación demasiado larga son un resultado claro."""
+        with patch("core.sandbox.CHECK_SILENCE", 1.5):
+            error = self.cut(r"printf 'uno\n\033[32mavance 1/9\ravance 2/9 token=abc\033[0m\n\n'; while :; do :; done")
+            self.assertTrue(error.overrun)
+            self.assertEqual(str(error), "La comprobación lleva 0.025 min sin salida nueva. "
+                                         "Última línea: avance 2/9 token=[oculto]")
+            self.assertEqual(str(self.cut("while :; do :; done")), "La comprobación lleva 0.025 min sin salida nueva.")
+        with patch("core.sandbox.CHECK_CAP", 1.5):
+            error = self.cut("while :; do echo vuelta; sleep 0.1; done")
+            self.assertTrue(error.overrun)
+            self.assertRegex(str(error), r"^La comprobación supera el límite de .* h\. Última línea: vuelta$")
+        with patch("core.sandbox.CHECK_IDLE", 1):
+            error = self.cut("echo antes; sleep 60")
+            self.assertEqual((error.overrun, "Última línea" in str(error)), (False, False))
+        self.assertFalse(self.cut("programa-inexistente").overrun)
+
+    def test_a_very_long_last_line_is_not_cited(self):
+        log = self.root / "largo.log"
+        log.write_text("antes\n" + "x" * 9000)
+        self.assertEqual(stream.last_line(log), "")
+        log.write_text("x" * 9000 + "\n" + "y" * 300 + "\n \n")
+        self.assertEqual(stream.last_line(log), "y" * 200)
+        log.write_text("")
+        self.assertEqual(stream.last_line(log), "")
 
     def test_a_broken_sandbox_is_a_technical_failure(self):
         with patch("core.sandbox.isolated", return_value=["bwrap", "--opcion-inexistente"]):

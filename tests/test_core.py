@@ -945,7 +945,7 @@ class CheckLimits(Base):
         with patch("core.sandbox.run", wraps=sandbox.run) as run:
             sandbox.check(self.root / "uno", self.state / "real.log", "true", threading.Event())
         self.assertEqual({k: run.call_args.kwargs[k] for k in ("idle", "stagnant", "total")},
-                         dict(idle=900, stagnant=3600, total=4 * 3600))
+                         dict(idle=900, stagnant=3600, total=8 * 3600))
         # Sin salida ni CPU se conserva el límite de inactividad, que llega antes que los otros dos.
         with self.assertRaisesRegex(Fault, "Sin actividad"):
             sandbox.run(["sleep", "8"], self.state / "idle.log", threading.Event(), idle=0.1, stagnant=5, total=5)
@@ -955,11 +955,11 @@ class CheckLimits(Base):
             clock[0] += self.step
 
         for self.step, silence, reason in ((3601, 3600, "lleva 60 min sin salida nueva"),
-                                           (4 * 3600 + 1, 10 ** 6, "supera el límite de 4 h")):
+                                           (8 * 3600 + 1, 10 ** 6, "supera el límite de 8 h")):
             with (self.subTest(reason), patch("core.sandbox.time.monotonic", lambda: clock[0]),
                   patch.object(sandbox.Watchdog, "check", jump), self.assertRaisesRegex(Fault, reason)):
                 sandbox.run(["sleep", "8"], self.state / "texto.log", threading.Event(),
-                            stagnant=silence, total=4 * 3600)
+                            stagnant=silence, total=sandbox.CHECK_CAP)
 
 
 class SpecContract(Base):

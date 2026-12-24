@@ -21,9 +21,9 @@ La comprobación independiente tiene sus propios límites, porque no usa el mode
 | --- | --- |
 | Sin salida ni CPU | 15 min |
 | Con CPU, pero sin salida nueva | 60 min |
-| Duración total | 4 h |
+| Duración total | 8 h |
 
-Usa comandos que escriban su avance: una orden que termina en `| tail` no muestra nada hasta el final y una suite larga puede agotar los 60 minutos sin salida.
+Usa comandos que escriban su avance: una orden que termina en `| tail` no muestra nada hasta el final y una suite larga puede agotar los 60 minutos sin salida. Lo mismo ocurre con una sola prueba de varias horas, porque muchas herramientas no escriben nada hasta que termina.
 
 ### Comprobación sin resultado
 
@@ -31,9 +31,10 @@ Una comprobación termina sin resultado (`sandbox.CheckUnfinished`) si su comand
 
 | Situación | Resultado |
 | --- | --- |
-| Sin resultado, durante el desarrollo o la corrección | Fallo técnico. Se reintenta en la misma sesión, con el motivo |
-| Sin resultado, tras el dictamen favorable de una QA ordinaria | Cuenta como fallida. Se repite una vez y, si vuelve a ocurrir, la tarea pasa a corrección. Reintentar la revisión no serviría, porque QA no puede corregir la entrega |
-| Sin resultado, en la auditoría final o en el modo vigilancia | Fallo técnico con reintento |
+| Superó los 60 minutos sin salida nueva o la duración total, en cualquier fase y modo | Cuenta como fallida y no se repite, porque el comando o sus pruebas deben cambiar. Tras un dictamen favorable, la tarea pasa a corrección. En desarrollo o corrección, continúa la misma sesión. El motivo cita el límite y la última línea del registro |
+| Sin resultado por otra causa, durante el desarrollo o la corrección | Fallo técnico. Se reintenta en la misma sesión, con el motivo |
+| Sin resultado por otra causa, tras el dictamen favorable de una QA ordinaria | Cuenta como fallida. Se repite una vez y, si vuelve a ocurrir, la tarea pasa a corrección. Reintentar la revisión no serviría, porque QA no puede corregir la entrega |
+| Sin resultado por otra causa, en la auditoría final o en el modo vigilancia | Fallo técnico con reintento |
 | El comando no llegó a ejecutarse, por ejemplo porque Bubblewrap no arrancó | Fallo técnico con reintento, en todas las fases |
 
 ## Recuperación

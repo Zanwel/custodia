@@ -22,12 +22,12 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 
 ### [ ] T002 — No repetir un resultado claro y corregir los cortes por tiempo
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-035-FR-004, SPEC-035-FR-005, SPEC-035-FR-006, SPEC-035-FR-007, SPEC-035-FR-012, SPEC-035-NFR-001
 - Criterios asociados: SPEC-035-AC-003, SPEC-035-AC-004, SPEC-035-AC-005, SPEC-035-AC-010, SPEC-035-AC-011
 - Dependencias: T001
-- Archivos: `core/sandbox.py`, `core/office.py`, `core/authoring.py`, `tests/test_review_first.py`, `tests/test_core.py`, `tests/test_authoring.py`, `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/reference/configuration.md`
-- Implementación: puntos 10 a 15 del diseño de `plan.md`.
+- Archivos: `core/sandbox.py`, `core/office.py`, `core/stream.py`, `core/authoring.py`, `tests/test_review_first.py`, `tests/test_core.py`, `tests/test_authoring.py`, `tests/test_check_report.py`, `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/reference/configuration.md`
+- Implementación: puntos 10 a 15 del diseño de `plan.md` y apuntes R2-01 a R2-03 de la revisión de T001.
 - Aceptación: una comprobación larga con 5 fallos o cortada por tiempo se ejecuta una vez y pasa a corrección, y en desarrollo el corte se comunica como fallo de la comprobación.
 - Validación: `./custodia test`
 - Evidencias: resultado en el mensaje del commit.

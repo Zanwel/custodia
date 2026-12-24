@@ -72,6 +72,7 @@ GROWTH_TOTAL = 2 << 30  # tamaño total del almacén que se avisa
 GROWTH_STEP = 1 << 30  # aumento del almacén desde el último aviso de tamaño total que lo repite
 REUSE_MIN = 10 * 60 * 1000  # ms: una comprobación más corta se repite siempre tras la revisión
 REUSE_AGE = 24 * 3600 * 1000  # ms: antigüedad máxima de la evidencia de una comprobación
+CLEAR_FAILURES = 5  # pruebas que fallan a la vez en una comprobación larga y hacen inútil repetirla
 CHECK_TIMES = 20  # comandos cuya duración recuerda cada proyecto
 DIRTY_LIMIT = 3  # descartes consecutivos de QA de una misma entrega antes de bloquear la tarea
 ROUNDS = (600, 1800, 7200)  # esperas de las rondas de recuperación; después, bloqueo
@@ -2319,7 +2320,7 @@ class Office:
             self.persist()
 
     def check_delivery(self, p, t, work, tmp, log, command, skip, out):
-        """Comprueba una entrega y, tras un fallo de QA, prueba una vez sobre otra copia."""
+        """Comprueba una entrega y, tras un fallo de QA que no sea claro, prueba una vez sobre otra copia."""
         qa = t["phase"] == "QA"
         stop = self.stopper(p)
         turn = self.busy[p["id"]]["activity"].turn
@@ -2331,7 +2332,7 @@ class Office:
             if qa:
                 self.verify_qa_base(work, p["head"])
             result, note = "OK", "Pruebas superadas"
-            attachment, tests = "", ()
+            attachment, tests, clear = "", (), ""
             try:
                 if stop.is_set():
                     raise sandbox.Stop()
@@ -2345,8 +2346,11 @@ class Office:
             except sandbox.Stop:
                 result, note = "STOP", "Comprobación interrumpida"
             except sandbox.CheckFailed as e:
-                self.note_check(p, t, command, False, int((time.monotonic() - start) * 1000))
+                elapsed = int((time.monotonic() - start) * 1000)
+                self.note_check(p, t, command, False, elapsed)
                 result, note, tests = "GATE", e.summary, e.tests
+                if elapsed >= REUSE_MIN and len(tests) >= CLEAR_FAILURES:
+                    clear = f"fallaron {len(tests)} pruebas"
                 try:
                     attachment = artifacts.preserve(gate, check_log)
                 except OSError:
@@ -2354,7 +2358,11 @@ class Office:
             except sandbox.CheckUnfinished as e:
                 self.note_check(p, t, command, False)
                 # En QA nadie puede corregir la entrega: reintentar repetiría la revisión sin fin.
-                result, note = "GATE" if ordinary_review(p, t) else "RETRY", stream.clean(e, 280)
+                # Un comando demasiado largo o que no informa tampoco se arregla reintentando, en ninguna fase.
+                result = "GATE" if e.overrun or ordinary_review(p, t) else "RETRY"
+                note = stream.clean(e, 280)
+                if e.overrun:
+                    clear = "superó un límite de tiempo"
             except OSError as e:
                 result, note = "RETRY", e.strerror or "No se pudo preparar la comprobación"
             except (Fault, subprocess.SubprocessError) as e:
@@ -2366,7 +2374,7 @@ class Office:
                 result, note = "STOP", "Comprobación interrumpida"
             check = (t["id"], attempt, check_log.name if check_log.is_file() else "", result, note, attachment)
             failures += tests
-            if qa and attempt == 1 and result == "GATE":
+            if qa and attempt == 1 and result == "GATE" and not clear:
                 with self.mu:
                     current = next(item for item in self.items if item["id"] == p["id"])
                     active = next(item for item in current["tasks"] if item["id"] == t["id"])
@@ -2394,6 +2402,10 @@ class Office:
                 if result == "GATE":
                     result = "QA_GATE"
                     note = f"Comprobación inicial · {first}\nRepetición · {note}"
+            elif qa and result == "GATE":
+                # El resultado es claro y repetir una comprobación larga solo retrasa la corrección.
+                result, note = "QA_GATE", f"Comprobación · {note}"
+                out.update(session=None, clear=clear)
             listed = stream.failure_list(list(dict.fromkeys(failures))) if result in ("GATE", "QA_GATE") else ""
             out.update(result=result, note=f"{note}\n{listed}" if listed else note)
             return
@@ -2794,7 +2806,9 @@ class Office:
                 if result == "FAIL":
                     record(p, "error", t["id"] + " · QA rechazó la entrega · " + note)
                 else:
-                    record(p, "error", t["id"] + " · QA dio un dictamen favorable. Fallaron las dos comprobaciones. Pasa a corrección.")
+                    reason = (f"No se repite la comprobación porque {out['clear']}." if out.get("clear")
+                              else "Fallaron las dos comprobaciones.")
+                    record(p, "error", f"{t['id']} · QA dio un dictamen favorable. {reason} Pasa a corrección.")
             else:
                 # SILENT, RETRY, GATE, NOCHANGE o FAIL de desarrollo: se insiste en la misma sesión.
                 if result in ("SILENT", "RETRY", "QA_DIRTY"):

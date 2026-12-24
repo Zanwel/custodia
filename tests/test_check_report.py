@@ -102,7 +102,8 @@ class Report(unittest.TestCase):
         self.assertTrue(text.endswith("4 passed (2.0s) · falta dist/index.html"), text)
         self.assertNotIn("Fallaron", text)
         # Playwright conserva en el encabezado los espacios del título. La línea de la lista los pierde al final.
-        spaced = playwright("a.spec.ts:1:1 › con  espacio  › paso") + summary("flaky", "a.spec.ts:1:1 › con  espacio ")
+        # Un título más ancho que la regla no la lleva.
+        spaced = playwright("a.spec.ts:1:1 › con  espacio  › paso") + summary("flaky", "a.spec.ts:1:1 › con  espacio ").replace(RULE, "")
         self.assertEqual(self.report(spaced)[1], [])
         # Un título que solo comparte el comienzo es otra prueba.
         self.assertEqual(len(self.report(playwright("a.spec.ts:1:1 › caso 10") + summary("flaky", "a.spec.ts:1:1 › caso 1"))[1]), 1)
@@ -208,15 +209,26 @@ class Report(unittest.TestCase):
         # El peor caso de una entrada cabe en el mínimo de cada archivo.
         worst = [("c" * 400 + f"{f}.spec.ts", "9" * 90, "p" * 90 + str(n), "t") for f in range(4) for n in range(999)]
         self.assertEqual(stream.failure_list(worst).count("proyectos más"), 4)
+        # Un nombre largo se recorta. Con dos, el resumen va en singular.
+        for names, shown in (([f"{'p' * 90}1"], f"[…{'p' * 58}1]"), (projects[:2] + ["p" * 90], f"[{projects[0]} y 2 proyectos más]"),
+                             (["a" * 30, "b" * 31], f"[{'a' * 30} y 1 proyecto más]")):
+            tests = [(f"tests/{'c' * 60}{n}.spec.ts", "1", name, "t") for n in range(40) for name in names]
+            self.assertIn(f"c0.spec.ts · 1 {shown}; ", stream.failure_list(tests))
+
+    def test_a_file_that_does_not_fit_hides_no_other(self):
+        tests = [(f"{'c' * 70}{n}.test.ts", "x" * 78, "", "") for n in range(9)] + [("z.ts", "uno", "", "")]
+        text = stream.failure_list(tests).removeprefix(stream.PENDING)
+        self.assertTrue(text.endswith("; z.ts · uno; y 2 archivos más"), text[-60:])
+        self.assertLessEqual(len(text), 1200)
 
     def test_the_flaky_tests_in_memory_are_bounded(self):
         """SPEC-035-NFR-002: también si todas se crean en la misma línea."""
-        rows = [f"[chromium] › a.spec.ts:2:9 › caso {i}" for i in range(20_000)]
+        rows = [f"[chromium] › a.spec.ts:2:9 › caso {i}" for i in range(60_000)]
         self.path.write_text(playwright(*(row + " › paso" for row in rows[:1000])) + summary("flaky", *rows) + "otro fallo\n")
         tracemalloc.start()
         try:
             text, tests = stream.check_report(self.path, 1)
-            self.assertLess(tracemalloc.get_traced_memory()[1], 4 << 20)
+            self.assertLess(tracemalloc.get_traced_memory()[1], 2 << 20)
         finally:
             tracemalloc.stop()
         self.assertEqual(tests, [])

@@ -7,7 +7,7 @@ En un plan manual o SDD, una entrega habitual pasa por los siguientes pasos.
 3. Si hay cambios, Custodia revisa los nombres de los archivos del índice y guarda un checkpoint, por ejemplo `Custodia · T001 · DEV · OK`. La etiqueta lleva el resultado del recibo, no el de la comprobación, que figura en el historial. También puede guardar trabajo parcial tras una interrupción o un fallo. El checkpoint por sí solo no acredita la aprobación.
 4. Custodia ejecuta el comando de la tarea o, en su defecto, el del proyecto, salvo que sea largo y convenga [revisar antes](#revisión-antes-de-una-comprobación-larga). Lo hace en una copia temporal del checkpoint, sin red ni puente. La copia incluye las dependencias locales y puede incluir archivos ignorados por Git. Se excluye `.custodia`. Si la entrega de desarrollo o corrección supera el comando y nada cambió mientras tanto, la tarea conserva la evidencia en el campo opcional `checked`: commit, comando, pantalla virtual, versión, momento, duración y nombre del registro. Si alguien cambió archivos versionables durante la comprobación, Custodia los guarda en otro checkpoint y no conserva evidencia.
 5. Una sesión independiente de QA revisa la entrega en otra copia, con su propio HOME y sin las notas de desarrollo. Al cierre, Custodia compara los archivos versionados con el original. Si la copia presenta cambios de producto o pruebas, descarta el dictamen y abre otra sesión de QA. Si la entrega tiene comando de comprobación y los cambios son solo de documentos o imágenes, Custodia descarta esos cambios pero conserva el dictamen. Las [reglas completas](recovery.md#cambios-en-la-copia-de-revisión) están en la recuperación. El revisor puede usar sondas temporales. Después de un resultado favorable sobre la copia intacta, Custodia ejecuta la comprobación, salvo que pueda [reutilizar la anterior](#reutilización-de-una-comprobación-larga), y comprueba el estado de Git y el HEAD del original.
-6. Si la comprobación posterior al dictamen favorable falla o termina [sin resultado](recovery.md#comprobación-sin-resultado), Custodia la repite una vez en otra copia del original. Si pasa, aprueba la entrega y registra las dos ejecuciones. Si ambas fallan, suma un rechazo para las rondas de recuperación y envía a corrección (`FIX`) los dos [resúmenes](#resumen-de-una-comprobación-fallida) y las pruebas que fallaron en cualquiera de ellas. Una corrección verificada vuelve a QA. La aprobación suma el peso de la tarea al progreso.
+6. Si la comprobación posterior al dictamen favorable falla o termina [sin resultado](recovery.md#comprobación-sin-resultado), Custodia la repite una vez en otra copia del original, salvo que el [resultado sea claro](#coste-de-un-fallo-tardío). Si pasa, aprueba la entrega y registra las dos ejecuciones. Si ambas fallan, suma un rechazo para las rondas de recuperación y envía a corrección (`FIX`) los dos [resúmenes](#resumen-de-una-comprobación-fallida) y las pruebas que fallaron en cualquiera de ellas. Una corrección verificada vuelve a QA. La aprobación suma el peso de la tarea al progreso.
 
 El encargo de una QA ordinaria exige que cada rechazo cite un incumplimiento del criterio, una regresión demostrada o un defecto de seguridad verificable, con los pasos y el resultado esperado y observado. También exige revisar todo el criterio antes de rechazar, citar todos los defectos encontrados en un recibo de hasta 1800 caracteres y comprobar con evidencia directa cada prohibición. Las preferencias y los hallazgos fuera de esos tres supuestos pueden incluirse como observaciones opcionales en la nota. La pauta se aplica al encargo inicial y a las continuaciones de QA.
 
@@ -71,7 +71,7 @@ sequenceDiagram
 | 2 | `Office.execute` | Comprueba el HEAD, prepara el encargo y abre la sesión. En QA trabaja sobre una copia |
 | 3 | `sandbox.invoke` | Lanza `opencode run` dentro de Bubblewrap y devuelve el recibo o un fallo técnico |
 | 4 | `Office.save_turn` y `checkpoint` | En desarrollo y corrección, guardan el commit local con la etiqueta de la tarea, la fase y el resultado, y miden el almacén y las imágenes. Si falla un paso posterior, `finish` conserva ese commit y sus avisos |
-| 5 | `Office.check_delivery` | Ejecuta el comando en una copia sin red. En QA repite una vez tras un fallo |
+| 5 | `Office.check_delivery` | Ejecuta el comando en una copia sin red. En QA repite una vez tras un fallo que no sea claro |
 | 6 | `Office.finish` | Aplica el resultado: avanza de fase, aprueba, reintenta o escala |
 | 7 | `Office.settle` | Marca el proyecto como terminado, bloqueado, en pausa o en cola |
 
@@ -109,7 +109,12 @@ Son indicaciones: un modelo puede ignorarlas. En ese caso se pierde tiempo, pero
 
 ### Coste de un fallo tardío
 
-Una comprobación que falla tras el dictamen cuesta una revisión, la repetición y una sesión nueva de corrección.
+Una comprobación que falla tras el dictamen cuesta una revisión, la repetición y una sesión nueva de corrección. La repetición descarta las pruebas inestables. Se omite cuando el resultado es claro, porque solo retrasaría la corrección:
+
+- El comando [superó un límite de tiempo](recovery.md#comprobación-sin-resultado).
+- La comprobación duró 10 minutos o más (`REUSE_MIN`) y fallaron 5 pruebas o más (`CLEAR_FAILURES`), sin contar las inestables que reconoce el [resumen](#resumen-de-una-comprobación-fallida).
+
+El historial lo indica con «No se repite la comprobación» y el motivo. La tarea pasa a corrección, y su entrega se comprueba antes de volver a QA.
 
 ## Resumen de una comprobación fallida
 

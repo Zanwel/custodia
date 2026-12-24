@@ -98,6 +98,18 @@ def check_report(path, code):
     return f"Código {code}{count}" + (f" · {excerpt}" if excerpt else " · Sin salida"), list(tests)
 
 
+def last_line(path):
+    """Última línea con texto de un registro, sin colores ni credenciales, o una cadena vacía."""
+    with path.open("rb") as src:
+        size = src.seek(0, 2)
+        src.seek(max(0, size - 8192))
+        rows = src.read(8192).splitlines()
+    if size > 8192:
+        rows = rows[1:]  # Sin su comienzo no se puede reconocer una credencial.
+    texts = (clean(ANSI.sub("", row.decode(errors="replace")), 200) for row in reversed(rows))
+    return next(filter(None, texts), "")
+
+
 def failure_list(tests, limit=1200):
     """Una línea con los lugares que fallaron en cada archivo, o una cadena vacía si hay menos de dos pruebas."""
     if len(tests) < 2:
@@ -117,7 +129,8 @@ def failure_list(tests, limit=1200):
         for group, names in groups.items():
             where = ", ".join(group)
             if len(where) > room:
-                where = f"{short(group[0], 40)} y {len(group) - 1} proyectos más"
+                rest = len(group) - 1
+                where = short(group[0], 40 if rest else 60) + (f" y {rest} proyecto{'s' if rest > 1 else ''} más" if rest else "")
             rows.append(" ".join(filter(None, (", ".join(filter(None, names)), where and f"[{where}]"))))
         return " · ".join([file, *filter(None, rows)])
 

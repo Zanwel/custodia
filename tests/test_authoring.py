@@ -132,7 +132,7 @@ class Prompt(Case):
             conf = dict(DEFAULT, model="local/pequeño", window=window, output=4096, vision=vision)
             text = self.prompt(conf)
             for expected in ("local/pequeño", f"{window} tokens", "4096 de salida", f"{limit} caracteres", "SIN Internet",
-                             "4 horas", "minutos sin salida", "Acepta imágenes" if vision else "No ve imágenes"):
+                             "un máximo de 8 horas y de\n  60 minutos sin salida", "Acepta imágenes" if vision else "No ve imágenes"):
                 self.assertIn(expected, text)
 
     def test_previous_plan(self):

@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 
 from . import net, reasoning
 from .common import BASE, Fault, context7_secret, save, tool
-from .stream import check_report, clean, command_exit, failure_list, parse, review_evidence
+from .stream import check_report, clean, command_exit, failure_list, last_line, parse, review_evidence
 from .telemetry import KINDS, Speed, Stream, valid_metric
 
 COMPACTIONS = 4
@@ -33,8 +33,9 @@ PROGRESS_FIELDS = ("timings_per_token", "return_progress")
 # Una sesión más larga se releva con notas: evita horas de trabajo estéril dentro de una misma sesión.
 SESSION_CAP = 2 * 3600
 WAIT_CAP = 4 * 3600  # espera máxima de un trabajo en segundo plano de OpenCode
+CHECK_IDLE = 900  # una comprobación sin salida ni CPU
 CHECK_SILENCE = 3600  # una comprobación sin salida nueva
-CHECK_CAP = 4 * 3600  # duración total de una comprobación
+CHECK_CAP = 8 * 3600  # duración total de una comprobación
 CAPTURES = "/tmp/custodia-capturas"  # capturas de diagnóstico de cada ejecución, dentro del aislamiento
 X11 = BASE / ".local/x11"
 DISPLAY = """
@@ -675,8 +676,16 @@ class CheckFailed(Fault):
         self.summary, self.tests = summary, tests
 
 
+class Overrun(Fault):
+    """La comprobación superó el límite sin salida nueva o el total: es demasiado larga o no informa de su avance."""
+
+
 class CheckUnfinished(Fault):
-    """El comando de comprobación se ejecutó, pero no dio un resultado."""
+    """El comando de comprobación se ejecutó, pero no dio un resultado. `overrun` indica un corte por `Overrun`."""
+
+    def __init__(self, note="", overrun=False):
+        super().__init__(note)
+        self.overrun = overrun
 
 
 class Reply:
@@ -929,11 +938,12 @@ def run(cmd, log, stop, reply=None, idle=900, stagnant=2400, activity=None, fail
                     # El trabajo de una herramienta no gasta el margen sin acciones nuevas.
                     mark = min(tick, mark + tick - before)
                 if total is not None and tick - begin > total:
-                    raise Fault(f"La comprobación supera el límite de {total / 3600:g} h.")
+                    raise Overrun(f"La comprobación supera el límite de {total / 3600:g} h.")
                 if tick - mark > stagnant:
                     limit = f"{stagnant / 60:g} min."
-                    raise Fault("No hay progreso verificable: ninguna acción nueva en " + limit if reply
-                                else f"La comprobación lleva {limit[:-1]} sin salida nueva.")
+                    if reply:
+                        raise Fault("No hay progreso verificable: ninguna acción nueva en " + limit)
+                    raise Overrun(f"La comprobación lleva {limit[:-1]} sin salida nueva.")
                 if not selector.select(0.15):
                     continue
                 block = os.read(p.stdout.fileno(), 65536)
@@ -1048,11 +1058,13 @@ def check(work, log, command, stop, cache=None, display=False):
         args = ["/bin/bash", "-c", script, "check", command]
         try:
             code = run(isolated(work, temp, args, cache=cache, display=display), log, stop,
-                       idle=900, stagnant=CHECK_SILENCE, total=CHECK_CAP)
+                       idle=CHECK_IDLE, stagnant=CHECK_SILENCE, total=CHECK_CAP)
         except (Fault, subprocess.SubprocessError) as e:
-            if check_mark(status):
-                raise CheckUnfinished(str(e)) from e
-            raise
+            if not check_mark(status):
+                raise
+            overrun = isinstance(e, Overrun)
+            line = last_line(log) if overrun else ""
+            raise CheckUnfinished(f"{e} Última línea: {line}" if line else str(e), overrun) from e
         mark = check_mark(status)
         if mark == f"{code}\n".encode() and 0 <= code < 124:
             if code:

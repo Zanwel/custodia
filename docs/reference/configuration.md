@@ -87,7 +87,8 @@ Además, Custodia bloquea la carpeta de cada proyecto durante las operaciones y 
 | Límites de recuperación por tarea | 3 [relevos sin avance](../architecture/recovery.md#relevos-sin-avance), 4 fallos, 4 rechazos de QA, 10 reintentos técnicos y 4 errores repetidos | `core/office.py`, `LIMITS` |
 | Esperas de las rondas de recuperación | 600 s, 1800 s y 7200 s. Después, bloqueo | `core/office.py`, `ROUNDS` |
 | Espera de un trabajo en segundo plano de OpenCode | 4 h | `core/sandbox.py`, `WAIT_CAP` |
-| Comprobación independiente | 60 min sin salida nueva y 4 h en total | `core/sandbox.py`, `CHECK_SILENCE` y `CHECK_CAP` |
+| Comprobación independiente | 15 min sin salida ni CPU, 60 min sin salida nueva y 8 h en total | `core/sandbox.py`, `CHECK_IDLE`, `CHECK_SILENCE` y `CHECK_CAP` |
+| Comprobación larga que no se repite tras un dictamen favorable | 5 pruebas fallidas en 10 min o más, o un límite de tiempo superado | `core/office.py`, `CLEAR_FAILURES` y `REUSE_MIN` |
 | Revisión antes de la comprobación | Última duración del comando de 10 min o más. Se recuerdan 20 comandos por proyecto | `core/office.py`, `REUSE_MIN` y `CHECK_TIMES` |
 | Reutilización de una comprobación en QA | Duración mínima de 10 min y antigüedad máxima de 24 h | `core/office.py`, `REUSE_MIN` y `REUSE_AGE` |
 | Avisos de tamaño del repositorio | Aumento de 128 MiB en un punto de control, almacén de 2 GiB y cada GiB adicional | `core/office.py`, `GROWTH_LIMIT`, `GROWTH_TOTAL` y `GROWTH_STEP` |

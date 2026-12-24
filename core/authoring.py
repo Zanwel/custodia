@@ -12,7 +12,7 @@ import re
 from collections import Counter
 from pathlib import PurePosixPath
 
-from . import spec
+from . import sandbox, spec
 from .common import Fault, git
 
 DETAILS = dict(
@@ -423,8 +423,8 @@ def implementer(conf):
   RF, RNF y DEC que la tarea cita. En total, como máximo {spec.budget(conf["window"])} caracteres de secciones. Lo que quede
   fuera solo lo verá si «Leer antes» le indica el archivo y el apartado exactos.
 - Tiene leer, editar, buscar, shell, Internet a través de un proxy y Context7. No tiene sudo, cuentas ni secretos.
-- Tras cada tarea, Custodia ejecuta su check en una copia del proyecto SIN Internet, con un máximo de 4 horas y de 60
-  minutos sin salida. Después, otra sesión del modelo local la revisa contra accept. Si algo es ambiguo, el revisor y el
+- Tras cada tarea, Custodia ejecuta su check en una copia del proyecto SIN Internet, con un máximo de {sandbox.CHECK_CAP // 3600} horas y de
+  {sandbox.CHECK_SILENCE // 60} minutos sin salida. Después, otra sesión del modelo local la revisa contra accept. Si algo es ambiguo, el revisor y el
   implementador lo interpretarán de forma distinta y la tarea se atascará."""
 
 
