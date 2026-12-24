@@ -4,6 +4,13 @@ Este registro resume el historial de Git de Custodia y solo recoge commits exist
 
 La versión del producto sigue la [regla de versionado](specs/workflow.md#versionado). Las secciones retroactivas recogen las entregas ya integradas desde la publicación de `2.0.0`. `custodia update` distribuye el contenido de `origin/main`. Cada versión se publica también como [release de GitHub](https://github.com/Zanwel/custodia/releases) con su sección como notas, según la [guía de publicación](docs/development/release-process.md#releases-en-github).
 
+## 3.3.3 · 2026-12-24
+
+- Incremento: PATCH
+- Especificaciones: SPEC-036
+
+- [SPEC-036](specs/036-sin-instantaneas/spec.md) evita que `.local/agents` crezca sin límite. `631cc28` desactiva las instantáneas de archivos en las sesiones de OpenCode que lanza Custodia, aunque el proyecto las active. Custodia no las usa, y en los repositorios de más de 1 GiB cada revisión dejaba un almacén nuevo: 98,7 GB en un proyecto real. El OpenCode del usuario no cambia. El [diagnóstico](docs/guides/troubleshooting.md) explica cómo liberar el espacio de las sesiones anteriores.
+
 ## 3.3.2 · 2026-12-24
 
 - Incremento: PATCH
