@@ -59,8 +59,8 @@ sequenceDiagram
     O->>S: invoke en la copia, HOME propio y sin notas
     S-->>O: dictamen OK, FAIL o DONE
     O->>O: changed_review_files clasifica las diferencias de la copia
-    O->>C: check_delivery, con segunda copia si falla
-    C-->>O: dos ejecuciones registradas
+    O->>C: check_delivery, con segunda copia si falla sin un resultado claro
+    C-->>O: una o dos ejecuciones registradas
     L->>O: finish(snapshot, out)
     Note over O: QA aprueba, suma el peso y settle cierra el proyecto si no quedan tareas
 ```
@@ -97,13 +97,16 @@ Los encargos y las continuaciones explican quién ejecuta cada cosa, para que la
 
 | Sesión | Indicación |
 | --- | --- |
-| Desarrollo y corrección, con comando | Custodia ejecuta el comando completo. Si dura 10 minutos o más, el agente usa pruebas focalizadas y declara pendiente la suite completa en su evidencia. Si se recuerda esa duración, el texto la cita |
+| Desarrollo y corrección, con comando | Custodia ejecuta el comando completo y nada más. Si dura 10 minutos o más, el agente usa pruebas focalizadas y declara pendientes en su evidencia las que incluye el comando. Las demás las ejecuta él si las pide el criterio o puede romperlas su cambio. Si se recuerda la duración, el texto la cita. También cita los [límites](recovery.md#vigilante-de-sesión) de la comprobación y pide que una prueba larga escriba su avance al menos cada 5 minutos |
 | QA con la comprobación pendiente | Custodia ejecutará el comando tras un dictamen favorable. El revisor usa pruebas focalizadas y no rechaza la entrega por esa parte |
 | QA con evidencia reutilizable | El aviso de [reutilización](#reutilización-de-una-comprobación-larga), en lugar del anterior |
+| QA ordinaria, con comando | La comprobación solo cubre lo que incluye el comando. El revisor obtiene la evidencia de lo demás, y una ejecución acortada no demuestra una duración exigida |
 | Todas las sesiones locales de implementación y QA | No trabajar mientras se ejecutan pruebas de navegador o suites largas, y repetir aislado un fallo por tiempo agotado antes de tratarlo como defecto |
 | Desarrollo, corrección y QA ordinaria | El criterio prevalece sobre las decisiones anteriores anotadas en el proyecto |
 
 Cuando la sesión recibe uno de los dos primeros avisos, el recibo aclara además que la ejecución pendiente de Custodia no impide entregar. Si el comando dura 10 minutos o más y solo falta esa ejecución, corresponde `OK`. Ese `OK` pone en marcha la comprobación, directamente o tras el [dictamen de QA](#revisión-antes-de-una-comprobación-larga). `YIELD` queda para el trabajo sin terminar y para lo que dependa de algo externo.
+
+El alcance del comando importa en las tareas cuya comprobación es más corta que la de su etapa. Si el comando solo ejecuta las pruebas unitarias, un cambio que rompe la suite de navegador se aprobaría y no se descubriría hasta la comprobación de la etapa.
 
 Son indicaciones: un modelo puede ignorarlas. En ese caso se pierde tiempo, pero la aprobación sigue exigiendo la comprobación de Custodia.
 

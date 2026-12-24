@@ -36,12 +36,12 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 
 ### [ ] T003 — Aclarar qué cubre el comando de comprobación
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-035-FR-001, SPEC-035-FR-003, SPEC-035-FR-008, SPEC-035-FR-009, SPEC-035-FR-012, SPEC-035-NFR-001
 - Criterios asociados: SPEC-035-AC-006, SPEC-035-AC-007, SPEC-035-AC-010
 - Dependencias: T002
-- Archivos: `core/office.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/development/validation.md`
-- Implementación: puntos 16 a 18 del diseño de `plan.md`.
+- Archivos: `core/office.py`, `core/sandbox.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/architecture/recovery.md`, `docs/development/validation.md`
+- Implementación: puntos 16 a 18 del diseño de `plan.md` y apuntes R1-01 a R1-05 de la revisión de T002.
 - Aceptación: los textos aparecen solo donde corresponde y el ensayo cumple AC-007.
 - Validación: `./custodia test` y el [ensayo sintético](quickstart.md)
 - Evidencias: resultados en el mensaje del commit y en el registro de validación.

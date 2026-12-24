@@ -1060,9 +1060,10 @@ def check(work, log, command, stop, cache=None, display=False):
             code = run(isolated(work, temp, args, cache=cache, display=display), log, stop,
                        idle=CHECK_IDLE, stagnant=CHECK_SILENCE, total=CHECK_CAP)
         except (Fault, subprocess.SubprocessError) as e:
-            if not check_mark(status):
-                raise
+            # Un corte por `Overrun` llega tras 60 minutos de actividad: el comando empezó aunque haya borrado la marca.
             overrun = isinstance(e, Overrun)
+            if not (overrun or check_mark(status)):
+                raise
             line = last_line(log) if overrun else ""
             raise CheckUnfinished(f"{e} Última línea: {line}" if line else str(e), overrun) from e
         mark = check_mark(status)

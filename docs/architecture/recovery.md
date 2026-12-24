@@ -31,7 +31,7 @@ Una comprobación termina sin resultado (`sandbox.CheckUnfinished`) si su comand
 
 | Situación | Resultado |
 | --- | --- |
-| Superó los 60 minutos sin salida nueva o la duración total, en cualquier fase y modo | Cuenta como fallida y no se repite, porque el comando o sus pruebas deben cambiar. Tras un dictamen favorable, la tarea pasa a corrección. En desarrollo o corrección, continúa la misma sesión. El motivo cita el límite y la última línea del registro |
+| Superó los 60 minutos sin salida nueva o la duración total, en cualquier fase y modo | Cuenta como fallida y no se repite, porque el comando o sus pruebas deben cambiar. Tras un dictamen favorable, la tarea pasa a corrección. En desarrollo o corrección, continúa la misma sesión. El motivo cita el límite y la última línea del registro, salvo que ocupe más de 8 KB |
 | Sin resultado por otra causa, durante el desarrollo o la corrección | Fallo técnico. Se reintenta en la misma sesión, con el motivo |
 | Sin resultado por otra causa, tras el dictamen favorable de una QA ordinaria | Cuenta como fallida. Se repite una vez y, si vuelve a ocurrir, la tarea pasa a corrección. Reintentar la revisión no serviría, porque QA no puede corregir la entrega |
 | Sin resultado por otra causa, en la auditoría final o en el modo vigilancia | Fallo técnico con reintento |

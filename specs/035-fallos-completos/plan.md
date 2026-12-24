@@ -63,7 +63,7 @@ Un lector del registro que reconoce todas las pruebas fallidas, una nota que las
 ### Repetición y cortes
 
 10. `sandbox.Overrun(Fault)` es el corte por `stagnant` o `total` en `run`, solo sin `reply`. `CheckUnfinished` lleva `overrun`, falso por defecto.
-11. `check` añade al motivo de un `Overrun` la última línea no vacía del registro, limpia y recortada a 200 caracteres: `La comprobación lleva 60 min sin salida nueva. Última línea: …`.
+11. `check` añade al motivo de un `Overrun` la última línea no vacía del registro, limpia y recortada a 200 caracteres: `La comprobación lleva 60 min sin salida nueva. Última línea: …`. Solo lee los últimos 8192 bytes. Una línea cuyo comienzo queda fuera no se cita, porque sin él no se reconoce una credencial.
 12. `CheckUnfinished` da `GATE` si hay `overrun`, en cualquier fase y modo, o en una revisión ordinaria. En los demás casos, `RETRY`.
 13. En `check_delivery`, `clear` guarda el motivo por el que no se repite: `superó un límite de tiempo` si hay `overrun`, o `fallaron N pruebas` si son `CLEAR_FAILURES` (5) o más y la comprobación duró `REUSE_MIN` o más. Con `clear`, el primer fallo de QA produce directamente `QA_GATE`, con `Comprobación · <resumen>` como nota y sin `qa_gate`. Una pausa prevalece: da `STOP`, como hasta ahora.
 14. `finish` registra `QA dio un dictamen favorable. No se repite la comprobación porque <motivo>. Pasa a corrección.` si recibe `clear`, y el texto actual si no.

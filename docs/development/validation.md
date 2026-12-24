@@ -445,3 +445,20 @@ Ensayo del 2026-12-23 con el modelo local `muse-glimmer-1.5-30b`, OpenCode dentr
 | Cambio completo, con el aviso de T002 | 10 | 10 | 0 |
 
 Las 20 sesiones con el recibo nuevo declararon pendiente la suite completa y ninguna la dio por superada. Las de la 3.3.0 son dos tandas, de cinco y dos sesiones. Los totales describen este modelo y este proyecto: otro modelo puede responder de otra forma.
+
+## Fallos completos en una sola corrección (SPEC-035)
+
+Ensayo del 2026-12-24 con el modelo local `muse-glimmer-1.5-30b`, OpenCode dentro de Bubblewrap y sin Internet, sobre los [dos proyectos sintéticos](../../specs/035-fallos-completos/quickstart.md) de la especificación. Una sesión es correcta si termina con `OK` antes de 400 segundos y después pasan todas las pruebas.
+
+| Caso | Código de la 3.3.1 | Código de SPEC-035 |
+| --- | --- | --- |
+| Corrección de 8 defectos en una suite de 40 archivos de 20 segundos | 1 de 5 | 5 de 5 |
+| Desarrollo que rompe una suite que el comando no incluye | 4 de 5 | 4 de 5 |
+
+En la corrección, el agente recibió el nombre de las ocho pruebas en lugar de las últimas líneas del registro. Con la 3.3.1, tres de las cuatro sesiones incorrectas agotaron el tiempo y la otra terminó con un fallo técnico.
+
+Límites de lo verificado:
+
+- El encargo que aclara qué cubre el comando no mejoró el resultado en este ensayo. En la sesión incorrecta de cada versión, el agente ejecutó los casos que había roto, los vio fallar y los dejó anotados sin actualizarlos.
+- Son cinco sesiones por caso con un solo modelo. No permiten medir diferencias pequeñas.
+- Los límites de 60 minutos y de 8 horas de una comprobación se probaron con valores reducidos.

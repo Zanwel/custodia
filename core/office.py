@@ -934,14 +934,28 @@ def check_order(p, t):
         return (
             f"Custodia ejecutará el comando de comprobación completo, de unos {ms // 60000} min, sobre este mismo "
             "commit si tu dictamen es favorable. No lo ejecutes entero ni rechaces la entrega porque esté pendiente: "
-            f"esa ejecución cubre las partes del criterio que piden la suite completa. Por tanto, {focused}.\n"
+            f"esa ejecución cubre las partes del criterio que piden pruebas incluidas en el comando. Por tanto, {focused}.\n"
         )
     known = (f"La última vez duró {ms // 60000} min: no lo ejecutes entero. Por tanto," if ms
              else "Si dura 10 minutos o más, no lo ejecutes entero. En ese caso,")
     return (
-        f"Custodia ejecuta el comando de comprobación completo sobre tu entrega. {known} {focused}, y las partes "
-        "rápidas del comando. Esa ejecución de Custodia cubre las partes del criterio que piden la suite completa: "
-        "decláralas pendientes en tu evidencia, nunca superadas.\n"
+        f"Custodia ejecuta el comando de comprobación completo sobre tu entrega, y nada más. {known} {focused}, y las "
+        "partes rápidas del comando. Esa ejecución cubre las partes del criterio que piden pruebas incluidas en el "
+        "comando: decláralas pendientes en tu evidencia, nunca superadas. Custodia no ejecuta las demás: si las pide el "
+        "criterio o puede romperlas tu cambio, ejecútalas tú, focalizadas si el criterio no exige la completa, y no las "
+        f"dejes pendientes para Custodia. El comando se corta tras {sandbox.CHECK_IDLE // 60} min sin salida ni CPU, "
+        f"{sandbox.CHECK_SILENCE // 60} min sin salida nueva u {sandbox.CHECK_CAP // 3600} h en total: si creas una prueba "
+        "larga, haz que escriba su avance al menos cada 5 min.\n"
+    )
+
+
+def scope_order(p, t):
+    """Qué evidencia no puede esperar el revisor de la comprobación, o una cadena vacía si no hay comando."""
+    if not ordinary_review(p, t) or not (t.get("check") or p.get("check")):
+        return ""
+    return (
+        "La comprobación de Custodia solo cubre lo que incluye su comando. Obtén tú la evidencia de lo demás que pida el "
+        "criterio. Una ejecución acortada no demuestra una duración exigida, salvo que ese comando incluya la completa.\n"
     )
 
 
@@ -1042,7 +1056,7 @@ Comando de comprobación: {check}
 Base Git: {p["head"]}. Fase: {phase}.
 Continuidad o defecto anterior: {note}.
 {specs}{network}
-{QA_ORDER if phase == "QA" else CRITERION_ORDER}{reuse_order(p, t)}{order}{RUN_ORDER}{TOOLS_ORDER}{screenshot_order(vision)}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
+{QA_ORDER if phase == "QA" else CRITERION_ORDER}{reuse_order(p, t)}{order}{scope_order(p, t)}{RUN_ORDER}{TOOLS_ORDER}{screenshot_order(vision)}Respeta las instrucciones locales compatibles. Sin sudo, subagentes, compras, publicaciones, cuentas,
 secretos ni cambios en .git. Usa solo /work y temporales del entorno aislado. Custodia gestiona Git.
 No falsees pruebas ni reduzcas el alcance. No solicites confirmaciones. Lee solo lo necesario: busca con
 grep y lee rangos de líneas en archivos grandes. Limita la salida de herramientas.
@@ -1094,7 +1108,7 @@ def nudge(p, t, kind, note, online=True, vision=False):
     listed = listed and "\n" + listed
     return f"""Custodia · {t["phase"]} · {t["id"]}
 {instruction.format(note=stream.clean(note, 1800))}{repeat}{listed}
-{verdict}{network}{reuse_order(p, t)}{order}{RUN_ORDER}{screenshot_order(vision)}{ending}"""
+{verdict}{network}{reuse_order(p, t)}{order}{scope_order(p, t)}{RUN_ORDER}{screenshot_order(vision)}{ending}"""
 
 
 def receipt_prompt(t, outcome):
@@ -2350,7 +2364,7 @@ class Office:
                 self.note_check(p, t, command, False, elapsed)
                 result, note, tests = "GATE", e.summary, e.tests
                 if elapsed >= REUSE_MIN and len(tests) >= CLEAR_FAILURES:
-                    clear = f"fallaron {len(tests)} pruebas"
+                    clear = f"fallaron {'al menos ' if len(tests) >= stream.TESTS else ''}{len(tests)} pruebas"
                 try:
                     attachment = artifacts.preserve(gate, check_log)
                 except OSError:

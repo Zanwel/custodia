@@ -269,6 +269,10 @@ class ClearResult(Turns):
                 prompt = office.nudge(self.project, self.task, self.task["reason"], self.task["note"])
                 self.assertIn("la comprobación independiente de Custodia falló:\nLa comprobación lleva 60 min sin salida "
                               "nueva. Última línea: caso 41", prompt)
+        # Si se leyó el máximo de pruebas, puede haber más.
+        self.review("muchisimas")
+        self.timed(10, sandbox.CheckFailed("Código 1", [("a.ts", str(n), "", "") for n in range(stream.TESTS)]))
+        self.assertIn("porque fallaron al menos 1000 pruebas. Pasa a corrección.", self.events()[-1])
         # Los demás cortes siguen siendo un fallo técnico.
         self.review("auditoria", audit=True)
         self.assertEqual(self.timed(15, UNFINISHED), 1)
@@ -365,7 +369,11 @@ class Orders(Turns):
     PENDING = "si tu dictamen es favorable"
     REUSED = "Custodia ya superó el comando"
     DETAILED = "o 1800 en un FAIL"
-    COVERED = "cubre las partes del criterio que piden la suite completa"
+    COVERED = "cubre las partes del criterio que piden pruebas incluidas en el comando"
+    ONLY = ("completo sobre tu entrega, y nada más.", "Custodia no ejecuta las demás", "no las dejes pendientes para Custodia",
+            "15 min sin salida ni CPU, 60 min sin salida nueva u 8 h en total", "su avance al menos cada 5 min")
+    SCOPE = ("solo cubre lo que incluye su comando", "Obtén tú la evidencia de lo demás",
+             "Una ejecución acortada no demuestra una duración exigida")
     PROOF = "No emitas OK si no has comprobado el resultado."
     DELIVER = ("Si el comando completo dura 10 minutos o más y solo falta la ejecución que hace Custodia, "
                "emite OK: ese OK es lo que la inicia. YIELD es para trabajo tuyo sin terminar o si falta algo externo.")
@@ -420,6 +428,28 @@ class Orders(Turns):
                             self.assertEqual(text.count(self.PROOF), 1)
                             self.assertEqual(text.count("ese OK es lo que la inicia"), int(expected))
         self.assertEqual(announced, {True, False})
+
+    def test_the_prompts_say_what_the_command_covers(self):
+        """SPEC-035 T003: nadie da por cubierta una prueba que el comando no incluye."""
+        kinds = ("SILENT", "GATE", "RETRY", "STOP", "FAIL", "NOCHANGE", "QA_LIMIT")
+        for phase in ("DEV", "FIX", "QA"):
+            for audit in (False, True):
+                for mode in ("plan", "spec", "watch"):
+                    for check in ("true", ""):
+                        self.project["check"] = check
+                        for ms in (None, 3 * MINUTE, LONG):
+                            with self.subTest(phase=phase, audit=audit, mode=mode, check=bool(check), ms=ms):
+                                prompts = self.prompts(ms, mode, kinds, phase=phase, audit=audit, check=check)
+                                only = bool(check) and phase != "QA"
+                                scope = bool(check) and phase == "QA" and not audit and mode != "watch"
+                                self.every(prompts, self.ONLY if only else (), () if only else self.ONLY)
+                                self.every(prompts, self.SCOPE if scope else (), () if scope else self.SCOPE)
+                                self.every(prompts, absent=("piden la suite completa",))
+
+    def test_the_scope_accompanies_a_reusable_check(self):
+        self.turn()
+        self.task["checked"]["ms"] = LONG
+        self.every(self.prompts(), (self.REUSED, *self.SCOPE))
 
     def test_without_a_command_nothing_is_announced(self):
         self.project["check"] = ""
@@ -686,13 +716,14 @@ class RealCheck(unittest.TestCase):
     def test_the_time_limits_cite_the_last_line(self):
         """SPEC-035 T002: solo los dos límites de una comprobación demasiado larga son un resultado claro."""
         with patch("core.sandbox.CHECK_SILENCE", 1.5):
-            error = self.cut(r"printf 'uno\n\033[32mavance 1/9\ravance 2/9 token=abc\033[0m\n\n'; while :; do :; done")
+            error = self.cut(r"printf 'uno\n\033[32mavance 1/9\r\033[32mavance 2/9\033[0m token=abc\n\n'; while :; do :; done")
             self.assertTrue(error.overrun)
             self.assertEqual(str(error), "La comprobación lleva 0.025 min sin salida nueva. "
                                          "Última línea: avance 2/9 token=[oculto]")
             self.assertEqual(str(self.cut("while :; do :; done")), "La comprobación lleva 0.025 min sin salida nueva.")
         with patch("core.sandbox.CHECK_CAP", 1.5):
-            error = self.cut("while :; do echo vuelta; sleep 0.1; done")
+            # También si el comando vacía su HOME, donde está la marca de que empezó.
+            error = self.cut("rm -f ~/check.status; while :; do echo vuelta; sleep 0.1; done")
             self.assertTrue(error.overrun)
             self.assertRegex(str(error), r"^La comprobación supera el límite de .* h\. Última línea: vuelta$")
         with patch("core.sandbox.CHECK_IDLE", 1):
