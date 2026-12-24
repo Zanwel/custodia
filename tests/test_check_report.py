@@ -229,10 +229,15 @@ class Report(unittest.TestCase):
                       [(f"{'c' * 78}{n}.ts", "uno", "", "") for n in range(40)]):
             self.assertTrue(missing(*tests), stream.failure_list(tests)[-60:])
         listed = "\n" + stream.failure_list([("a.ts", "1", "", str(n)) for n in range(2)])
-        self.assertFalse(stream.missing_tests("Código 1 · Fallaron 2 pruebas" + listed))
-        self.assertTrue(stream.missing_tests("Código 1 · Fallaron 2 pruebas" + listed + "; y 1 archivo más"))
+        self.assertTrue(stream.missing_tests("Código 1" + listed + "; y 1 archivo más"))
         # Con más pruebas de las que se leen, la enumeración puede caber y no citarlas todas.
-        self.assertTrue(stream.missing_tests("Código 1 · Fallaron al menos 1000 pruebas" + listed))
+        few, many = [("a.ts", "1", "", str(n)) for n in range(1000)], [(f"{'c' * 78}{n}.ts", "uno", "", "") for n in range(1000)]
+        for tests in (few, many):
+            text = stream.failure_list(tests, "Código 1 · Fallaron al menos 1000 pruebas · a")
+            self.assertTrue(text.endswith("; y más pruebas sin leer"), text[-60:])
+            self.assertTrue(stream.missing_tests("Código 1\n" + text))
+            self.assertLessEqual(len(text.removeprefix(stream.PENDING)), 1200)
+        self.assertEqual(stream.failure_list(few[:1], "Fallaron al menos 1 pruebas"), "")
 
     def test_a_file_that_does_not_fit_hides_no_other(self):
         tests = [(f"{'c' * 70}{n}.test.ts", "x" * 78, "", "") for n in range(9)] + [("z.ts", "uno", "", "")]

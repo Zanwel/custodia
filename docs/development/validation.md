@@ -454,8 +454,10 @@ Series con el encargo y el guion definitivos, que son las que cuentan para AC-00
 
 | Caso | Código de la 3.3.1 | Código de SPEC-035 |
 | --- | --- | --- |
-| Corrección de 8 defectos en una suite de 64 archivos de 10 segundos | 4 de 5 | 10 de 10 |
-| Desarrollo que rompe una suite que el comando no incluye | 1 de 5 | 10 de 10 |
+| Corrección de 8 defectos en una suite de 64 archivos de 10 segundos | 4 de 5 | 15 de 15 |
+| Desarrollo que rompe una suite que el comando no incluye | 1 de 5 | 15 de 15 |
+
+Del total con SPEC-035, diez sesiones de cada caso son de la implementación y cinco, de la segunda ronda de la revisión de T003.
 
 Series anteriores, que no cuentan porque cambiaron el texto o el guion. La suite tenía 40 archivos de 20 segundos y el corte era de 400:
 
@@ -469,7 +471,7 @@ Series anteriores, que no cuentan porque cambiaron el texto o el guion. La suite
 
 Antes de la especificación, otro guion solo para el desarrollo dio 2 de 5 con la 3.3.1 y 4 de 5 con un prototipo del texto.
 
-- Con la 3.3.1, el agente que rompía la suite de navegador entregaba `OK` tras ver fallar los casos o dejaba su actualización pendiente. Con el texto definitivo actualizó las pruebas en las diez sesiones.
+- Con la 3.3.1, el agente que rompía la suite de navegador entregaba `OK` tras ver fallar los casos o dejaba su actualización pendiente. Con el texto definitivo actualizó las pruebas en todas las sesiones.
 - Una sesión de la 3.3.1 y otra de la revisión terminaron con el código 143. En el registro conservado, el agente había lanzado la suite completa, OpenCode la pasó a segundo plano y la sesión se cortó poco después. Encaja con la causa probable que recogen las [aclaraciones](../../specs/035-fallos-completos/spec.md#aclaraciones), pero la orden que la cortó no quedó registrada.
 
 Límites de lo verificado:

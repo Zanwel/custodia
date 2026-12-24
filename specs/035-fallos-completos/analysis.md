@@ -74,4 +74,6 @@ Cambio durante la implementación, tras la ronda 1 de la revisión de T003 y la 
 
 Ronda 5, aprobada. Los apuntes R5-01, R5-03 y R5-04 se corrigen al pasar a `READY`: número de series fijado de antemano, causa probable del código 143 y corte del desarrollo. R5-02 precisa el punto 16 del plan. No cambian requisitos ni criterios.
 
+Ronda 2 de la revisión de T003, con cambios solicitados: R2-01 añade a la enumeración el final `; y más pruebas sin leer`. Cumple FR-008 y AC-006 sin cambiarlos. Los puntos 6 y 16 del plan lo recogen.
+
 T001, T002 y T004 no cambian: el texto solo lo compone `check_order`, que es de T003. La cobertura y las dependencias tampoco. La indicación sobre la prueba rota no contradice la de que el criterio prevalece: dice cómo cumplirla.

@@ -125,7 +125,7 @@ El historial lo indica con «No se repite la comprobación» y el motivo. La tar
 `stream.check_report` lee el registro completo y reconoce las pruebas que fallaron en Playwright, Vitest y `unittest`. El resumen indica cuántas son y describe la primera. Si hay más de una, `stream.failure_list` añade una línea con todas, agrupadas por archivo: con la línea y el proyecto en Playwright, y con el nombre en los demás. Así, una sola corrección puede atacar todos los fallos de una suite larga.
 
 - Playwright presenta con el mismo encabezado las pruebas fallidas y las inestables, que pasaron al reintentar. Las inestables y las interrumpidas se descartan con la lista final del registro. Si el registro no llega a ella, cuentan todas.
-- La línea ocupa como máximo 1200 caracteres, sin contar su frase inicial. Si no caben todas las pruebas, indica cuántas faltan de cada archivo y cuántos archivos faltan. Una lista larga de proyectos se resume con el primero y cuántos más hay. Se leen como máximo 1000 pruebas fallidas y 1000 inestables.
+- La línea ocupa como máximo 1200 caracteres, sin contar su frase inicial. Si no caben todas las pruebas, indica cuántas faltan de cada archivo y cuántos archivos faltan. Una lista larga de proyectos se resume con el primero y cuántos más hay. Se leen como máximo 1000 pruebas fallidas y 1000 inestables. Si hay más fallidas, la línea termina en «y más pruebas sin leer».
 - En `unittest` también cuentan las pruebas marcadas con `expectedFailure` que pasan, porque hacen fallar la suite.
 - Con otras herramientas, el resumen son las últimas líneas del registro.
 

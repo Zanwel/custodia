@@ -671,7 +671,7 @@ class CheckFailed(Fault):
     """El comando de comprobación terminó con un resultado negativo. `tests` son las pruebas que fallaron."""
 
     def __init__(self, summary="", tests=()):
-        listed = failure_list(tests)
+        listed = failure_list(tests, summary)
         super().__init__(f"{summary}\n{listed}" if listed else summary)
         self.summary, self.tests = summary, tests
 

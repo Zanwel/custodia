@@ -272,9 +272,14 @@ class ClearResult(Turns):
         # Si se leyó el máximo de pruebas, puede haber más.
         self.review("muchisimas")
         log = self.root / "muchas.log"
-        log.write_text("".join(f"FAIL: test_{n} (test_x.A)\n" for n in range(stream.TESTS + 1)))
+        rows = [f"a.spec.ts:1:1 › caso {n}\n" for n in range(stream.TESTS + 1)]
+        log.write_text("".join(f"  {n}) {row}" for n, row in enumerate(rows, 1)) + "  10 flaky\n" + "".join(rows[:10]))
         self.timed(10, sandbox.CheckFailed(*stream.check_report(log, 1)))
-        self.assertIn("porque fallaron al menos 1000 pruebas. Pasa a corrección.", self.events()[-1])
+        self.assertIn("porque fallaron al menos 990 pruebas. Pasa a corrección.", self.events()[-1])
+        # La advertencia sobrevive a un relevo, que sustituye el resumen y conserva la enumeración.
+        self.turn("YIELD")
+        self.assertNotIn("al menos", self.task["note"])
+        self.assertIn(Orders.PARTIAL, " ".join(office.brief(self.project, self.task, True).split()))
         # Los demás cortes siguen siendo un fallo técnico.
         self.review("auditoria", audit=True)
         self.assertEqual(self.timed(15, UNFINISHED), 1)
@@ -378,8 +383,11 @@ class Orders(Turns):
             "lo que esa prueba espera, actualiza la prueba.", "15 min sin salida ni CPU, 60 min sin salida nueva u 8 h en total", "su avance al menos cada 5 min")
     SCOPE = ("solo cubre lo que incluye su comando", "Obtén tú la evidencia de lo demás",
              "Una ejecución acortada no demuestra una duración exigida, salvo que ese comando incluya la completa.")
-    LISTED = "bastan las pruebas de la línea «Corrige todas las que fallaron»: no necesitas el comando completo"
-    PARTIAL = "no cita todas las pruebas que fallaron: empieza por las que cita y busca las demás"
+    LISTED = ("Para reproducir el fallo bastan las pruebas de la línea «Corrige todas las que fallaron»: no necesitas el comando "
+              "completo. Después verifica la corrección como se indica a continuación. Custodia ejecuta")
+    PARTIAL = ("La línea «Corrige todas las que fallaron» no cita todas las pruebas que fallaron: empieza por las que cita y busca "
+               "las demás. Ejecuta el comando completo si dura menos de 10 minutos. Si dura más, ejecuta por partes los archivos "
+               "de prueba que pueda afectar la misma causa. Custodia ejecuta")
     PROOF = "No emitas OK si no has comprobado el resultado."
     DELIVER = ("Si el comando completo dura 10 minutos o más y solo falta la ejecución que hace Custodia, "
                "emite OK: ese OK es lo que la inicia. YIELD es para trabajo tuyo sin terminar o si falta algo externo.")

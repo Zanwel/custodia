@@ -31,6 +31,7 @@ PASSED_LATER = re.compile(r"\d+ (?:flaky|interrupted)")
 DETAIL = re.compile(r"(?!Error Context)(?:[\w.]*Error\b|Expected|Received|Timeout\b|Test timeout)", re.I)
 TESTS = 1000
 PENDING = "Corrige todas las que fallaron en la comprobación de Custodia: "
+UNREAD = "; y más pruebas sin leer"
 
 
 def failed_test(match):
@@ -110,10 +111,15 @@ def last_line(path):
     return next(filter(None, texts), "")
 
 
-def failure_list(tests, limit=1200):
-    """Una línea con los lugares que fallaron en cada archivo, o una cadena vacía si hay menos de dos pruebas."""
+def failure_list(tests, summary="", limit=1200):
+    """Una línea con los lugares que fallaron en cada archivo, o una cadena vacía si hay menos de dos pruebas.
+
+    Si el resumen dice que no se leyeron todas, la línea también: un relevo conserva la línea y no el resumen.
+    """
     if len(tests) < 2:
         return ""
+    if "Fallaron al menos " in summary:
+        return failure_list(tests, limit=limit - len(UNREAD)) + UNREAD
     files = {}
     for file, place, project, _ in tests:
         files.setdefault(file, {}).setdefault(place, []).append(project)
@@ -175,8 +181,8 @@ def split_failures(note):
 
 def missing_tests(note):
     """Indica si la enumeración de una nota deja pruebas sin citar, porque no cabían o no se leyeron."""
-    text, listed = split_failures(note)
-    return bool(listed and ("Fallaron al menos " in text or re.search(r" y \d+ más(?:;|$)|; y \d+ archivos? más$", listed)))
+    listed = split_failures(note)[1]
+    return listed.endswith(UNREAD) or bool(re.search(r" y \d+ más(?:;|$)|; y \d+ archivos? más$", listed))
 
 
 def keep_failures(before, note):

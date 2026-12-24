@@ -2430,7 +2430,7 @@ class Office:
                 # El resultado es claro y repetir una comprobación larga solo retrasa la corrección.
                 result, note = "QA_GATE", f"Comprobación · {note}"
                 out.update(session=None, clear=clear)
-            listed = stream.failure_list(list(dict.fromkeys(failures))) if result in ("GATE", "QA_GATE") else ""
+            listed = stream.failure_list(list(dict.fromkeys(failures)), note) if result in ("GATE", "QA_GATE") else ""
             out.update(result=result, note=f"{note}\n{listed}" if listed else note)
             return
 
