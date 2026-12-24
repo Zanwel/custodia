@@ -447,6 +447,9 @@ async function check(browser) {
     assert.equal(await count(), 200);
     await more.click();
     assert.equal(await count(), 400);
+    // Pulsar el filtro activo no recoge la lista.
+    await locate('[data-do=filter][data-id=error]').click();
+    assert.equal(await count(), 400);
     await locate('#only').selectOption('');
     assert.equal(await count(), 200);
     await more.click();

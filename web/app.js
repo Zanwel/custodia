@@ -1758,8 +1758,8 @@ document.addEventListener('click', async (e) => {
       $('#page')._html = '';
       render();
     } else if (a === 'filter') {
+      if (filter !== id) depth = PAGE;
       filter = id;
-      depth = PAGE;
       showAll = !id;
       render();
       // Pulsar el filtro activo no cambia el HTML, pero Todas retira el límite.

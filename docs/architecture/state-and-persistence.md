@@ -24,7 +24,7 @@ El campo `doc` de cada proyecto guarda el agente, la petición y el estado de la
 | `check_times`, en el proyecto | Duración en milisegundos de la última comprobación de cada comando, con una huella del comando como clave. Conserva las 20 más recientes |
 | `check_first`, en la tarea | `true` si su última comprobación falló o terminó sin resultado. Se retira al superar una, al aprobar la tarea y al editarla |
 | `checked`, en la tarea | Evidencia de una comprobación superada: commit, comando, pantalla virtual, versión, momento, duración y registro |
-| `growth_total`, en el proyecto | Bytes del almacén de Git en el último aviso de tamaño total |
+| `growth_total`, en el proyecto | Bytes del almacén de Git en el último aviso de tamaño total, o en una medición posterior si es menor |
 | `growth_warned`, en la tarea | `["delta"]` si ya se avisó del aumento durante la tarea |
 
 Todos son opcionales. Un campo ausente o mal formado equivale a no tener el dato: la entrega se comprueba antes de la revisión y el aviso se emite. Su uso está en la [revisión antes de una comprobación larga](orchestration.md#revisión-antes-de-una-comprobación-larga) y en el [aviso de crecimiento](orchestration.md#aviso-de-crecimiento-del-repositorio).
