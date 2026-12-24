@@ -48,3 +48,60 @@ Las sesiones usan `sandbox.invoke` con Bubblewrap, repositorios temporales y un 
 - Una búsqueda en `docs/` hecha por error con `grep`, en lugar de `git grep`, mostró algunas líneas de un informe privado que Git ignora. No se consultó más ni se usó su contenido.
 
 - Veredicto: CHANGES_REQUESTED
+
+## Ronda 2 · 2026-12-24
+
+- Especificación: SPEC-036
+- Alcance: `spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`
+- Fecha: 2026-12-24
+- Revisor: el mismo subagente de Claude Code de la ronda 1, sin participación en las correcciones
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: `specs/036-sin-instantaneas/spec.md`, `plan.md`, `tasks.md`, `analysis.md` y `checklists/requirements.md`
+- Commit revisado: 12b715a2f3f1
+
+### Comprobaciones ejecutadas
+
+El diseño del plan (`FORCED` y `OPENCODE_CONFIG_CONTENT` en `isolated`) se aplicó en un clon temporal del commit revisado. Las sesiones usan `sandbox.invoke` con Bubblewrap y un modelo simulado que escribe un archivo, ejecuta `shell` y lee un archivo externo a `/work`. Salvo donde se indica, se ejecutaron con OpenCode 2.6.7 y 2.6.3, con el mismo resultado.
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD`, `git status --short` y diff desde 96fa460f53ff | Commit indicado, árbol limpio. Solo cambian los artefactos de la especificación y el informe |
+| `./custodia test` en el clon con el diseño aplicado, con OpenCode 2.6.7 | 814 pruebas, `OK`. Dos se omiten porque el clon no tiene la pantalla virtual |
+| `tests.test_transport` en el mismo clon, con OpenCode 2.6.3 | 13 pruebas, `OK` |
+| AC-001: proyecto con las instantáneas activadas en `opencode.json` y `.opencode/opencode.json` | Con la opción, los archivos existen y no hay almacén. Con `FORCED` vacío, lo hay. La configuración del proyecto no cambia |
+| AC-002: la sesión empezada sin la opción continúa con ella, con el almacén y tras borrarlo | Mismo identificador y `OK`. El almacén conserva archivos, tamaños y fechas en el primer caso y no reaparece en el segundo |
+| Cada una de las cuatro rutas de configuración por separado, y un proyecto sin configuración | Sin almacén |
+| Tres copias recortadas de entregas distintas, con las instantáneas activadas en el proyecto | El primer commit cambia en cada una y no se crea ningún almacén |
+| Opción inventada en la variable | `OK`. Confirma la invariante |
+| NFR-001: herramientas anunciadas y lectura externa, con la opción y sin ella | Mismas herramientas y misma denegación. La variable se combina con el perfil y no lo sustituye |
+| Proyecto que abre permisos en `opencode.json` | La lectura externa pasa a permitirse y aparece una herramienta más, con la opción y sin ella. Es anterior a este cambio, como dice el análisis |
+| Proyecto que cambia `model`, y con 2.6.7 también `agents` y `providers` | Todas las peticiones conservan el modelo configurado (R2-02) |
+| Búsqueda de la variable en las 53 páginas en inglés de la documentación de OpenCode | No aparece. El ejecutable la lee (R2-01) |
+
+### Hallazgos
+
+Estado de los anteriores:
+
+| Id | Estado |
+| --- | --- |
+| R1-01 | Corregido. FR-001 cubre los proyectos que activan las instantáneas, la opción prevalece en las cuatro rutas y la prueba prevista falla sin ella |
+| R1-02 | Corregido. El plan y T001 incluyen `docs/architecture/sandbox-and-security.md` |
+| R1-03 | Corregido. AC-004, el plan y los riesgos piden que no haya ninguna sesión en marcha |
+
+Hallazgos nuevos:
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R2-01 | LOW | `specs/036-sin-instantaneas/plan.md:123`, `specs/036-sin-instantaneas/spec.md:42` | SPEC-036-FR-001 | El diseño depende de `OPENCODE_CONFIG_CONTENT`, que no figura en la documentación pública consultada. Los riesgos solo mencionan que una versión no reconozca la opción, no la variable. La prueba lo detectaría, porque el proyecto activa las instantáneas | Añadir la variable a ese riesgo y decir que su prevalencia se comprobó con los ejecutables |
+| R2-02 | LOW | `specs/036-sin-instantaneas/analysis.md:37`, `specs/036-sin-instantaneas/plan.md:69` | — | Dicen que la configuración del proyecto prevalece también sobre el modelo. Los permisos sí cambian, pero el modelo no: Custodia lo pasa con `--model` | Limitar la propuesta del roadmap a los permisos, o a lo que se compruebe al redactarla |
+| R2-03 | LOW | `specs/036-sin-instantaneas/spec.md:91` | — | «Cuando esté aprobada» no dice si se refiere a esta revisión o al cierre. Leída de la primera forma, permitiría publicar sin implementación ni auditoría final | Precisar que se trata de la especificación en `VERIFIED` |
+
+Ninguno impide la aprobación. Pueden resolverse en T001 o al registrar esta ronda, sin cambiar requisitos ni criterios.
+
+### Limitaciones
+
+- La autorización de publicación no se puede contrastar con el repositorio. Esta aprobación solo cubre los artefactos: no la valida ni sustituye las condiciones de XI.2. No bloquea la aceptación.
+- Las cifras del proyecto real siguen sin comprobarse, como en la ronda 1.
+- El clon con el diseño aplicado sirve para evaluar la viabilidad. No sustituye la revisión de T001.
+
+- Veredicto: APPROVED

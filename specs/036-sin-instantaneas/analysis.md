@@ -34,4 +34,6 @@ Ronda 1 de revisión, con cambios solicitados:
 | R1-02 | `docs/architecture/sandbox-and-security.md` se añade al plan y a T001 |
 | R1-03 | AC-004 y el plan piden que no haya ninguna sesión en marcha, tampoco de documentación |
 
-La misma prevalencia alcanza a los permisos y al modelo del perfil. Es anterior a esta especificación y queda como propuesta en el roadmap.
+La misma prevalencia alcanza a los permisos del perfil. El modelo no cambia, porque Custodia lo pasa con `--model`. Es anterior a esta especificación y queda como propuesta en el roadmap.
+
+Ronda 2, aprobada. R2-01, R2-02 y R2-03 se corrigen al pasar a `READY`, sin cambiar requisitos ni criterios.

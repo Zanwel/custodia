@@ -1,7 +1,7 @@
 # SPEC-036 · Sesiones sin instantáneas de OpenCode
 
 - Identificador: SPEC-036
-- Estado: IN_SPEC_REVIEW
+- Estado: READY
 - Tipo: Corrección
 - Creada: 2026-12-24
 - Dependencias: ninguna
@@ -88,7 +88,7 @@ Se conservan la CLI, la API, el estado, la configuración de Custodia y `custodi
 ## Aclaraciones
 
 - 2026-12-24. El responsable autorizó borrar los 173 almacenes de revisiones terminadas de su proyecto y pidió que OpenCode deje de crearlos. Preguntó si afecta a su OpenCode habitual: no, y FR-003 lo exige.
-- 2026-12-24. El responsable autorizó publicar la especificación cuando esté aprobada.
+- 2026-12-24. El responsable autorizó publicar este cambio cuando esté aprobado: con la especificación en `VERIFIED`, tras la auditoría final.
 - 2026-12-24. La opción se impone a la configuración del proyecto, en lugar de respetarla, porque el almacén quedaría en los datos de Custodia, donde nadie lo usa. Lo señaló la revisión de la especificación (R1-01).
 - 2026-12-24. No hace falta otra autorización de III.7: no se amplían permisos, red ni acceso a archivos.
 

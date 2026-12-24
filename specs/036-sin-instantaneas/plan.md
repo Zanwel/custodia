@@ -66,7 +66,7 @@ Ninguna.
 | Alternativa | Motivo para descartarla |
 | --- | --- |
 | Poner la opción en `sandbox.profile` | La configuración del proyecto prevalece sobre ella |
-| Pasar todo el perfil en la variable | Cambiaría qué permisos y modelo se aplican si el proyecto tiene configuración. Es otra decisión, que queda en el roadmap |
+| Pasar todo el perfil en la variable | Cambiaría qué permisos se aplican si el proyecto tiene configuración. Es otra decisión, que queda en el roadmap |
 | Borrar los almacenes al terminar cada revisión | Más código, y OpenCode seguiría dedicando tiempo y disco a crearlos |
 | Usar un HOME temporal en las revisiones | Perdería la sesión, que se retoma tras una pausa o un relevo |
 | Dar a la copia recortada la misma identidad que al repositorio | Depende de detalles internos de OpenCode, y el almacén común seguiría creciendo |
@@ -120,5 +120,5 @@ Revertir el commit de la tarea. OpenCode vuelve a crear los almacenes que necesi
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Otra versión de OpenCode no reconoce la opción | La prueba usa el ejecutable instalado, y la integración continua, una versión anterior |
+| La documentación de OpenCode no describe `OPENCODE_CONFIG_CONTENT`, y otra versión podría cambiarla. Tampoco está garantizado el nombre de la opción | La prueba usa el ejecutable instalado, y la integración continua, una versión anterior |
 | El responsable borra una carpeta equivocada | La documentación nombra la ruta exacta y pide que no haya ninguna sesión en marcha |
