@@ -181,3 +181,51 @@ R3-01 no afecta a la aceptación y puede resolverse en T001 sin cambiar la espec
 - Los datos del análisis de 19 horas proceden de registros privados y no se comprobaron.
 
 - Veredicto: APPROVED
+
+## Ronda 4 · 2026-12-24
+
+- Especificación: SPEC-035
+- Alcance: los cambios de `spec.md`, `plan.md`, `tasks.md` y `analysis.md` desde el commit de la ronda 3 (022fa737e598), y su coherencia con el resto de la especificación
+- Fecha: 2026-12-24
+- Revisor: subagente de Claude Code con contexto nuevo
+- Modelo: Claude Opus 5.6
+- Documentos evaluados: los del alcance, `quickstart.md`, `checklists/requirements.md`, `reviews/T002-review.md`, `reviews/T003-review.md`, `AGENTS.md`, `specs/index.md`, la constitución, el flujo de trabajo, la política de QA y la Definition of Ready. Como contraste, `core/office.py`, `core/stream.py`, `core/sandbox.py`, `tests/test_review_first.py`, `docs/architecture/orchestration.md`, `docs/architecture/recovery.md` y `docs/development/validation.md`
+- Commit revisado: cbf348909d58
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Resultado |
+| --- | --- |
+| `git rev-parse HEAD` y `git status --short` | Commit esperado y árbol limpio. La suite y los prototipos se ejecutaron en un worktree temporal del commit, ya retirado |
+| Suite completa, repartida por módulos en seis procesos | 811 pruebas, 0 fallos, 2 omitidas |
+| Diff de los cuatro artefactos desde 022fa737e598 | Las precisiones de los puntos 1, 3, 6 y 11 del plan coinciden con el código. FR-008, AC-006, AC-007 y el punto 16 son el cambio por revisar |
+| Gestión de cambios | Aclaración con fecha y motivo, análisis repetido y estados coherentes en `spec.md`, `tasks.md` y el índice. El cambio cabe en el alcance y no necesita otra autorización |
+| Efecto sobre las tareas verificadas | Solo `check_order` compone el texto, y `stream.split_failures` ya permite saber si la nota lleva una enumeración. T001 y T002 no se ven afectadas |
+| Prototipo literal del punto 16, con el encargo y las continuaciones de todas las combinaciones de fase, modo, auditoría, comando, duración y enumeración | 2160 textos. Cada frase aparece solo donde pide AC-006, sin campos nuevos |
+| El mismo prototipo con enumeraciones incompletas | Con 200 archivos, la nota termina en «y 179 archivos más» y el encargo dice que las enumeradas bastan (R4-01) |
+| `failure_list` con pruebas elegidas al azar entre las de esta suite, 500 veces por tamaño | Con 15 pruebas cabe siempre. Con 20 queda incompleta en el 94 % de los casos y con 30, en todos (R4-01) |
+| Las 8 pruebas enumeradas del ensayo, ejecutadas sin modelo | 160 s cada vez (R4-04) |
+| Trazabilidad | 15 requisitos, 11 criterios y 4 tareas enlazados, sin ciclos |
+
+### Hallazgos
+
+La ronda 3 solo dejó R3-01, corregido: el punto 6 del plan descuenta los separadores y excluye la frase inicial.
+
+| Id | Severidad | Ubicación | Requisito | Hallazgo | Acción correctiva |
+| --- | --- | --- | --- | --- | --- |
+| R4-01 | HIGH | `specs/035-fallos-completos/spec.md:74`, `specs/035-fallos-completos/plan.md:78` | SPEC-035-FR-008, SPEC-035-FR-001, SPEC-035-AC-006 | FR-008 exige decir que las pruebas enumeradas bastan siempre que haya una enumeración, también si está incompleta. FR-001 admite ese caso y AC-001 lo cubre con 200 archivos. El agente leería «y 179 archivos más» y, a la vez, «ejecuta solo esas, no el comando completo», que es la única forma de saber qué archivos faltan. Es una regresión respecto al texto actual, que solo desaconseja el comando completo si dura 10 minutos o más. Contradice O1 y alarga las correcciones que la especificación quiere evitar. No es un caso raro: con nombres largos basta con unas 20 pruebas | Limitar la indicación en FR-008, AC-006 y el punto 16 a la enumeración completa, y decir qué hacer si faltan pruebas. Por ejemplo, empezar por las enumeradas y buscar el resto con el comando si es corto o por archivos si es largo |
+| R4-02 | MEDIUM | `specs/035-fallos-completos/plan.md:78` | SPEC-035-FR-008 | La frase del plan va más allá de FR-008 y choca con el resto del texto. «Ejecuta solo esas, no el comando completo» no distingue entre reproducir y verificar. La frase siguiente solo desaconseja el comando completo si dura 10 minutos o más, la continuación `SILENT` pide ejecutar la comprobación antes de emitir OK y la frase nueva pide no entregar con una prueba rota «esté o no en el comando». Con un comando corto, ejecutarlo tras corregir es la forma barata de saberlo. Además, «enumeradas en él» no señala la línea que las contiene | Limitar la frase a la reproducción, remitir la verificación posterior a la regla de los 10 minutos y nombrar la línea, por ejemplo «las pruebas enumeradas arriba» |
+| R4-03 | MEDIUM | `specs/035-fallos-completos/spec.md:125` | SPEC-035-AC-007 | AC-007 pide registrar todas las series, pero no dice cuál decide si no coinciden, que es lo que motivó este cambio: una serie cumplió el mínimo y la siguiente no. Tampoco dice si cuentan las series con un texto anterior. Dos personas pueden concluir lo contrario con el mismo registro. El mínimo depende además del azar: si cada sesión acierta el 90 % de las veces, una serie completa lo cumple el 84 % y dos seguidas, el 71 % | Definir qué series cuentan y cómo se decide con varias, por ejemplo con el total de las ejecutadas con el texto final, incluida la del revisor, y un mínimo sobre ese total |
+| R4-04 | MEDIUM | `specs/035-fallos-completos/quickstart.md:11` | SPEC-035-AC-007 | El ensayo no se ha ajustado al texto nuevo. Reproducir las 8 pruebas enumeradas tarda 160 s y volver a ejecutarlas tras corregir, otros 160. A un agente que siga la indicación le quedan 80 de los 400 segundos para leer y corregir ocho módulos con un modelo local. AC-007 podría fallar por obedecer el encargo | Ampliar el corte o acortar la espera de cada prueba, de modo que quepan las dos ejecuciones y siga sin caber la suite completa. Si cambia el guion, repetir la serie de control |
+| R4-05 | LOW | `specs/035-fallos-completos/plan.md:166` | SPEC-035-FR-008 | Los riesgos y la estrategia de pruebas no recogen las dos indicaciones. Permitir que se actualice una prueba puede llevar a debilitarla para que pase, y las combinaciones de encargos no incluyen notas con enumeración y sin ella. FR-008 solo pide no entregar con una prueba rota, mientras que AC-006 exige decir qué hacer con ella | Añadir el riesgo con su mitigación y las combinaciones, y decir en FR-008 que se corrige el código o, si el criterio cambia lo esperado, la prueba |
+| R4-06 | LOW | `specs/035-fallos-completos/analysis.md:66`, `specs/035-fallos-completos/tasks.md:43` | SPEC-035-AC-007 | El análisis da por resuelto R1-01 de T003 sin mencionar dos de los cuatro fallos del ensayo, el código 143 y las etiquetas sobrantes tras el recibo, ni la petición de averiguar la causa del primero. `quickstart.md` conserva solo los totales y borra los registros, así que tampoco podría averiguarse si se repite. T003 incluye R1-03, que pide usar el dato de `check_report`, pero su campo Archivos no tiene `core/stream.py` ni `tests/test_check_report.py` | Registrar qué se hace con esos dos fallos, indicar en el ensayo que se conserve temporalmente el registro de las sesiones incorrectas y añadir los archivos a T003 si se van a modificar |
+
+R4-01 impide la aprobación. Corregirlo cambia un requisito y un criterio, así que no puede dejarse para la implementación. R4-02 y R4-03 conviene resolverlos en el mismo cambio, porque afectan al mismo texto y al criterio que decide T003.
+
+### Limitaciones
+
+- No se ejecutó el ensayo con el modelo real, que corresponde a T003. R4-04 se apoya en el tiempo medido de las pruebas, no en sesiones: una sesión que no reproduzca el fallo antes de corregir puede terminar a tiempo.
+- Los porcentajes de R4-03 suponen sesiones independientes con la misma probabilidad de acierto.
+- El efecto de los textos nuevos sobre el modelo no se puede comprobar en esta revisión.
+
+- Veredicto: CHANGES_REQUESTED
