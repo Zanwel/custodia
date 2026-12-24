@@ -69,6 +69,7 @@ LIGHT_LIMIT = 1 << 30  # bytes de objetos Git por encima de los cuales las copia
 LIGHT_DEPTH = 2
 GROWTH_LIMIT = 128 << 20  # aumento del almacén de objetos en un punto de control que se avisa
 GROWTH_TOTAL = 2 << 30  # tamaño total del almacén que se avisa
+EVENTS = 1000  # eventos del historial de cada proyecto
 GROWTH_STEP = 1 << 30  # aumento del almacén desde el último aviso de tamaño total que lo repite
 REUSE_MIN = 10 * 60 * 1000  # ms: una comprobación más corta se repite siempre tras la revisión
 REUSE_AGE = 24 * 3600 * 1000  # ms: antigüedad máxima de la evidencia de una comprobación
@@ -600,7 +601,7 @@ def checkpoint(folder, label):
 
 def record(p, kind, note):
     p["updated"] = now()
-    p["events"] = (p["events"] + [dict(kind=kind, text=stream.clean(note, 420), at=p["updated"])])[-200:]
+    p["events"] = (p["events"] + [dict(kind=kind, text=stream.clean(note, 420), at=p["updated"])])[-EVENTS:]
 
 
 def effort_event(p, task, message):
@@ -2726,6 +2727,9 @@ class Office:
             kinds = [k for k, over in (("delta", growth.get("delta", 0) > GROWTH_LIMIT),
                                        ("total", growth.get("total", 0) > GROWTH_TOTAL)) if over]
             warned, last = t.get("growth_warned"), p.get("growth_total")
+            if type(last) is int and 0 <= growth.get("total", last) < last:
+                # El almacén se compactó. Con la referencia anterior no se avisaría hasta volver a superarla.
+                p["growth_total"] = growth["total"]
             fresh_delta = "delta" in kinds and not (isinstance(warned, list) and "delta" in warned)
             fresh_total = "total" in kinds and not (
                 type(last) is int and last >= 0 and growth["total"] <= last + GROWTH_STEP)

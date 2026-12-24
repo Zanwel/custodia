@@ -50,11 +50,11 @@ Cada tarea empieza cuando la anterior está verificada, porque las cuatro modifi
 
 ### [ ] T004 — Ajustar el aviso de tamaño y ampliar el historial
 
-- Estado: PENDING
+- Estado: IMPLEMENTED
 - Requisitos: SPEC-035-FR-010, SPEC-035-FR-011, SPEC-035-FR-012, SPEC-035-NFR-001
 - Criterios asociados: SPEC-035-AC-008, SPEC-035-AC-009, SPEC-035-AC-010
 - Dependencias: T003
-- Archivos: `core/office.py`, `web/app.js`, `tests/test_qa_copies.py`, `tests/test_productivity.py`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `docs/architecture/orchestration.md`, `docs/architecture/state-and-persistence.md`, `docs/reference/configuration.md`, `docs/guides/troubleshooting.md`, `docs/development/validation.md`
+- Archivos: `core/office.py`, `web/app.js`, `web/style.css`, `tests/test_qa_copies.py`, `tests/test_productivity.py`, `tests/panel_overview.py`, `tests/panel_overview.cjs`, `docs/architecture/orchestration.md`, `docs/architecture/frontend.md`, `docs/architecture/state-and-persistence.md`, `docs/reference/configuration.md`, `docs/guides/troubleshooting.md`, `docs/development/validation.md`
 - Implementación: puntos 19 a 21 del diseño de `plan.md`.
 - Aceptación: el aviso vuelve a funcionar tras compactar el almacén, y Actividad llega hasta el evento 1000 en escritorio y a 390 px.
 - Validación: `./custodia test` y `python3 tests/panel_overview.py` en Chromium

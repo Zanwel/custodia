@@ -424,6 +424,37 @@ async function check(browser) {
     await locate('#only').selectOption('');
     assert.deepEqual(await shown(), [[today, 'Ajeno'], [yesterday, 'Roto']]);
     await fits();
+    // Los eventos anteriores se piden de 200 en 200. Un refresco no los recoge y un cambio de vista empieza de nuevo.
+    const many = Array.from({ length: 1000 }, (_, i) => [i % 2 ? 'run' : 'error', 'Evento ' + i, i / 100]);
+    await simulate('events', { name: 'Ayuda', events: many });
+    await go('home');
+    await go('pulse');
+    const more = locate('[data-do=older]'), count = () => locate('.event').count();
+    await locate('#only').selectOption({ label: 'Ayuda' });
+    for (const total of [200, 400, 600, 800, 1000]) {
+      const last = total === 1000;
+      assert.equal(await count(), total);
+      assert.equal(await more.count(), last ? 0 : 1);
+      await page.evaluate(() => refresh());
+      assert.equal(await count(), total);
+      await fits();
+      if (last) break;
+      assert.equal(await more.innerText(), L('Mostrar más', 'Show more'));
+      await more.click();
+      assert.equal(await page.evaluate(() => document.activeElement.querySelector('strong').textContent), 'Evento ' + total);
+    }
+    await locate('[data-do=filter][data-id=error]').click();
+    assert.equal(await count(), 200);
+    await more.click();
+    assert.equal(await count(), 400);
+    await locate('#only').selectOption('');
+    assert.equal(await count(), 200);
+    await more.click();
+    assert.equal(await count(), 400);
+    await go('home');
+    assert.equal(await more.count(), 0);
+    await go('pulse');
+    assert.equal(await count(), 200);
   }
 
   async function settingsPage() {

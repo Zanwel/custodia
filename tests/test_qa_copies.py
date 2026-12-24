@@ -376,6 +376,23 @@ class Growth(Base):
         self.assertEqual(self.sizes(pid, (3074, 3075), (4097, 4099)), [2, 3])
         self.assertFalse(any("creció" in text for text in self.warnings(pid)))
 
+    def test_a_compacted_store_lowers_the_reference(self):
+        """SPEC-035 T004: si el almacén mengua, el siguiente aviso se cuenta desde su nuevo tamaño."""
+        pid = self.create()
+        self.item(pid)["growth_total"] = 12 << 30
+        self.assertEqual(self.sizes(pid, (1024, 1024)), [0])
+        self.assertEqual(self.item(pid)["growth_total"], 1024 << 20)
+        self.assertEqual(self.sizes(pid, (2040, 2050)), [1])
+        # La bajada cuenta aunque sea pequeña y no avisa por sí misma.
+        self.assertEqual(self.sizes(pid, (2050, 2049), (3070, 3073), (3073, 3074)), [1, 1, 2])
+        # Volver al tamaño anterior tras bajar menos de 1 GiB no repite el aviso.
+        self.assertEqual(self.sizes(pid, (3074, 2100), (3000, 3074), (3123, 3125)), [2, 2, 3])
+        self.assertFalse(any("creció" in text for text in self.warnings(pid)))
+        # Sin medición no cambia la referencia.
+        with patch("core.office.store_bytes", side_effect=Fault("count-objects falló")):
+            self.develop(1)
+        self.assertEqual(self.item(pid)["growth_total"], 3125 << 20)
+
     def test_a_growth_warning_does_not_replace_the_total_one(self):
         pid = self.create()
         self.assertEqual(self.sizes(pid, (1700, 1900)), [1])

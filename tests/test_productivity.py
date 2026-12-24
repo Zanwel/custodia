@@ -286,13 +286,14 @@ class Productivity(Base):
         self.done(snapshot, "OK")
         self.assertEqual({key: value for key, value in self.item(pid)["stats"].items() if key != "productivity"}, control)
         self.assertEqual(self.item(pid)["tasks"][0]["phase"], self.item(comparison)["tasks"][0]["phase"])
-        for sequence in range(201):
+        for sequence in range(1001):
             office.record(self.item(pid), "run", str(sequence))
         self.o.persist()
         self.load()
         self.assertEqual(self.item(pid)["stats"]["productivity"], data)
         self.assertEqual(data["DEV"]["turns"], 1)
-        self.assertEqual(len(self.item(pid)["events"]), 200)
+        events = [event["text"] for event in self.item(pid)["events"]]
+        self.assertEqual(events, [str(sequence) for sequence in range(1, 1001)])
         for _ in range(999):
             self.run_turn("STOP")
         self.load()

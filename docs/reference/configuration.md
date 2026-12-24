@@ -93,7 +93,7 @@ Además, Custodia bloquea la carpeta de cada proyecto durante las operaciones y 
 | Reutilización de una comprobación en QA | Duración mínima de 10 min y antigüedad máxima de 24 h | `core/office.py`, `REUSE_MIN` y `REUSE_AGE` |
 | Avisos de tamaño del repositorio | Aumento de 128 MiB en un punto de control, almacén de 2 GiB y cada GiB adicional | `core/office.py`, `GROWTH_LIMIT`, `GROWTH_TOTAL` y `GROWTH_STEP` |
 | Intentos de documentación | 8 | `core/office.py`, `DOC_ATTEMPTS` |
-| Eventos del historial de un proyecto | Los últimos 200 | `core/office.py`, `record` |
+| Eventos del historial de un proyecto | Los últimos 1000 | `core/office.py`, `EVENTS` |
 | Nombres de archivo rechazados al guardar un checkpoint | `.env` y `.env.*`, `id_rsa`, `id_ed25519`, `credentials.json`, `.npmrc`, `*.key` y `*.pem` | `core/office.py`, `RISK` |
 | Exclusiones de un repositorio nuevo | `node_modules/`, `.venv/`, `__pycache__/`, `*.pyc`, `.env`, `.env.*` (salvo `.env.example`), `*.pem`, `*.key`, `dist/`, `coverage/`, `test-results/` y `.custodia/` | `core/office.py`, `IGNORE` |
 

@@ -26,7 +26,7 @@ const EN = {
   'Menú': 'Menu', 'Saltar al contenido': 'Skip to content', 'Hoy': 'Today', 'Ayer': 'Yesterday',
   'En curso': 'In progress', 'En curso y bloqueadas': 'In progress and blocked', 'Tareas aprobadas': 'Approved tasks',
   'Buscar tarea': 'Find a task', 'Buscar tarea por identificador o título': 'Find a task by ID or title', 'No hay tareas que coincidan.': 'No matching tasks.',
-  'Mostrar las pendientes que faltan': 'Show the remaining pending tasks', 'Añade tareas al plan para empezar.': 'Add tasks to the plan to get started.',
+  'Mostrar las pendientes que faltan': 'Show the remaining pending tasks', 'Mostrar más': 'Show more', 'Añade tareas al plan para empezar.': 'Add tasks to the plan to get started.',
   'Cambios sin guardar': 'Unsaved changes', 'Descartar': 'Discard', 'Agentes': 'Agents', 'Herramientas': 'Tools',
   'Instálalo y pulsa Comprobar.': 'Install it and click Check.', 'Instala el paquete': 'Install the package',
   'Pico de Prefill': 'Peak Prefill', 'Pico de Decode': 'Peak Decode',
@@ -353,7 +353,9 @@ function agentState(id) {
   return id !== 'opencode' && S.deps[id] ? ['amber', t('Sin sesión iniciada') + ' · ' + t('ejecuta') + ' ' + id] : ['amber', t('No instalado')];
 }
 const agentName = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
-let S = null, T = null, focusId = '', view = 'home', filter = '', query = '', only = '', showAll = false, dirty = false, composing = false, lastToast = 0, reqId = 0, pulseId = 0, sessionId = '', pin = true;
+// Eventos que Actividad añade cada vez.
+const PAGE = 200;
+let S = null, T = null, focusId = '', view = 'home', filter = '', query = '', only = '', depth = PAGE, showAll = false, dirty = false, composing = false, lastToast = 0, reqId = 0, pulseId = 0, sessionId = '', pin = true;
 const pages = {
   home: 'Resumen', folder: 'Proyectos', queue: 'Cola de trabajo', gauge: 'Telemetría', pulse: 'Actividad',
   gear: 'Configuración', help: 'Guía de uso',
@@ -514,6 +516,7 @@ function route() {
     focusId = '';
   }
   filter = query = only = '';
+  depth = PAGE;
   showAll = dirty = false;
   if (dialog.open) dialog.close();
   if (S) render();
@@ -706,10 +709,10 @@ function dayName(at) {
   return name[0].toUpperCase() + name.slice(1);
 }
 function timeline(projects, n, kind = '', byDay = false) {
-  const entries = projects
+  const all = projects
     .flatMap((p) => (p.events || []).filter((e) => !kind || e.kind === kind).map((e) => ({ ...e, p })))
-    .sort((a, b) => b.at - a.at)
-    .slice(0, n);
+    .sort((a, b) => b.at - a.at);
+  const entries = all.slice(0, n);
   if (!entries.length)
     return kind === 'error' ? empty('check', 'Sin errores recientes', 'No hay fallos en los eventos conservados.')
       : empty('pulse', 'Sin actividad', 'Aquí quedarán los eventos de ejecución.');
@@ -719,7 +722,8 @@ function timeline(projects, n, kind = '', byDay = false) {
   if (!byDay) return '<div class="timeline">' + entries.map(row).join('') + '</div>';
   const days = new Map();
   for (const e of entries) days.set(dayName(e.at), (days.get(dayName(e.at)) || '') + row(e));
-  return [...days].map(([name, list]) => '<section class="day"><h3>' + esc(name) + '</h3><div class="timeline">' + list + '</div></section>').join('');
+  return [...days].map(([name, list]) => '<section class="day"><h3>' + esc(name) + '</h3><div class="timeline">' + list + '</div></section>').join('') +
+    (all.length > n ? btn('older', 'Mostrar más') : '');
 }
 const taskState = (x) => (x.status === 'done' || x.status === 'blocked' ? x.status : 'pending');
 function taskRows(p, tasks, mini = false) {
@@ -1394,7 +1398,7 @@ function render() {
   if (view === 'pulse') html = '<section class="card">' + heading('Registro de eventos') +
     '<div class="tabs">' + ['', 'error'].map((k) =>
       btn('filter', k ? 'Errores' : 'Todos', '', filter === k ? 'isactive' : '', k, ' aria-pressed="' + (filter === k) + '"')).join('') +
-    '</div>' + timeline(only ? [project(only)] : S.projects, 200, filter, true) + '</section>';
+    '</div>' + timeline(only ? [project(only)] : S.projects, depth, filter, true) + '</section>';
   if (view === 'queue') html = queue();
   if (view === 'gauge') html = telemetryPage();
   if (view === 'gear') html = settings();
@@ -1755,10 +1759,16 @@ document.addEventListener('click', async (e) => {
       render();
     } else if (a === 'filter') {
       filter = id;
+      depth = PAGE;
       showAll = !id;
       render();
       // Pulsar el filtro activo no cambia el HTML, pero Todas retira el límite.
       sift();
+    } else if (a === 'older') {
+      const next = $$('#page .event').length;
+      depth += PAGE;
+      render();
+      $$('#page .event')[next]?.focus({ preventScroll: true });
     } else if (a === 'rest') {
       const first = [...$$('#plan [data-group=pending] .job')].find((el) => el.hidden);
       showAll = true;
@@ -1913,6 +1923,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', async (e) => {
   if (e.target.id === 'only') {
     only = e.target.value;
+    depth = PAGE;
     render();
   }
   if (e.target.id === 'screen') {

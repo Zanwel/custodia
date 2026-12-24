@@ -474,6 +474,13 @@ Antes de la especificación, otro guion solo para el desarrollo dio 2 de 5 con l
 - Con la 3.3.1, el agente que rompía la suite de navegador entregaba `OK` tras ver fallar los casos o dejaba su actualización pendiente. Con el texto definitivo actualizó las pruebas en todas las sesiones.
 - Una sesión de la 3.3.1 y otra de la revisión terminaron con el código 143. En el registro conservado, el agente había lanzado la suite completa, OpenCode la pasó a segundo plano y la sesión se cortó poco después. Encaja con la causa probable que recogen las [aclaraciones](../../specs/035-fallos-completos/spec.md#aclaraciones), pero la orden que la cortó no quedó registrada.
 
+Comprobaciones sin inferencia:
+
+| Comprobación | Resultado |
+| --- | --- |
+| [Recorrido de las vistas](../../tests/panel_overview.py) en Chromium, a 320, 360, 390 y 1280 px y en los dos idiomas | Con 1000 eventos, Actividad muestra 200. Cada pulsación de **Mostrar más** añade otros 200, y el botón desaparece al llegar al último. El foco pasa al primer evento añadido. Un refresco conserva los mostrados, y cambiar de filtro, de proyecto o de vista vuelve a 200 |
+| [Aviso de tamaño](../../tests/test_qa_copies.py) | Con el almacén simulado, la referencia de 12 GiB baja a 1 GiB tras compactar y el aviso vuelve a aparecer al superar 2 GiB. Una bajada menor de 1 GiB no lo repite |
+
 Límites de lo verificado:
 
 - Los resultados de la 3.3.1 cambian mucho entre series, de 1 a 4 de 5 en los dos casos. Con cinco sesiones no se puede medir cuánto mejora cada caso.

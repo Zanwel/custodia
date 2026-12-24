@@ -1706,7 +1706,7 @@ fieldset.engine-fields:disabled { opacity: 0.6; }
 .tabs button b { font-variant-numeric: tabular-nums; font-weight: 600; }
 .approved { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
 .approved summary { font-weight: 600; overflow-wrap: anywhere; }
-#rest { width: 100%; margin-top: 14px; }
+#rest, [data-do=older] { width: 100%; margin-top: 14px; }
 #bar .link { margin-bottom: 2px; }
 .day + .day { margin-top: 20px; }
 .day h3 { font-size: 13px; color: var(--sub); margin: 14px 0 4px; }

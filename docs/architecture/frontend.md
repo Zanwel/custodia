@@ -19,7 +19,7 @@ La vista activa sale del fragmento de la URL (`#vista/id`). `route()` valida el 
 | `#detail/<id>` | `detail()` | Plan de trabajo con buscador, tareas, controles, estadísticas, último checkpoint y comando de validación |
 | `#queue` | `queue()` | Orden de la cola, reintentos y botones para subir, bajar o dar prioridad |
 | `#gauge` | `telemetryPage()` | Medidores de Prefill y Decode. Consulta [Telemetría](telemetry.md) |
-| `#pulse` | `timeline()` | Registro de eventos por días, con filtros de errores y de proyecto |
+| `#pulse` | `timeline()` | Registro de eventos por días, de 200 en 200, con filtros de errores y de proyecto |
 | `#gear` | `settings()` | Motor local, razonamiento, carriles, supervisor de escalado y diagnóstico de agentes y herramientas |
 | `#help` | `help()` | Guía de uso |
 

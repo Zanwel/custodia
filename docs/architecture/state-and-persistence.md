@@ -2,7 +2,7 @@
 
 | Ruta | Contenido |
 | --- | --- |
-| `.local/projects.json` | Proyectos, tareas, cola, estadísticas y eventos. Se escribe con reemplazo atómico |
+| `.local/projects.json` | Proyectos, tareas, cola, estadísticas y los últimos 1000 eventos de cada proyecto. Se escribe con reemplazo atómico |
 | `.local/motor.json` | Configuración del modelo y de la cola. `auto` controla la detección, `reasoning_policy` la política y `reasoning_effort` el nivel convencional |
 | `.local/reasoning-rejected.json` | Modelo y servidor que rechazaron el parámetro, si se produjo un rechazo explícito |
 | `.local/live.json` y `.local/live-queue.json` | Informes opcionales de las [pruebas con inferencia real](../development/testing.md#pruebas-con-inferencia-real) |
