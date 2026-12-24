@@ -25,3 +25,13 @@ Ninguna. No comparte archivos con especificaciones activas.
 | --- | --- | --- | --- |
 | AN-01 | MEDIUM | Una sesión guardada puede citar instantáneas que ya no existen | FR-002 y AC-002, con almacenes y sin ellos |
 | AN-02 | LOW | Los almacenes existentes siguen ocupando espacio | Fuera de alcance, con indicaciones en la documentación |
+
+Ronda 1 de revisión, con cambios solicitados:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| R1-01 | La opción pasa del perfil a `OPENCODE_CONFIG_CONTENT`, que prevalece sobre la configuración del proyecto. FR-001, AC-001, AC-003, los casos límite, el plan y la prueba cubren un proyecto que activa las instantáneas |
+| R1-02 | `docs/architecture/sandbox-and-security.md` se añade al plan y a T001 |
+| R1-03 | AC-004 y el plan piden que no haya ninguna sesión en marcha, tampoco de documentación |
+
+La misma prevalencia alcanza a los permisos y al modelo del perfil. Es anterior a esta especificación y queda como propuesta en el roadmap.

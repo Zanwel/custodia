@@ -10,7 +10,7 @@
 
 ## Completitud
 
-- [x] CHK-003 Se cubren las sesiones nuevas y las ya empezadas, los almacenes existentes, las copias recortadas y el OpenCode del usuario.
+- [x] CHK-003 Se cubren las sesiones nuevas y las ya empezadas, los almacenes existentes, las copias recortadas, un proyecto que activa las instantáneas y el OpenCode del usuario.
 
 ## Viabilidad
 

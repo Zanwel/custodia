@@ -1,7 +1,7 @@
 # SPEC-036 · Sesiones sin instantáneas de OpenCode
 
 - Identificador: SPEC-036
-- Estado: CHANGES_REQUESTED
+- Estado: IN_SPEC_REVIEW
 - Tipo: Corrección
 - Creada: 2026-12-24
 - Dependencias: ninguna
@@ -38,7 +38,8 @@ OpenCode identifica el proyecto por su primer commit. Cuando el repositorio supe
 
 ## Comportamiento existente relevante
 
-- `sandbox.profile` compone la configuración de OpenCode. `sandbox.isolated` la escribe en cada sesión en el HOME aislado del papel, nunca en el del usuario.
+- `sandbox.profile` compone la configuración de OpenCode. `sandbox.isolated` la escribe en cada sesión en el HOME aislado del papel, nunca en el del usuario, y fija las variables de entorno de la sesión.
+- La configuración del proyecto, en `opencode.json`, `opencode.jsonc` o la carpeta `.opencode/`, prevalece sobre la del HOME. La variable `OPENCODE_CONFIG_CONTENT` prevalece sobre las dos.
 - La opción `snapshots` de OpenCode activa o desactiva las instantáneas, según su [documentación](https://github.com/anomalyco/opencode/blob/dev/services/site/src/docs/content/snapshots.mdx). Están activadas si no se indica.
 
 ## Historias de usuario
@@ -48,7 +49,7 @@ OpenCode identifica el proyecto por su primer commit. Cuando el repositorio supe
 
 ## Requisitos funcionales
 
-- **SPEC-036-FR-001** (MUST) Las sesiones de OpenCode que lanza Custodia no crean ni amplían almacenes de instantáneas, en ninguna fase ni papel.
+- **SPEC-036-FR-001** (MUST) Las sesiones de OpenCode que lanza Custodia no crean ni amplían almacenes de instantáneas, en ninguna fase ni papel, aunque la configuración del proyecto las active.
 - **SPEC-036-FR-002** (MUST) Una sesión empezada con instantáneas continúa sin ellas, también si se borraron sus almacenes.
 - **SPEC-036-FR-003** (MUST) La configuración y los datos del OpenCode del usuario no cambian.
 - **SPEC-036-FR-004** (MUST) La documentación dice que Custodia desactiva las instantáneas y cómo liberar el espacio de las anteriores.
@@ -65,6 +66,7 @@ OpenCode identifica el proyecto por su primer commit. Cuando el repositorio supe
 ## Casos límite
 
 - El HOME del papel ya tiene almacenes: se conservan sin crecer.
+- El proyecto activa las instantáneas en su configuración de OpenCode: Custodia las desactiva en sus sesiones y no cambia ese archivo. El usuario las conserva cuando abre el proyecto con su OpenCode.
 - El repositorio supera 1 GiB y la revisión usa una copia recortada: tampoco se crea un almacén.
 - La sesión cambia archivos con las herramientas de OpenCode y con `shell`: en ningún caso se guardan instantáneas.
 
@@ -74,18 +76,20 @@ OpenCode identifica el proyecto por su primer commit. Cuando el repositorio supe
 
 ## Criterios de aceptación
 
-- **SPEC-036-AC-001** (SPEC-036-FR-001) Given un repositorio con un commit, un HOME persistente y un modelo simulado que escribe un archivo y ejecuta `shell`, When termina una sesión del OpenCode instalado dentro de Bubblewrap, Then el archivo existe y el HOME no contiene ningún almacén de instantáneas. When se repite con la configuración anterior, Then lo contiene.
-- **SPEC-036-AC-002** (SPEC-036-FR-002) Given una sesión empezada con la configuración anterior, con sus almacenes o sin ellos, When continúa con la nueva, Then conserva su identificador, termina con un recibo `OK` y los almacenes no aparecen ni cambian.
-- **SPEC-036-AC-003** (SPEC-036-FR-003, SPEC-036-NFR-001) Given el cambio completo, When se examina su diff, Then en `core/` solo cambian la opción de `sandbox.profile` y la versión. When se compone la configuración, Then el archivo de configuración del usuario no cambia.
-- **SPEC-036-AC-004** (SPEC-036-FR-004) Given la documentación, When se lee la descripción de los datos y los problemas frecuentes, Then dice que las instantáneas están desactivadas, qué carpeta se puede borrar, con el proyecto en pausa, y qué se pierde.
+- **SPEC-036-AC-001** (SPEC-036-FR-001) Given un repositorio con un commit y con las instantáneas activadas en `opencode.json` y en `.opencode/opencode.json`, un HOME persistente y un modelo simulado que escribe un archivo y ejecuta `shell`, When termina una sesión del OpenCode instalado dentro de Bubblewrap, Then el archivo existe y el HOME no contiene ningún almacén de instantáneas. When se repite sin la opción de Custodia, Then lo contiene.
+- **SPEC-036-AC-002** (SPEC-036-FR-002) Given una sesión empezada con instantáneas, con sus almacenes o sin ellos, When continúa con la opción de Custodia, Then conserva su identificador, termina con un recibo `OK` y los almacenes no aparecen ni cambian.
+- **SPEC-036-AC-003** (SPEC-036-FR-003, SPEC-036-NFR-001) Given el cambio completo, When se examina su diff, Then en `core/` solo cambian la opción que `sandbox.isolated` pasa a las sesiones de OpenCode y la versión, y ningún código escribe en la configuración ni en los datos del OpenCode del usuario.
+- **SPEC-036-AC-004** (SPEC-036-FR-004) Given la documentación, When se lee la descripción de los datos y los problemas frecuentes, Then dice que las instantáneas están desactivadas, qué carpeta se puede borrar cuando el proyecto no tiene ninguna sesión en marcha, tampoco de documentación, y qué se pierde.
 
 ## Compatibilidad
 
-Se conservan la CLI, la API, el estado, la configuración de Custodia y `custodia-sdd/1`. El perfil se genera en cada sesión, así que no hay migración.
+Se conservan la CLI, la API, el estado, la configuración de Custodia y `custodia-sdd/1`. La opción se pasa en cada sesión, así que no hay migración.
 
 ## Aclaraciones
 
 - 2026-12-24. El responsable autorizó borrar los 173 almacenes de revisiones terminadas de su proyecto y pidió que OpenCode deje de crearlos. Preguntó si afecta a su OpenCode habitual: no, y FR-003 lo exige.
+- 2026-12-24. El responsable autorizó publicar la especificación cuando esté aprobada.
+- 2026-12-24. La opción se impone a la configuración del proyecto, en lugar de respetarla, porque el almacén quedaría en los datos de Custodia, donde nadie lo usa. Lo señaló la revisión de la especificación (R1-01).
 - 2026-12-24. No hace falta otra autorización de III.7: no se amplían permisos, red ni acceso a archivos.
 
 ## Suposiciones

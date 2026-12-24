@@ -2,7 +2,7 @@
 
 ## Resumen técnico
 
-Una opción en `sandbox.profile`, una prueba con OpenCode real y dos precisiones en la documentación.
+Una variable de entorno en las sesiones de OpenCode, una prueba con el ejecutable real y precisiones en la documentación.
 
 ## Contexto arquitectónico
 
@@ -28,24 +28,25 @@ Una opción en `sandbox.profile`, una prueba con OpenCode real y dos precisiones
 
 | Componente | Cambio |
 | --- | --- |
-| `core/sandbox.py` | Opción `snapshots` en `profile` |
+| `core/sandbox.py` | `OPENCODE_CONFIG_CONTENT` en `isolated` |
 | `tests/test_transport.py` | Prueba con el ejecutable real |
-| `docs/` | Datos y problemas frecuentes |
+| `docs/` | Datos, perfil de los agentes y problemas frecuentes |
 
 ## Diseño propuesto
 
-1. `profile` añade `snapshots=False` junto a `automations` y `update`, con un comentario que diga por qué.
-2. La prueba lanza `sandbox.invoke` con un HOME persistente y el modelo simulado `Model`, que escribe un archivo y usa `shell`:
-   1. Con el perfil anterior, sin la opción, la sesión crea un almacén en `.local/share/opencode/snapshot`.
-   2. La misma sesión continúa con el perfil nuevo. Conserva su identificador, termina con `OK` y el almacén no cambia: mismos archivos, tamaños y fechas.
+1. Una constante `FORCED = dict(snapshots=False)`, con un comentario que diga por qué. En la rama `agent == "opencode"`, `isolated` fija `OPENCODE_CONFIG_CONTENT` con ese diccionario en JSON. No se repite en `profile`, porque la variable basta con configuración del proyecto y sin ella.
+2. La prueba lanza `sandbox.invoke` con un HOME persistente y el modelo simulado `Model`, que escribe un archivo y usa `shell`. El repositorio activa las instantáneas en `opencode.json` y en `.opencode/opencode.json`:
+   1. Con `FORCED` vacío, la sesión crea un almacén en `.local/share/opencode/snapshot`.
+   2. La misma sesión continúa con la opción. Conserva su identificador, termina con `OK` y el almacén no cambia: mismos archivos, tamaños y fechas.
    3. Se borra el almacén y la sesión continúa otra vez con `OK`, sin crearlo.
    4. Una sesión nueva en otro HOME escribe el archivo y no crea ningún almacén.
 3. `state-and-persistence.md`: la fila de `.local/agents/<id>/` dice que las instantáneas de OpenCode están desactivadas.
-4. `troubleshooting.md`: un apartado sobre el espacio que ocupa `.local/agents`. Indica la carpeta `snapshot` de cada papel, que se puede borrar con el proyecto en pausa, y que solo se pierde la posibilidad de deshacer cambios en sesiones antiguas.
+4. `sandbox-and-security.md`: la fila de OpenCode de los permisos añade las instantáneas a lo que está desactivado y dice que esa opción prevalece sobre la configuración del proyecto.
+5. `troubleshooting.md`: un punto sobre el espacio que ocupa `.local/agents`. Indica la carpeta `snapshot` de cada papel, que se puede borrar cuando el proyecto no tiene ninguna sesión en marcha, tampoco de documentación, y que solo se pierde la posibilidad de deshacer cambios en sesiones antiguas.
 
 ## Flujo de datos
 
-`profile` → `opencode.json` del HOME aislado → OpenCode.
+`FORCED` → `OPENCODE_CONFIG_CONTENT` del entorno aislado → OpenCode, por encima del `opencode.json` del HOME y del proyecto.
 
 ## Interfaces y contratos
 
@@ -54,7 +55,7 @@ Sin cambios.
 ## Archivos relevantes
 
 - `core/sandbox.py`, `tests/test_transport.py`.
-- `docs/architecture/state-and-persistence.md`, `docs/guides/troubleshooting.md`, `docs/development/testing.md` si su tabla necesita la nueva cobertura.
+- `docs/architecture/state-and-persistence.md`, `docs/architecture/sandbox-and-security.md`, `docs/guides/troubleshooting.md`, `docs/development/testing.md` si su tabla necesita la nueva cobertura.
 
 ## Dependencias
 
@@ -64,6 +65,8 @@ Ninguna.
 
 | Alternativa | Motivo para descartarla |
 | --- | --- |
+| Poner la opción en `sandbox.profile` | La configuración del proyecto prevalece sobre ella |
+| Pasar todo el perfil en la variable | Cambiaría qué permisos y modelo se aplican si el proyecto tiene configuración. Es otra decisión, que queda en el roadmap |
 | Borrar los almacenes al terminar cada revisión | Más código, y OpenCode seguiría dedicando tiempo y disco a crearlos |
 | Usar un HOME temporal en las revisiones | Perdería la sesión, que se retoma tras una pausa o un relevo |
 | Dar a la copia recortada la misma identidad que al repositorio | Depende de detalles internos de OpenCode, y el almacén común seguiría creciendo |
@@ -75,11 +78,11 @@ Una tarea.
 
 ## Estrategia de pruebas
 
-La prueba del punto 2 falla sin la opción. Un prototipo con el OpenCode instalado, 2.6.7, y con el de la integración continua, 2.6.3, confirmó el efecto de la opción antes de redactar este plan.
+La prueba del punto 2 falla sin la opción. Un prototipo con el OpenCode instalado, 2.6.7, y con el de la integración continua, 2.6.3, confirmó el efecto de la variable sin configuración del proyecto y con las instantáneas activadas en `opencode.json`, `opencode.jsonc`, `.opencode/opencode.json` y `.opencode/opencode.jsonc`.
 
 ## Seguridad
 
-Sin cambios de superficie.
+Sin cambios de superficie. La variable solo contiene la opción, sin datos del usuario ni del proyecto.
 
 ## Privacidad
 
@@ -91,7 +94,7 @@ OpenCode deja de recorrer y copiar los archivos en cada paso. No se mide el ahor
 
 ## Concurrencia
 
-No aplica: cada sesión escribe su propio perfil, como ahora.
+No aplica: cada sesión tiene su propio entorno.
 
 ## Persistencia
 
@@ -99,7 +102,7 @@ No cambia el estado de Custodia. Los almacenes existentes se conservan.
 
 ## Recuperación
 
-Una sesión reanudada recibe el perfil nuevo.
+Una sesión reanudada recibe también la opción.
 
 ## Compatibilidad
 
@@ -118,4 +121,4 @@ Revertir el commit de la tarea. OpenCode vuelve a crear los almacenes que necesi
 | Riesgo | Mitigación |
 | --- | --- |
 | Otra versión de OpenCode no reconoce la opción | La prueba usa el ejecutable instalado, y la integración continua, una versión anterior |
-| El responsable borra una carpeta equivocada | La documentación nombra la ruta exacta y pide pausar el proyecto |
+| El responsable borra una carpeta equivocada | La documentación nombra la ruta exacta y pide que no haya ninguna sesión en marcha |
